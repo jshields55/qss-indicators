@@ -20,6 +20,8 @@
 - `sr_orb_lab.py` — 660-variant Support/Resistance & ORB lab (`5min` & `15min`, `5,940` rows) on TRAIN (`2024-2025`) with causal `(5,5)` pivots, prior-day `PDH/PDL`, ORBs, `next_open` vs Golden Zone limits, `1x/2x` costs, and matched controls.
 - `ob_smc_lab.py` — Order Blocks, FVG mitigation, BOS & Liquidity Sweeps lab on TRAIN (`2024-2025`) across all 9 markets: `5min`/`15min` (488 strategy + 72 controls) and `1h`/`4h` follow-up (496 strategy + 48 controls) with directional random controls and `1x/2x` costs.
 - `htf_lab.py` — 535-variant `1h` / `4h` & MTF `4h/1h -> 15m` lab (`4,815` rows) on TRAIN (`2024-2025`) testing QSS Refined/Ultimate, Donchian/EMA pullbacks & breakouts, Golden Zone limits, `1x/2x` costs, and `Random`/`RandomLong` controls.
+- `orderflow_vp_lab.py` — 552-variant (+54 controls, `5,454` rows) causal Volume Profile, OHLCV delta/CVD/absorption, and `1h`/`4h` `FVG_MIT` confirmation lab on TRAIN (`2024-2025`).
+- `ict_lab.py` — 1,404-variant (+108 controls, `13,608` rows) focused ICT lab (Killzones, Silver Bullet, Premium/Discount, OTE, `SWP_MSS_FVG`, `IFVG`, `BREAKER`, and `1h`/`4h` `FVG_MIT` refinements) on TRAIN (`2024-2025`).
 - `data/` *(gitignored)* — Dukascopy 5m CSVs (`2024-01-01` to `2026-12-14` for `btcusd`, `deuidxeur`, `gbpusd`, `usa30idxusd`, `usa500idxusd`, `usatechidxusd`, `usdjpy`, `xagusd`, `xauusd`) plus `vix_daily.csv`.
 
 ---
@@ -29,7 +31,7 @@
 - `.venv/` created with `pandas` and `numpy` (gitignored).
 - Symlink dependency removed across all scripts; `qss_backtest.py` resolves all 9 markets + VIX directly under `data/` and enforces strict `TRAIN` (`2024-01-01`..`2025-12-31` UTC) vs `HOLDOUT` (`2026-01-01+` UTC) isolation.
 - Fixed FX `clip(lower=0.01)` bug on `atr_s` and `rng` (`EPS = 1e-9`), enabling accurate `GBPUSD` and `USDJPY` evaluation.
-- Completed Phases 1–3 across all 9 markets on TRAIN (`2024-2025`): baseline + FX fix, `feature_audit.py` (5m), `entry_exit_lab.py` (198 variants), `tf_mr_audit.py` (5m & 15m), `pivot_lab.py` (748 variants), and Phase 3 Reworks (`sr_orb_lab.py` 660 variants, `ob_smc_lab.py` 488 5m/15m + 496 1h/4h variants, `htf_lab.py` 535 variants), all independently verified. **2026 holdout remains strictly untouched.**
+- Completed Phases 1–4 across all 9 markets on TRAIN (`2024-2025`): baseline + FX fix, `feature_audit.py`, `entry_exit_lab.py` (198 variants), `tf_mr_audit.py`, `pivot_lab.py` (748 variants), Phase 3 Reworks (`sr_orb_lab.py` 660, `ob_smc_lab.py` 488+496, `htf_lab.py` 535), and Phase 4 (`orderflow_vp_lab.py` 552, `ict_lab.py` 1,404), all independently verified. **2026 holdout remains strictly untouched.**
 
 ---
 
@@ -41,7 +43,8 @@
 - [x] Complete 9-market component audit (`feature_audit.py`) and 198-variant entry/exit + cost test (`entry_exit_lab.py`) on TRAIN.
 - [x] Add zero-lookahead `resample_ohlcv` / `--tf 15min` and complete `tf_mr_audit.py` + 748-variant `pivot_lab.py` (15m QSS, pullback-in-trend, mean-reversion/fade) on TRAIN.
 - [x] Complete Phase 3 Reworks (`sr_orb_lab.py`, `ob_smc_lab.py` on `5m`/`15m` and `1h`/`4h`, `htf_lab.py`) on TRAIN (`2024-2025`).
-- [ ] Decide with the user whether to pursue `4h`/`1h` `FVG_MIT` (`zone_edge` + `struct_cap`, ~`+0.084 R` net `2x` / `+0.111 R` net `1x`) as a discretionary higher-timeframe indicator or stop pursuing automated 5m/15m QSS strategies.
+- [x] Complete Phase 4 (`orderflow_vp_lab.py` and `ict_lab.py`) on TRAIN (`2024-2025`).
+- [ ] Decide with the user whether to pursue `4h`/`1h` `FVG_MIT` (`zone_edge` + `struct_cap`, `+ rvol15`/`htf_fvg`, ~`+0.060` to `+0.085 R` net `2x` / `+0.108` to `+0.133 R` net `1x`) as a higher-timeframe Pine script or stop pursuing 5m/15m QSS strategies.
 - [ ] Keep 2026 holdout untouched until a final candidate is locked for single-shot out-of-sample validation.
 
 ---
@@ -82,4 +85,9 @@
 - **Rework 2 (`ob_smc_lab.py`, 488 strategy + 72 controls, 5m & 15m)**: `net_1x_R > 0`: `34 / 488`; `net_2x_R > 0`: `2 / 488`; `net_1x_R >= +0.10`: `1 / 488` (`15min_OB_BNC_htf1h_ny930_next_open_atr_2.0_TP2.5` `+0.1003 R` net 1x / `+0.0375 R` net 2x, Long-carried); `net_2x_R >= +0.10`: `0 / 488`. Discovered genuine symmetric gross signal in `15min_FVG_MIT_zone_edge_atr_2.0_TP2.5` (`n=9,663, 51.9%` L, `gross=+0.1134 R, z=+6.83` vs `ctrl_dir=+0.0153 R`, positive on both L & S), blocked by 15m costs (`net_1x=+0.0410 R, net_2x=-0.0314 R`).
 - **Rework 3 (`htf_lab.py`, 535 variants on `1h`/`4h` & MTF `15m`)**: `1h`/`4h` cut 1x cost to `0.022-0.154 ATR`, but 2024-2025 bull drift gave blind `C_RandomLong_4h_model_TP2.5` `+0.1724 R` gross / `+0.1388 R` net 2x (`1h` `+0.1291` / `+0.0619`). `MTF 4h/1h -> 15m` had `0` > 0 at `2x`. `HTF_1h_dc20_htf_gz_inner_atr_2.5_TP2.5` (`n=1,720, net_1x=+0.1433 R, net_2x=+0.1146 R`) won only on `LONG` (`+0.3164 R` gross) while `SHORT` lost (`-0.0386 R` gross / `-0.0921 R` net 2x).
 - **`1h`/`4h` SMC Follow-Up (`ob_smc_lab.py --tfs 1h 4h`, 496 strategy + 48 controls)**: `4h_BOS_htf_align` (`+0.1318 R` net 2x) was a 2024 bull artifact (`LONG +0.3238` vs `SHORT -0.2086`; `2024 +0.2907` -> `2025 +0.0484`). **`4h_FVG_MIT_zone_edge_struct_cap_TP2.0`** (`n=1,137, 53.0%` L, `fill=79.32%, win=37.91%, gross=+0.1372 R, z=+3.18, net_1x=+0.1108 R, net_2x=+0.0843 R`, `8/9` markets >0 at 1x & 2x, `2024/2025` `+0.1299/+0.1410` gross) and **`1h_FVG_MIT_zone_edge_struct_cap_TP2.5`** (`n=3,599, gross=+0.1417 R, z=+5.17, net_1x=+0.0832 R, net_2x=+0.0248 R`) confirm `FVG_MIT` (`zone_edge` + `struct_cap`) as the strongest non-drift structural edge, still just shy of `+0.10 R` at `2x` stress costs.
+- **Holdout status**: `2026-01-01+` holdout remains strictly untouched.
+
+## Update 2026-12-15 (Phase 4: Order Flow / Volume Profile & Focused ICT)
+- **Track A (`orderflow_vp_lab.py`, 552 strategy + 54 controls, `15min`/`1h`/`4h`)**: `net_1x_R > 0`: `286 / 552`; `net_2x_R > 0`: `174 / 552`; `net_2x_R >= +0.10`: `10 / 552` (all 10 in `4h` `VP`/`OF`, Long-skewed `61.7%-81.7%` L, only `0.47-1.40 SE` above `CTRL_4h_rand_long_100` `+0.2318 R` gross). `15min` had `0` standalone `VP`/`OF` > 0 net `1x`. Symmetric `1h` winner: `FVG_1h_fvg_mit_rvol15_zone_edge_struct_cap_TP2.5` (`n=2,230`, `48.7%` L, `fill=69.4%`, `win=33.05%`, `gross=+0.1567 R`, `excess=+0.1487 R, z=+4.26`, `net_1x=+0.1084 R`, `net_2x=+0.0601 R`; both sides positive gross, `2024 +0.0456 / 2025 +0.0742` net `2x`, `6/9` markets > `0` at `2x`). On `4h`, baseline `FVG_4h_fvg_mit_zone_edge_struct_cap_TP2.0` (`n=1,202`, `net_1x=+0.1118 R`, `net_2x=+0.0855 R`) remained best.
+- **Track B (`ict_lab.py`, 1,404 strategy + 108 controls, `15min`/`1h`/`4h`)**: `net_1x_R > 0`: `467 / 1,404`; `net_2x_R > 0`: `236 / 1,404`; `net_2x_R >= +0.10`: `32 / 1,404` (all 32 on `4h`). `15min` had `0 / 528` > 0 at `net_2x_R` (Killzones & Silver Bullet fail spread). `4h` `IFVG` (`+0.2109 R` net `2x`) is Long-carried (`short_net1=-0.0429 R`); `4h` `BOS_OTE` (`+0.1391 R` net `2x`, `n=250`) and `4h` `FVG_MIT + pd` (`+0.1378 R` net `2x`, `n=371`) fail cross-TF consistency on `1h`/`15m`. Strongest symmetric ICT refinement: `1h_FVG_MIT_htf_fvg_zone_edge_struct_cap_TP2.5` (`n=1,189`, `52.6%` L, `fill=74.00%`, `win=34.06%`, `gross=+0.1922 R`, `ctrl_dir=+0.0138 R`, `net_1x=+0.1330 R`, `net_2x=+0.0738 R`, `7/9` markets > `0` at `2x`, `long_net1=+0.2128 / short_net1=+0.0486`).
 - **Holdout status**: `2026-01-01+` holdout remains strictly untouched.
