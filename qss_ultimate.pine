@@ -1,0 +1,301 @@
+//@version=6
+indicator("Quant-Scored Scalper [Ultimate]", shorttitle="QSS Ultimate", overlay=true, max_lines_count=500, max_boxes_count=500)
+
+// ==========================================
+// --- A. INPUTS (MERGED) ---
+// ==========================================
+
+// Group: Kell's Price Cycles (Alpha 1)
+grp_trend = "Alpha 1: Trend & VWAP"
+ema_fast_len = input.int(10, title="Fast EMA Length", minval=1, group=grp_trend)
+ema_slow_len = input.int(20, title="Slow EMA Length", minval=1, group=grp_trend)
+use_vwap     = input.bool(true, title="Filter Signals with VWAP?", group=grp_trend)
+htf_anchor   = input.timeframe("30", "Anchor Chart (Carter)", group=grp_trend)
+
+// Group: TTM Squeeze Logic (Alpha 2)
+grp_mom = "Alpha 2: Momentum & Internals"
+use_vix     = input.bool(true, "Filter with $VIX?", group=grp_mom)
+max_atr_ext = input.float(3.5, "Exhaustive Extension (ATR)", group=grp_mom)
+
+// Group: Volume Detector (Alpha 3)
+grp_vol = "Alpha 3: Standard Order Volume"
+vol_len       = input.int(20, "Volume SMA Length", group=grp_vol)
+rvol_thresh   = input.float(1.5, "RVOL Threshold (Smart Money)", minval=1.0, group=grp_vol)
+
+// Group: System Settings
+grp_sys = "System Settings"
+min_score = input.float(10.0, title="Minimum Signal Score", minval=0, maxval=20, group=grp_sys)
+
+// Group: Golden Entry Zone Settings (RESTORED)
+grp_zone = "Golden Zones & Risk"
+golden_bars_forward = input.int(8,  "Golden Zone Bars Forward", minval=1, group=grp_zone)
+golden_height_mult  = input.float(0.3, "Golden Zone Height (fraction of risk)", minval=0.05, maxval=1.0, group=grp_zone)
+golden_color_long   = input.color(color.new(color.green, 85), "Golden Zone Color Long", group=grp_zone)
+golden_color_short  = input.color(color.new(color.red, 85),   "Golden Zone Color Short", group=grp_zone)
+
+// ATR for both golden zone sizing and SL/TP
+atr_len        = input.int(14, "ATR Length (Risk / Zones)", minval=1, group=grp_zone)
+risk_mult      = input.float(2.0, "SL ATR Multiplier", minval=0.1, group=grp_zone)
+tp1_rr         = input.float(1.5, "TP1 R-multiple", minval=0.1, group=grp_zone)
+tp2_rr         = input.float(2.5, "TP2 R-multiple", minval=0.1, group=grp_zone)
+
+// ==========================================
+// --- B. CALCULATIONS (THE IMPROVED ENGINE) ---
+// ==========================================
+
+// 1. Trend & VWAP
+e10 = ta.ema(close, ema_fast_len)
+e20 = ta.ema(close, ema_slow_len)
+vwap_val = ta.vwap(close)
+htf_trend_up = request.security(syminfo.tickerid, htf_anchor, ta.ema(close, 10) > ta.ema(close, 20))
+
+// *Mapping for Drawing Logic compatibility*
+ema_slow = e20 
+atr_val  = ta.atr(atr_len)
+
+// 2. Squeeze & Volatility
+std_dev = ta.stdev(close, 20)
+kc_range = ta.rma(ta.tr(true), 20)
+bb_up = ta.sma(close, 20) + (std_dev * 2.0)
+kc_up = ta.sma(close, 20) + (kc_range * 1.5)
+in_squeeze = bb_up < kc_up
+
+// 3. Market Internals ($VIX)
+vix_close  = request.security("VIX", timeframe.period, close)
+vix_danger = vix_close > ta.sma(vix_close, 10)
+
+// 4. Volume Microstructure
+avg_vol = ta.sma(volume, vol_len)
+rvol = volume / avg_vol
+candle_range = high - low
+body_size    = math.abs(close - open)
+is_conviction = body_size > (candle_range * 0.5)
+is_ultra_vol  = rvol > (rvol_thresh * 2.0)
+
+// 5. Extension Guardrails
+dist_ema10 = (close - e10) / atr_val
+is_extended_long  = dist_ema10 > max_atr_ext
+is_extended_short = dist_ema10 < -max_atr_ext
+
+// ==========================================
+// --- C. QUANT SCORING ENGINE ---
+// ==========================================
+var float s_long = 0.0
+var float s_short = 0.0
+
+s_long  := 0.0
+s_short := 0.0
+
+// Alpha 1: Trend Confluence
+if (e10 > e20)
+    s_long := s_long + 1.5
+if (close > vwap_val and use_vwap)
+    s_long := s_long + 1.5
+if (htf_trend_up)
+    s_long := s_long + 2.0
+
+if (e10 < e20)
+    s_short := s_short + 1.5
+if (close < vwap_val and use_vwap)
+    s_short := s_short + 1.5
+if (not htf_trend_up)
+    s_short := s_short + 2.0
+
+// Alpha 2: Momentum (Squeeze)
+if (in_squeeze)
+    s_long  := s_long + 1.5
+    s_short := s_short + 1.5
+if (ta.crossover(close, bb_up)) // Squeeze Firing
+    s_long := s_long + 3.5
+
+// Alpha 3: Volume (Conviction)
+if (rvol > rvol_thresh and is_conviction)
+    if (close > open)
+        s_long := s_long + 2.0
+    else
+        s_short := s_short + 2.0
+    
+if (is_ultra_vol)
+    if (close > open)
+        s_long := s_long + 1.5
+    else
+        s_short := s_short + 1.5
+
+// Penalties (The Improvement)
+if (use_vix and vix_danger)
+    s_long := s_long - 2.5
+    s_short := s_short - 2.5
+if (is_extended_long)
+    s_long := s_long - 7.0
+if (is_extended_short)
+    s_short := s_short - 7.0
+
+// FINAL SIGNALS
+signal_long  = (s_long >= min_score)
+signal_short = (s_short >= min_score)
+
+// Plot Shapes
+plotshape(signal_long,  title="BUY Signal",  style=shape.triangleup,   location=location.belowbar, color=color.green, size=size.normal)
+plotshape(signal_short, title="SELL Signal", style=shape.triangledown, location=location.abovebar, color=color.red,   size=size.normal)
+
+// Visual Indicators (Trend Lines)
+plot(use_vwap ? vwap_val : na, color=color.new(color.purple, 40), linewidth=2, title="VWAP")
+p1 = plot(e10, color=color.new(color.teal, 60))
+p2 = plot(e20, color=color.new(color.orange, 60))
+fill(p1, p2, color = e10 > e20 ? color.new(color.green, 90) : color.new(color.red, 90))
+
+// ==========================================
+// --- D. GOLDEN ENTRY ZONE + TP/SL VISUALS (RESTORED) ---
+// ==========================================
+
+// State for current trade context
+var float entry_price = na
+var float sl_price    = na
+var float tp1_price   = na
+var float tp2_price   = na
+var bool  in_long     = false
+var bool  in_short    = false
+
+// Drawing handles (Lines and Boxes)
+var box  golden_box = na
+var box  entry_box  = na
+var line sl_line    = na
+var line tp1_line   = na
+var line tp2_line   = na
+var label sl_lbl    = na
+var label tp1_lbl   = na
+var label tp2_lbl   = na
+
+// Clear drawings helper
+f_clear_drawings() =>
+    if not na(golden_box)
+        box.delete(golden_box)
+    if not na(entry_box)
+        box.delete(entry_box)
+    if not na(sl_line)
+        line.delete(sl_line)
+    if not na(tp1_line)
+        line.delete(tp1_line)
+    if not na(tp2_line)
+        line.delete(tp2_line)
+    if not na(sl_lbl)
+        label.delete(sl_lbl)
+    if not na(tp1_lbl)
+        label.delete(tp1_lbl)
+    if not na(tp2_lbl)
+        label.delete(tp2_lbl)
+
+LINE_EXTEND_BARS = 5
+
+// On each new bar, check for fresh signals
+if barstate.isnew
+    // NEW LONG SETUP
+    if signal_long and not in_long
+        f_clear_drawings()
+        in_long      := true
+        in_short     := false
+        entry_price  := close
+
+        // SL: below slow EMA or VWAP + ATR (Using the e20 from improved logic)
+        sl_candidate = entry_price - atr_val * risk_mult
+        sl_price     := math.min(sl_candidate, ema_slow) 
+        risk_per_unit = entry_price - sl_price
+
+        tp1_price := entry_price + risk_per_unit * tp1_rr
+        tp2_price := entry_price + risk_per_unit * tp2_rr
+
+        // Golden entry zone
+        zone_height = risk_per_unit * golden_height_mult
+        golden_box := box.new(bar_index, entry_price + zone_height, bar_index + golden_bars_forward, entry_price - zone_height, border_color=color.new(color.green, 40), bgcolor=golden_color_long)
+        entry_box := box.new(bar_index, entry_price + zone_height * 0.6, bar_index + golden_bars_forward, entry_price - zone_height * 0.6, border_color=color.new(color.lime, 0), bgcolor=color.new(color.lime, 90))
+
+        // Draw lines
+        line_end_idx = bar_index + golden_bars_forward + LINE_EXTEND_BARS
+        sl_line  := line.new(bar_index, sl_price,  line_end_idx, sl_price,  color=color.red, width=2)
+        tp1_line := line.new(bar_index, tp1_price, line_end_idx, tp1_price, color=color.orange, width=2)
+        tp2_line := line.new(bar_index, tp2_price, line_end_idx, tp2_price, color=color.teal, width=2)
+        
+        sl_lbl  := label.new(line_end_idx, sl_price,  "SL",  style=label.style_label_left, color=color.red, textcolor=color.white, size=size.tiny)
+        tp1_lbl := label.new(line_end_idx, tp1_price, "TP1", style=label.style_label_left, color=color.orange, textcolor=color.white, size=size.tiny)
+        tp2_lbl := label.new(line_end_idx, tp2_price, "TP2", style=label.style_label_left, color=color.teal, textcolor=color.white, size=size.tiny)
+
+    // NEW SHORT SETUP
+    if signal_short and not in_short
+        f_clear_drawings()
+        in_short     := true
+        in_long      := false
+        entry_price  := close
+
+        sl_candidate = entry_price + atr_val * risk_mult
+        sl_price     := math.max(sl_candidate, ema_slow)
+        risk_per_unit = sl_price - entry_price
+
+        tp1_price := entry_price - risk_per_unit * tp1_rr
+        tp2_price := entry_price - risk_per_unit * tp2_rr
+
+        zone_height = risk_per_unit * golden_height_mult
+        golden_box := box.new(bar_index, entry_price + zone_height, bar_index + golden_bars_forward, entry_price - zone_height, border_color=color.new(color.red, 40), bgcolor=golden_color_short)
+        entry_box := box.new(bar_index, entry_price + zone_height * 0.6, bar_index + golden_bars_forward, entry_price - zone_height * 0.6, border_color=color.new(color.maroon, 0), bgcolor=color.new(color.maroon, 90))
+
+        line_end_idx = bar_index + golden_bars_forward + LINE_EXTEND_BARS
+        sl_line  := line.new(bar_index, sl_price,  line_end_idx, sl_price,  color=color.red, width=2)
+        tp1_line := line.new(bar_index, tp1_price, line_end_idx, tp1_price, color=color.orange, width=2)
+        tp2_line := line.new(bar_index, tp2_price, line_end_idx, tp2_price, color=color.teal, width=2)
+
+        sl_lbl  := label.new(line_end_idx, sl_price,  "SL",  style=label.style_label_left, color=color.red, textcolor=color.white, size=size.tiny)
+        tp1_lbl := label.new(line_end_idx, tp1_price, "TP1", style=label.style_label_left, color=color.orange, textcolor=color.white, size=size.tiny)
+        tp2_lbl := label.new(line_end_idx, tp2_price, "TP2", style=label.style_label_left, color=color.teal, textcolor=color.white, size=size.tiny)
+
+// Invalidation Logic
+if in_long and not na(entry_price)
+    if low <= sl_price or high >= tp2_price
+        f_clear_drawings()
+        in_long     := false
+        in_short    := false
+        entry_price := na 
+
+if in_short and not na(entry_price)
+    if high >= sl_price or low <= tp2_price
+        f_clear_drawings()
+        in_short    := false
+        in_long     := false
+        entry_price := na 
+
+// ==========================================
+// --- E. DASHBOARD (INFO PANEL) ---
+// ==========================================
+if barstate.islast
+    var table tab = table.new(position.top_right, 2, 6, border_width=1)
+    
+    // Headers
+    table.cell(tab, 0, 0, "Factor", bgcolor=color.gray, text_color=color.white)
+    table.cell(tab, 1, 0, "Score",  bgcolor=color.gray, text_color=color.white)
+    
+    // Long Score
+    table.cell(tab, 0, 1, "Long Total", bgcolor=color.new(color.green, 80))
+    table.cell(tab, 1, 1, str.tostring(s_long, "#.#"), bgcolor=color.new(color.green, 80))
+    
+    // Short Score
+    table.cell(tab, 0, 2, "Short Total", bgcolor=color.new(color.red, 80))
+    table.cell(tab, 1, 2, str.tostring(s_short, "#.#"), bgcolor=color.new(color.red, 80))
+    
+    // Internals
+    table.cell(tab, 0, 3, "RVOL", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 3, str.tostring(rvol, "#.##"), bgcolor=color.black, text_color=color.white)
+    
+    table.cell(tab, 0, 4, "VIX Status", bgcolor=vix_danger ? color.red : color.green, text_color=color.white)
+    table.cell(tab, 1, 4, vix_danger ? "DANGER" : "CALM", bgcolor=vix_danger ? color.red : color.green, text_color=color.white)
+    
+    table.cell(tab, 0, 5, "HTF Align", bgcolor=htf_trend_up ? color.green : color.red, text_color=color.white)
+    table.cell(tab, 1, 5, htf_trend_up ? "BULL" : "BEAR", bgcolor=htf_trend_up ? color.green : color.red, text_color=color.white)
+
+// ==========================================
+// --- F. ALERTS ---
+// ==========================================
+alert_msg_long  = "QSS ULTIMATE LONG: Score " + str.tostring(s_long, "#.#") + " @ " + str.tostring(close)
+alert_msg_short = "QSS ULTIMATE SHORT: Score " + str.tostring(s_short, "#.#") + " @ " + str.tostring(close)
+
+if signal_long
+    alert(alert_msg_long, alert.freq_once_per_bar_close)
+if signal_short
+    alert(alert_msg_short, alert.freq_once_per_bar_close)

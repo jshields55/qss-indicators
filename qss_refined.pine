@@ -1,0 +1,495 @@
+//@version=6
+indicator("Quant-Scored Scalper [Refined Manual Edge]", shorttitle="QSS Refined", overlay=true, max_lines_count=500, max_boxes_count=500)
+
+// ==========================================
+// --- A. INPUTS
+// ==========================================
+
+grp_trend = "Alpha 1: Trend & VWAP"
+ema_fast_len = input.int(10, "Fast EMA Length", minval=1, group=grp_trend)
+ema_slow_len = input.int(20, "Slow EMA Length", minval=1, group=grp_trend)
+use_vwap = input.bool(true, "Filter / score with VWAP?", group=grp_trend)
+vwap_src = input.source(hlc3, "VWAP Source", group=grp_trend)
+htf_anchor = input.timeframe("30", "Anchor Chart", group=grp_trend)
+slope_len = input.int(5, "EMA Slope Lookback", minval=1, group=grp_trend)
+min_slope_atr = input.float(0.05, "Minimum EMA Slope (ATR-normalized)", minval=0.0, step=0.01, group=grp_trend)
+min_ema_spread_atr = input.float(0.05, "Minimum EMA Spread (ATR-normalized)", minval=0.0, step=0.01, group=grp_trend)
+
+grp_mom = "Alpha 2: Momentum, Squeeze & Internals"
+squeeze_len = input.int(20, "Squeeze Length", minval=5, group=grp_mom)
+bb_mult = input.float(2.0, "Bollinger Multiplier", minval=0.1, step=0.1, group=grp_mom)
+kc_mult = input.float(1.5, "Keltner Multiplier", minval=0.1, step=0.1, group=grp_mom)
+squeeze_lookback = input.int(8, "Recent Squeeze Lookback", minval=1, group=grp_mom)
+use_vix = input.bool(true, "Use VIX regime filter?", group=grp_mom)
+vix_symbol = input.symbol("CBOE:VIX", "VIX Symbol", group=grp_mom)
+vix_ma_len = input.int(10, "VIX MA Length", minval=1, group=grp_mom)
+vix_slope_len = input.int(3, "VIX Slope Lookback", minval=1, group=grp_mom)
+
+grp_vol = "Alpha 3: Volume & Conviction"
+vol_len = input.int(20, "Volume SMA Length", minval=1, group=grp_vol)
+rvol_thresh = input.float(1.5, "RVOL Threshold", minval=1.0, step=0.1, group=grp_vol)
+ultra_rvol_mult = input.float(2.0, "Ultra Volume Multiplier", minval=1.1, step=0.1, group=grp_vol)
+
+grp_filter = "Execution Quality Filters"
+use_event_trigger = input.bool(true, "Require fresh trigger event?", group=grp_filter)
+use_breakout_quality = input.bool(true, "Filter weak breakout / rejection candles?", group=grp_filter)
+min_close_location = input.float(0.62, "Long close location minimum", minval=0.50, maxval=0.95, step=0.01, group=grp_filter)
+max_rejection_wick = input.float(0.45, "Maximum rejection wick fraction", minval=0.05, maxval=0.95, step=0.01, group=grp_filter)
+min_body_fraction = input.float(0.30, "Minimum candle body fraction", minval=0.05, maxval=0.95, step=0.01, group=grp_filter)
+max_atr_ext = input.float(3.5, "Exhaustive Extension from Fast EMA (ATR)", minval=0.5, step=0.1, group=grp_filter)
+max_vwap_ext = input.float(4.0, "Exhaustive Extension from VWAP (ATR)", minval=0.5, step=0.1, group=grp_filter)
+climax_range_atr = input.float(2.2, "Climax Candle Range (ATR)", minval=0.5, step=0.1, group=grp_filter)
+confirmed_only = input.bool(true, "Signals only after bar close?", group=grp_filter)
+cooldown_bars = input.int(5, "Signal Cooldown Bars", minval=0, group=grp_filter)
+block_same_side_until_resolved = input.bool(true, "Block repeat same-side signals until setup resolves?", group=grp_filter)
+
+grp_regime = "Regime Classification"
+regime_len = input.int(100, "ATR Percentile Lookback", minval=20, group=grp_regime)
+adx_len = input.int(14, "DMI Length", minval=1, group=grp_regime)
+adx_smoothing = input.int(14, "ADX Smoothing", minval=1, group=grp_regime)
+trend_adx_min = input.float(18.0, "Trend ADX Minimum", minval=1.0, step=0.5, group=grp_regime)
+chop_adx_max = input.float(14.0, "Chop ADX Maximum", minval=1.0, step=0.5, group=grp_regime)
+low_atr_rank = input.float(20.0, "Low Volatility ATR Percentile", minval=1.0, maxval=50.0, step=1.0, group=grp_regime)
+high_atr_rank = input.float(85.0, "High Volatility ATR Percentile", minval=50.0, maxval=99.0, step=1.0, group=grp_regime)
+
+grp_score = "Normalized Scoring Engine"
+base_threshold = input.float(0.72, "Base Normalized Signal Threshold", minval=0.50, maxval=0.95, step=0.01, group=grp_score)
+candidate_buffer = input.float(0.07, "Candidate Buffer Below Threshold", minval=0.01, maxval=0.25, step=0.01, group=grp_score)
+min_trend_score = input.float(0.55, "Minimum Trend Score", minval=0.0, maxval=1.0, step=0.01, group=grp_score)
+min_risk_score = input.float(0.55, "Minimum Risk Quality Score", minval=0.0, maxval=1.0, step=0.01, group=grp_score)
+chop_threshold_add = input.float(0.07, "Chop Threshold Add", minval=0.0, maxval=0.25, step=0.01, group=grp_score)
+compression_threshold_add = input.float(0.04, "Compression Threshold Add Before Release", minval=0.0, maxval=0.25, step=0.01, group=grp_score)
+risk_off_long_threshold_add = input.float(0.08, "Risk-Off Long Threshold Add", minval=0.0, maxval=0.25, step=0.01, group=grp_score)
+risk_off_short_threshold_relief = input.float(0.02, "Risk-Off Short Threshold Relief", minval=0.0, maxval=0.15, step=0.01, group=grp_score)
+high_vol_threshold_add = input.float(0.03, "High-Vol Threshold Add", minval=0.0, maxval=0.25, step=0.01, group=grp_score)
+w_trend = input.float(0.30, "Trend Weight", minval=0.0, maxval=1.0, step=0.01, group=grp_score)
+w_momentum = input.float(0.25, "Momentum Weight", minval=0.0, maxval=1.0, step=0.01, group=grp_score)
+w_volume = input.float(0.20, "Volume Weight", minval=0.0, maxval=1.0, step=0.01, group=grp_score)
+w_regime = input.float(0.15, "Regime Weight", minval=0.0, maxval=1.0, step=0.01, group=grp_score)
+w_risk = input.float(0.10, "Risk Quality Weight", minval=0.0, maxval=1.0, step=0.01, group=grp_score)
+
+grp_zone = "Golden Zones & Risk"
+golden_bars_forward = input.int(8, "Golden Zone Bars Forward", minval=1, group=grp_zone)
+golden_height_mult = input.float(0.3, "Golden Zone Height (fraction of risk)", minval=0.05, maxval=1.0, group=grp_zone)
+golden_color_long = input.color(color.new(color.green, 85), "Golden Zone Color Long", group=grp_zone)
+golden_color_short = input.color(color.new(color.red, 85), "Golden Zone Color Short", group=grp_zone)
+atr_len = input.int(14, "ATR Length (Risk / Zones)", minval=1, group=grp_zone)
+risk_mult = input.float(2.0, "SL ATR Multiplier", minval=0.1, step=0.1, group=grp_zone)
+min_stop_atr = input.float(0.60, "Minimum Stop Distance (ATR)", minval=0.1, step=0.1, group=grp_zone)
+max_stop_atr = input.float(2.80, "Maximum Stop Distance (ATR)", minval=0.2, step=0.1, group=grp_zone)
+tp1_rr = input.float(1.5, "TP1 R-multiple", minval=0.1, step=0.1, group=grp_zone)
+tp2_rr = input.float(2.5, "TP2 R-multiple", minval=0.1, step=0.1, group=grp_zone)
+
+grp_visual = "Visuals & Alerts"
+show_candidates = input.bool(true, "Show near-threshold candidates?", group=grp_visual)
+show_bands = input.bool(false, "Show squeeze bands?", group=grp_visual)
+show_regime_bg = input.bool(false, "Tint background by regime?", group=grp_visual)
+show_dashboard = input.bool(true, "Show dashboard?", group=grp_visual)
+
+// ==========================================
+// --- B. HELPERS
+// ==========================================
+
+f_clamp(x, lo, hi) =>
+    math.min(math.max(x, lo), hi)
+
+f_norm(x, possible) =>
+    possible > 0.0 ? f_clamp(x / possible, 0.0, 1.0) : 0.0
+
+// ==========================================
+// --- C. CORE CALCULATIONS
+// ==========================================
+
+e_fast = ta.ema(close, ema_fast_len)
+e_slow = ta.ema(close, ema_slow_len)
+vwap_val = ta.vwap(vwap_src)
+atr_val = ta.atr(atr_len)
+atr_safe = math.max(atr_val, syminfo.mintick)
+
+htf_fast = request.security(syminfo.tickerid, htf_anchor, ta.ema(close, ema_fast_len), barmerge.gaps_off, barmerge.lookahead_off)
+htf_slow = request.security(syminfo.tickerid, htf_anchor, ta.ema(close, ema_slow_len), barmerge.gaps_off, barmerge.lookahead_off)
+htf_trend_up = htf_fast > htf_slow
+htf_trend_down = htf_fast < htf_slow
+
+ema_slope_atr = nz((e_slow - e_slow[slope_len]) / atr_safe, 0.0)
+ema_spread_atr = math.abs(e_fast - e_slow) / atr_safe
+
+// Squeeze and release logic.
+bb_basis = ta.sma(close, squeeze_len)
+std_dev = ta.stdev(close, squeeze_len)
+bb_up = bb_basis + std_dev * bb_mult
+bb_dn = bb_basis - std_dev * bb_mult
+kc_range = ta.rma(ta.tr(true), squeeze_len)
+kc_up = bb_basis + kc_range * kc_mult
+kc_dn = bb_basis - kc_range * kc_mult
+in_squeeze = bb_up < kc_up and bb_dn > kc_dn
+squeeze_prev_flag = in_squeeze[1] == true ? 1.0 : 0.0
+squeeze_recent = ta.highest(squeeze_prev_flag, squeeze_lookback) > 0.0
+long_squeeze_fire = squeeze_recent and ta.crossover(close, bb_up)
+short_squeeze_fire = squeeze_recent and ta.crossunder(close, bb_dn)
+
+// Market internals.
+vix_close = request.security(vix_symbol, timeframe.period, close, barmerge.gaps_off, barmerge.lookahead_off)
+vix_ma = ta.sma(vix_close, vix_ma_len)
+vix_delta = nz(vix_close - vix_close[vix_slope_len], 0.0)
+vix_rising = use_vix and vix_close > vix_ma and vix_delta > 0.0
+vix_falling = use_vix and vix_close < vix_ma and vix_delta < 0.0
+vix_danger = vix_rising
+
+// Volume and candle structure.
+avg_vol = ta.sma(volume, vol_len)
+rvol = avg_vol > 0.0 ? volume / avg_vol : 0.0
+bar_range = math.max(high - low, syminfo.mintick)
+body_size = math.abs(close - open)
+body_fraction = body_size / bar_range
+close_location = (close - low) / bar_range
+upper_wick_fraction = (high - math.max(open, close)) / bar_range
+lower_wick_fraction = (math.min(open, close) - low) / bar_range
+is_conviction = body_fraction >= min_body_fraction
+is_ultra_vol = rvol >= rvol_thresh * ultra_rvol_mult
+
+long_candle_quality = close_location >= min_close_location and upper_wick_fraction <= max_rejection_wick and body_fraction >= min_body_fraction
+short_candle_quality = close_location <= 1.0 - min_close_location and lower_wick_fraction <= max_rejection_wick and body_fraction >= min_body_fraction
+
+// Regime features.
+[di_plus, di_minus, adx_val] = ta.dmi(adx_len, adx_smoothing)
+atr_rank = nz(ta.percentrank(atr_val, regime_len), 50.0)
+trend_regime_up = e_fast > e_slow and htf_trend_up and ema_slope_atr >= min_slope_atr and ema_spread_atr >= min_ema_spread_atr and adx_val >= trend_adx_min
+trend_regime_down = e_fast < e_slow and htf_trend_down and ema_slope_atr <= -min_slope_atr and ema_spread_atr >= min_ema_spread_atr and adx_val >= trend_adx_min
+compression_regime = in_squeeze or atr_rank <= low_atr_rank
+high_vol_regime = atr_rank >= high_atr_rank
+chop_regime = adx_val <= chop_adx_max and math.abs(ema_slope_atr) < min_slope_atr
+
+// Extension and risk-quality features.
+dist_fast_atr = (close - e_fast) / atr_safe
+dist_vwap_atr = use_vwap ? (close - vwap_val) / atr_safe : 0.0
+bar_range_atr = bar_range / atr_safe
+is_extended_long = dist_fast_atr > max_atr_ext or (use_vwap and dist_vwap_atr > max_vwap_ext)
+is_extended_short = dist_fast_atr < -max_atr_ext or (use_vwap and dist_vwap_atr < -max_vwap_ext)
+climax_long = bar_range_atr >= climax_range_atr and upper_wick_fraction > max_rejection_wick
+climax_short = bar_range_atr >= climax_range_atr and lower_wick_fraction > max_rejection_wick
+
+long_stop_anchor = use_vwap ? math.min(e_slow, vwap_val) : e_slow
+short_stop_anchor = use_vwap ? math.max(e_slow, vwap_val) : e_slow
+model_sl_long = math.min(close - atr_val * risk_mult, long_stop_anchor)
+model_sl_short = math.max(close + atr_val * risk_mult, short_stop_anchor)
+model_risk_long = close - model_sl_long
+model_risk_short = model_sl_short - close
+model_risk_atr_long = model_risk_long / atr_safe
+model_risk_atr_short = model_risk_short / atr_safe
+risk_ok_long = model_risk_long > 0.0 and model_risk_atr_long >= min_stop_atr and model_risk_atr_long <= max_stop_atr
+risk_ok_short = model_risk_short > 0.0 and model_risk_atr_short >= min_stop_atr and model_risk_atr_short <= max_stop_atr
+
+// Fresh trigger events prevent context-only signals.
+long_breakout_event = close > high[1] and close > bb_basis and close > open
+short_breakout_event = close < low[1] and close < bb_basis and close < open
+long_reclaim_event = e_fast > e_slow and close > e_fast and low <= e_fast and close > open
+short_reclaim_event = e_fast < e_slow and close < e_fast and high >= e_fast and close < open
+long_trigger = long_squeeze_fire or long_breakout_event or long_reclaim_event
+short_trigger = short_squeeze_fire or short_breakout_event or short_reclaim_event
+
+// ==========================================
+// --- D. NORMALIZED SCORING ENGINE
+// ==========================================
+
+trend_possible = 0.0
+trend_raw_long = 0.0
+trend_raw_short = 0.0
+
+trend_possible += 0.25
+trend_raw_long += e_fast > e_slow ? 0.25 : 0.0
+trend_raw_short += e_fast < e_slow ? 0.25 : 0.0
+
+if use_vwap
+    trend_possible += 0.20
+    trend_raw_long += close > vwap_val ? 0.20 : 0.0
+    trend_raw_short += close < vwap_val ? 0.20 : 0.0
+
+trend_possible += 0.30
+trend_raw_long += htf_trend_up ? 0.30 : 0.0
+trend_raw_short += htf_trend_down ? 0.30 : 0.0
+
+trend_possible += 0.15
+trend_raw_long += ema_slope_atr >= min_slope_atr ? 0.15 : 0.0
+trend_raw_short += ema_slope_atr <= -min_slope_atr ? 0.15 : 0.0
+
+trend_possible += 0.10
+trend_raw_long += ema_spread_atr >= min_ema_spread_atr and e_fast > e_slow ? 0.10 : 0.0
+trend_raw_short += ema_spread_atr >= min_ema_spread_atr and e_fast < e_slow ? 0.10 : 0.0
+
+trend_score_long = f_norm(trend_raw_long, trend_possible)
+trend_score_short = f_norm(trend_raw_short, trend_possible)
+
+momentum_raw_long = 0.0
+momentum_raw_short = 0.0
+momentum_possible = 1.0
+momentum_raw_long += long_squeeze_fire ? 0.45 : 0.0
+momentum_raw_short += short_squeeze_fire ? 0.45 : 0.0
+momentum_raw_long += long_reclaim_event ? 0.20 : 0.0
+momentum_raw_short += short_reclaim_event ? 0.20 : 0.0
+momentum_raw_long += long_breakout_event ? 0.20 : 0.0
+momentum_raw_short += short_breakout_event ? 0.20 : 0.0
+momentum_raw_long += close > bb_basis and close > close[1] ? 0.15 : 0.0
+momentum_raw_short += close < bb_basis and close < close[1] ? 0.15 : 0.0
+momentum_score_long = f_norm(momentum_raw_long, momentum_possible)
+momentum_score_short = f_norm(momentum_raw_short, momentum_possible)
+
+volume_raw_long = 0.0
+volume_raw_short = 0.0
+volume_possible = 1.0
+volume_raw_long += rvol >= rvol_thresh ? 0.35 : 0.0
+volume_raw_short += rvol >= rvol_thresh ? 0.35 : 0.0
+volume_raw_long += rvol >= rvol_thresh and is_conviction and close > open ? 0.35 : 0.0
+volume_raw_short += rvol >= rvol_thresh and is_conviction and close < open ? 0.35 : 0.0
+volume_raw_long += is_ultra_vol and close > open and long_candle_quality and not is_extended_long ? 0.20 : 0.0
+volume_raw_short += is_ultra_vol and close < open and short_candle_quality and not is_extended_short ? 0.20 : 0.0
+volume_raw_long += rvol >= 1.0 and close > open ? 0.10 : 0.0
+volume_raw_short += rvol >= 1.0 and close < open ? 0.10 : 0.0
+volume_score_long = f_norm(volume_raw_long, volume_possible)
+volume_score_short = f_norm(volume_raw_short, volume_possible)
+
+regime_raw_long = 0.0
+regime_raw_short = 0.0
+regime_possible = 1.0
+
+direction_regime_long = trend_regime_up ? 0.50 : (e_fast > e_slow and htf_trend_up ? 0.35 : (chop_regime ? 0.05 : 0.15))
+direction_regime_short = trend_regime_down ? 0.50 : (e_fast < e_slow and htf_trend_down ? 0.35 : (chop_regime ? 0.05 : 0.15))
+vol_regime_long = compression_regime ? (long_squeeze_fire ? 0.25 : 0.10) : (high_vol_regime ? 0.12 : 0.22)
+vol_regime_short = compression_regime ? (short_squeeze_fire ? 0.25 : 0.10) : (high_vol_regime ? 0.12 : 0.22)
+internals_regime_long = not use_vix ? 0.25 : (vix_falling ? 0.25 : (vix_rising ? 0.05 : 0.15))
+internals_regime_short = not use_vix ? 0.25 : (vix_rising ? 0.23 : (vix_falling ? 0.10 : 0.15))
+
+regime_raw_long += direction_regime_long + vol_regime_long + internals_regime_long
+regime_raw_short += direction_regime_short + vol_regime_short + internals_regime_short
+
+regime_score_long = f_norm(regime_raw_long, regime_possible)
+regime_score_short = f_norm(regime_raw_short, regime_possible)
+
+risk_raw_long = 0.0
+risk_raw_short = 0.0
+risk_possible = 1.0
+risk_raw_long += risk_ok_long ? 0.45 : 0.0
+risk_raw_short += risk_ok_short ? 0.45 : 0.0
+risk_raw_long += not is_extended_long ? 0.35 : 0.0
+risk_raw_short += not is_extended_short ? 0.35 : 0.0
+risk_raw_long += not climax_long ? 0.20 : 0.0
+risk_raw_short += not climax_short ? 0.20 : 0.0
+risk_score_long = f_norm(risk_raw_long, risk_possible)
+risk_score_short = f_norm(risk_raw_short, risk_possible)
+
+weight_sum = math.max(w_trend + w_momentum + w_volume + w_regime + w_risk, 0.01)
+long_confidence = (trend_score_long * w_trend + momentum_score_long * w_momentum + volume_score_long * w_volume + regime_score_long * w_regime + risk_score_long * w_risk) / weight_sum
+short_confidence = (trend_score_short * w_trend + momentum_score_short * w_momentum + volume_score_short * w_volume + regime_score_short * w_regime + risk_score_short * w_risk) / weight_sum
+
+threshold_long = base_threshold
+threshold_short = base_threshold
+threshold_long += chop_regime ? chop_threshold_add : 0.0
+threshold_short += chop_regime ? chop_threshold_add : 0.0
+threshold_long += compression_regime and not long_squeeze_fire ? compression_threshold_add : 0.0
+threshold_short += compression_regime and not short_squeeze_fire ? compression_threshold_add : 0.0
+threshold_long += vix_rising ? risk_off_long_threshold_add : 0.0
+threshold_short -= vix_rising and trend_score_short >= min_trend_score ? risk_off_short_threshold_relief : 0.0
+threshold_long += high_vol_regime ? high_vol_threshold_add : 0.0
+threshold_short += high_vol_regime ? high_vol_threshold_add : 0.0
+threshold_long := f_clamp(threshold_long, 0.50, 0.98)
+threshold_short := f_clamp(threshold_short, 0.50, 0.98)
+
+// ==========================================
+// --- E. SIGNAL STATE AND GATING
+// ==========================================
+
+var float entry_price = na
+var float sl_price = na
+var float tp1_price = na
+var float tp2_price = na
+var bool in_long = false
+var bool in_short = false
+var int last_signal_bar = na
+
+bar_ok = not confirmed_only or barstate.isconfirmed
+cooldown_ok = cooldown_bars == 0 or na(last_signal_bar) or bar_index - last_signal_bar > cooldown_bars
+long_quality_gate = not use_breakout_quality or long_candle_quality
+short_quality_gate = not use_breakout_quality or short_candle_quality
+long_event_gate = not use_event_trigger or long_trigger
+short_event_gate = not use_event_trigger or short_trigger
+long_state_gate = not block_same_side_until_resolved or not in_long
+short_state_gate = not block_same_side_until_resolved or not in_short
+
+raw_signal_long = bar_ok and cooldown_ok and long_state_gate and long_confidence >= threshold_long and trend_score_long >= min_trend_score and risk_score_long >= min_risk_score and long_event_gate and long_quality_gate and not is_extended_long and not climax_long
+raw_signal_short = bar_ok and cooldown_ok and short_state_gate and short_confidence >= threshold_short and trend_score_short >= min_trend_score and risk_score_short >= min_risk_score and short_event_gate and short_quality_gate and not is_extended_short and not climax_short
+
+signal_long = raw_signal_long and (not raw_signal_short or long_confidence > short_confidence)
+signal_short = raw_signal_short and (not raw_signal_long or short_confidence > long_confidence)
+
+if signal_long or signal_short
+    last_signal_bar := bar_index
+
+candidate_long = show_candidates and not signal_long and not signal_short and long_confidence >= threshold_long - candidate_buffer and long_confidence < threshold_long and trend_score_long >= min_trend_score and risk_score_long >= min_risk_score
+candidate_short = show_candidates and not signal_long and not signal_short and short_confidence >= threshold_short - candidate_buffer and short_confidence < threshold_short and trend_score_short >= min_trend_score and risk_score_short >= min_risk_score
+
+// ==========================================
+// --- F. VISUAL INDICATORS
+// ==========================================
+
+plot(use_vwap ? vwap_val : na, color=color.new(color.purple, 35), linewidth=2, title="VWAP")
+p1 = plot(e_fast, color=color.new(color.teal, 55), title="Fast EMA")
+p2 = plot(e_slow, color=color.new(color.orange, 55), title="Slow EMA")
+fill(p1, p2, color=e_fast > e_slow ? color.new(color.green, 90) : color.new(color.red, 90), title="EMA Regime Fill")
+
+plot(show_bands ? bb_up : na, color=color.new(color.gray, 70), title="BB Upper")
+plot(show_bands ? bb_dn : na, color=color.new(color.gray, 70), title="BB Lower")
+plot(show_bands ? kc_up : na, color=color.new(color.blue, 80), title="KC Upper")
+plot(show_bands ? kc_dn : na, color=color.new(color.blue, 80), title="KC Lower")
+
+plotshape(signal_long, title="QSS Long Signal", style=shape.triangleup, location=location.belowbar, color=color.lime, text="L", textcolor=color.white, size=size.normal)
+plotshape(signal_short, title="QSS Short Signal", style=shape.triangledown, location=location.abovebar, color=color.red, text="S", textcolor=color.white, size=size.normal)
+plotshape(candidate_long, title="QSS Long Candidate", style=shape.circle, location=location.belowbar, color=color.new(color.lime, 45), size=size.tiny)
+plotshape(candidate_short, title="QSS Short Candidate", style=shape.circle, location=location.abovebar, color=color.new(color.red, 45), size=size.tiny)
+
+bg_color = trend_regime_up ? color.new(color.green, 94) : (trend_regime_down ? color.new(color.red, 94) : (compression_regime ? color.new(color.yellow, 92) : (chop_regime ? color.new(color.gray, 92) : na)))
+bgcolor(show_regime_bg ? bg_color : na, title="Regime Background")
+
+// ==========================================
+// --- G. GOLDEN ENTRY ZONE + TP/SL VISUALS
+// ==========================================
+
+var box golden_box = na
+var box entry_box = na
+var line sl_line = na
+var line tp1_line = na
+var line tp2_line = na
+var label sl_lbl = na
+var label tp1_lbl = na
+var label tp2_lbl = na
+
+f_clear_drawings() =>
+    if not na(golden_box)
+        box.delete(golden_box)
+    if not na(entry_box)
+        box.delete(entry_box)
+    if not na(sl_line)
+        line.delete(sl_line)
+    if not na(tp1_line)
+        line.delete(tp1_line)
+    if not na(tp2_line)
+        line.delete(tp2_line)
+    if not na(sl_lbl)
+        label.delete(sl_lbl)
+    if not na(tp1_lbl)
+        label.delete(tp1_lbl)
+    if not na(tp2_lbl)
+        label.delete(tp2_lbl)
+
+LINE_EXTEND_BARS = 5
+
+if signal_long
+    f_clear_drawings()
+    in_long := true
+    in_short := false
+    entry_price := close
+    sl_price := model_sl_long
+    risk_per_unit = entry_price - sl_price
+    tp1_price := entry_price + risk_per_unit * tp1_rr
+    tp2_price := entry_price + risk_per_unit * tp2_rr
+
+    zone_height = risk_per_unit * golden_height_mult
+    line_end_idx = bar_index + golden_bars_forward + LINE_EXTEND_BARS
+    golden_box := box.new(bar_index, entry_price + zone_height, bar_index + golden_bars_forward, entry_price - zone_height, border_color=color.new(color.green, 40), bgcolor=golden_color_long)
+    entry_box := box.new(bar_index, entry_price + zone_height * 0.6, bar_index + golden_bars_forward, entry_price - zone_height * 0.6, border_color=color.new(color.lime, 0), bgcolor=color.new(color.lime, 90))
+    sl_line := line.new(bar_index, sl_price, line_end_idx, sl_price, color=color.red, width=2)
+    tp1_line := line.new(bar_index, tp1_price, line_end_idx, tp1_price, color=color.orange, width=2)
+    tp2_line := line.new(bar_index, tp2_price, line_end_idx, tp2_price, color=color.teal, width=2)
+    sl_lbl := label.new(line_end_idx, sl_price, "SL", style=label.style_label_left, color=color.red, textcolor=color.white, size=size.tiny)
+    tp1_lbl := label.new(line_end_idx, tp1_price, "TP1", style=label.style_label_left, color=color.orange, textcolor=color.white, size=size.tiny)
+    tp2_lbl := label.new(line_end_idx, tp2_price, "TP2", style=label.style_label_left, color=color.teal, textcolor=color.white, size=size.tiny)
+
+if signal_short
+    f_clear_drawings()
+    in_short := true
+    in_long := false
+    entry_price := close
+    sl_price := model_sl_short
+    risk_per_unit = sl_price - entry_price
+    tp1_price := entry_price - risk_per_unit * tp1_rr
+    tp2_price := entry_price - risk_per_unit * tp2_rr
+
+    zone_height = risk_per_unit * golden_height_mult
+    line_end_idx = bar_index + golden_bars_forward + LINE_EXTEND_BARS
+    golden_box := box.new(bar_index, entry_price + zone_height, bar_index + golden_bars_forward, entry_price - zone_height, border_color=color.new(color.red, 40), bgcolor=golden_color_short)
+    entry_box := box.new(bar_index, entry_price + zone_height * 0.6, bar_index + golden_bars_forward, entry_price - zone_height * 0.6, border_color=color.new(color.maroon, 0), bgcolor=color.new(color.maroon, 90))
+    sl_line := line.new(bar_index, sl_price, line_end_idx, sl_price, color=color.red, width=2)
+    tp1_line := line.new(bar_index, tp1_price, line_end_idx, tp1_price, color=color.orange, width=2)
+    tp2_line := line.new(bar_index, tp2_price, line_end_idx, tp2_price, color=color.teal, width=2)
+    sl_lbl := label.new(line_end_idx, sl_price, "SL", style=label.style_label_left, color=color.red, textcolor=color.white, size=size.tiny)
+    tp1_lbl := label.new(line_end_idx, tp1_price, "TP1", style=label.style_label_left, color=color.orange, textcolor=color.white, size=size.tiny)
+    tp2_lbl := label.new(line_end_idx, tp2_price, "TP2", style=label.style_label_left, color=color.teal, textcolor=color.white, size=size.tiny)
+
+if in_long and not na(entry_price)
+    if low <= sl_price or high >= tp2_price
+        f_clear_drawings()
+        in_long := false
+        in_short := false
+        entry_price := na
+
+if in_short and not na(entry_price)
+    if high >= sl_price or low <= tp2_price
+        f_clear_drawings()
+        in_short := false
+        in_long := false
+        entry_price := na
+
+// ==========================================
+// --- H. DASHBOARD
+// ==========================================
+
+base_regime_label = trend_regime_up ? "BULL TREND" : (trend_regime_down ? "BEAR TREND" : (compression_regime ? "COMPRESSION" : (chop_regime ? "CHOP" : "MIXED")))
+vix_label = not use_vix ? "OFF" : (vix_rising ? "VIX UP" : (vix_falling ? "VIX DOWN" : "NEUTRAL"))
+regime_label = base_regime_label + " / " + vix_label
+
+if barstate.islast and show_dashboard
+    var table tab = table.new(position.top_right, 2, 11, border_width=1)
+    table.cell(tab, 0, 0, "QSS Refined", bgcolor=color.gray, text_color=color.white)
+    table.cell(tab, 1, 0, "Live Read", bgcolor=color.gray, text_color=color.white)
+
+    table.cell(tab, 0, 1, "Long Conf", bgcolor=color.new(color.green, 82))
+    table.cell(tab, 1, 1, str.tostring(long_confidence * 100.0, "#") + "% / " + str.tostring(threshold_long * 100.0, "#") + "%", bgcolor=color.new(color.green, 82))
+
+    table.cell(tab, 0, 2, "Short Conf", bgcolor=color.new(color.red, 82))
+    table.cell(tab, 1, 2, str.tostring(short_confidence * 100.0, "#") + "% / " + str.tostring(threshold_short * 100.0, "#") + "%", bgcolor=color.new(color.red, 82))
+
+    table.cell(tab, 0, 3, "Regime", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 3, regime_label, bgcolor=color.black, text_color=color.white)
+
+    table.cell(tab, 0, 4, "Trend L/S", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 4, str.tostring(trend_score_long * 100.0, "#") + "% / " + str.tostring(trend_score_short * 100.0, "#") + "%", bgcolor=color.black, text_color=color.white)
+
+    table.cell(tab, 0, 5, "Momentum L/S", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 5, str.tostring(momentum_score_long * 100.0, "#") + "% / " + str.tostring(momentum_score_short * 100.0, "#") + "%", bgcolor=color.black, text_color=color.white)
+
+    table.cell(tab, 0, 6, "Volume L/S", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 6, str.tostring(volume_score_long * 100.0, "#") + "% / " + str.tostring(volume_score_short * 100.0, "#") + "%", bgcolor=color.black, text_color=color.white)
+
+    table.cell(tab, 0, 7, "Risk L/S", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 7, str.tostring(risk_score_long * 100.0, "#") + "% / " + str.tostring(risk_score_short * 100.0, "#") + "%", bgcolor=color.black, text_color=color.white)
+
+    table.cell(tab, 0, 8, "RVOL", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 8, str.tostring(rvol, "#.##"), bgcolor=color.black, text_color=color.white)
+
+    table.cell(tab, 0, 9, "ATR Rank", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 9, str.tostring(atr_rank, "#") + "%", bgcolor=color.black, text_color=color.white)
+
+    table.cell(tab, 0, 10, "Stop ATR", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 10, "L " + str.tostring(model_risk_atr_long, "#.##") + " / S " + str.tostring(model_risk_atr_short, "#.##"), bgcolor=color.black, text_color=color.white)
+
+// ==========================================
+// --- I. ALERTS
+// ==========================================
+
+alertcondition(signal_long, title="QSS Refined Long", message="QSS Refined LONG signal")
+alertcondition(signal_short, title="QSS Refined Short", message="QSS Refined SHORT signal")
+
+if signal_long
+    alert("QSS REFINED LONG | Confidence " + str.tostring(long_confidence * 100.0, "#") + "% | Threshold " + str.tostring(threshold_long * 100.0, "#") + "% | " + regime_label + " | Close " + str.tostring(close), alert.freq_once_per_bar_close)
+
+if signal_short
+    alert("QSS REFINED SHORT | Confidence " + str.tostring(short_confidence * 100.0, "#") + "% | Threshold " + str.tostring(threshold_short * 100.0, "#") + "% | " + regime_label + " | Close " + str.tostring(close), alert.freq_once_per_bar_close)
