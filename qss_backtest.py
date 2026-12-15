@@ -7,19 +7,110 @@ Assumptions (see HANDOFF.md):
 - SL/TP1/TP2 from the script's own risk math. If SL and a target are both touched
   inside one bar, SL is assumed to hit first (conservative).
 - Bid prices only, no spread/slippage/commission.
-- VIX filter is optional: pass vix=vix_flags(df, "data_vix.csv") (daily Cboe VIX, prior day's close).
+- VIX filter is optional: pass vix=vix_flags(df, resolve_vix()) (daily Cboe VIX, prior day's close).
 - HTF (30m) trend uses the last COMPLETED 30m bar (no look-ahead).
 - VWAP resets at 17:00 New York time.
+- Strict train/holdout split: TRAIN = 2024-01-01 to 2025-12-31 (inclusive),
+  HOLDOUT = 2026-01-01+. Never tune on 2026.
 """
+import argparse
+from pathlib import Path
 import numpy as np, pandas as pd
 from numpy.lib.stride_tricks import sliding_window_view
 
+EPS = 1e-9
+DEFAULT_DATA_DIR = Path(__file__).resolve().parent / "data"
+DATASETS = {
+    "US30": "usa30idxusd-m5-bid-2024-01-01-2026-12-14.csv",
+    "SPX500": "usa500idxusd-m5-bid-2024-01-01-2026-12-14.csv",
+    "NAS100": "usatechidxusd-m5-bid-2024-01-01-2026-12-14.csv",
+    "DAX": "deuidxeur-m5-bid-2024-01-01-2026-12-14.csv",
+    "XAUUSD": "xauusd-m5-bid-2024-01-01-2026-12-14.csv",
+    "XAGUSD": "xagusd-m5-bid-2024-01-01-2026-12-14.csv",
+    "USDJPY": "usdjpy-m5-bid-2024-01-01-2026-12-14.csv",
+    "GBPUSD": "gbpusd-m5-bid-2024-01-01-2026-12-14.csv",
+    "BTCUSD": "btcusd-m5-bid-2024-01-01-2026-12-14.csv",
+}
+VIX_FILENAME = "vix_daily.csv"
+ALL_MARKETS = list(DATASETS.keys())
+BASELINE_6_MARKETS = ["US30", "SPX500", "NAS100", "DAX", "XAUUSD", "XAGUSD"]
+UNTESTED_3_MARKETS = ["BTCUSD", "USDJPY", "GBPUSD"]
+
+TRAIN_START = pd.Timestamp("2024-01-01", tz="UTC")
+HOLDOUT_START = pd.Timestamp("2026-01-01", tz="UTC")
+
 # ---------------------------------------------------------------- data
+def resolve_dataset(market_or_path, data_dir=DEFAULT_DATA_DIR):
+    """Resolve a market symbol (e.g. 'US30', 'GBPUSD', 'VIX') or CSV path to a Path."""
+    key = str(market_or_path).strip()
+    upper = key.upper()
+    base = Path(data_dir)
+    if upper in DATASETS:
+        return base / DATASETS[upper]
+    if upper == "VIX":
+        return base / VIX_FILENAME
+    p = Path(key)
+    if p.exists() or "/" in key or "\\" in key or key.lower().endswith(".csv"):
+        if not p.exists() and (base / key).exists():
+            return base / key
+        return p
+    raise KeyError(f"Unknown market '{market_or_path}'. Known markets: {', '.join(ALL_MARKETS)}")
+
+def resolve_vix(data_dir=DEFAULT_DATA_DIR, vix_path=None):
+    """Return path to vix_daily.csv (or explicit override)."""
+    return Path(vix_path) if vix_path else Path(data_dir) / VIX_FILENAME
+
+def resolve_markets(markets=None, data_dir=DEFAULT_DATA_DIR, default=None):
+    """Parse market list or comma-separated string into {market_name: Path}."""
+    if markets is None:
+        items = list(default) if default is not None else list(ALL_MARKETS)
+    elif isinstance(markets, str):
+        items = [x.strip() for x in markets.split(",") if x.strip()]
+    else:
+        items = []
+        for m in markets:
+            items.extend(x.strip() for x in str(m).split(",") if x.strip())
+    if not items:
+        items = list(default) if default is not None else list(ALL_MARKETS)
+    expanded = []
+    for item in items:
+        if item.upper() == "ALL":
+            expanded.extend(ALL_MARKETS)
+        else:
+            expanded.append(item)
+    out = {}
+    for item in expanded:
+        name = item.upper() if item.upper() in DATASETS else Path(item).stem
+        out[name] = resolve_dataset(item, data_dir=data_dir)
+    return out
+
+def split_train_holdout(df):
+    """Return (train_df, holdout_df) with TRAIN = 2024-01-01..2025-12-31 UTC, HOLDOUT = 2026-01-01+ UTC."""
+    train = df[(df.index >= TRAIN_START) & (df.index < HOLDOUT_START)].copy()
+    holdout = df[df.index >= HOLDOUT_START].copy()
+    return train, holdout
+
+def select_split(df, split="train"):
+    """Slice dataframe to 'train' (2024-2025), 'holdout' (2026+), or 'all'."""
+    s = str(split).strip().lower()
+    if s == "train":
+        return df[(df.index >= TRAIN_START) & (df.index < HOLDOUT_START)].copy()
+    if s == "holdout":
+        return df[df.index >= HOLDOUT_START].copy()
+    if s == "all":
+        return df
+    raise ValueError(f"Invalid split '{split}'. Expected 'train', 'holdout', or 'all'.")
+
 def load(path):
     df = pd.read_csv(path)
     df.index = pd.to_datetime(df["timestamp"], unit="ms", utc=True)
     df = df.drop(columns="timestamp")
     return df[~df.index.duplicated()].sort_index()
+
+def load_market(market_or_path, data_dir=DEFAULT_DATA_DIR, split="train"):
+    """Resolve, load, and apply train/holdout split for a market or CSV path."""
+    df = load(resolve_dataset(market_or_path, data_dir=data_dir))
+    return select_split(df, split=split)
 
 # ---------------------------------------------------------------- helpers
 def ema(s, n):  return s.ewm(span=n, adjust=False).mean()
@@ -43,7 +134,7 @@ def dmi(df, n=14, smooth=14):
     up = df.high.diff(); dn = -df.low.diff()
     plus = np.where((up > dn) & (up > 0), up, 0.0)
     minus = np.where((dn > up) & (dn > 0), dn, 0.0)
-    atr = rma(true_range(df), n)
+    atr = rma(true_range(df), n).clip(lower=EPS)
     dip = 100 * rma(pd.Series(plus, index=df.index), n) / atr
     dim = 100 * rma(pd.Series(minus, index=df.index), n) / atr
     dx = 100 * (dip - dim).abs() / (dip + dim).replace(0, np.nan)
@@ -105,7 +196,7 @@ def refined_signals(df, p=None, vix=None):
     if p: P.update(p)
     c, o, h, l = df.close, df.open, df.high, df.low
     ef, es = ema(c, P["ef"]), ema(c, P["es"])
-    atr = rma(true_range(df), P["atr_len"]); atr_s = atr.clip(lower=0.01)
+    atr = rma(true_range(df), P["atr_len"]); atr_s = atr.clip(lower=EPS)
     vw = vwap_daily(df, (h + l + c) / 3)
     hu, hd = htf_trend(df, P["htf"], P["ef"], P["es"])
     slope = ((es - es.shift(P["slope_len"])) / atr_s).fillna(0)
@@ -116,7 +207,7 @@ def refined_signals(df, p=None, vix=None):
     lsf = sq_recent & crossover(c, bb_up); ssf = sq_recent & crossunder(c, bb_dn)
     avg_vol = df.volume.rolling(P["vol_len"]).mean()
     rvol = (df.volume / avg_vol).where(avg_vol > 0, 0.0)
-    rng = (h - l).clip(lower=0.01); body = (c - o).abs(); bf = body / rng
+    rng = (h - l).clip(lower=EPS); body = (c - o).abs(); bf = body / rng
     cl = (c - l) / rng; uw = (h - np.maximum(o, c)) / rng; lw = (np.minimum(o, c) - l) / rng
     conv = bf >= P["min_body"]; ultra = rvol >= P["rvol"] * P["ultra"]
     lq = (cl >= P["min_close_loc"]) & (uw <= P["max_wick"]) & (bf >= P["min_body"])
@@ -208,7 +299,7 @@ def ultimate_signals(df, p=None, vix=None):
     c, o, h, l = df.close, df.open, df.high, df.low
     e10, e20 = ema(c, P["ef"]), ema(c, P["es"])
     vw = vwap_daily(df, c)
-    atr = rma(true_range(df), P["atr_len"])
+    atr = rma(true_range(df), P["atr_len"]); atr_s = atr.clip(lower=EPS)
     hu, _ = htf_trend(df, P["htf"], 10, 20)
     basis, bb_up, bb_dn, kc_up, kc_dn = squeeze_parts(df)
     in_sq = bb_up < kc_up
@@ -216,7 +307,7 @@ def ultimate_signals(df, p=None, vix=None):
     rvol = (df.volume / avg_vol).where(avg_vol > 0, 0.0)
     conv = (c - o).abs() > (h - l) * 0.5
     ultra = rvol > P["rvol"] * 2.0
-    dist = (c - e10) / atr
+    dist = (c - e10) / atr_s
     ext_l, ext_s = dist > P["max_ext"], dist < -P["max_ext"]
     f = lambda m, a: np.where(m, a, 0.0)
     up, dn = c > o, ~(c > o)
@@ -261,7 +352,7 @@ def build_trades(df, t, tp1=1.5, tp2=2.5):
             return int(np.argmax(mask)) if mask.any() else 10**9
         if side == 1: isl, i1, i2 = first(ll <= s), first(hh >= T1), first(hh >= T2)
         else:         isl, i1, i2 = first(hh >= s), first(ll <= T1), first(ll <= T2)
-        rows.append(dict(time=df.index[i], side=side, entry=e, sl=s, risk_pts=R, risk_atr=R / t["atr"].iloc[i],
+        rows.append(dict(time=df.index[i], side=side, entry=e, sl=s, risk_pts=R, risk_atr=R / max(float(t["atr"].iloc[i]), EPS),
                          i_sl=isl, i_tp1=i1, i_tp2=i2))
     tr = pd.DataFrame(rows)
     if tr.empty: return tr
@@ -290,8 +381,10 @@ def stats(tr, col, win_col, label=""):
 def report(name, tr):
     print(f"\n===== {name} =====")
     if tr.empty: print("no trades"); return
+    med_pts = tr.risk_pts.median()
+    pts_fmt = f"{med_pts:.5f}" if med_pts < 1 else (f"{med_pts:.2f}" if med_pts < 100 else f"{med_pts:.0f}")
     print(f"trades: {len(tr)}  (long {int((tr.side==1).sum())} / short {int((tr.side==-1).sum())})  "
-          f"median stop {tr.risk_pts.median():.0f} pts ({tr.risk_atr.median():.2f} ATR)")
+          f"median stop {pts_fmt} pts ({tr.risk_atr.median():.2f} ATR)")
     for col, w, lab in [("R_tp1", "tp1_win", "exit all @TP1 (1.5R)"), ("R_tp2", "tp2_win", "exit all @TP2 (2.5R)"),
                         ("R_split", None, "half TP1 / half TP2")]:
         print(" ", stats(tr, col, w, lab))
@@ -302,12 +395,29 @@ def report(name, tr):
             print(f"  {k}: n={a['n']}  TP1 win {a.get('win_rate')}% avgR {a.get('avg_R')} | TP2 win {b.get('win_rate')}% avgR {b.get('avg_R')}")
 
 if __name__ == "__main__":
-    import sys
-    path = sys.argv[1]
-    df = load(path)
-    print(f"{len(df)} bars, {df.index[0]} -> {df.index[-1]}")
-    print("break-even win rate with zero edge: TP1-only 40.0%, TP2-only 28.6%")
-    tR, mR = refined_signals(df); trR = build_trades(df, tR); report("REFINED (VIX off)", trR)
-    tU, mU = ultimate_signals(df); trU = build_trades(df, tU); report("ULTIMATE (VIX off)", trU)
-    print("\nUltimate raw bars scoring >= threshold:", mU["raw_long"], "long /", mU["raw_short"], "short")
-    trR.to_csv("refined_trades.csv", index=False); trU.to_csv("ultimate_trades.csv", index=False)
+    ap = argparse.ArgumentParser(description="Run QSS baseline backtest.")
+    ap.add_argument("target", nargs="?", help="Optional market symbol or CSV path (overrides --markets).")
+    ap.add_argument("--data-dir", default=str(DEFAULT_DATA_DIR), help="Directory containing market CSVs and vix_daily.csv.")
+    ap.add_argument("--markets", default="US30", help="Comma-separated market names or ALL (default: US30).")
+    ap.add_argument("--split", choices=["train", "holdout", "all"], default="train", help="Data split (default: train = 2024-2025).")
+    ap.add_argument("--vix", action="store_true", help="Enable daily prior-close VIX filter.")
+    ap.add_argument("--vix-path", default=None, help="Optional explicit path to vix_daily.csv.")
+    ap.add_argument("--save-trades", action="store_true", help="Write per-market trade CSVs.")
+    args = ap.parse_args()
+
+    market_map = resolve_markets([args.target] if args.target else args.markets, data_dir=args.data_dir)
+    vix_path = resolve_vix(data_dir=args.data_dir, vix_path=args.vix_path) if args.vix else None
+    vix_tag = "VIX on" if args.vix else "VIX off"
+
+    for mk, path in market_map.items():
+        df = select_split(load(path), split=args.split)
+        vx = vix_flags(df, vix_path) if vix_path else None
+        print(f"\n[{mk} | split={args.split}] {len(df)} bars, {df.index[0]} -> {df.index[-1]}")
+        print("break-even win rate with zero edge: TP1-only 40.0%, TP2-only 28.6%")
+        tR, mR = refined_signals(df, vix=vx); trR = build_trades(df, tR); report(f"{mk} REFINED ({vix_tag})", trR)
+        tU, mU = ultimate_signals(df, vix=vx); trU = build_trades(df, tU); report(f"{mk} ULTIMATE ({vix_tag})", trU)
+        print(f"\n[{mk}] Ultimate raw bars scoring >= threshold:", mU["raw_long"], "long /", mU["raw_short"], "short")
+        if args.save_trades:
+            prefix = mk.lower()
+            trR.to_csv(f"{prefix}_refined_trades.csv", index=False)
+            trU.to_csv(f"{prefix}_ultimate_trades.csv", index=False)

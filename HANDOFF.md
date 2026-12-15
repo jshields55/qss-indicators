@@ -1,6 +1,6 @@
 # QSS Algo: Handoff for any AI agent
 
-Last updated: 2026-12-15 by Claude (chat). Read this file first, then PROGRESS.md and `git log -n 10`.
+Last updated: 2026-12-15 by Antigravity swarm. Read this file first, then PROGRESS.md and `git log -n 10`.
 
 ## 1. Who and how to work with them
 - The user trades TradingView indicators on a Mac (zsh, Homebrew, Terminal). TradingView is on the free plan.
@@ -20,19 +20,17 @@ Instruments: US30, NAS100, SPX500, DAX, XAUUSD, XAGUSD, USDJPY, GBPUSD, BTCUSD.
 - Neither has a session filter or position sizing. Volume on index/metal/FX CFDs is tick volume. VWAP resets daily.
 
 ## 4. Backtest harness (repo root)
-- `qss_backtest.py`: Python port of both models plus trade builder and stats. `vix_flags()` builds a daily-VIX approximation (prior day's Cboe close, 10-day average, 3-day change; no look-ahead).
-- `diag.py`: win rate vs target size compared with random entries using the same stops.
-- `session_test.py`: first-2-hours NY (9:30-11:30 ET) / Asia (19:00-21:00 ET) windows and RVOL filters. Pooled over US30, SPX500, NAS100, XAUUSD.
-- `confl.py`: Refined signals confirmed by an Ultimate setup within 6 or 12 bars (US30, SPX500).
-- `vix_test.py`: VIX on/off, six markets. Final baseline.
-- Scripts read short names (`data_us30.csv`, `data_spx.csv`, `data_nas.csv`, `data_dax.csv`, `data_xau.csv`, `data_xag.csv`, `data_vix.csv`). These are symlinks into `data/` (gitignored). Recreate with `ln -sf data/<long name> data_<short>.csv`.
-- Assumptions: Dukascopy bid prices, entry at signal-bar close, script's own SL, TP1 1.5R, TP2 2.5R, SL assumed first if SL and a target hit in the same bar, no spread/slippage/commission, 30m trend uses last completed 30m bar, VWAP resets 17:00 ET. The Python port has NOT been compared bar-by-bar with TradingView.
+- `qss_backtest.py`: Python port of both models, trade builder, stats, central dataset resolver (`DATASETS` mapping all 9 markets + `vix_daily.csv`), and strict `split_train_holdout`/`select_split` helpers (`TRAIN` = `2024-01-01`..`2025-12-31` UTC, `HOLDOUT` = `2026-01-01+` UTC). `vix_flags()` builds a daily-VIX approximation (prior day's Cboe close, 10-day average, 3-day change; no look-ahead). Fixed `atr_s`/`rng` `clip(lower=0.01)` bug to `EPS = 1e-9` for FX/low-price pairs (`GBPUSD` median 5m ATR `0.000387`).
+- `diag.py`, `vix_test.py`, `session_test.py`, `confl.py`: all updated to accept `--data-dir`, `--markets`, `--split` (default `train`), removing the `data_*.csv` symlink dependency.
+- `feature_audit.py`: evaluates every individual signal/score component and filter across all 9 markets strictly on TRAIN (`2024-2025`), using Newey-West HAC t-stats, sequential 2.0 ATR SL trade win rates, and BH FDR control.
+- `entry_exit_lab.py`: tests 198 entry/exit/filter variants across all 9 markets strictly on TRAIN (`2024-2025`) with realistic 1x and 2x per-instrument spread/slippage, Golden Zone pullback limits (zero intra-bar look-ahead), stop/target grids, partials+BE, time stops, and matched random controls.
+- Assumptions: Dukascopy bid prices, `htf_trend` uses last completed 30m bar (`shift(1)`), VWAP resets 17:00 ET, conservative SL-first intra-bar tie-breaking. The Python port has NOT yet been diffed bar-by-bar against TradingView (`qss_ultimate.pine` uses `barstate.isnew` tick rather than bar close).
 
 ## 5. Environment and data
 - Python: `python3 -m venv .venv && source .venv/bin/activate && pip install pandas numpy`
 - 5m data, 2024-01-01 to 2026-12-14, from `npx dukascopy-node -i <id> -from 2024-01-01 -to 2026-12-14 -t m5 -f csv -v -dir ./data` with ids `usa30idxusd`, `usa500idxusd`, `usatechidxusd`, `deuidxeur`, `xauusd`, `xagusd`, `usdjpy`, `gbpusd`, `btcusd`. The `-v` flag adds volume.
 - VIX daily: `curl -L -o data/vix_daily.csv https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv`
-- BTCUSD, USDJPY and GBPUSD data exist but have NOT been tested.
+- All 9 markets are now wired into `qss_backtest.py` and tested on TRAIN (`2024-01-01`..`2025-12-31`). The `2026-01-01+` holdout remains untouched.
 
 ## 6. Results so far (break-even win rate with zero edge is 40.0% at 1.5R and 28.6% at 2.5R)
 - US30 alone: Refined 40.5% / 28.5%; Ultimate 40.1% / 30.1%; random entries with the same stops 40.2% / 28.4%.
@@ -42,17 +40,31 @@ Instruments: US30, NAS100, SPX500, DAX, XAUUSD, XAGUSD, USDJPY, GBPUSD, BTCUSD.
 - Refined confirmed by Ultimate (US30, SPX500): about 40% / 29%.
 - Per market at 1.5R (Refined, VIX off): NAS100 42.7%, DAX 41.1%, XAUUSD 41.5%, US30 40.5%, SPX500 39.4%, XAGUSD 37.5%. All within about 2 standard errors of 40%.
 - Win rate at every target size from 0.5R to 3R is within about 1 point of random.
-- Conclusion: across about 11,800 signals, neither script beats random entries at a 2 ATR stop, and the filters (session, volume, VIX, confluence) did not create an edge. A 55% win rate at 1:2 would mean about +0.65R per trade, far above anything seen; treat any backtest that easily shows it as suspect.
+- **3 newly tested markets on TRAIN (2024-2025, `qss_backtest.py --split train`, VIX off)**:
+  - `BTCUSD`: Refined 40.6% / 29.9% (`n=1,328`, `avgR +0.015/+0.046`); Ultimate 39.5% / 28.9% (`n=993`).
+  - `USDJPY`: Refined 43.0% / 31.2% (`n=1,352`, `avgR +0.076/+0.092`); Ultimate 39.8% / 29.1% (`n=882`).
+  - `GBPUSD`: Refined 36.6% / 25.2% (`n=1,430`, `avgR -0.086/-0.118`); Ultimate 38.1% / 27.0% (`n=827`).
+  - Pooled `vix_test.py` across these 3 markets @1.5R: Refined VIX off 40.0% (`n=4,110`), VIX on 40.4% (`n=3,486`).
+- **Feature audit (`feature_audit.py`, TRAIN 2024-2025 across all 9 markets, >1.34M bars)**:
+  - Full models pooled on TRAIN: `Refined(VIXon)` `wr15=40.4%` (`n=10,232, z=+0.73`), `Ultimate(VIXon)` `39.5%` (`n=4,714, z=-0.64`). Neither score is monotonically predictive.
+  - 5m momentum/squeeze triggers mean-revert after bar close (`squeeze_fire`: `mu_h12=-0.0712 ATR, t=-4.60, q=5.79e-5`, `0/9` markets positive at 1h; `BB_breakout`: `mu_h12=-0.0490, t=-3.89, q=4.29e-4`).
+  - Trend, volume, quality, compression/chop, and VIX filters are mostly noise or reflect 2024-2025 bull drift. Only `NY 9:30-11:30 ET` (`wr15=41.5% vs 39.6%, q=0.0026`) and `high_vol >= 85%` (`mu_diff=+0.0615 ATR, t=+4.44`, `wr15 q=0.109`) show statistical lift, at most `+0.038 R` gross (far below costs).
+- **Entry & Exit Lab (`entry_exit_lab.py`, 198 variants on TRAIN 2024-2025 across all 9 markets)**:
+  - **0 / 198 variants** survive realistic 1x spread/slippage vs matched random controls, and **0 / 198** are positive at 2x costs.
+  - Golden Zone pullback limit entries (`gz_mid` `39.86%`, `gz_inner` `39.38%`, `gz_fav` `39.14%` @1.5R) perform worse than `next_open` (`40.18%`) and worse than matched `Random gz_fav` (`40.33%`) due to adverse selection on breakout candles.
+  - Tighter stops (`1.0-1.5 ATR`) amplify cost drag; `3.0 ATR` dilutes cost (`-0.092 R` net 1x @3R); partials+BE at `1.0R` inflate nominal win rate (`33.6% -> 49.6%`) while reducing gross `avg_R`; time stops stay net negative.
+  - Best 1x variants combining `NY 9:30-11:30` + `high_vol` (`F2_Ref_vixOn_ny930_high_vol_next_open_TP2.5`: `n=801, gross=+0.1230 +- 0.0578 R, net_1x=+0.0546 R, net_2x=-0.0138 R`; `F2_Ref_vixOn_ny930_next_open_TP2.5`: `n=985, net_1x=+0.0385 R`) remain within `< 1 SE` of `Random_ny930_next_open_TP2.5` (`n=1,083, gross=+0.0859 +- 0.0492 R, net_1x=+0.0034 R`).
+- **Conclusion**: Across ~12,385+ Refined trades, 198 entry/exit/filter variants, and a full 9-market component audit on 2024-2025 TRAIN, the existing QSS indicators have no deployable net edge after transaction costs and do not beat matched random entries. The 2026 holdout remains untouched. A 55% win rate at 1:2 (+0.65R) is far above anything supported by these signals; building a profitable indicator will require genuinely new alpha hypotheses (e.g. mean reversion / higher timeframe structure) rather than recombining the current QSS triggers.
 
 ## 7. Next steps
-1. Make scripts take data paths as arguments (remove the symlink dependence).
-2. Split data: build/tune on 2024-2025, hold out 2026 until the end. Log every variant tried and report n and standard errors (multiple-testing risk).
-3. Feature audit: for each score component, measure forward movement (signed, in ATR units, over several horizons) and bucketed hit rates; drop components that do not predict.
-4. Test entries and exits: golden zone pullback (limit) entries (zone = entry +/- 0.3R), stop 1 to 3 ATR, target grid, partials and break-even, time stops.
-5. Add spread/slippage per instrument and next-bar-open entries.
-6. Test BTCUSD, USDJPY, GBPUSD.
-7. Merge surviving pieces into one Pine script; verify signals on TradingView against the Python port on specific bars.
-8. Realistic success criterion: expectancy of at least +0.1R after costs on the 2026 holdout across several instruments. The 55% at 1:2 target is the user's aspiration.
+1. ~~Make scripts take data paths as arguments (remove the symlink dependence).~~ (Done)
+2. ~~Split data: build/tune on 2024-2025, hold out 2026 until the end. Log every variant tried and report n and standard errors (multiple-testing risk).~~ (Done; 2026 holdout untouched)
+3. ~~Feature audit: for each score component, measure forward movement (signed, in ATR units, over several horizons) and bucketed hit rates; drop components that do not predict.~~ (Done)
+4. ~~Test entries and exits: golden zone pullback (limit) entries, stop 1 to 3 ATR, target grid, partials and break-even, time stops.~~ (Done)
+5. ~~Add spread/slippage per instrument and next-bar-open entries.~~ (Done)
+6. ~~Test BTCUSD, USDJPY, GBPUSD.~~ (Done)
+7. Design and test new candidate edge hypotheses on TRAIN (`2024-2025`) before any Pine merge/TradingView diff—e.g. fading the 5m breakout mean reversion (`squeeze_fire` / `BB_breakout` showed negative 1h drift) or higher-timeframe (`15m`/`1h`) structure, with realistic spread/slippage.
+8. Only evaluate the `2026-01-01+` holdout once a candidate clears `+0.1R` net after costs on TRAIN across multiple instruments.
 
 ## 8. Rules for agents
 - Do not change the golden zone drawing logic unless the user asks.
