@@ -38,3 +38,12 @@
 ## Handoff Log
 
 - **2026-12-15:** Initialized `PROGRESS.md` to sync work between Claude and Antigravity via GitHub.
+
+---
+
+## Update 2026-12-15 (baseline complete)
+
+- `qss_backtest.py` now includes `vix_flags()` (daily Cboe VIX, prior day's close) and a `vix=` argument on both models. New scripts: `session_test.py`, `confl.py`, `vix_test.py`. Scripts still use short data names (data_us30.csv etc.); needs a path fix to point at `data/`.
+- Baseline, six markets (US30, SPX500, NAS100, DAX, XAUUSD, XAGUSD), 5m, 2024 to 2026: win rate is about 40% at 1.5R and 29% at 2.5R, the same as random entries with the same stops (break-even is 40.0% and 28.6%). VIX, first-2-hours session, volume and Ultimate+Refined agreement filters did not create an edge.
+- Ultimate is long-biased (shorts need a perfect 10.0 score) and its stop has no distance cap. Refined's stops are always 2 to 2.8 ATR.
+- Next: fix data paths, split 2024-2025 (tune) from 2026 (hold out), feature audit of the score components, test golden zone pullback entries and exit changes, then merge into one script. BTCUSD, USDJPY and GBPUSD not tested yet.
