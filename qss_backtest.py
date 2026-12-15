@@ -2,12 +2,12 @@
 QSS baseline backtest (Python port of the Pine logic).
 Ports: QSS Refined Manual Edge and QSS Ultimate, run on Dukascopy 5m CSVs.
 
-Assumptions (see README in the Notion page):
+Assumptions (see HANDOFF.md):
 - Entry at the close of the signal bar (the levels the indicator draws).
 - SL/TP1/TP2 from the script's own risk math. If SL and a target are both touched
   inside one bar, SL is assumed to hit first (conservative).
 - Bid prices only, no spread/slippage/commission.
-- VIX filter is OFF (no VIX data yet).
+- VIX filter is optional: pass vix=vix_flags(df, "data_vix.csv") (daily Cboe VIX, prior day's close).
 - HTF (30m) trend uses the last COMPLETED 30m bar (no look-ahead).
 - VWAP resets at 17:00 New York time.
 """
@@ -76,8 +76,24 @@ def squeeze_parts(df, n=20, bbm=2.0, kcm=1.5):
     kc_up, kc_dn = basis + kc * kcm, basis - kc * kcm
     return basis, bb_up, bb_dn, kc_up, kc_dn
 
+
+def vix_flags(df, vix_path, ma_len=10, slope_len=3):
+    """Daily VIX approximation of the scripts' VIX filter, using the PRIOR day's close (no look-ahead)."""
+    v = pd.read_csv(vix_path); v["DATE"] = pd.to_datetime(v["DATE"], format="%m/%d/%Y").astype("datetime64[ns]")
+    v = v.sort_values("DATE").set_index("DATE")["CLOSE"]
+    ma = v.rolling(ma_len).mean(); dl = v - v.shift(slope_len)
+    d = pd.DataFrame({"close": v, "ma": ma, "delta": dl}).reset_index()
+    ny = df.index.tz_convert("America/New_York")
+    key = pd.DataFrame({"t": df.index, "day": pd.to_datetime(ny.date).astype("datetime64[ns]")})
+    m = pd.merge_asof(key.sort_values("day"), d, left_on="day", right_on="DATE",
+                      direction="backward", allow_exact_matches=False).sort_values("t")
+    rising = ((m.close > m.ma) & (m.delta > 0)).to_numpy()
+    falling = ((m.close < m.ma) & (m.delta < 0)).to_numpy()
+    danger = (m.close > m.ma).to_numpy()
+    return dict(rising=rising, falling=falling, danger=danger)
+
 # ---------------------------------------------------------------- Refined
-def refined_signals(df, p=None):
+def refined_signals(df, p=None, vix=None):
     P = dict(ef=10, es=20, slope_len=5, min_slope=0.05, min_spread=0.05, sq_len=20,
              sq_lb=8, vol_len=20, rvol=1.5, ultra=2.0, min_close_loc=0.62, max_wick=0.45,
              min_body=0.30, max_ext=3.5, max_vwap_ext=4.0, climax=2.2, cooldown=5,
@@ -137,7 +153,13 @@ def refined_signals(df, p=None):
     dirs = np.where(trd, .5, np.where((ef < es) & hd, .35, np.where(chop, .05, .15)))
     voll = np.where(comp, np.where(lsf, .25, .10), np.where(hv, .12, .22))
     vols = np.where(comp, np.where(ssf, .25, .10), np.where(hv, .12, .22))
-    rgl, rgs = dirl + voll + .25, dirs + vols + .25         # VIX off -> internals = 0.25
+    vr = vix["rising"] if vix else np.zeros(len(df), bool)
+    vf = vix["falling"] if vix else np.zeros(len(df), bool)
+    if vix:
+        il = np.where(vf, .25, np.where(vr, .05, .15)); is_ = np.where(vr, .23, np.where(vf, .10, .15))
+    else:
+        il = is_ = .25                                  # VIX off -> internals = 0.25
+    rgl, rgs = dirl + voll + il, dirs + vols + is_
     kl = f(ok_l, .45) + f(~ext_l, .35) + f(~clx_l, .20)
     ks = f(ok_s, .45) + f(~ext_s, .35) + f(~clx_s, .20)
     w = P["w"]; wsum = sum(w)
@@ -145,6 +167,7 @@ def refined_signals(df, p=None):
     conf_s = (ts * w[0] + ms * w[1] + vs * w[2] + rgs * w[3] + ks * w[4]) / wsum
     thr_l = P["base_thr"] + f(chop, P["chop_add"]) + f(comp & ~lsf, P["comp_add"]) + f(hv, P["hv_add"])
     thr_s = P["base_thr"] + f(chop, P["chop_add"]) + f(comp & ~ssf, P["comp_add"]) + f(hv, P["hv_add"])
+    thr_l = thr_l + f(vr, 0.08); thr_s = thr_s - f(vr & (ts >= P["min_trend"]), 0.02)
     thr_l, thr_s = np.clip(thr_l, .5, .98), np.clip(thr_s, .5, .98)
     base_l = (conf_l >= thr_l) & (tl >= P["min_trend"]) & (kl >= P["min_risk"]) & ~ext_l & ~clx_l
     base_s = (conf_s >= thr_s) & (ts >= P["min_trend"]) & (ks >= P["min_risk"]) & ~ext_s & ~clx_s
@@ -178,7 +201,7 @@ def refined_signals(df, p=None):
     return t, dict(P=P)
 
 # ---------------------------------------------------------------- Ultimate
-def ultimate_signals(df, p=None):
+def ultimate_signals(df, p=None, vix=None):
     P = dict(ef=10, es=20, rvol=1.5, min_score=10.0, max_ext=3.5, atr_len=14, risk_mult=2.0,
              tp1=1.5, tp2=2.5, vol_len=20, htf="30min", use_vwap=True)
     if p: P.update(p)
@@ -201,6 +224,8 @@ def ultimate_signals(df, p=None):
         + f((rvol > P["rvol"]) & conv & up, 2.0) + f(ultra & up, 1.5) - f(ext_l, 7.0)
     sS = f(e10 < e20, 1.5) + f((c < vw) & P["use_vwap"], 1.5) + f(~hu, 2.0) + f(in_sq, 1.5) \
         + f((rvol > P["rvol"]) & conv & dn, 2.0) + f(ultra & dn, 1.5) - f(ext_s, 7.0)
+    if vix:
+        sL = sL - f(vix["danger"], 2.5); sS = sS - f(vix["danger"], 2.5)
     sigL, sigS = (sL >= P["min_score"]), (sS >= P["min_score"])
     # drawing-state logic: a new setup only when not already in that side
     n = len(df); sig = np.zeros(n, dtype=np.int8)

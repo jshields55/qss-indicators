@@ -1,2 +1,9 @@
 data/
 .DS_Store
+.DS_Store
+data/
+data_*.csv
+*_trades.csv
+*_results.csv
+.venv/
+__pycache__/
