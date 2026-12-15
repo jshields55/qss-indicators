@@ -107,10 +107,24 @@ def load(path):
     df = df.drop(columns="timestamp")
     return df[~df.index.duplicated()].sort_index()
 
-def load_market(market_or_path, data_dir=DEFAULT_DATA_DIR, split="train"):
-    """Resolve, load, and apply train/holdout split for a market or CSV path."""
+def resample_ohlcv(df, rule="15min"):
+    """Resample 5m OHLCV bars with zero look-ahead (left-labeled, left-closed, dropping empty bars)."""
+    if rule is None:
+        return df.copy()
+    r = str(rule).strip().lower()
+    alias = {"5m": "5min", "15m": "15min", "30m": "30min", "60m": "60min"}
+    r = alias.get(r, r)
+    if r in ("", "5min"):
+        return df.copy()
+    agg = {"open": "first", "high": "max", "low": "min", "close": "last", "volume": "sum"}
+    out = df.resample(r, label="left", closed="left").agg(agg)
+    return out.dropna(subset=["open", "high", "low", "close"])
+
+def load_market(market_or_path, data_dir=DEFAULT_DATA_DIR, split="train", tf="5min"):
+    """Resolve, load, apply train/holdout split, and optionally resample timeframe."""
     df = load(resolve_dataset(market_or_path, data_dir=data_dir))
-    return select_split(df, split=split)
+    df = select_split(df, split=split)
+    return resample_ohlcv(df, rule=tf)
 
 # ---------------------------------------------------------------- helpers
 def ema(s, n):  return s.ewm(span=n, adjust=False).mean()
@@ -400,6 +414,7 @@ if __name__ == "__main__":
     ap.add_argument("--data-dir", default=str(DEFAULT_DATA_DIR), help="Directory containing market CSVs and vix_daily.csv.")
     ap.add_argument("--markets", default="US30", help="Comma-separated market names or ALL (default: US30).")
     ap.add_argument("--split", choices=["train", "holdout", "all"], default="train", help="Data split (default: train = 2024-2025).")
+    ap.add_argument("--tf", choices=["5min", "15min"], default="5min", help="Bar timeframe (default: 5min).")
     ap.add_argument("--vix", action="store_true", help="Enable daily prior-close VIX filter.")
     ap.add_argument("--vix-path", default=None, help="Optional explicit path to vix_daily.csv.")
     ap.add_argument("--save-trades", action="store_true", help="Write per-market trade CSVs.")
@@ -410,14 +425,14 @@ if __name__ == "__main__":
     vix_tag = "VIX on" if args.vix else "VIX off"
 
     for mk, path in market_map.items():
-        df = select_split(load(path), split=args.split)
+        df = resample_ohlcv(select_split(load(path), split=args.split), rule=args.tf)
         vx = vix_flags(df, vix_path) if vix_path else None
-        print(f"\n[{mk} | split={args.split}] {len(df)} bars, {df.index[0]} -> {df.index[-1]}")
+        print(f"\n[{mk} | tf={args.tf} | split={args.split}] {len(df)} bars, {df.index[0]} -> {df.index[-1]}")
         print("break-even win rate with zero edge: TP1-only 40.0%, TP2-only 28.6%")
-        tR, mR = refined_signals(df, vix=vx); trR = build_trades(df, tR); report(f"{mk} REFINED ({vix_tag})", trR)
-        tU, mU = ultimate_signals(df, vix=vx); trU = build_trades(df, tU); report(f"{mk} ULTIMATE ({vix_tag})", trU)
+        tR, mR = refined_signals(df, vix=vx); trR = build_trades(df, tR); report(f"{mk} {args.tf} REFINED ({vix_tag})", trR)
+        tU, mU = ultimate_signals(df, vix=vx); trU = build_trades(df, tU); report(f"{mk} {args.tf} ULTIMATE ({vix_tag})", trU)
         print(f"\n[{mk}] Ultimate raw bars scoring >= threshold:", mU["raw_long"], "long /", mU["raw_short"], "short")
         if args.save_trades:
-            prefix = mk.lower()
+            prefix = f"{mk.lower()}_{args.tf}"
             trR.to_csv(f"{prefix}_refined_trades.csv", index=False)
             trU.to_csv(f"{prefix}_ultimate_trades.csv", index=False)
