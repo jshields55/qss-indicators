@@ -17,6 +17,9 @@
 - `entry_exit_lab.py` — 198-variant entry/exit/filter lab on 5m TRAIN (`2024-2025`) across all 9 markets with next-bar-open, Golden Zone limit entries, stop/target grids, partials+BE, time stops, matched random controls, and 1x/2x spread/slippage.
 - `tf_mr_audit.py` — 15m QSS feature/filter audit + 24 pullback-in-trend + 40 mean-reversion/fade variants across 5m and 15m on TRAIN (`2024-2025`) with matched random controls and BH FDR control.
 - `pivot_lab.py` — 748-variant 15m QSS, pullback-in-trend, and mean-reversion/fade lab across all 9 markets (`6,732` runs) on TRAIN (`2024-2025`) with 1x/2x spread/slippage and matched controls.
+- `sr_orb_lab.py` — 660-variant Support/Resistance & ORB lab (`5min` & `15min`, `5,940` rows) on TRAIN (`2024-2025`) with causal `(5,5)` pivots, prior-day `PDH/PDL`, ORBs, `next_open` vs Golden Zone limits, `1x/2x` costs, and matched controls.
+- `ob_smc_lab.py` — Order Blocks, FVG mitigation, BOS & Liquidity Sweeps lab on TRAIN (`2024-2025`) across all 9 markets: `5min`/`15min` (488 strategy + 72 controls) and `1h`/`4h` follow-up (496 strategy + 48 controls) with directional random controls and `1x/2x` costs.
+- `htf_lab.py` — 535-variant `1h` / `4h` & MTF `4h/1h -> 15m` lab (`4,815` rows) on TRAIN (`2024-2025`) testing QSS Refined/Ultimate, Donchian/EMA pullbacks & breakouts, Golden Zone limits, `1x/2x` costs, and `Random`/`RandomLong` controls.
 - `data/` *(gitignored)* — Dukascopy 5m CSVs (`2024-01-01` to `2026-12-14` for `btcusd`, `deuidxeur`, `gbpusd`, `usa30idxusd`, `usa500idxusd`, `usatechidxusd`, `usdjpy`, `xagusd`, `xauusd`) plus `vix_daily.csv`.
 
 ---
@@ -26,7 +29,7 @@
 - `.venv/` created with `pandas` and `numpy` (gitignored).
 - Symlink dependency removed across all scripts; `qss_backtest.py` resolves all 9 markets + VIX directly under `data/` and enforces strict `TRAIN` (`2024-01-01`..`2025-12-31` UTC) vs `HOLDOUT` (`2026-01-01+` UTC) isolation.
 - Fixed FX `clip(lower=0.01)` bug on `atr_s` and `rng` (`EPS = 1e-9`), enabling accurate `GBPUSD` and `USDJPY` evaluation.
-- Completed 3 untested markets baseline on TRAIN, 5m `feature_audit.py` + 198-variant `entry_exit_lab.py`, and Phase 2 (`resample_ohlcv`/`--tf 15min` baseline, `tf_mr_audit.py`, and 748-variant `pivot_lab.py`), all verified independently on TRAIN (`2024-2025`). **2026 holdout remains strictly untouched.**
+- Completed Phases 1–3 across all 9 markets on TRAIN (`2024-2025`): baseline + FX fix, `feature_audit.py` (5m), `entry_exit_lab.py` (198 variants), `tf_mr_audit.py` (5m & 15m), `pivot_lab.py` (748 variants), and Phase 3 Reworks (`sr_orb_lab.py` 660 variants, `ob_smc_lab.py` 488 5m/15m + 496 1h/4h variants, `htf_lab.py` 535 variants), all independently verified. **2026 holdout remains strictly untouched.**
 
 ---
 
@@ -37,8 +40,9 @@
 - [x] Run baseline on TRAIN for `BTCUSD`, `USDJPY`, `GBPUSD`.
 - [x] Complete 9-market component audit (`feature_audit.py`) and 198-variant entry/exit + cost test (`entry_exit_lab.py`) on TRAIN.
 - [x] Add zero-lookahead `resample_ohlcv` / `--tf 15min` and complete `tf_mr_audit.py` + 748-variant `pivot_lab.py` (15m QSS, pullback-in-trend, mean-reversion/fade) on TRAIN.
-- [ ] Pivot to an uncorrelated signal family or higher timeframe (`1h`/`4h` swing structure where spread/ATR `< 0.05 ATR`, or order-flow/session-breakout features outside QSS) on TRAIN (`2024-2025`).
-- [ ] Keep 2026 holdout untouched until a candidate achieves >= +0.1R net after costs across multiple instruments on TRAIN.
+- [x] Complete Phase 3 Reworks (`sr_orb_lab.py`, `ob_smc_lab.py` on `5m`/`15m` and `1h`/`4h`, `htf_lab.py`) on TRAIN (`2024-2025`).
+- [ ] Decide with the user whether to pursue `4h`/`1h` `FVG_MIT` (`zone_edge` + `struct_cap`, ~`+0.084 R` net `2x` / `+0.111 R` net `1x`) as a discretionary higher-timeframe indicator or stop pursuing automated 5m/15m QSS strategies.
+- [ ] Keep 2026 holdout untouched until a final candidate is locked for single-shot out-of-sample validation.
 
 ---
 
@@ -72,3 +76,10 @@
 - **Audit (`tf_mr_audit.py`, 5m & 15m TRAIN)**: All 15m features and 8 filter lifts fail BH FDR (`q15 >= 0.44`, `q15_lift >= 0.278`; `NY 9:30-11:30` lift vanishes on 15m). `0 / 24` pullback-in-trend variants beat matched random or pass FDR. 5m mean-reversion drift (`fade:squeeze_fire` `+0.0712 ATR` 1h) vanishes on 15m (`-0.0294 ATR, t=-1.11`), and top nominal fade cells (`5m fade:ExtEMA10>=2.0` `41.0%` @1.5R `q=0.0796`, `15m fade:BB_breakout+chop18` `30.4%` @2.5R `q=0.141`) fail FDR and stay `< +0.06 R` gross.
 - **Pivot Lab (`pivot_lab.py`, 748 variants across 9 markets = 6,732 runs)**: 15m ATR (~1.8x 5m) halves cost/ATR (`0.096-0.316 ATR`), yet **`3 / 748`** (`0.4%`) have `net_1x_R > 0`, **`0 / 748`** have `net_2x_R > 0`, and **`0 / 748`** reach `+0.10 R` net (`Q15_Ref_vixOn_ny930_next_open_TP2.5` `+0.0299 R` net 1x / `-0.0204 R` net 2x; `Q15_Ultimate_vixOn_model_next_open_TP2.5` `+0.0243 R` / `-0.0675 R`; `PB_15min_pb_vwap_ny930_atr2.0_TP2.5` `+0.0056 R` / `-0.0569 R`; `MR_` `0 / 390` > 0 `net_1x_R`).
 - **Holdout status**: `2026-01-01+` holdout remains strictly untouched across all 946 tested variants.
+
+## Update 2026-12-15 (Phase 3: Strategy Reworks 1–3 + `1h`/`4h` SMC Follow-Up)
+- **Rework 1 (`sr_orb_lab.py`, 660 variants, 5m & 15m)**: `net_1x_R > 0`: `51 / 660`; `net_2x_R > 0`: `5 / 660`; `net_1x_R >= +0.10`: `1 / 660`; `net_2x_R >= +0.10`: `0 / 660`. Top `15min_orb_ny15_retest_htf1h_rvol_next_atr2_TP2.5` (`n=713, gross=+0.2027 R, net_1x=+0.1460 R, net_2x=+0.0893 R` vs `ctrl_gross=+0.0363 R`) fails 660-trial multiple testing (`z_2x=1.43`) and per-market consistency (`4/9` negative at `1x`, `5/9` at `2x`). `PDHL` and `PIVOT` had `0 / 252` > 0 at `2x`; `5min` had `0 / 330` > 0 at `2x`; Golden Zone pullbacks underperformed `next_open`.
+- **Rework 2 (`ob_smc_lab.py`, 488 strategy + 72 controls, 5m & 15m)**: `net_1x_R > 0`: `34 / 488`; `net_2x_R > 0`: `2 / 488`; `net_1x_R >= +0.10`: `1 / 488` (`15min_OB_BNC_htf1h_ny930_next_open_atr_2.0_TP2.5` `+0.1003 R` net 1x / `+0.0375 R` net 2x, Long-carried); `net_2x_R >= +0.10`: `0 / 488`. Discovered genuine symmetric gross signal in `15min_FVG_MIT_zone_edge_atr_2.0_TP2.5` (`n=9,663, 51.9%` L, `gross=+0.1134 R, z=+6.83` vs `ctrl_dir=+0.0153 R`, positive on both L & S), blocked by 15m costs (`net_1x=+0.0410 R, net_2x=-0.0314 R`).
+- **Rework 3 (`htf_lab.py`, 535 variants on `1h`/`4h` & MTF `15m`)**: `1h`/`4h` cut 1x cost to `0.022-0.154 ATR`, but 2024-2025 bull drift gave blind `C_RandomLong_4h_model_TP2.5` `+0.1724 R` gross / `+0.1388 R` net 2x (`1h` `+0.1291` / `+0.0619`). `MTF 4h/1h -> 15m` had `0` > 0 at `2x`. `HTF_1h_dc20_htf_gz_inner_atr_2.5_TP2.5` (`n=1,720, net_1x=+0.1433 R, net_2x=+0.1146 R`) won only on `LONG` (`+0.3164 R` gross) while `SHORT` lost (`-0.0386 R` gross / `-0.0921 R` net 2x).
+- **`1h`/`4h` SMC Follow-Up (`ob_smc_lab.py --tfs 1h 4h`, 496 strategy + 48 controls)**: `4h_BOS_htf_align` (`+0.1318 R` net 2x) was a 2024 bull artifact (`LONG +0.3238` vs `SHORT -0.2086`; `2024 +0.2907` -> `2025 +0.0484`). **`4h_FVG_MIT_zone_edge_struct_cap_TP2.0`** (`n=1,137, 53.0%` L, `fill=79.32%, win=37.91%, gross=+0.1372 R, z=+3.18, net_1x=+0.1108 R, net_2x=+0.0843 R`, `8/9` markets >0 at 1x & 2x, `2024/2025` `+0.1299/+0.1410` gross) and **`1h_FVG_MIT_zone_edge_struct_cap_TP2.5`** (`n=3,599, gross=+0.1417 R, z=+5.17, net_1x=+0.0832 R, net_2x=+0.0248 R`) confirm `FVG_MIT` (`zone_edge` + `struct_cap`) as the strongest non-drift structural edge, still just shy of `+0.10 R` at `2x` stress costs.
+- **Holdout status**: `2026-01-01+` holdout remains strictly untouched.
