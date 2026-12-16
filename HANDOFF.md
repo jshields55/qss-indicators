@@ -14,10 +14,11 @@ Targets: backtested win rate of at least 55% with risk-to-reward of at least 1:2
 How they trade: 5m chart (sometimes 15m), mainly the first 2 hours of the New York and Asia sessions, check that volume supports the signal and that the VIX is not spiking.
 Instruments: US30, NAS100, SPX500, DAX, XAUUSD, XAGUSD, USDJPY, GBPUSD, BTCUSD.
 
-## 3. The two scripts (repo root)
-- `qss_ultimate.pine`: original. Additive score; signal when score >= 10. Long max 13.5 (has a squeeze-fire bonus), short max is exactly 10.0 (no short squeeze term), so shorts need every factor and no VIX penalty. SL = lower of (close - 2 ATR) and EMA20 with NO cap on stop distance, so the stop, zone height and targets blow out when price is far from EMA20 (likely cause of the NAS100/US30 golden zone distortion). Not bar-confirmed; setups are built on the first tick of a new bar.
-- `qss_refined.pine`: newer. Normalized 0-1 scores (trend, momentum, volume, regime, risk) with weights, dynamic thresholds, quality filters, cooldown, same-side lockout until SL or TP2 is touched, stop cap (min 0.6 / max 2.8 ATR). Stops are always 2 to 2.8 ATR, so TP1 (1.5R) and TP2 (2.5R) sit roughly 3 to 7 ATR away.
-- Neither has a session filter or position sizing. Volume on index/metal/FX CFDs is tick volume. VWAP resets daily.
+## 3. Pine scripts (repo root)
+- `qss_ultimate.pine`: original 5m/15m scalper. Additive score; signal when score >= 10. Long max 13.5 (has a squeeze-fire bonus), short max is exactly 10.0 (no short squeeze term), so shorts need every factor and no VIX penalty. SL = lower of (close - 2 ATR) and EMA20 with NO cap on stop distance. Not bar-confirmed; setups are built on the first tick of a new bar. (Superseded by `qss_fvg.pine`.)
+- `qss_refined.pine`: newer 5m/15m scalper. Normalized 0-1 scores (trend, momentum, volume, regime, risk) with weights, dynamic thresholds, quality filters, cooldown, same-side lockout until SL or TP2 is touched, stop cap (min 0.6 / max 2.8 ATR). (Superseded by `qss_fvg.pine`.)
+- **`qss_fvg.pine`** *(NEW — validated Pine v6 `C2a` port, `QSS FVG Momentum [C2a]`)*: 1h causal 3-candle FVG (`>= 0.30 ATR`) + RVOL >= 1.5 (`max(rvol[0], rvol[1])`, fail-closed when volume is missing/zero) + `IDLE -> PENDING -> OPEN` `barstate.isconfirmed` state machine + preserved Golden Zone + SL + TP1/TP2 visual UX + `$10k` / `0.5%` risk sizing dashboard (`TP2=2.5R` primary target; `TP1=1.5R` visual reference).
+- Neither legacy QSS script has a session filter or position sizing. Volume on index/metal/FX CFDs is tick volume. VWAP resets daily.
 
 ## 4. Backtest harness (repo root)
 - `qss_backtest.py`: Python port of both models, trade builder, stats, central dataset resolver (`DATASETS` mapping all 9 markets + `vix_daily.csv`), zero-lookahead `resample_ohlcv(df, rule="15min")` (`label="left", closed="left"`, `--tf {5min,15min}` CLI flag), and strict `split_train_holdout`/`select_split` helpers (`TRAIN` = `2024-01-01`..`2025-12-31` UTC, `HOLDOUT` = `2026-01-01+` UTC). `vix_flags()` builds a daily-VIX approximation (prior day's Cboe close, 10-day average, 3-day change; no look-ahead). Fixed `atr_s`/`rng` `clip(lower=0.01)` bug to `EPS = 1e-9` for FX/low-price pairs (`GBPUSD` median 5m ATR `0.000387`).
@@ -85,7 +86,11 @@ Instruments: US30, NAS100, SPX500, DAX, XAUUSD, XAGUSD, USDJPY, GBPUSD, BTCUSD.
     - `C3_1h_FVG_MIT_htf_fvg_zone_edge_struct_cap_TP2.5`: `n=529`, `52.6%` L, `fill=79.7%`, `win=31.76% +- 2.02%`, `gross=+0.1115 +- 0.0709 R`, `excess=+0.0989 R`, `net_1x=+0.0690 R`, `net_2x=+0.0265 R` (`4/9` markets > `0`).
     - `C4_1h_FVG_MIT_all_zone_edge_struct_cap_TP2.5`: `n=1,724`, `50.1%` L, `fill=75.3%`, `win=31.38% +- 1.12%`, `gross=+0.0983 +- 0.0391 R`, `excess=+0.0841 R`, `net_1x=+0.0564 R`, `net_2x=+0.0145 R` (`6/9` 1x, `5/9` 2x).
   - **Secondary Pine-UX Split Exits (`50% @ 1.5R + 50% @ TP2`)**: Consistently degrade expectancy (`C2a`: `noBE` `win=44.19%`, `net_1x=+0.0965`, `net_2x=+0.0584`; `BE` `win=43.54%`, `net_1x=+0.0611`, `net_2x=+0.0222`).
-- **Conclusion (Phases 1–5 Complete)**: **`C2a` (`1h` `FVG_MIT` + `rvol15` (`max(rvol[t], rvol[t-1]) >= 1.5`), `zone_edge` limit within 16 bars, `struct_cap [0.5, 2.5] ATR`, full `TP=2.5R`)** is the sole candidate passing `+0.10 R` net `1x` on **both** TRAIN (`+0.1106 R`) and 2026 HOLDOUT (`+0.1263 R` 1x, `+0.0882 R` 2x) with zero OOS decay, symmetric L/S profitability, and `8/9` markets positive. Realistic performance is **`~33.3%` win rate at `1:2.5R`** (`~4.7` trades/market/month), NOT `55%` at `1:2R`.
+  - **TRAIN `TP1.5 / 2.0 / 2.5` Target Sensitivity (`orderflow_vp_results.csv`, `FVG_1h_fvg_mit_rvol15_zone_edge_struct_cap`)**:
+    - `TP1.5`: `n=2,584`, `fill=69.0%`, `win=43.42% +- 0.98%`, `gross=+0.0855 +- 0.0244 R`, `net_1x=+0.0362 R`, `net_2x=-0.0132 R` (`mkts>0`: `6/9` 1x, `3/9` 2x).
+    - `TP2.0`: `n=2,392`, `fill=69.3%`, `win=37.63% +- 0.99%`, `gross=+0.1288 +- 0.0297 R`, `net_1x=+0.0801 R`, `net_2x=+0.0315 R` (`mkts>0`: `6/9` 1x, `6/9` 2x).
+    - `TP2.5` (`C2a`): `n=2,230`, `fill=69.4%`, `win=33.05% +- 1.00%`, `gross=+0.1567 +- 0.0349 R`, `net_1x=+0.1084 R`, `net_2x=+0.0601 R` (`mkts>0`: `6/9` 1x, `6/9` 2x).
+- **Conclusion (Phases 1–5 Complete)**: **`C2a` (`1h` `FVG_MIT` + `rvol15` (`max(rvol[t], rvol[t-1]) >= 1.5`), `zone_edge` limit within 16 bars, `struct_cap [0.5, 2.5] ATR`, full `TP=2.5R`)** is ported to `qss_fvg.pine`. It is the sole candidate passing `+0.10 R` net `1x` on **both** TRAIN (`+0.1106 R` in `holdout_eval.py` / `+0.1084 R` in `orderflow_vp_lab.py`) and 2026 HOLDOUT (`+0.1263 R` 1x, `+0.0882 R` 2x) with zero OOS decay, symmetric L/S profitability, and `8/9` markets positive. Realistic performance is **`~33.3%` win rate at `1:2.5R`** (`~4.7` trades/market/month), NOT `55%` at `1:2R`.
 
 ## 7. Next steps
 1. ~~Make scripts take data paths as arguments (remove the symlink dependence).~~ (Done)
@@ -97,7 +102,8 @@ Instruments: US30, NAS100, SPX500, DAX, XAUUSD, XAGUSD, USDJPY, GBPUSD, BTCUSD.
 7. ~~Test 15m QSS, pullback-in-trend, and mean-reversion/fade variants on 5m & 15m.~~ (Done)
 8. ~~Test Phase 3 (`sr_orb_lab.py`, `ob_smc_lab.py`, `htf_lab.py`) and Phase 4 (`orderflow_vp_lab.py`, `ict_lab.py`) on 2024-2025 TRAIN.~~ (Done)
 9. ~~Run frozen zero-tuning 2026 Holdout validation (`holdout_eval.py`).~~ (Done; `C2a` validated at `+0.1263 R` net `1x` / `+0.0882 R` net `2x`, `8/9` markets positive)
-10. Port `C2a` (`1h` `FVG_MIT` + `rvol15` `ofvp`, `zone_edge` limit within 16 bars, `struct_cap [0.5, 2.5] ATR`, `TP=2.5R`, keeping Golden Zone drawing logic intact and bar-confirmed via `barstate.isconfirmed`) into a clean Pine v6 script, and diff signals bar-by-bar against `holdout_eval.py` on TradingView.
+10. ~~Port `C2a` into a clean Pine v6 script (`qss_fvg.pine`) with `IDLE->PENDING->OPEN` bar-confirmed state machine, fail-closed volume guard, preserved Golden Zone + TP1/TP2 UX, and `$10k` `0.5%` risk sizing.~~ (Done)
+11. Load `qss_fvg.pine` onto TradingView `1h` charts and diff bar-by-bar signals/fills against `holdout_eval.py` before live/funded-account execution.
 
 ## 8. Rules for agents
 - Do not change the golden zone drawing logic unless the user asks.

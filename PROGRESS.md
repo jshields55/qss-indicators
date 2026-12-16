@@ -9,8 +9,9 @@
 
 ## Current Files
 
-- `qss_ultimate.pine` — TradingView Pine Script v6 (`Quant-Scored Scalper [Ultimate]`).
-- `qss_refined.pine` — TradingView Pine Script v6 (`Quant-Scored Scalper [Refined Manual Edge]`).
+- `qss_fvg.pine` — TradingView Pine Script v6 (`QSS FVG Momentum [C2a]`): validated `1h` `FVG_MIT` + `rvol15` (`max(rvol[0], rvol[1]) >= 1.5`) port with `IDLE -> PENDING -> OPEN` `barstate.isconfirmed` state machine, fail-closed volume guard, preserved Golden Zone + SL + TP1/TP2 UX, and `$10k` `0.5%` risk sizing dashboard.
+- `qss_ultimate.pine` — TradingView Pine Script v6 (`Quant-Scored Scalper [Ultimate]`, legacy).
+- `qss_refined.pine` — TradingView Pine Script v6 (`Quant-Scored Scalper [Refined Manual Edge]`, legacy).
 - `qss_backtest.py` — Python backtest porting Refined and Ultimate logic onto Dukascopy 5m CSVs, with central `DATASETS`/`resolve_markets`/`resolve_vix` mapping (all 9 instruments + `vix_daily.csv`), zero-lookahead `resample_ohlcv(df, rule="15min")` (`--tf {5min,15min}`), strict `split_train_holdout`/`select_split` (`TRAIN` 2024-2025, `HOLDOUT` 2026+), and `EPS = 1e-9` ATR/range floor for FX.
 - `diag.py`, `vix_test.py`, `session_test.py`, `confl.py` — Diagnostic, VIX, session/RVOL, and confluence test scripts with `--data-dir`, `--markets`, `--split` CLI flags (default `train`).
 - `feature_audit.py` — Component-by-component signal and filter audit on 5m across all 9 markets on TRAIN (`2024-2025`) with Newey-West HAC t-stats, sequential trade win rates, and BH FDR control.
@@ -33,7 +34,7 @@
 - Symlink dependency removed across all scripts; `qss_backtest.py` resolves all 9 markets + VIX directly under `data/` and enforces strict `TRAIN` (`2024-01-01`..`2025-12-31` UTC) vs `HOLDOUT` (`2026-01-01+` UTC) isolation.
 - Fixed FX `clip(lower=0.01)` bug on `atr_s` and `rng` (`EPS = 1e-9`), enabling accurate `GBPUSD` and `USDJPY` evaluation.
 - Completed Phases 1–4 on TRAIN (`2024-2025`) and Phase 5 frozen zero-tuning 2026 Holdout validation (`holdout_eval.py`) across all 9 markets, all independently verified.
-- **`C2a_1h_FVG_MIT_rvol15_ofvp_zone_edge_struct_cap_TP2.5` passed both TRAIN (`+0.1106 R` 1x) and 2026 HOLDOUT (`+0.1263 R` 1x / `+0.0882 R` 2x, `8/9` markets positive, zero OOS decay) and is ready for Pine v6 porting** (with explicit `~33.3%` @ `1:2.5R` expectations).
+- **`C2a_1h_FVG_MIT_rvol15_ofvp_zone_edge_struct_cap_TP2.5` passed both TRAIN (`+0.1106 R` 1x) and 2026 HOLDOUT (`+0.1263 R` 1x / `+0.0882 R` 2x, `8/9` markets positive, zero OOS decay) and has been ported to `qss_fvg.pine`** (with explicit `~33.3%` @ `1:2.5R` expectations).
 
 ---
 
@@ -47,7 +48,8 @@
 - [x] Complete Phase 3 Reworks (`sr_orb_lab.py`, `ob_smc_lab.py` on `5m`/`15m` and `1h`/`4h`, `htf_lab.py`) on TRAIN (`2024-2025`).
 - [x] Complete Phase 4 (`orderflow_vp_lab.py` and `ict_lab.py`) on TRAIN (`2024-2025`).
 - [x] Run frozen zero-tuning 2026 Holdout validation (`holdout_eval.py`) across all 9 markets.
-- [ ] Port `C2a` (`1h` `FVG_MIT` + `rvol15` `ofvp`, `zone_edge`, `struct_cap [0.5, 2.5] ATR`, `TP=2.5R`) to a bar-confirmed Pine v6 indicator and diff bar-by-bar against `holdout_eval.py` on TradingView.
+- [x] Create `qss_fvg.pine` (Pine v6 `C2a` port with preserved Golden Zone + SL + TP1/TP2 UX, `IDLE->PENDING->OPEN` `barstate.isconfirmed` state machine, fail-closed volume guard, and `$10k` `0.5%` risk sizing).
+- [ ] Load `qss_fvg.pine` onto TradingView `1h` charts and diff signals bar-by-bar against `holdout_eval.py` before live execution.
 
 ---
 
@@ -89,17 +91,14 @@
 - **`1h`/`4h` SMC Follow-Up (`ob_smc_lab.py --tfs 1h 4h`, 496 strategy + 48 controls)**: `4h_BOS_htf_align` (`+0.1318 R` net 2x) was a 2024 bull artifact (`LONG +0.3238` vs `SHORT -0.2086`; `2024 +0.2907` -> `2025 +0.0484`). **`4h_FVG_MIT_zone_edge_struct_cap_TP2.0`** (`n=1,137, 53.0%` L, `fill=79.32%, win=37.91%, gross=+0.1372 R, z=+3.18, net_1x=+0.1108 R, net_2x=+0.0843 R`, `8/9` markets >0 at 1x & 2x, `2024/2025` `+0.1299/+0.1410` gross) and **`1h_FVG_MIT_zone_edge_struct_cap_TP2.5`** (`n=3,599, gross=+0.1417 R, z=+5.17, net_1x=+0.0832 R, net_2x=+0.0248 R`) confirm `FVG_MIT` (`zone_edge` + `struct_cap`) as the strongest non-drift structural edge, still just shy of `+0.10 R` at `2x` stress costs.
 - **Holdout status**: `2026-01-01+` holdout remains strictly untouched.
 
-## Update 2026-12-15 (Phase 5: Frozen 2026 Holdout Validation)
-- **2026 Regime Flip (`holdout_eval.py`, 9 markets)**: Blind `4h rand_long_100` (`atr_1.5 TP2.5`) flipped from `+0.1966 R` gross (TRAIN) to `-0.1160 R` (HOLDOUT), collapsing `C5_HTF_1h_dc20_htf_gz_inner_atr_2.5_TP2.5` (`TRAIN +0.1433 R` net `1x` -> `HOLDOUT -0.0743 R` net `1x` / `-0.0964 R` net `2x`, `n=794`, `2/9` markets > `0` at `2x`).
-- **OOS Winner (`C2a_1h_FVG_MIT_rvol15_ofvp_zone_edge_struct_cap_TP2.5`)**: Cleared `+0.10 R` net `1x` on **both** TRAIN (`n=2,223, +0.1106 R 1x, +0.0624 R 2x`) and 2026 HOLDOUT (`n=1,016, 47.3% L, 71.3% fill, win=33.27% +- 1.48%, gross=+0.1644 +- 0.0518 R, excess=+0.1484 R, net_1x=+0.1263 R, net_2x=+0.0882 R`), positive on both sides (`L +0.0801 / S +0.1678` net `1x`) and `8/9` markets at `1x` (`7/9` at `2x`; `USDJPY -0.1004 R`). `C2b` (`obsmc` `rvol[t]>=1.5`) also cleared `+0.10 R` (`n=803, net_1x=+0.1053 R, net_2x=+0.0687 R`, `7/9` 1x).
-- **Other Frozen Candidates on 2026 HOLDOUT**: `C1` (`4h FVG_MIT TP2.0`: `n=584, net_1x=+0.0687 R, net_2x=+0.0483 R`, `8/9` 1x), `C3` (`1h+htf_fvg`: `n=529, net_1x=+0.0690 R, net_2x=+0.0265 R`, `4/9` 1x), `C4` (`1h FVG_MIT` baseline: `n=1,724, net_1x=+0.0564 R, net_2x=+0.0145 R`). Split exits (`50% @ 1.5R + 50% @ TP2`) lifted win rate (`C2a` `44.19%` noBE / `43.54%` BE) at lower net `1x` expectancy (`+0.0965` / `+0.0611 R`).
-
 ## Update 2026-12-15 (Phase 4: Order Flow / Volume Profile & Focused ICT)
 - **Track A (`orderflow_vp_lab.py`, 552 strategy + 54 controls, `15min`/`1h`/`4h`)**: `net_1x_R > 0`: `286 / 552`; `net_2x_R > 0`: `174 / 552`; `net_2x_R >= +0.10`: `10 / 552` (all 10 in `4h` `VP`/`OF`, Long-skewed `61.7%-81.7%` L, only `0.47-1.40 SE` above `CTRL_4h_rand_long_100` `+0.2318 R` gross). `15min` had `0` standalone `VP`/`OF` > 0 net `1x`. Symmetric `1h` winner: `FVG_1h_fvg_mit_rvol15_zone_edge_struct_cap_TP2.5` (`n=2,230`, `48.7%` L, `fill=69.4%`, `win=33.05%`, `gross=+0.1567 R`, `excess=+0.1487 R, z=+4.26`, `net_1x=+0.1084 R`, `net_2x=+0.0601 R`; both sides positive gross, `2024 +0.0456 / 2025 +0.0742` net `2x`, `6/9` markets > `0` at `2x`). On `4h`, baseline `FVG_4h_fvg_mit_zone_edge_struct_cap_TP2.0` (`n=1,202`, `net_1x=+0.1118 R`, `net_2x=+0.0855 R`) remained best.
 - **Track B (`ict_lab.py`, 1,404 strategy + 108 controls, `15min`/`1h`/`4h`)**: `net_1x_R > 0`: `467 / 1,404`; `net_2x_R > 0`: `236 / 1,404`; `net_2x_R >= +0.10`: `32 / 1,404` (all 32 on `4h`). `15min` had `0 / 528` > 0 at `net_2x_R` (Killzones & Silver Bullet fail spread). `4h` `IFVG` (`+0.2109 R` net `2x`) is Long-carried (`short_net1=-0.0429 R`); `4h` `BOS_OTE` (`+0.1391 R` net `2x`, `n=250`) and `4h` `FVG_MIT + pd` (`+0.1378 R` net `2x`, `n=371`) fail cross-TF consistency on `1h`/`15m`. Strongest symmetric ICT refinement: `1h_FVG_MIT_htf_fvg_zone_edge_struct_cap_TP2.5` (`n=1,189`, `52.6%` L, `fill=74.00%`, `win=34.06%`, `gross=+0.1922 R`, `ctrl_dir=+0.0138 R`, `net_1x=+0.1330 R`, `net_2x=+0.0738 R`, `7/9` markets > `0` at `2x`, `long_net1=+0.2128 / short_net1=+0.0486`).
 - **Holdout status**: `2026-01-01+` holdout remains strictly untouched.
 
-## Update 2026-12-15 (Phase 5: Frozen 2026 Holdout Validation)
+## Update 2026-12-15 (Phase 5: Frozen 2026 Holdout Validation & `qss_fvg.pine`)
 - **2026 Regime Flip (`holdout_eval.py`, 9 markets)**: Blind `4h rand_long_100` (`atr_1.5 TP2.5`) flipped from `+0.1966 R` gross (TRAIN) to `-0.1160 R` (HOLDOUT), collapsing `C5_HTF_1h_dc20_htf_gz_inner_atr_2.5_TP2.5` (`TRAIN +0.1433 R` net `1x` -> `HOLDOUT -0.0743 R` net `1x` / `-0.0964 R` net `2x`, `n=794`, `2/9` markets > `0` at `2x`).
 - **OOS Winner (`C2a_1h_FVG_MIT_rvol15_ofvp_zone_edge_struct_cap_TP2.5`)**: Cleared `+0.10 R` net `1x` on **both** TRAIN (`n=2,223, +0.1106 R 1x, +0.0624 R 2x`) and 2026 HOLDOUT (`n=1,016, 47.3% L, 71.3% fill, win=33.27% +- 1.48%, gross=+0.1644 +- 0.0518 R, excess=+0.1484 R, net_1x=+0.1263 R, net_2x=+0.0882 R`), positive on both sides (`L +0.0801 / S +0.1678` net `1x`) and `8/9` markets at `1x` (`7/9` at `2x`; `USDJPY -0.1004 R`). `C2b` (`obsmc` `rvol[t]>=1.5`) also cleared `+0.10 R` (`n=803, net_1x=+0.1053 R, net_2x=+0.0687 R`, `7/9` 1x).
 - **Other Frozen Candidates on 2026 HOLDOUT**: `C1` (`4h FVG_MIT TP2.0`: `n=584, net_1x=+0.0687 R, net_2x=+0.0483 R`, `8/9` 1x), `C3` (`1h+htf_fvg`: `n=529, net_1x=+0.0690 R, net_2x=+0.0265 R`, `4/9` 1x), `C4` (`1h FVG_MIT` baseline: `n=1,724, net_1x=+0.0564 R, net_2x=+0.0145 R`). Split exits (`50% @ 1.5R + 50% @ TP2`) lifted win rate (`C2a` `44.19%` noBE / `43.54%` BE) at lower net `1x` expectancy (`+0.0965` / `+0.0611 R`).
+- **TRAIN `TP1.5 / 2.0 / 2.5` Target Sensitivity (`orderflow_vp_results.csv`, `FVG_1h_fvg_mit_rvol15_zone_edge_struct_cap`)**: `TP1.5` (`n=2,584, win=43.42%, gross=+0.0855 R, net_1x=+0.0362 R, net_2x=-0.0132 R`), `TP2.0` (`n=2,392, win=37.63%, gross=+0.1288 R, net_1x=+0.0801 R, net_2x=+0.0315 R`), `TP2.5` (`n=2,230, win=33.05%, gross=+0.1567 R, net_1x=+0.1084 R, net_2x=+0.0601 R`).
+- **Pine v6 Port (`qss_fvg.pine`)**: Created `QSS FVG Momentum [C2a]` porting `C2a` with preserved Golden Zone + SL + TP1/TP2 visual UX, `IDLE -> PENDING -> OPEN` `barstate.isconfirmed` state machine, fail-closed volume guard, and `$10k` `0.5%` risk sizing dashboard.
