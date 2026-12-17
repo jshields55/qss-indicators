@@ -25,7 +25,7 @@ max_risk_atr    = input.float(2.50, "Max Stop Distance (ATR)", minval=0.5, step=
 tp1_rr          = input.float(1.50, "TP1 Reference R-Multiple (Visual)", minval=0.5, step=0.25, group=grp_trade)
 tp2_rr          = input.float(2.50, "TP2 Primary Target R-Multiple (C2a=2.5)", minval=0.5, step=0.25, group=grp_trade)
 overlap_mode    = input.string("Ignore While Active", "New Signal While Setup Active", options=["Ignore While Active", "Replace Pending"], group=grp_trade)
-keep_history    = input.bool(false, "Keep Historical Boxes on Chart?", group=grp_trade)
+keep_history    = input.bool(true, "Keep Historical Golden Zones on Chart?", group=grp_trade)
 
 // Funded Account Sizing ($10k default, conservative 0.5% for 33% WR variance)
 grp_risk = "3. Risk Sizing ($10k Funded Account)"
@@ -92,6 +92,10 @@ var float tp2_px = na
 var float trade_risk_pts = na
 var float trade_risk_atr = na
 var string last_event = "NONE"
+var int hist_armed = 0
+var int hist_filled = 0
+var int hist_wins = 0
+var int hist_losses = 0
 
 // Drawing handles
 var box golden_box = na
@@ -120,6 +124,24 @@ f_clear_drawings() =>
         label.delete(tp1_lbl)
     if not na(tp2_lbl)
         label.delete(tp2_lbl)
+
+f_close_drawings(bool _keep_boxes, int _end_bar) =>
+    if not _keep_boxes
+        f_clear_drawings()
+    else
+        // Keep historical Golden Zone boxes on chart; trim lines and remove labels on close
+        if not na(sl_line)
+            line.set_x2(sl_line, _end_bar)
+        if not na(tp1_line)
+            line.set_x2(tp1_line, _end_bar)
+        if not na(tp2_line)
+            line.set_x2(tp2_line, _end_bar)
+        if not na(sl_lbl)
+            label.delete(sl_lbl)
+        if not na(tp1_lbl)
+            label.delete(tp1_lbl)
+        if not na(tp2_lbl)
+            label.delete(tp2_lbl)
 
 f_draw_setup(int _side, float _ztop, float _zbot, float _lim, float _sl, float _tp1, float _tp2, int _start_bar, int _end_box_bar) =>
     float _risk = math.abs(_lim - _sl)
@@ -184,8 +206,7 @@ if barstate.isconfirmed
                 invalidated_now := true
 
         if invalidated_now
-            if not keep_history
-                f_clear_drawings()
+            f_close_drawings(keep_history, bar_index)
             ev_expired := true
             last_event := "INVALIDATED"
             state := 0
@@ -214,8 +235,9 @@ if barstate.isconfirmed
 
             bool same_bar_sl = active_side == 1 ? (low <= live_sl) : (high >= live_sl)
             if same_bar_sl
-                if not keep_history
-                    f_clear_drawings()
+                f_close_drawings(keep_history, bar_index)
+                hist_filled += 1
+                hist_losses += 1
                 ev_loss_sl := true
                 trade_closed_this_bar := true
                 last_event := active_side == 1 ? "FILL+SL LONG" : "FILL+SL SHORT"
@@ -237,6 +259,7 @@ if barstate.isconfirmed
                 trade_risk_atr := na
             else
                 state := 2
+                hist_filled += 1
                 fill_px := px_fill
                 sl_px := live_sl
                 tp1_px := live_tp1
@@ -266,8 +289,7 @@ if barstate.isconfirmed
                 if not na(tp2_lbl)
                     label.set_xy(tp2_lbl, bar_index + mit_bars + line_extend_bars, tp2_px)
         else if bars_waiting >= mit_bars
-            if not keep_history
-                f_clear_drawings()
+            f_close_drawings(keep_history, bar_index)
             ev_expired := true
             last_event := "EXPIRED"
             state := 0
@@ -308,8 +330,8 @@ if barstate.isconfirmed
         bool tp2_hit = active_side == 1 ? (high >= tp2_px) : (low <= tp2_px)
 
         if sl_hit
-            if not keep_history
-                f_clear_drawings()
+            f_close_drawings(keep_history, bar_index)
+            hist_losses += 1
             ev_loss_sl := true
             trade_closed_this_bar := true
             last_event := active_side == 1 ? "SL LONG" : "SL SHORT"
@@ -330,8 +352,8 @@ if barstate.isconfirmed
             trade_risk_pts := na
             trade_risk_atr := na
         else if tp2_hit
-            if not keep_history
-                f_clear_drawings()
+            f_close_drawings(keep_history, bar_index)
+            hist_wins += 1
             ev_win_tp2 := true
             trade_closed_this_bar := true
             last_event := active_side == 1 ? "TP2 LONG" : "TP2 SHORT"
@@ -357,8 +379,8 @@ if barstate.isconfirmed
     // Step 2: Arm new FVG setup if IDLE (or replacing PENDING when enabled)
     bool can_arm = (not trade_closed_this_bar) and ((state == 0) or (state == 1 and overlap_mode == "Replace Pending"))
     if can_arm and (raw_fvg_bull or raw_fvg_bear)
-        if state == 1 and not keep_history
-            f_clear_drawings()
+        if state == 1
+            f_close_drawings(keep_history, bar_index)
 
         int new_side = raw_fvg_bull ? 1 : -1
         float zt = raw_fvg_bull ? low : low[2]
@@ -384,6 +406,7 @@ if barstate.isconfirmed
         float eff_inv_tp = close + new_side * 2.50 * r_ref
 
         state := 1
+        hist_armed += 1
         active_side := new_side
         armed_bar := bar_index
         bars_waiting := 0
@@ -437,7 +460,7 @@ size_str = na(rounded_units) ? "—" : (rounded_units < min_lot ? "SKIP (< min)"
 // ==========================================
 
 if barstate.islast and show_dashboard
-    var table tab = table.new(position.top_right, 2, 10, border_width=1)
+    var table tab = table.new(position.top_right, 2, 11, border_width=1)
 
     string state_txt = state == 0 ? "IDLE" : (state == 1 ? ((active_side == 1 ? "PENDING L " : "PENDING S ") + str.tostring(bars_waiting) + "/" + str.tostring(mit_bars)) : (active_side == 1 ? "OPEN LONG" : "OPEN SHORT"))
     color state_bg = state == 0 ? color.new(color.gray, 60) : (active_side == 1 ? color.new(color.green, 55) : color.new(color.red, 55))
@@ -471,8 +494,13 @@ if barstate.islast and show_dashboard
     table.cell(tab, 0, 8, "Last Event", bgcolor=color.black, text_color=color.white)
     table.cell(tab, 1, 8, last_event, bgcolor=color.black, text_color=color.white)
 
-    table.cell(tab, 0, 9, "C2a Baseline", bgcolor=color.black, text_color=color.silver)
-    table.cell(tab, 1, 9, "~33% @ 2.5R (+0.09R @2x)", bgcolor=color.black, text_color=color.silver)
+    table.cell(tab, 0, 9, "Chart History", bgcolor=color.black, text_color=color.white)
+    int hist_closed = hist_wins + hist_losses
+    string hist_wr = hist_closed > 0 ? (" (" + str.tostring(100.0 * hist_wins / hist_closed, "#.#") + "%)") : ""
+    table.cell(tab, 1, 9, str.tostring(hist_armed) + " arm · " + str.tostring(hist_filled) + " fill · " + str.tostring(hist_wins) + "W/" + str.tostring(hist_losses) + "L" + hist_wr, bgcolor=color.black, text_color=color.white)
+
+    table.cell(tab, 0, 10, "C2a Baseline", bgcolor=color.black, text_color=color.silver)
+    table.cell(tab, 1, 10, "~33% @ 2.5R (+0.09R @2x)", bgcolor=color.black, text_color=color.silver)
 
 // ==========================================
 // --- G. BAR-CONFIRMED ALERTS
