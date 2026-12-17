@@ -1,0 +1,151 @@
+# Zone Retest Module — Rough Draft Notes
+
+## Status and intent
+
+This document accompanies **`zone_retest_module.pine`**, an intentionally provisional Pine Script strategy scaffold. The script and these notes capture the concept discussed so far: a price-action module built around higher-timeframe support/resistance zones, reactions at those zones, and break-and-retest role reversals.
+
+This is a working draft for the user to inspect and revise. It is not a finished indicator, a validated strategy, or a claim that the rules reproduce Jooviers Gems’ discretionary trading. The source material was his recent educational videos and trade walkthroughs. Those videos explain the ideas in natural language and show examples; they do not specify every threshold or provide a complete mechanical rulebook. Wherever a precise rule was needed to make a code scaffold, the script uses a visible, configurable placeholder.
+
+The first goal is to make the idea concrete enough to review. The next goal is to agree on definitions. Only after that should the code be refined, checked in TradingView, and evaluated with realistic market data and costs.
+
+## What we are building
+
+The planned module has two related setup types:
+
+1. **Zone rejection:** Price enters a support or resistance area and then closes back out of it in the expected direction.
+2. **Break and retest:** Price closes beyond a zone, the old zone changes possible role, price returns to it, and a confirming reaction occurs.
+
+The shared principle is that a zone touch alone is not an entry. The module waits for a reaction or retest confirmation. This reflects the creator’s repeated explanation that price can travel through a level, and that a trader should look for evidence of respect before entering.
+
+This foundation intentionally focuses on zones and retests. It does not implement his separate YM opening-minute breakout checklist.
+
+## Source ideas captured from the videos
+
+### Higher-timeframe support and resistance
+
+In “How To Find Support and Resistance Zones That Actually Work,” he describes support as a floor and resistance as a roof. He frames both as price areas where the market previously rejected. His examples include zones formed by multiple rejections or by one strong move away from an area.
+
+He emphasizes drawing zones instead of exact-price lines, because price may turn slightly before or after a previous price. He also says zones on higher timeframes, such as one-hour, four-hour, and daily charts, tend to matter more to him than zones drawn on very low timeframes. He cautions against filling a chart with a large number of weak or minor zones.
+
+The draft converts that broad idea into a simple mechanical source: confirmed pivot highs and lows from one selected higher timeframe. It uses the latest confirmed pivot high as the current resistance center and the latest confirmed pivot low as the current support center. This is a starter definition, not a claim that pivots are exactly how he draws every zone.
+
+### Rejection and role reversal
+
+The videos describe two ways to trade zones:
+
+- Price reaches a support or resistance zone, shows that it is being respected, and moves away.
+- Price breaks through a zone, returns to it, and the previous resistance may act as support—or the previous support may act as resistance.
+
+The code represents the second case with a simple state: a close above resistance arms a possible bullish retest; a close below support arms a possible bearish retest. A later overlap with the old zone followed by a directional close can produce a signal.
+
+### Confirmation examples
+
+In his trade breakdowns, he discusses using lower-timeframe chart behavior and footprint/volume-delta information to judge whether buyers or sellers are active at an area. In one example he describes a negative delta and sellers showing up near a retest. Those are discretionary examples and are not fully encoded here. The current signal uses only OHLC price behavior. It must not be described as footprint confirmation or as a recreation of his private execution process.
+
+## Script walkthrough
+
+### 1. Strategy shell and inputs
+
+The Pine file starts as a `strategy()` rather than an `indicator()` so that it can express draft entries and exits in TradingView’s strategy framework. Pyramiding is disabled and orders are processed on bar close. Commission is currently set to zero as a placeholder; that setting makes any performance report unrealistic until replaced with the appropriate costs for the instrument and venue.
+
+The main inputs are:
+
+- **Zone source timeframe:** defaults to four hours (`240`). This supplies pivot levels and ATR used for zone width.
+- **Pivot bars left/right:** controls how many completed bars are required around a pivot. A pivot is only known after the configured right-side bars have elapsed.
+- **Zone ATR length and half-width:** determine the width of each zone. The draft creates a band centered on a swing level with half-width equal to source-timeframe ATR multiplied by the chosen factor.
+- **Maximum bars to wait for retest:** expires a break/retest setup if price does not return in time.
+- **Stop lookback and ATR padding:** use recent chart-timeframe extremes plus a small ATR pad for a draft stop.
+- **Target R multiple:** sets a target as a multiple of the distance between entry reference price and stop.
+- **Setup toggles:** allow rejection signals and break/retest signals to be switched independently.
+- **Show zones:** toggles the four plotted boundaries.
+
+These values are conveniences for experimentation. They have not been optimized or recommended. In particular, ATR-based zone width, a pivot definition, and a fixed R target are coding choices introduced to turn broad prose into a testable placeholder.
+
+### 2. Zone level detection
+
+The helper function calculates pivot highs and lows on the selected source timeframe. It remembers the most recent confirmed pivot of each type and returns those values together with source ATR. `request.security()` brings the series onto the chart timeframe with `lookahead_off`.
+
+The level from a pivot is treated as a zone center. The script calculates:
+
+- resistance bottom = latest pivot high minus the width;
+- resistance top = latest pivot high plus the width;
+- support bottom = latest pivot low minus the width;
+- support top = latest pivot low plus the width.
+
+Both high and low zones are always based on the most recent confirmed pivot of their respective type. There is no collection of historical zones, zone ranking, overlap merging, or selection of the nearest/strongest zone in this draft. That is an important simplification. The displayed active zones may not match the zones a discretionary trader would keep on a chart.
+
+### 3. Zone overlap and rejection
+
+A candle is considered to overlap a zone if its high-low range intersects the zone band. The draft’s bullish rejection rule requires a support-zone overlap, a close above the top boundary, and a green candle (`close > open`). The bearish rule mirrors this at resistance: overlap, close below the lower boundary, and a red candle.
+
+This rule is deliberately legible, but it is only one possible definition. It does not require a previous candle to have touched the zone, a multi-candle pattern, a minimum wick, a volume condition, or a close on a lower timeframe. Because overlap and close-out happen on the same candle, this may be stricter than some intended setups and may miss reactions that unfold across multiple bars.
+
+### 4. Break-and-retest state
+
+The script arms a possible bullish retest when price crosses from at/below resistance top to a close above it. The former resistance boundaries are saved as a potential support band. It arms a possible bearish retest when price crosses from at/above support bottom to a close below it, saving those boundaries as a potential resistance band.
+
+The setup is cleared if:
+
+- more than the configured number of chart bars pass; or
+- price closes beyond the far side of the saved zone, invalidating the role-reversal idea.
+
+While a setup is armed, the script checks for a later bar whose range overlaps the saved band and whose close is beyond the expected edge with matching candle direction. That produces a retest signal. The order of events is therefore intended to be: break close, later retest overlap, then confirmation close.
+
+This is a small state machine, but it still omits several practical decisions: whether a wick through a zone counts as a break, whether multiple closes are required, whether a retest can occur on the same bar as the break, whether a zone remains valid after multiple retests, and how to handle a new break while another setup is armed.
+
+### 5. Entry and risk placeholders
+
+The draft enters at the signal bar’s close reference, subject to TradingView’s strategy execution model and the `process_orders_on_close` setting. It only enters while flat. If both directions signal on the same bar, it skips the entry to avoid choosing arbitrarily between conflicting signals.
+
+For a long, the stop candidate is below the lowest low over the stop lookback plus the configured ATR padding. For a short, it is above the highest high plus padding. The target is the entry reference plus or minus a configured multiple of the risk distance.
+
+This is not yet the same as the creator’s described discretionary risk placement. In his walkthroughs he discusses stops beyond a protection/high-volume area and targets at another support/resistance zone. The draft’s swing stop and R-multiple target are provisional execution rules, selected so the scaffold can place exits. A later version should consider invalidation at the retested zone and target selection at the next opposing zone, with explicit handling when no suitable target exists.
+
+### 6. Chart drawings
+
+The four zone-boundary plots show the current active pivot-derived support and resistance bands. Shape markers distinguish the two signal families:
+
+- `ZR+` / `ZR-`: bullish or bearish zone rejection;
+- `RT+` / `RT-`: bullish or bearish break-and-retest.
+
+These drawings are intended to make the rule path reviewable on a chart, not to imply that the levels are objectively correct or historically available before confirmation.
+
+## Known limitations and review points
+
+1. **Only the latest high and low pivots are tracked.** A useful system may need to keep multiple historical zones, merge nearby levels, rank them, and retire invalid ones.
+2. **Pivot confirmation is delayed by design.** A pivot needs the right-side bars to complete. This avoids using an unconfirmed pivot, but the resulting zone appears after the pivot itself.
+3. **Higher-timeframe behavior should be reviewed on the intended chart timeframe.** The code uses `lookahead_off`, but the exact live update behavior and plotted series should still be checked in TradingView, especially while a higher-timeframe candle is forming.
+4. **The zone width is ATR based and centered on a pivot.** The creator’s videos describe zones visually and do not prescribe this formula.
+5. **The signal is OHLC-only.** It does not use footprint charts, bid/ask imbalance, volume delta, order flow, or cross-market context.
+6. **The timeframe and market are unspecified.** The four-hour default is only a starting point. The videos mention futures examples, but the zone concepts are broader. Symbol, chart timeframe, and session need to be chosen for serious review.
+7. **Stops, targets, and fills are simplified.** Zero commission, no slippage, and a close-based model can materially distort results.
+8. **One position at a time.** This is a draft control to avoid overlapping orders. Scale-ins, opposite-signal exits, and same-zone re-entry behavior are not specified.
+9. **No claim of profitability.** The reported trade outcomes in the videos are the creator’s claims and examples. They do not establish how this mechanical approximation will perform.
+
+## Where we are trying to go
+
+The intended path is to turn the high-level discretionary concept into an auditable system in stages:
+
+### Stage A — Agree on definitions
+
+Decide exactly what creates a zone, what timeframe hierarchy to use, how to measure zone thickness, when a zone expires, and how a zone changes role after a break. Decide whether the preferred zone source is confirmed pivots, visually selected price areas, session highs/lows, or a combination.
+
+### Stage B — Make signals inspectable
+
+Keep an indicator view that displays the zones and each setup state. A chart reviewer should be able to see why a candidate setup is waiting, why a signal occurred, and what invalidated it. Labels or a small status panel can make this easier.
+
+### Stage C — Specify entries and invalidation
+
+Choose whether confirmation means a candle close outside the band, a reclaim/loss of the center, a multi-bar pattern, a lower-timeframe trigger, or optional volume evidence. Define whether stops belong past the zone, past the retest swing, or at another structural point. Define whether the target should be the next opposing zone, an R multiple, or an optional choice.
+
+### Stage D — Add realistic strategy mechanics
+
+Set the intended market, chart timeframe, session/timezone, position sizing, costs, slippage, and order timing. Define behavior for repeated touches, overlapping zones, simultaneous signals, gap-throughs, and opposite signals while a trade is open.
+
+### Stage E — Review and evaluate
+
+Inspect historical examples manually first. Then check that signals do not rely on future information, compare the plot with the intended zone logic, and evaluate across varied periods and market conditions with realistic costs. Adjusting parameters until a historical report looks attractive is not enough; the definitions should make sense before tuning.
+
+## Important framing
+
+This draft is a starting artifact to review together with the user’s own judgment. It captures the zone-retest concept discussed so far and makes its assumptions visible. It does not establish that Jooviers Gems uses these exact formulas, and it is not financial advice or a recommendation to trade. Any future performance conclusions depend on the chosen market, data, execution assumptions, and testing process.

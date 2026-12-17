@@ -1,0 +1,130 @@
+//@version=6
+strategy("Zone Retest Module — Rough Draft", overlay=true, pyramiding=0,
+     initial_capital=10000, commission_type=strategy.commission.percent,
+     commission_value=0.0, process_orders_on_close=true)
+
+// ROUGH DRAFT: research scaffold for a higher-timeframe zone / retest idea.
+// Read README_zone_retest_module.md before interpreting results.
+
+// ── Inputs ────────────────────────────────────────────────────────────────
+string zoneTf       = input.timeframe("240", "Zone source timeframe")
+int pivotLeft       = input.int(3, "Pivot bars left", minval=1)
+int pivotRight      = input.int(3, "Pivot confirmation bars right", minval=1)
+int atrLength       = input.int(14, "Zone ATR length", minval=1)
+float zoneAtrWidth  = input.float(0.20, "Zone half-width (source ATR multiple)", minval=0.01, step=0.01)
+int retestBars      = input.int(20, "Maximum bars to wait for retest", minval=1)
+int stopLookback    = input.int(5, "Stop swing lookback", minval=1)
+float stopAtrPad    = input.float(0.10, "Stop padding (chart ATR multiple)", minval=0.0, step=0.01)
+float targetR       = input.float(2.0, "Draft target (R multiple)", minval=0.25, step=0.25)
+bool useRejections  = input.bool(true, "Enable zone rejection entries")
+bool useBreakRetest = input.bool(true, "Enable break-and-retest entries")
+bool showZones      = input.bool(true, "Show current zones")
+
+// ── Confirmed higher-timeframe swing levels ──────────────────────────────
+// Pivot values become available only after pivotRight bars have elapsed on
+// the source timeframe. This intentionally accepts delayed confirmation.
+f_latestLevels() =>
+    float ph = ta.pivothigh(high, pivotLeft, pivotRight)
+    float pl = ta.pivotlow(low, pivotLeft, pivotRight)
+    float latestHigh = ta.valuewhen(not na(ph), ph, 0)
+    float latestLow  = ta.valuewhen(not na(pl), pl, 0)
+    float srcAtr = ta.atr(atrLength)
+    [latestHigh, latestLow, srcAtr]
+
+[swingHigh, swingLow, sourceAtr] = request.security(
+     syminfo.tickerid, zoneTf, f_latestLevels(),
+     gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_off)
+
+float halfWidth = sourceAtr * zoneAtrWidth
+float resistanceBottom = swingHigh - halfWidth
+float resistanceTop    = swingHigh + halfWidth
+float supportBottom    = swingLow - halfWidth
+float supportTop       = swingLow + halfWidth
+float chartAtr = ta.atr(atrLength)
+
+// ── Touch and rejection logic ────────────────────────────────────────────
+bool inSupportZone = not na(supportBottom) and low <= supportTop and high >= supportBottom
+bool inResistanceZone = not na(resistanceBottom) and high >= resistanceBottom and low <= resistanceTop
+
+// A rejection is deliberately simple in this draft: price overlaps a zone
+// and closes outside it in the expected direction on the same candle.
+bool bullishRejection = useRejections and inSupportZone and close > supportTop and close > open
+bool bearishRejection = useRejections and inResistanceZone and close < resistanceBottom and close < open
+
+// ── Break -> retest state ─────────────────────────────────────────────────
+// A confirmed close through the far edge arms a role-reversal setup. The
+// subsequent overlap/rejection is required before an entry can be signaled.
+var bool waitLongRetest = false
+var bool waitShortRetest = false
+var int longBreakBar = na
+var int shortBreakBar = na
+var float flippedResistanceBottom = na
+var float flippedResistanceTop = na
+var float flippedSupportBottom = na
+var float flippedSupportTop = na
+
+bool brokeAboveResistance = not na(resistanceTop) and close > resistanceTop and close[1] <= resistanceTop
+bool brokeBelowSupport = not na(supportBottom) and close < supportBottom and close[1] >= supportBottom
+
+if useBreakRetest and brokeAboveResistance
+    waitLongRetest := true
+    longBreakBar := bar_index
+    flippedSupportBottom := resistanceBottom
+    flippedSupportTop := resistanceTop
+    waitShortRetest := false
+
+if useBreakRetest and brokeBelowSupport
+    waitShortRetest := true
+    shortBreakBar := bar_index
+    flippedResistanceBottom := supportBottom
+    flippedResistanceTop := supportTop
+    waitLongRetest := false
+
+if waitLongRetest and (bar_index - longBreakBar > retestBars or close < flippedSupportBottom)
+    waitLongRetest := false
+if waitShortRetest and (bar_index - shortBreakBar > retestBars or close > flippedResistanceTop)
+    waitShortRetest := false
+
+bool longRetestTouch = waitLongRetest and low <= flippedSupportTop and high >= flippedSupportBottom
+bool shortRetestTouch = waitShortRetest and high >= flippedResistanceBottom and low <= flippedResistanceTop
+bool bullishRetest = useBreakRetest and longRetestTouch and close > flippedSupportTop and close > open
+bool bearishRetest = useBreakRetest and shortRetestTouch and close < flippedResistanceBottom and close < open
+
+// ── Entry, invalidation and exits ────────────────────────────────────────
+bool longSignal = bullishRejection or bullishRetest
+bool shortSignal = bearishRejection or bearishRetest
+bool canEnter = strategy.position_size == 0
+
+var float plannedStop = na
+var float plannedTarget = na
+float longStopCandidate = ta.lowest(low, stopLookback) - chartAtr * stopAtrPad
+float shortStopCandidate = ta.highest(high, stopLookback) + chartAtr * stopAtrPad
+
+if canEnter and longSignal and not shortSignal
+    plannedStop := longStopCandidate
+    float risk = close - plannedStop
+    if risk > syminfo.mintick
+        plannedTarget := close + risk * targetR
+        strategy.entry("Long", strategy.long, comment=bullishRetest ? "Break retest" : "Zone rejection")
+        strategy.exit("Long exit", "Long", stop=plannedStop, limit=plannedTarget)
+        waitLongRetest := false
+
+if canEnter and shortSignal and not longSignal
+    plannedStop := shortStopCandidate
+    float risk = plannedStop - close
+    if risk > syminfo.mintick
+        plannedTarget := close - risk * targetR
+        strategy.entry("Short", strategy.short, comment=bearishRetest ? "Break retest" : "Zone rejection")
+        strategy.exit("Short exit", "Short", stop=plannedStop, limit=plannedTarget)
+        waitShortRetest := false
+
+// ── Visual review aids ────────────────────────────────────────────────────
+plot(showZones ? resistanceTop : na, "Resistance zone top", color=color.new(color.red, 35), style=plot.style_linebr)
+plot(showZones ? resistanceBottom : na, "Resistance zone bottom", color=color.new(color.red, 35), style=plot.style_linebr)
+plot(showZones ? supportTop : na, "Support zone top", color=color.new(color.green, 35), style=plot.style_linebr)
+plot(showZones ? supportBottom : na, "Support zone bottom", color=color.new(color.green, 35), style=plot.style_linebr)
+
+plotshape(bullishRejection, "Bullish zone rejection", shape.triangleup, location.belowbar, color=color.lime, size=size.tiny, text="ZR+")
+plotshape(bearishRejection, "Bearish zone rejection", shape.triangledown, location.abovebar, color=color.red, size=size.tiny, text="ZR-")
+plotshape(bullishRetest, "Bullish break retest", shape.circle, location.belowbar, color=color.aqua, size=size.tiny, text="RT+")
+plotshape(bearishRetest, "Bearish break retest", shape.circle, location.abovebar, color=color.orange, size=size.tiny, text="RT-")
