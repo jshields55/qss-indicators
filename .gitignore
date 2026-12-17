@@ -7,3 +7,5 @@ data_*.csv
 *_results.csv
 .venv/
 __pycache__/
+.env
+.env.*
