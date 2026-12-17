@@ -1,0 +1,377 @@
+//@version=6
+strategy("QSS FVG Momentum [C2a] Strategy", shorttitle="QSS FVG Strat [C2a]", overlay=true, initial_capital=10000, currency=currency.USD, default_qty_type=strategy.cash, default_qty_value=10000, margin_long=0, margin_short=0, calc_on_every_tick=false, process_orders_on_close=false, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
+
+// ==========================================
+// --- A. INPUTS
+// ==========================================
+
+// Core Signal (Validated C2a Preset: 1h FVG + RVOL >= 1.5)
+grp_sig = "1. Signal Engine (Validated C2a)"
+fvg_min_atr     = input.float(0.30, "Min FVG Gap (ATR)", minval=0.05, step=0.05, group=grp_sig)
+atr_len         = input.int(14, "ATR Length (RMA)", minval=1, group=grp_sig)
+use_rvol        = input.bool(true, "Require Volume Spike (RVOL >= Threshold)?", group=grp_sig)
+vol_len         = input.int(20, "Volume SMA Length", minval=1, group=grp_sig)
+rvol_thresh     = input.float(1.50, "RVOL Threshold", minval=1.0, step=0.1, group=grp_sig)
+rvol_lookback2  = input.bool(true, "Use max(RVOL[0], RVOL[1]) (C2a Spec)?", group=grp_sig)
+fail_closed_vol = input.bool(true, "Fail-Closed When Volume Unavailable?", group=grp_sig)
+
+// Entry & Trade Management
+grp_trade = "2. Entry, Stop & Targets"
+entry_depth_pct = input.float(0.0, "FVG Entry Depth % (0=Front Edge, 50=Mid)", minval=0.0, maxval=80.0, step=5.0, group=grp_trade)
+mit_bars        = input.int(16, "Max Bars Waiting For Fill", minval=1, maxval=100, group=grp_trade)
+sl_buffer_atr   = input.float(0.20, "Structural SL Buffer (ATR)", minval=0.0, step=0.05, group=grp_trade)
+min_risk_atr    = input.float(0.50, "Min Stop Distance (ATR)", minval=0.1, step=0.05, group=grp_trade)
+max_risk_atr    = input.float(2.50, "Max Stop Distance (ATR)", minval=0.5, step=0.1, group=grp_trade)
+tp1_rr          = input.float(1.50, "TP1 R-Multiple", minval=0.5, step=0.25, group=grp_trade)
+tp2_rr          = input.float(2.50, "TP2 Primary Target R-Multiple (C2a=2.5)", minval=0.5, step=0.25, group=grp_trade)
+exit_mode       = input.string("Full TP2 (Validated Default)", "Exit Mode", options=["Full TP2 (Validated Default)", "50% TP1 + 50% TP2 (No BE)", "50% TP1 + 50% TP2 (Move BE)"], group=grp_trade)
+overlap_mode    = input.string("Ignore While Active", "New Signal While Setup Active", options=["Ignore While Active", "Replace Pending"], group=grp_trade)
+keep_history    = input.bool(true, "Keep Historical Golden Zones on Chart?", group=grp_trade)
+
+// Backtest Date Window (Split 2024-2025 Train vs 2026 Holdout)
+grp_date = "3. Backtest Date Filter"
+use_date_filter = input.bool(false, "Filter Backtest Date Range?", group=grp_date)
+start_date      = input.time(timestamp("2024-01-01T00:00:00Z"), "Start Date", group=grp_date)
+end_date        = input.time(timestamp("2026-12-31T23:59:59Z"), "End Date", group=grp_date)
+
+// Funded Account Sizing ($10k default, conservative 0.5% for 33% WR variance)
+grp_risk = "4. Risk Sizing ($10k Funded Account)"
+risk_pct        = input.float(0.50, "Risk Per Trade (%)", minval=0.05, maxval=5.0, step=0.05, group=grp_risk)
+compound_eq     = input.bool(false, "Compound From Current Equity? (False=Fixed $10k)", group=grp_risk)
+contract_mult   = input.float(1.0, "Contract/Lot Multiplier Override", minval=0.0001, step=0.1, group=grp_risk)
+min_lot         = input.float(0.01, "Broker Min Lot / Unit", minval=0.0001, step=0.01, group=grp_risk)
+lot_step        = input.float(0.01, "Broker Lot / Unit Step", minval=0.0001, step=0.01, group=grp_risk)
+skip_below_min  = input.bool(false, "Skip Trade If Size < Min Lot?", group=grp_risk)
+
+// Visual UX (Preserved Golden Zone + TP1/TP2 Style)
+grp_ux = "5. Golden Zone & Dashboard UX"
+golden_color_long  = input.color(color.new(color.green, 85), "Golden Zone Long", group=grp_ux)
+golden_color_short = input.color(color.new(color.red, 85), "Golden Zone Short", group=grp_ux)
+line_extend_bars   = input.int(5, "TP/SL Line Extend Bars", minval=0, maxval=30, group=grp_ux)
+show_tp1_line      = input.bool(true, "Show TP1 Line", group=grp_ux)
+show_dashboard     = input.bool(true, "Show Top-Right Dashboard?", group=grp_ux)
+
+// ==========================================
+// --- B. INDICATORS, VOLUME GUARD & DATES
+// ==========================================
+
+eps = math.max(nz(close, 1.0) * 1e-7, 1e-9)
+atr_val = math.max(ta.rma(ta.tr(true), atr_len), eps)
+
+avg_vol = ta.sma(volume, vol_len)
+vol_ok = not na(volume) and volume > 0 and not na(avg_vol) and avg_vol > 0
+rvol_now = vol_ok ? (volume / avg_vol) : 0.0
+rvol_prev = nz(rvol_now[1], 0.0)
+rvol_eff = rvol_lookback2 ? math.max(rvol_now, rvol_prev) : rvol_now
+
+vol_gate = not use_rvol ? true : (vol_ok ? (rvol_eff >= rvol_thresh) : (not fail_closed_vol))
+in_date_range = not use_date_filter or (time >= start_date and time <= end_date)
+
+// ==========================================
+// --- C. CAUSAL 3-CANDLE FVG DETECTION
+// ==========================================
+
+bull_gap = bar_index >= 2 ? (low - high[2]) : 0.0
+bear_gap = bar_index >= 2 ? (low[2] - high) : 0.0
+
+raw_fvg_bull = barstate.isconfirmed and (bull_gap >= fvg_min_atr * atr_val) and (close[1] > open[1]) and vol_gate
+raw_fvg_bear = barstate.isconfirmed and (bear_gap >= fvg_min_atr * atr_val) and (close[1] < open[1]) and vol_gate
+
+// ==========================================
+// --- D. STRATEGY STATE & DRAWING HELPERS
+// ==========================================
+
+var bool pending_active = false
+var bool in_open_trade = false
+var bool tp1_done = false
+var int active_side = 0
+var int armed_bar = na
+var int bars_waiting = 0
+var int prev_closed_trades = 0
+
+var float limit_px = na
+var float inv_sl_px = na
+var float inv_tp_px = na
+var float sl_px = na
+var float tp1_px = na
+var float tp2_px = na
+var float trade_risk_pts = na
+var float trade_risk_atr = na
+var string last_event = "NONE"
+
+var box golden_box = na
+var box entry_box = na
+var line sl_line = na
+var line tp1_line = na
+var line tp2_line = na
+var label sl_lbl = na
+var label tp1_lbl = na
+var label tp2_lbl = na
+
+f_clear_drawings() =>
+    if not na(golden_box)
+        box.delete(golden_box)
+    if not na(entry_box)
+        box.delete(entry_box)
+    if not na(sl_line)
+        line.delete(sl_line)
+    if not na(tp1_line)
+        line.delete(tp1_line)
+    if not na(tp2_line)
+        line.delete(tp2_line)
+    if not na(sl_lbl)
+        label.delete(sl_lbl)
+    if not na(tp1_lbl)
+        label.delete(tp1_lbl)
+    if not na(tp2_lbl)
+        label.delete(tp2_lbl)
+
+f_close_drawings(bool _keep_boxes, int _end_bar) =>
+    if not _keep_boxes
+        f_clear_drawings()
+    else
+        if not na(sl_line)
+            line.set_x2(sl_line, _end_bar)
+        if not na(tp1_line)
+            line.set_x2(tp1_line, _end_bar)
+        if not na(tp2_line)
+            line.set_x2(tp2_line, _end_bar)
+        if not na(sl_lbl)
+            label.delete(sl_lbl)
+        if not na(tp1_lbl)
+            label.delete(tp1_lbl)
+        if not na(tp2_lbl)
+            label.delete(tp2_lbl)
+
+f_draw_setup(int _side, float _ztop, float _zbot, float _lim, float _sl, float _tp1, float _tp2, int _start_bar, int _end_box_bar) =>
+    float _risk = math.abs(_lim - _sl)
+    float _inner_h = math.max((_ztop - _zbot) * 0.25, _risk * 0.15)
+    float _in_top = math.min(_ztop, _lim + _inner_h * 0.5)
+    float _in_bot = math.max(_zbot, _lim - _inner_h * 0.5)
+    int _line_end = _end_box_bar + line_extend_bars
+    color _bg = _side == 1 ? golden_color_long : golden_color_short
+    color _bd = _side == 1 ? color.new(color.green, 35) : color.new(color.red, 35)
+    color _in_bd = _side == 1 ? color.new(color.lime, 0) : color.new(color.maroon, 0)
+    color _in_bg = _side == 1 ? color.new(color.lime, 88) : color.new(color.maroon, 88)
+    box _gbox = box.new(_start_bar, _ztop, _end_box_bar, _zbot, border_color=_bd, bgcolor=_bg)
+    box _ebox = box.new(_start_bar, _in_top, _end_box_bar, _in_bot, border_color=_in_bd, bgcolor=_in_bg)
+    line _sll = line.new(_start_bar, _sl, _line_end, _sl, color=color.red, width=2)
+    line _t1l = show_tp1_line ? line.new(_start_bar, _tp1, _line_end, _tp1, color=color.orange, width=1, style=line.style_dotted) : line(na)
+    line _t2l = line.new(_start_bar, _tp2, _line_end, _tp2, color=color.teal, width=2)
+    label _slb = label.new(_line_end, _sl, "SL", style=label.style_label_left, color=color.red, textcolor=color.white, size=size.tiny)
+    label _t1b = show_tp1_line ? label.new(_line_end, _tp1, "TP1", style=label.style_label_left, color=color.orange, textcolor=color.white, size=size.tiny) : label(na)
+    label _t2b = label.new(_line_end, _tp2, "TP2 (" + str.tostring(tp2_rr, "#.##") + "R)", style=label.style_label_left, color=color.teal, textcolor=color.white, size=size.tiny)
+    [_gbox, _ebox, _sll, _t1l, _t2l, _slb, _t1b, _t2b]
+
+// ==========================================
+// --- E. ORDER LIFECYCLE & EXECUTION
+// ==========================================
+
+bool ev_arm_long = false
+bool ev_arm_short = false
+bool trade_closed_this_bar = false
+
+if barstate.isconfirmed
+    // 1. Detect closed trade (either normal exit or same-bar fill + exit)
+    if strategy.closedtrades > prev_closed_trades
+        prev_closed_trades := strategy.closedtrades
+        if strategy.position_size == 0
+            f_close_drawings(keep_history, bar_index)
+            pending_active := false
+            in_open_trade := false
+            tp1_done := false
+            trade_closed_this_bar := true
+            float last_pnl = strategy.closedtrades.profit(strategy.closedtrades - 1)
+            last_event := last_pnl >= 0 ? "CLOSED WIN" : "CLOSED LOSS"
+            active_side := 0
+            armed_bar := na
+            bars_waiting := 0
+            limit_px := na
+            inv_sl_px := na
+            inv_tp_px := na
+            sl_px := na
+            tp1_px := na
+            tp2_px := na
+            trade_risk_pts := na
+            trade_risk_atr := na
+
+    // 2. Manage OPEN position
+    if strategy.position_size != 0
+        pending_active := false
+        in_open_trade := true
+        last_event := strategy.position_size > 0 ? "OPEN LONG" : "OPEN SHORT"
+
+        int live_end = bar_index + line_extend_bars
+        if not na(sl_line)
+            line.set_x2(sl_line, live_end)
+        if not na(sl_lbl)
+            label.set_x(sl_lbl, live_end)
+        if not na(tp1_line)
+            line.set_x2(tp1_line, live_end)
+        if not na(tp1_lbl)
+            label.set_x(tp1_lbl, live_end)
+        if not na(tp2_line)
+            line.set_x2(tp2_line, live_end)
+        if not na(tp2_lbl)
+            label.set_x(tp2_lbl, live_end)
+
+        if exit_mode == "50% TP1 + 50% TP2 (Move BE)" and not tp1_done
+            bool tp1_hit = active_side == 1 ? (high >= tp1_px) : (low <= tp1_px)
+            if tp1_hit
+                tp1_done := true
+                float be_px = strategy.opentrades > 0 ? strategy.opentrades.entry_price(0) : limit_px
+                if active_side == 1
+                    strategy.exit("TP2_L", from_entry="FVG_L", qty_percent=50, stop=be_px, limit=tp2_px)
+                else
+                    strategy.exit("TP2_S", from_entry="FVG_S", qty_percent=50, stop=be_px, limit=tp2_px)
+
+    // 3. Manage PENDING passive limit order
+    else if pending_active and bar_index > armed_bar
+        bars_waiting += 1
+        bool inv_hit = active_side == 1 ? (low <= inv_sl_px or high >= inv_tp_px) : (high >= inv_sl_px or low <= inv_tp_px)
+        if inv_hit or bars_waiting >= mit_bars
+            strategy.cancel_all()
+            f_close_drawings(keep_history, bar_index)
+            last_event := inv_hit ? "INVALIDATED" : "EXPIRED"
+            pending_active := false
+            in_open_trade := false
+            active_side := 0
+            armed_bar := na
+            bars_waiting := 0
+            limit_px := na
+            inv_sl_px := na
+            inv_tp_px := na
+            sl_px := na
+            tp1_px := na
+            tp2_px := na
+            trade_risk_pts := na
+            trade_risk_atr := na
+
+    // 4. Arm new FVG limit setup
+    bool can_arm = (not trade_closed_this_bar) and strategy.position_size == 0 and in_date_range and ((not pending_active) or (overlap_mode == "Replace Pending"))
+    if can_arm and (raw_fvg_bull or raw_fvg_bear)
+        if pending_active
+            strategy.cancel_all()
+            f_close_drawings(keep_history, bar_index)
+
+        int new_side = raw_fvg_bull ? 1 : -1
+        float zt = raw_fvg_bull ? low : low[2]
+        float zb = raw_fvg_bull ? high[2] : high
+        float anchor = raw_fvg_bull ? (low[1] - sl_buffer_atr * atr_val) : (high[1] + sl_buffer_atr * atr_val)
+
+        float gap_h = math.max(zt - zb, eps)
+        float frac = entry_depth_pct / 100.0
+        float raw_lim = new_side == 1 ? (zt - frac * gap_h) : (zb + frac * gap_h)
+        float eff_lim = new_side == 1 ? math.min(raw_lim, close) : math.max(raw_lim, close)
+
+        float raw_risk = new_side == 1 ? (eff_lim - anchor) : (anchor - eff_lim)
+        float eff_risk = math.max(min_risk_atr * atr_val, math.min(max_risk_atr * atr_val, raw_risk))
+        float eff_sl = eff_lim - new_side * eff_risk
+        float eff_tp1 = eff_lim + new_side * eff_risk * tp1_rr
+        float eff_tp2 = eff_lim + new_side * eff_risk * tp2_rr
+
+        float r_ref = new_side == 1 ? math.max(0.60 * atr_val, math.min(2.80 * atr_val, close - anchor)) : math.max(0.60 * atr_val, math.min(2.80 * atr_val, anchor - close))
+        float eff_inv_sl = new_side == 1 ? zb : zt
+        float eff_inv_tp = close + new_side * 2.50 * r_ref
+
+        // Compute risk-based quantity
+        float base_cap = compound_eq ? strategy.equity : strategy.initial_capital
+        float risk_usd = base_cap * (risk_pct / 100.0)
+        float loss_per_unit = eff_risk * syminfo.pointvalue * contract_mult
+        float raw_qty = loss_per_unit > 0 ? (risk_usd / loss_per_unit) : 0.0
+        float rounded_qty = math.floor(raw_qty / lot_step) * lot_step
+        float order_qty = rounded_qty >= min_lot ? rounded_qty : (skip_below_min ? 0.0 : min_lot)
+
+        if order_qty > 0
+            pending_active := true
+            in_open_trade := false
+            tp1_done := false
+            active_side := new_side
+            armed_bar := bar_index
+            bars_waiting := 0
+            limit_px := eff_lim
+            inv_sl_px := eff_inv_sl
+            inv_tp_px := eff_inv_tp
+            sl_px := eff_sl
+            tp1_px := eff_tp1
+            tp2_px := eff_tp2
+            trade_risk_pts := eff_risk
+            trade_risk_atr := eff_risk / atr_val
+
+            if new_side == 1
+                strategy.entry("FVG_L", strategy.long, qty=order_qty, limit=eff_lim)
+                if exit_mode == "Full TP2 (Validated Default)"
+                    strategy.exit("EXIT_L", from_entry="FVG_L", stop=eff_sl, limit=eff_tp2)
+                else
+                    strategy.exit("TP1_L", from_entry="FVG_L", qty_percent=50, stop=eff_sl, limit=eff_tp1)
+                    strategy.exit("TP2_L", from_entry="FVG_L", qty_percent=50, stop=eff_sl, limit=eff_tp2)
+                ev_arm_long := true
+                last_event := "ARM LONG"
+            else
+                strategy.entry("FVG_S", strategy.short, qty=order_qty, limit=eff_lim)
+                if exit_mode == "Full TP2 (Validated Default)"
+                    strategy.exit("EXIT_S", from_entry="FVG_S", stop=eff_sl, limit=eff_tp2)
+                else
+                    strategy.exit("TP1_S", from_entry="FVG_S", qty_percent=50, stop=eff_sl, limit=eff_tp1)
+                    strategy.exit("TP2_S", from_entry="FVG_S", qty_percent=50, stop=eff_sl, limit=eff_tp2)
+                ev_arm_short := true
+                last_event := "ARM SHORT"
+
+            [gb, eb, sll, t1l, t2l, slb, t1b, t2b] = f_draw_setup(new_side, zt, zb, eff_lim, eff_sl, eff_tp1, eff_tp2, bar_index, bar_index + mit_bars)
+            golden_box := gb
+            entry_box := eb
+            sl_line := sll
+            tp1_line := t1l
+            tp2_line := t2l
+            sl_lbl := slb
+            tp1_lbl := t1b
+            tp2_lbl := t2b
+
+// ==========================================
+// --- F. PLOTS & TOP-RIGHT DASHBOARD
+// ==========================================
+
+plotshape(ev_arm_long, title="Arm Long FVG", style=shape.triangleup, location=location.belowbar, color=color.new(color.green, 0), size=size.small, text="FVG L")
+plotshape(ev_arm_short, title="Arm Short FVG", style=shape.triangledown, location=location.abovebar, color=color.new(color.red, 0), size=size.small, text="FVG S")
+
+if barstate.islast and show_dashboard
+    var table tab = table.new(position.top_right, 2, 10, border_width=1)
+
+    string state_txt = in_open_trade ? (active_side == 1 ? "OPEN LONG" : "OPEN SHORT") : (pending_active ? ((active_side == 1 ? "PENDING L " : "PENDING S ") + str.tostring(bars_waiting) + "/" + str.tostring(mit_bars)) : "IDLE")
+    color state_bg = (not in_open_trade and not pending_active) ? color.new(color.gray, 60) : (active_side == 1 ? color.new(color.green, 55) : color.new(color.red, 55))
+
+    table.cell(tab, 0, 0, "QSS FVG Strat", bgcolor=color.gray, text_color=color.white)
+    table.cell(tab, 1, 0, syminfo.ticker + " · " + timeframe.period, bgcolor=color.gray, text_color=color.white)
+
+    table.cell(tab, 0, 1, "State", bgcolor=state_bg, text_color=color.white)
+    table.cell(tab, 1, 1, state_txt, bgcolor=state_bg, text_color=color.white)
+
+    table.cell(tab, 0, 2, "Entry Limit", bgcolor=color.black, text_color=color.white)
+    float disp_entry = in_open_trade and strategy.opentrades > 0 ? strategy.opentrades.entry_price(0) : limit_px
+    table.cell(tab, 1, 2, na(disp_entry) ? "—" : str.tostring(disp_entry, format.mintick), bgcolor=color.black, text_color=color.white)
+
+    table.cell(tab, 0, 3, "Stop Loss", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 3, na(sl_px) ? "—" : str.tostring(sl_px, format.mintick), bgcolor=color.black, text_color=color.red)
+
+    table.cell(tab, 0, 4, "TP1 / TP2", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 4, na(tp2_px) ? "—" : (str.tostring(tp1_px, format.mintick) + " / " + str.tostring(tp2_px, format.mintick)), bgcolor=color.black, text_color=color.teal)
+
+    table.cell(tab, 0, 5, "Risk (ATR)", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 5, na(trade_risk_atr) ? "—" : str.tostring(trade_risk_atr, "#.##") + " ATR", bgcolor=color.black, text_color=color.white)
+
+    color vol_bg = not vol_ok ? color.new(color.red, 35) : (rvol_eff >= rvol_thresh ? color.new(color.green, 55) : color.black)
+    string vol_txt = not vol_ok ? "VOL UNAVAILABLE" : (str.tostring(rvol_eff, "#.##") + "x (req " + str.tostring(rvol_thresh, "#.#") + "x)")
+    table.cell(tab, 0, 6, "RVOL (2-bar)", bgcolor=vol_bg, text_color=color.white)
+    table.cell(tab, 1, 6, vol_txt, bgcolor=vol_bg, text_color=color.white)
+
+    table.cell(tab, 0, 7, "Last Event", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 7, last_event, bgcolor=color.black, text_color=color.white)
+
+    int n_cl = strategy.closedtrades
+    string wr_str = n_cl > 0 ? (str.tostring(100.0 * strategy.wintrades / n_cl, "#.#") + "%") : "—"
+    table.cell(tab, 0, 8, "Strat Trades", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 8, str.tostring(n_cl) + " · WR " + wr_str, bgcolor=color.black, text_color=color.white)
+
+    color pnl_col = strategy.netprofit >= 0 ? color.lime : color.red
+    table.cell(tab, 0, 9, "Net P&L ($)", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 9, "$" + str.tostring(strategy.netprofit, "#.##"), bgcolor=color.black, text_color=pnl_col)

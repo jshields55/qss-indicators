@@ -102,8 +102,8 @@ Instruments: US30, NAS100, SPX500, DAX, XAUUSD, XAGUSD, USDJPY, GBPUSD, BTCUSD.
 7. ~~Test 15m QSS, pullback-in-trend, and mean-reversion/fade variants on 5m & 15m.~~ (Done)
 8. ~~Test Phase 3 (`sr_orb_lab.py`, `ob_smc_lab.py`, `htf_lab.py`) and Phase 4 (`orderflow_vp_lab.py`, `ict_lab.py`) on 2024-2025 TRAIN.~~ (Done)
 9. ~~Run frozen zero-tuning 2026 Holdout validation (`holdout_eval.py`).~~ (Done; `C2a` validated at `+0.1263 R` net `1x` / `+0.0882 R` net `2x`, `8/9` markets positive)
-10. ~~Port `C2a` into a clean Pine v6 script (`qss_fvg.pine`) with `IDLE->PENDING->OPEN` bar-confirmed state machine, fail-closed volume guard, preserved Golden Zone + TP1/TP2 UX, and `$10k` `0.5%` risk sizing.~~ (Done)
-11. Load `qss_fvg.pine` onto TradingView `1h` charts and diff bar-by-bar signals/fills against `holdout_eval.py` before live/funded-account execution.
+10. ~~Port `C2a` into a clean Pine v6 indicator (`qss_fvg.pine`) and Strategy Tester script (`qss_fvg_strategy.pine`) with `IDLE->PENDING->OPEN` bar-confirmed state machine, fail-closed volume guard, preserved Golden Zone + TP1/TP2 UX, and `$10k` `0.5%` risk sizing.~~ (Done)
+11. Load `qss_fvg_strategy.pine` onto TradingView `1h` charts with tick volume (e.g. `CAPITALCOM:US100`, `OANDA:NAS100USD`, `OANDA:XAUUSD`, `COINBASE:BTCUSD`) and verify Strategy Tester results + signal parity against `holdout_eval.py`.
 
 ## 8. Rules for agents
 - Do not change the golden zone drawing logic unless the user asks.
