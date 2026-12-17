@@ -76,8 +76,8 @@ f_htf_fvg(float _min_atr, int _atr_n, int _vol_n, float _rv_thr, bool _rv2, bool
 [htf_t, htf_bull, htf_bear, htf_zt, htf_zb, htf_anc, htf_atr, htf_rvol, htf_vol_ok, htf_close] = request.security(std_sym, signal_tf, f_htf_fvg(fvg_min_atr, atr_len, vol_len, rvol_thresh, rvol_lookback2, use_rvol, fail_closed_vol, sl_buffer_atr))
 
 bool is_new_htf = ta.change(htf_t) != 0
-bool raw_sig_bull = barstate.isconfirmed and is_new_htf and nz(htf_bull, false)
-bool raw_sig_bear = barstate.isconfirmed and is_new_htf and nz(htf_bear, false)
+bool raw_sig_bull = barstate.isconfirmed and is_new_htf and htf_bull
+bool raw_sig_bear = barstate.isconfirmed and is_new_htf and htf_bear
 
 int sig_sec = timeframe.in_seconds(signal_tf)
 int cht_sec = math.max(1, timeframe.in_seconds(timeframe.period))
