@@ -116,7 +116,7 @@ Instruments: US30, NAS100, SPX500, DAX, XAUUSD, XAGUSD, USDJPY, GBPUSD, BTCUSD.
 9. ~~Run frozen zero-tuning 2026 Holdout validation (`holdout_eval.py`).~~ (Done; `C2a` validated at `+0.1263 R` net `1x` / `+0.0882 R` net `2x`, `8/9` markets positive)
 10. ~~Port `C2a` into a clean Pine v6 indicator (`qss_fvg.pine`) and Strategy Tester script (`qss_fvg_strategy.pine`) with `IDLE->PENDING->OPEN` bar-confirmed state machine, fail-closed volume guard, preserved Golden Zone + TP1/TP2 UX, and `$10k` `0.5%` risk sizing.~~ (Done)
 11. ~~Test Phase 6 5m MTF `1h->5m` `C2a`, cost-gated `15m`/`30m` `C2a`, and 5m empirical literature/chart patterns (`m5_mtf_c2a_lab.py`, `m5_patterns_lab.py`) on 2024-2025 TRAIN.~~ (Done; 2026 holdout untouched for Phase 6; parent `1h C2a` remains undefeated, especially on `CORE5` at `+0.15-0.17 R` net `2x`)
-12. Load `qss_fvg_strategy.pine` onto TradingView `1h` charts with tick volume (e.g. `CAPITALCOM:US100`, `OANDA:NAS100USD`, `OANDA:XAUUSD`, `COINBASE:BTCUSD`) and verify Strategy Tester results + signal parity against `holdout_eval.py`.
+12. Load `qss_fvg_strategy.pine` and `qss_fvg.pine` (upgraded with `ticker.standard`, `signal_tf="60"`, `fill_orders_on_standard_ohlc=true`, and optional `5m Reclaim Confirm`) onto TradingView `5m` charts (works visually on Heikin Ashi too, using feeds with tick volume like `CAPITALCOM:US100`, `OANDA:NAS100USD`, `OANDA:XAUUSD`, `COINBASE:BTCUSD`) and verify Strategy Tester results + signal parity against `m5_mtf_c2a_lab.py` (`P1H_5m_passive_TP2.5`).
 
 ## 8. Rules for agents
 - Do not change the golden zone drawing logic unless the user asks.
