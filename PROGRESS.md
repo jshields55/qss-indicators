@@ -24,6 +24,8 @@
 - `orderflow_vp_lab.py` — 552-variant (+54 controls, `5,454` rows) causal Volume Profile, OHLCV delta/CVD/absorption, and `1h`/`4h` `FVG_MIT` confirmation lab on TRAIN (`2024-2025`).
 - `ict_lab.py` — 1,404-variant (+108 controls, `13,608` rows) focused ICT lab (Killzones, Silver Bullet, Premium/Discount, OTE, `SWP_MSS_FVG`, `IFVG`, `BREAKER`, and `1h`/`4h` `FVG_MIT` refinements) on TRAIN (`2024-2025`).
 - `holdout_eval.py` — Phase 5 frozen zero-tuning 2026 Holdout validation (`idx >= 2026-01-01` UTC, causal Dec 2025 warmup) across all 9 markets for the 5 pre-registered candidates (+ `C2a`/`C2b` RVOL variants, Pine-UX split exits, and directional random controls).
+- `m5_mtf_c2a_lab.py` — Phase 6 Track A: 84-variant MTF `1h C2a -> 5m` (`P1H_5m_passive`, `GPT_1h_5m_reclaim`, `CLAUDE_1h_5m_sweep`), `30min`/`15min` `C2a`, and `5m` micro-FVG lab across `ALL9` and `CORE5` (`NAS100, US30, DAX, XAUUSD, BTCUSD`) on TRAIN (`2024-2025`) with `stop_pts >= 12.5 * cost_1x` gating.
+- `m5_patterns_lab.py` — Phase 6 Track B: 230-variant (+59 controls) 5m empirical literature & chart pattern lab (Gao 2018 Intraday Momentum, Cash-Open Failed Range Break, Raschke Holy Grail & `5m` NR7) on TRAIN (`2024-2025`) with causal 20-day clock-median ATR gating and `stop_pts >= 12.5 * cost_1x`.
 - `data/` *(gitignored)* — Dukascopy 5m CSVs (`2024-01-01` to `2026-12-14` for `btcusd`, `deuidxeur`, `gbpusd`, `usa30idxusd`, `usa500idxusd`, `usatechidxusd`, `usdjpy`, `xagusd`, `xauusd`) plus `vix_daily.csv`.
 
 ---
@@ -33,8 +35,8 @@
 - `.venv/` created with `pandas` and `numpy` (gitignored).
 - Symlink dependency removed across all scripts; `qss_backtest.py` resolves all 9 markets + VIX directly under `data/` and enforces strict `TRAIN` (`2024-01-01`..`2025-12-31` UTC) vs `HOLDOUT` (`2026-01-01+` UTC) isolation.
 - Fixed FX `clip(lower=0.01)` bug on `atr_s` and `rng` (`EPS = 1e-9`), enabling accurate `GBPUSD` and `USDJPY` evaluation.
-- Completed Phases 1–4 on TRAIN (`2024-2025`) and Phase 5 frozen zero-tuning 2026 Holdout validation (`holdout_eval.py`) across all 9 markets, all independently verified.
-- **`C2a_1h_FVG_MIT_rvol15_ofvp_zone_edge_struct_cap_TP2.5` passed both TRAIN (`+0.1106 R` 1x) and 2026 HOLDOUT (`+0.1263 R` 1x / `+0.0882 R` 2x, `8/9` markets positive, zero OOS decay) and has been ported to `qss_fvg.pine`** (with explicit `~33.3%` @ `1:2.5R` expectations).
+- Completed Phases 1–4 on TRAIN (`2024-2025`), Phase 5 frozen 2026 Holdout validation (`holdout_eval.py`), Pine v6 `qss_fvg.pine` / `qss_fvg_strategy.pine` ports, and Phase 6 (`m5_mtf_c2a_lab.py` + `m5_patterns_lab.py`) strictly on TRAIN (`2024-2025`; 2026 holdout untouched for Phase 6), all independently verified.
+- **`C2a` (`1h` `FVG_MIT` + `rvol15`) remains undefeated** (`ALL9` `HOLDOUT` `+0.1263 R` net `1x` / `+0.0882 R` `2x`; `CORE5` `TRAIN` `+0.15-0.17 R` net `2x`, `~11 trades/mkt/mo`, `5/5` markets positive).
 
 ---
 
@@ -48,8 +50,9 @@
 - [x] Complete Phase 3 Reworks (`sr_orb_lab.py`, `ob_smc_lab.py` on `5m`/`15m` and `1h`/`4h`, `htf_lab.py`) on TRAIN (`2024-2025`).
 - [x] Complete Phase 4 (`orderflow_vp_lab.py` and `ict_lab.py`) on TRAIN (`2024-2025`).
 - [x] Run frozen zero-tuning 2026 Holdout validation (`holdout_eval.py`) across all 9 markets.
-- [x] Create `qss_fvg.pine` (Pine v6 `C2a` port with preserved Golden Zone + SL + TP1/TP2 UX, `IDLE->PENDING->OPEN` `barstate.isconfirmed` state machine, fail-closed volume guard, and `$10k` `0.5%` risk sizing).
-- [ ] Load `qss_fvg.pine` onto TradingView `1h` charts and diff signals bar-by-bar against `holdout_eval.py` before live execution.
+- [x] Create `qss_fvg.pine` & `qss_fvg_strategy.pine` (Pine v6 `C2a` ports).
+- [x] Complete Phase 6 (`m5_mtf_c2a_lab.py` and `m5_patterns_lab.py`) on TRAIN (`2024-2025`; 2026 holdout untouched for Phase 6).
+- [ ] Load `qss_fvg_strategy.pine` onto TradingView `1h` charts (`CAPITALCOM:US100`, `OANDA:NAS100USD`, `OANDA:XAUUSD`, `COINBASE:BTCUSD`) and verify Strategy Tester parity against `holdout_eval.py`.
 
 ---
 
@@ -102,3 +105,8 @@
 - **Other Frozen Candidates on 2026 HOLDOUT**: `C1` (`4h FVG_MIT TP2.0`: `n=584, net_1x=+0.0687 R, net_2x=+0.0483 R`, `8/9` 1x), `C3` (`1h+htf_fvg`: `n=529, net_1x=+0.0690 R, net_2x=+0.0265 R`, `4/9` 1x), `C4` (`1h FVG_MIT` baseline: `n=1,724, net_1x=+0.0564 R, net_2x=+0.0145 R`). Split exits (`50% @ 1.5R + 50% @ TP2`) lifted win rate (`C2a` `44.19%` noBE / `43.54%` BE) at lower net `1x` expectancy (`+0.0965` / `+0.0611 R`).
 - **TRAIN `TP1.5 / 2.0 / 2.5` Target Sensitivity (`orderflow_vp_results.csv`, `FVG_1h_fvg_mit_rvol15_zone_edge_struct_cap`)**: `TP1.5` (`n=2,584, win=43.42%, gross=+0.0855 R, net_1x=+0.0362 R, net_2x=-0.0132 R`), `TP2.0` (`n=2,392, win=37.63%, gross=+0.1288 R, net_1x=+0.0801 R, net_2x=+0.0315 R`), `TP2.5` (`n=2,230, win=33.05%, gross=+0.1567 R, net_1x=+0.1084 R, net_2x=+0.0601 R`).
 - **Pine v6 Port (`qss_fvg.pine` & `qss_fvg_strategy.pine`)**: Created `QSS FVG Momentum [C2a]` indicator (with `keep_history = true` Golden Zone persistence and `Chart History` stats) plus `QSS FVG Momentum [C2a] Strategy` (`qss_fvg_strategy.pine`) for TradingView Strategy Tester with `Full TP2` / `50% TP1` exit modes, date-range filter, and `$10k` `0.5%` risk-based sizing.
+
+## Update 2026-12-16 (Phase 6: MTF `1h -> 5m` `C2a` & 5m Literature/Chart Patterns; TRAIN ONLY)
+- **Track A (`m5_mtf_c2a_lab.py`, 84 variants, `ALL9` & `CORE5 = NAS100, US30, DAX, XAUUSD, BTCUSD`)**: `ALL9` had `48/84` > 0 at `net_1x`, `25/84` at `net_2x`, **`0/84` >= `+0.10 R` at `net_2x`** (top `P1H_5m_passive_TP2.5`: `n=2,321`, `10.75/mo`, `68.0%` fill, `gross=+0.1732 R`, `net_1x=+0.1255 R`, `net_2x=+0.0778 R`, `per_parent_net_2x=+0.0528 R`, `7/9` mkts `>0`). `CORE5` clears `+0.10 R` net `2x` on parent `1h` setups: `GPT_1h_5m_reclaim_TP2.5` (`n=933`, `41.6%` fill, `gross=+0.2567 R`, `net_2x=+0.1730 R`, `per_parent_net_2x=+0.0720 R`) vs `P1H_5m_passive_TP2.5` (`n=1,358`, `11.32/mo`, `67.4%` fill, `gross=+0.2526 R`, `net_1x=+0.2087 R`, `net_2x=+0.1647 R`, `per_parent_net_2x=+0.1109 R`, `5/5` mkts) and `C2A_1h_TP2.5` (`n=1,287`, `net_2x=+0.1545 R`, `5/5` mkts). `CLAUDE_1h_5m_sweep` (`ALL9` best `+0.0060 R`, `CORE5` `+0.0265 R`, `_5m_sweep_cg_` max `-0.0209 R`), cost-gated `30min`/`15min` `C2a` (`-0.0411` / `+0.0033 R` net `2x` `ALL9`), and `5m` micro-FVG (`+0.0177 R` `ALL9`) fail to match parent `1h C2a`.
+- **Track B (`m5_patterns_lab.py`, 230 strategy + 59 controls)**: `22/230` > 0 at `net_1x`, `8/230` at `net_2x`, **`0/230` >= `+0.10 R` at `net_2x`**. Spec 1 (`Gao 2018` `15:30->16:00 ET`): `RAW_gao_r1_vol125` (`n=506`, `net_1x=+0.0343 R`, `net_2x=-0.0169 R`, `yr24 -0.1296 / yr25 +0.0755`); `0/48` bracket variants > 0 at `net_1x`. Spec 2 (`FRB`): best `FRB_NY_0930_0945_VG15_noCG_TP1.5_T60m` (`n=125`, `1.30/mo`, `gross=+0.1163 R`, `net_1x=+0.0755 R`, `net_2x=+0.0347 R`, `ctrl_dir=+0.0113 R`, `yr24 +0.1193 / yr25 -0.0181`); London `0/28` > 0 at `2x`. Spec 3 (`Raschke / 5m NR7`): `0/120` > 0 at `2x` (best `S3_1h_nr7_stop_VG15_CG_TP2.0` `n=285`, `net_1x=+0.0574 R`, `net_2x=-0.0010 R`).
+- **Holdout status**: `2026` holdout remains untouched for all Phase 6 work.
