@@ -1,5 +1,5 @@
 //@version=6
-strategy("QSS FVG Momentum [C2a] Strategy", shorttitle="QSS FVG Strat [C2a]", overlay=true, initial_capital=10000, currency=currency.USD, default_qty_type=strategy.cash, default_qty_value=10000, margin_long=0, margin_short=0, calc_on_every_tick=false, process_orders_on_close=false, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
+strategy("QSS FVG Momentum [C2a] Strategy", shorttitle="QSS FVG", overlay=true, initial_capital=10000, currency=currency.USD, default_qty_type=strategy.cash, default_qty_value=10000, margin_long=0, margin_short=0, calc_on_every_tick=false, process_orders_on_close=false, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
 
 // ==========================================
 // --- A. INPUTS
@@ -31,8 +31,8 @@ keep_history    = input.bool(true, "Keep Historical Golden Zones on Chart?", gro
 // Backtest Date Window (Split 2024-2025 Train vs 2026 Holdout)
 grp_date = "3. Backtest Date Filter"
 use_date_filter = input.bool(false, "Filter Backtest Date Range?", group=grp_date)
-start_date      = input.time(timestamp("2024-01-01T00:00:00Z"), "Start Date", group=grp_date)
-end_date        = input.time(timestamp("2026-12-31T23:59:59Z"), "End Date", group=grp_date)
+start_date      = input.time(timestamp("UTC", 2024, 1, 1, 0, 0), "Start Date", group=grp_date)
+end_date        = input.time(timestamp("UTC", 2026, 12, 31, 23, 59), "End Date", group=grp_date)
 
 // Funded Account Sizing ($10k default, conservative 0.5% for 33% WR variance)
 grp_risk = "4. Risk Sizing ($10k Funded Account)"
