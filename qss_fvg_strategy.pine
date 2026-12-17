@@ -31,8 +31,8 @@ keep_history    = input.bool(true, "Keep Historical Golden Zones on Chart?", gro
 // Backtest Date Window (Split 2024-2025 Train vs 2026 Holdout)
 grp_date = "3. Backtest Date Filter"
 use_date_filter = input.bool(false, "Filter Backtest Date Range?", group=grp_date)
-start_date      = input.time(timestamp("UTC", 2024, 1, 1, 0, 0), "Start Date", group=grp_date)
-end_date        = input.time(timestamp("UTC", 2026, 12, 31, 23, 59), "End Date", group=grp_date)
+start_date      = input.time(1704067200000, "Start Date (2024-01-01 UTC)", group=grp_date)
+end_date        = input.time(1798761540000, "End Date (2026-12-31 UTC)", group=grp_date)
 
 // Funded Account Sizing ($10k default, conservative 0.5% for 33% WR variance)
 grp_risk = "4. Risk Sizing ($10k Funded Account)"
