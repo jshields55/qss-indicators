@@ -545,9 +545,16 @@ if barstate.islast and show_dashboard
     string target_txt = na(tp2_px) ? "—" : (str.tostring(tp1_px, format.mintick) + " / " + str.tostring(tp2_px, format.mintick))
     string stop_dist_txt = na(trade_risk_atr) ? "—" : str.tostring(trade_risk_atr, "#.##") + " × 1h ATR"
 
-    bool timeframes_match_c2a = timeframe.period == "5" and signal_tf == "60"
-    color header_bg = timeframes_match_c2a ? color.gray : color.new(color.orange, 20)
-    string profile_hint = timeframes_match_c2a ? "C2a timeframes" : "CUSTOM — baseline may not apply"
+    bool c2a_rules_match = (
+        signal_tf == "60" and fvg_min_atr == 0.30 and atr_len == 14 and
+        use_rvol and vol_len == 20 and rvol_thresh == 1.50 and rvol_lookback2 and fail_closed_vol and
+        entry_mode == "Passive Limit (Recommended)" and entry_depth_pct == 0.0 and reclaim_band == 0.25 and mit_bars == 16 and
+        sl_buffer_atr == 0.20 and min_risk_atr == 0.50 and max_risk_atr == 2.50 and
+        tp1_rr == 1.50 and tp2_rr == 2.50 and overlap_mode == "Ignore While Active"
+    )
+    bool research_profile_match = c2a_rules_match and timeframe.period == "5"
+    color header_bg = research_profile_match ? color.gray : color.new(color.orange, 20)
+    string profile_hint = research_profile_match ? "C2a research settings" : "CUSTOM — baseline may not apply"
     table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=header_bg, text_color=color.white)
     table.cell(tab, 1, 0, syminfo.ticker + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint, bgcolor=header_bg, text_color=color.white)
 
