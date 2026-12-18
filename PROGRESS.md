@@ -259,3 +259,13 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Added a strict later-bar guard in both the Pine strategy and Python signal port. Added separate frozen pending-band plots and a latest-bar waiting badge to the Pine draft.
 - Updated README, research, quality matrix, and handoff to explain the corrected rule and display. Prior zone_retest_lab outcomes are pre-fix and no longer describe the corrected code.
 - No Pine compile, replay, visual review, or backtest was run. The correction is not performance evidence.
+
+
+## Update 2026-12-18 (beginner practice-path research)
+
+- TubeAlfred still reports 0 available credits, so no additional videos could be fetched through that connector during this pass. No video was described as newly consumed.
+- Reviewed current official TradingView guidance on first use, Strategy Reports, and Paper Trading. The docs distinguish historical broker-emulator reports from simulation in live market conditions; neither validates QSS behavior or establishes profitability.
+- Added a staged novice-use gap to the research and quality matrix: identify the chart/model state and stated risk, interpret an event-level historical report, then explain Paper Trading separately from alerts and broker orders. Run the novice walkthrough only after Pine parity and rendered layout are checked, so the training path does not teach unverified behavior.
+- Updated `TRADINGVIEW_AI_RESEARCH.md`, `QUALITY_GAP_MATRIX.md`, and `HANDOFF.md`. No Pine or strategy logic changed. No compile, replay, backtest, or usability study was run.
+- Immediate implementation gate remains resolving and verifying the C2a execution contract and Pine/Python/Strategy Tester event parity.
+
