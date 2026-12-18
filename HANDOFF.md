@@ -671,3 +671,10 @@ The first-use guide now gives a no-order walkthrough for rehearsing QSS states i
 TradingView's [Bar Replay guide](https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/) says replay advances one step at a time, new server-side alerts cannot be created during replay, and Paper Trading/broker orders execute using real-time data. The walkthrough therefore avoids implying that replay can validate alert delivery or execute live/paper orders against historical candles. Replay availability and historical depth can vary by symbol, timeframe, and plan; use only the data TradingView makes available for the selected chart.
 
 This improves instruction, not the signal or evidence. No Pine compile, chart replay, order simulation, test, or user-comprehension review was run. The next concrete quality gate is a supervised first-use comprehension/replay review after Pine compile/render and fill/event rules have been reconciled.
+
+
+## Beginner cost/fill assumptions — 2026-12-17
+
+Static inspection found `qss_fvg_strategy.pine` does not declare commission or slippage, so the Strategy Tester starts at zero for both until the user configures them under Properties. Its dashboard previously said only “Set fees/slippage”; it now explicitly says those costs default to zero. `START_HERE.md` now asks the beginner to record capital/currency/margin, commission/slippage, limit-fill mode, execution delay, and standard OHLC assumptions before interpreting a result. TradingView's [Broker Emulator guide](https://www.tradingview.com/support/solutions/43000786181-broker-emulator/) documents these controls and their effect on simulated fills.
+
+This does not select correct broker costs or guarantee realistic fills. Costs are symbol-, venue-, order-, and size-dependent, and settings remain unverified until viewed in TradingView. No compile, chart render, Strategy Tester run, or fill comparison was performed. Next: runtime-check the dashboard fit and match a few controlled bar sequences against the documented Python/indicator contract after the common fill rules are frozen.
