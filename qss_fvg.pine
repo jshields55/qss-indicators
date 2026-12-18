@@ -589,7 +589,7 @@ if barstate.islast and show_dashboard
     string terms_txt = "FVG = 3-candle gap; RVOL = volume vs average; ATR = recent movement; 1R = entry-to-stop; TP1 = reference, TP2 = main.\nCalculations use standard OHLC, even on Heikin Ashi charts."
 
     table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=header_bg, text_color=color.white)
-    table.cell(tab, 1, 0, syminfo.ticker + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint, bgcolor=header_bg, text_color=color.white)
+    table.cell(tab, 1, 0, syminfo.tickerid + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint, bgcolor=header_bg, text_color=color.white)
 
     table.cell(tab, 0, 1, "What is happening?", bgcolor=state_bg, text_color=color.white)
     table.cell(tab, 1, 1, status_txt, bgcolor=state_bg, text_color=color.white)
@@ -628,23 +628,23 @@ if barstate.islast and show_dashboard
 // --- F. BAR-CONFIRMED ALERTS
 // ==========================================
 
-alertcondition(ev_arm_long, title="C2a Arm Long Limit", message="QSS FVG C2a ARM LONG on {{ticker}} ({{interval}})")
-alertcondition(ev_arm_short, title="C2a Arm Short Limit", message="QSS FVG C2a ARM SHORT on {{ticker}} ({{interval}})")
-alertcondition(ev_fill_long or ev_fill_short, title="C2a Limit Filled", message="QSS FVG C2a FILLED on {{ticker}} ({{interval}})")
-alertcondition(ev_win_tp2, title="C2a TP2 Hit", message="QSS FVG C2a TP2 HIT on {{ticker}} ({{interval}})")
-alertcondition(ev_loss_sl, title="C2a SL Hit", message="QSS FVG C2a SL HIT on {{ticker}} ({{interval}})")
+alertcondition(ev_arm_long, title="C2a Arm Long Limit", message="QSS FVG C2a ARM LONG on {{exchange}}:{{ticker}} ({{interval}})")
+alertcondition(ev_arm_short, title="C2a Arm Short Limit", message="QSS FVG C2a ARM SHORT on {{exchange}}:{{ticker}} ({{interval}})")
+alertcondition(ev_fill_long or ev_fill_short, title="C2a Limit Filled", message="QSS FVG C2a FILLED on {{exchange}}:{{ticker}} ({{interval}})")
+alertcondition(ev_win_tp2, title="C2a TP2 Hit", message="QSS FVG C2a TP2 HIT on {{exchange}}:{{ticker}} ({{interval}})")
+alertcondition(ev_loss_sl, title="C2a SL Hit", message="QSS FVG C2a SL HIT on {{exchange}}:{{ticker}} ({{interval}})")
 
 if ev_arm_long
-    alert("QSS FVG ARM LONG | " + syminfo.ticker + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Size " + size_str, alert.freq_once_per_bar_close)
+    alert("QSS FVG ARM LONG | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Size " + size_str, alert.freq_once_per_bar_close)
 
 if ev_arm_short
-    alert("QSS FVG ARM SHORT | " + syminfo.ticker + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Size " + size_str, alert.freq_once_per_bar_close)
+    alert("QSS FVG ARM SHORT | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Size " + size_str, alert.freq_once_per_bar_close)
 
 if ev_fill_long
-    alert("QSS FVG FILLED LONG | " + syminfo.ticker + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick), alert.freq_once_per_bar_close)
+    alert("QSS FVG FILLED LONG | " + syminfo.tickerid + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick), alert.freq_once_per_bar_close)
 
 if ev_fill_short
-    alert("QSS FVG FILLED SHORT | " + syminfo.ticker + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick), alert.freq_once_per_bar_close)
+    alert("QSS FVG FILLED SHORT | " + syminfo.tickerid + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick), alert.freq_once_per_bar_close)
 
 if ev_win_tp2 or ev_loss_sl or ev_expired
-    alert("QSS FVG " + last_event + " | " + syminfo.ticker, alert.freq_once_per_bar_close)
+    alert("QSS FVG " + last_event + " | " + syminfo.tickerid, alert.freq_once_per_bar_close)
