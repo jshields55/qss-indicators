@@ -565,3 +565,6 @@
 - Added a five-step short path at the top of START_HERE.md: exact feed, 5m standard candles, add qss_fvg.pine with defaults, understand the basic dashboard states, then practice a full setup in no-order Bar Replay before configuring alerts.
 - The short path points true chart beginners to the chart-literacy section and the full reference for detail.
 - Static document flow only. No first-time user comprehension review or TradingView runtime review was performed.
+
+
+- Follow-up wording pass: the first-session route now defines “feed” as the source of prices and explains that each 5-minute candle summarizes five minutes; this avoids assuming a novice already knows those chart terms.
