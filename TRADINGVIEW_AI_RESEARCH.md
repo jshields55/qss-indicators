@@ -182,3 +182,9 @@ These are proposed checks derived from the source review and current QSS gaps; t
 
 Until Gates 1–5 pass, describe QSS as an unverified research/learning draft. Gate 6 is needed before describing its operational alert workflow as dependable. These gates assess correct behavior, evidence quality, and comprehension; passing them still cannot promise future trading profits.
 
+
+
+
+## Static source correction: configurable timeframe labels
+
+A source-to-dashboard review found that the input allowed a custom signal timeframe while the risk ATR and volume rows remained labeled “1h.” That mismatch could teach a beginner the wrong timeframe after customization. Both dashboards now render those row labels from the selected signal timeframe. This changes display text only; calculations, signals, orders, and defaults are unchanged. The source edit is not yet compiled or visually checked in TradingView.
