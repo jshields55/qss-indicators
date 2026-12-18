@@ -4,7 +4,7 @@ Last updated: 2026-12-18. Read this briefing, then use [PROGRESS.md](PROGRESS.md
 
 ## Goal and working instructions
 
-Build a high-quality, understandable TradingView chart study and decision-support tool for beginners. Current primary work is the C2a FVG implementation; the Strategy Tester script is separate. Keep the user's favorite five-minute zone-retest idea as a separate research scaffold unless a separately defined experiment supports integration.
+Build a high-quality, understandable TradingView chart study and decision-support tool for beginners. C2a is the existing core indicator/Strategy Tester track. The user has also identified the five-minute zone-retest idea as a favored foundation; keep it as a distinct hypothesis and improve/validate it independently before considering integration.
 
 The user has standing approval to read/edit files and commit/push handoff and progress updates to `jshields55/qss-indicators` on `main`. Keep those files current so work can continue across AI chats. Give honest assessments; do not promise performance. Preserve the Golden Zone drawing logic unless the user specifically asks to change it.
 
@@ -204,3 +204,12 @@ Before the next zone run, decide how a moving active boundary should behave: ret
 Static review of the current zone strategy shows it has no risk-based quantity calculation or novice state dashboard. With no explicit order-size arguments, TradingView uses one fixed unit/share/lot/contract per entry; commission is 0%, and unspecified slippage defaults to zero. The omitted margin setting defaults to 100% (1:1). The script only requires the zone timeframe to exceed the chart timeframe; it does not enforce the 5m timeframe used in the research lab or display a plain-language timeframe warning. See the new audit in `README_zone_retest_module.md`.
 
 Before a novice walkthrough, define symbol-specific quantity/risk and minimum-size handling, surface the assumptions and setup/cancel state on chart, name the intended chart timeframe, and configure realistic costs. Compile, render and replay before presenting the module as usable. No Pine logic changed; these defaults are not evidence of profitable or appropriately sized trades.
+
+
+## User-prioritized zone-retest foundation track (2026-12-18)
+
+The user's favorite zone-retest/break-and-retest idea is a conceptual foundation for continued research, while the current C2a scripts remain the existing core product. Do not let the existing C2a parity work silently replace the zone module as a priority; keep both tracks explicit and do not fuse them without a separately registered result.
+
+Current zone findings: the Python lab's breakout boundary comparison was corrected to match the Pine expression literally, but Pine itself uses a moving band (latest confirmed pivot center plus latest completed HTF ATR width). A zone update can therefore change the breakout threshold. Recommended next draft for review is to freeze zone center and edges using ATR at the pivot bar when the pivot becomes confirmed, and suppress a breakout on the bar that first replaces the active zone so the level update itself cannot count as a crossing. This is a design choice for stable, explainable levels, not an established edge; no Pine change has been made.
+
+Zone path: settle the full zone lifecycle; mirror it in Pine and Python; compile/render and replay confirm/break/retest/expiry/invalidation cases; compare exact event bars/prices; then rerun the corrected variant with matched breakout-only and rejection baselines, realistic costs, and a null placebo. Keep the 2026 holdout sealed. Before novice use, define instrument-specific sizing, intended chart timeframe, visible setup/cancellation state, and costs/slippage. Current module remains a rough strategy scaffold, not a beginner-ready tool.
