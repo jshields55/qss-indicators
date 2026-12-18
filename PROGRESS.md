@@ -226,3 +226,9 @@
 - Static audit found `margin_long=0` / `margin_short=0` in the Strategy Tester script. TradingView documents zero margin as effectively infinite leverage and warns it can make results misleading.
 - Changed default margin to 100% (1:1) and added a dashboard reminder to set broker-specific commission and slippage in Strategy Properties. Added the same guidance to START_HERE.md.
 - This is a simulation-default change, not a signal-rule change; it may change accepted trades and results. No compile, replay, or tests were run. Recheck results only after the runtime/parity gate with identical fees, slippage, and margin assumptions.
+
+
+## Update 2026-12-17 (Reclaim-mode bracket timing caveat)
+- Static source review found the Strategy Tester reclaim path calculates its stop/targets from the signal-bar close but submits a market entry that can fill at the following bar's open under `process_orders_on_close=false`.
+- Added a warning to the Strategy Tester input tooltip and START_HERE.md; no strategy calculations were changed. Passive Limit remains the intended C2a research default.
+- Before relying on this optional reclaim mode, define execution semantics and align protective levels with actual simulated fill, then replay/compare entry, stop, target, and same-bar behavior. No compile/replay/tests run.
