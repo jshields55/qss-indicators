@@ -713,3 +713,7 @@ Reviewed LuxAlgo’s publicly supplied Support and Resistance Signals MTF source
 ## Selected-band display proposal · 2026-12-18
 
 Created a separate local Zone draft that outlines the panel’s selected band near the last bar when in range. The prior First Session source remains unchanged. Static comparison found matching decision, plot, marker, alert and request sections. The fictional preview’s state and interaction checks passed in a simplified document model. The new Pine source remains uncompiled and uninspected in TradingView. No trading test, replay, alert or order was initiated. The 20-file starter archive and incremental patch were verified. Details are in [HANDOFF.md](HANDOFF.md).
+
+## Original zone signal reference · 2026-12-18
+
+Compared the repository’s original single-interval ATR-band strategy with the multi-timeframe teaching draft. Added a separate signal-only reference and a rule comparison. The reference assumes flat when consuming a wait, which can diverge while the original strategy has a position. Static source and lexical checks passed. The reference remains uncompiled and uninspected in TradingView. No trading test, replay, alert or order was run. The 22-file starter and portable patch were verified. Details are in [HANDOFF.md](HANDOFF.md).
