@@ -488,3 +488,10 @@
 - Updated the first-use guide to explain the indicator's same-bar tie-break: stop wins if the stop and main target are both touched on one chart bar; a target is not credited on the fill bar. Historical candles do not reveal the intrabar path.
 - Clarified that this assumption applies to the indicator model only, not the separate Strategy Tester or broker fills. Added the distinction to the research report and handoff.
 - Documentation-only change. No Pine compile/replay or strategy parity review was run.
+
+
+## Update 2026-12-17 (Pending cancellation levels exposed)
+
+- Compared the current implementation against the beginner spec and found pending invalidation levels hidden from the dashboard; the visible stop could be confused with a pre-fill cancellation boundary.
+- Dashboard now shows exact zone-edge and extension cancellation prices while pending, retains expiry bars, and labels the separate planned stop as “Stop if filled.” Updated START_HERE with the open-first / entry-touch-priority OHLC convention.
+- No trade rules or results changed. No compile, render, replay, or novice review was run; longer table text needs visual review.
