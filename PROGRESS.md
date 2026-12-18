@@ -113,3 +113,10 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - This is reproducibility inspiration only, not evidence that the third-party model is profitable. The review was documentation-only; no third-party suite or QSS compile/replay/backtest was run.
 - Applied the lesson to the QSS next milestone: resolve the shared execution contract, create a same-data reference export, compare C2a event identity and prices across Pine and Python, log every mismatch, then verify the declared input matrix before interpreting performance. Preserve the 2026 holdout boundary.
 - Full detail and sources: `TRADINGVIEW_AI_RESEARCH.md`; immediate task order remains in `HANDOFF.md` and `EXECUTION_CONTRACT_DRAFT.md`.
+
+
+## Update 2026-12-17 (static C2a execution audit)
+
+- Compared current Pine indicator, Strategy Tester, and Python helper source. Confirmed differences in same-bar pending cancellation/fills, planned-price versus actual-fill bracket risk, and same-bar stop/target handling.
+- Corrected `EXECUTION_CONTRACT_DRAFT.md`: first-event OHLC semantics and the planned-level bracket choice are no longer described as if current code already supports or approves them. Three design paths are recorded for the pending invalidation ambiguity.
+- This was a static review only. No compile, TradingView replay, parity export, or backtest was run. The contract is not freezeable until semantics are selected, implemented across systems, and verified. Any rule change requires fresh research while preserving the previously inspected holdout boundary.
