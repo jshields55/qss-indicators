@@ -22,8 +22,8 @@ Detailed Python experiment inventories, tables, and historical result entries re
 ## Current state
 
 - The product goal is a high-quality, understandable TradingView decision-support tool for beginners. The user's aspiration of **55% winners at 2:1 or better across several markets is not achieved or established**; do not tune rules to force it.
-- The Strategy Tester title is now `QSS FVG C2a Strategy Tester [Simulation Only]` with short title `QSS Sim`; its source and guide state it does not submit broker orders. Actual TradingView display and compilation are unverified.
-- The C2a indicator and Strategy Tester are research drafts. Neither has verified TradingView compilation, chart rendering, replay, or event-by-event parity against Python. Do not call either profitable, beginner-ready, or operationally dependable.
+- The Strategy Tester title is now `QSS FVG C2a Strategy Tester [Simulation Only]` with short title `QSS Sim`; its source and guide state it does not submit broker orders. Both current scripts compiled in a temporary unsaved TradingView editor. Intended 5-minute display remains unverified.
+- The C2a indicator and Strategy Tester are research drafts. Both compiled in temporary unsaved TradingView editors on a 1-hour chart. The expected timeframe guard stopped both at bar 0 because the signal timeframe was also 1 hour. Intended 5-minute chart rendering, replay, and event-by-event parity against Python remain unverified. Do not call either profitable, beginner-ready, or operationally dependable.
 - Indicator alert titles/messages now say “MODEL” and “MODELED FILL (NOT BROKER)” for model events; existing alerts retain their creation-time snapshot and should be recreated to use new text. Alert delivery remains unverified.
 - The Strategy Tester starts with **zero commission and zero slippage** unless the user changes Strategy Properties. Its dashboard now makes the default visible. Record actual properties using the run template before interpreting results.
 - The prior Phase 5 frozen 2026 result (`+0.1263 R` net 1x / `+0.0882 R` net 2x) applies only to its preregistered candidate and assumptions. It does not verify current Pine behavior or later experiments. Previously inspected periods are not fresh holdout evidence.
@@ -33,8 +33,8 @@ Detailed Python experiment inventories, tables, and historical result entries re
 
 ## Next steps
 
-1. Review/resolve the proposals in `EXECUTION_CONTRACT_DRAFT.md`, then compile both Pine scripts, replay its named boundary cases, and reconcile event/price parity with Python. Static source audit found differences in pending entry/invalidation order, better-price bracket anchoring, and same-bar stop/target handling.
-2. Compile both Pine scripts in TradingView and replay the exact boundary cases on a standard 5-minute chart, with source revision, exchange-prefixed symbol, timeframe, and settings recorded.
+1. Review/resolve the proposals in `EXECUTION_CONTRACT_DRAFT.md`, then replay its named boundary cases and reconcile event/price parity with Python. Both Pine scripts have compiled in temporary unsaved editors. Static source audit found differences in pending entry/invalidation order, better-price bracket anchoring, and same-bar stop/target handling.
+2. After authorization, replay the exact boundary cases on a standard 5-minute chart, with source revision, exchange-prefixed symbol, timeframe, and settings recorded.
 3. Compare Pine and Python event times, fills, stop/target prices, and per-trade R on matching symbol/feed data. Explain mismatches before using Strategy Tester performance.
 4. Review dashboard fit, feed-specific volume, and broker-specific size inputs. Then run an uncoached novice comprehension walkthrough and record observed confusion without changing signal rules to improve the result.
 5. After those gates, freeze one script/settings revision for paper-forward alert/model reconciliation and define pause conditions before any automation discussion.
@@ -619,3 +619,7 @@ Created a separate Python adapter for the existing lab data packs. It reconstruc
 Reviewed two TradingView tutorials using English auto-generated captions through Firecrawl, plus the FCA trading-app experiment and a financial-education RCT. Created a separate order-free C2a lesson with fictional source checks, waiting, modeled fill, cancellation, gap loss and long/short target paths. The lesson illustrates the proposed reference, and the current Pine can differ. The local guide records source limits and priority gaps. Source and guide are preserved in [HANDOFF.md](HANDOFF.md). No browser review, participant study, TradingView upload, backtest or broker action was performed. The compile, event-parity and novice-comprehension gates remain open.
 
 A separate request in the current chat asks permission to paste the two existing C2a Pine scripts into fresh unsaved TradingView editors for compilation only. No permission for that action has been received at the time of this note. Do not upload, save, publish or place orders without the relevant authorization.
+
+## C2a unsaved TradingView compile result · 2026-12-18
+
+Both current Pine v6 files compiled and appeared on a temporary chart after Add to chart. No compiler error was displayed. The chart was 1 hour with a 1-hour signal setting, so both stopped at the expected bar-0 runtime guard requiring a lower chart timeframe. The intended 5-minute display, replay, alerts and Python parity remain unverified. The user-authorized temporary chart was closed without saving. No script or layout was saved or published, no broker orders were placed, and repository trading scripts were unchanged. Source blobs were `0e97c398a4d33ce88e453f4d4fbd02f962cd8d80` and `277c32cd74970d82c7b9fb83c813727cefe1919c`. The earlier compile-authorization request was fulfilled.
