@@ -533,3 +533,13 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Expanded `START_HERE.md` to tell new users to read trade count, net profit after costs, profit factor, and drawdown together; win rate alone can mislead, and a small sample remains inconclusive even when every tested market ends green.
 - This wording reflects the public-script screening lesson that positive cells can fail credibility checks on sample size and trade concentration.
 - Documentation only; no code or performance figures changed, and no tests or TradingView runs were performed.
+
+
+
+## Update 2026-12-17 (Public support/resistance and sweep model comparison)
+
+- Examined three more strategy pages from CopyOrders' public Pine screen that resemble QSS concepts; the specific rules and numbers are recorded in `TRADINGVIEW_AI_RESEARCH.md`.
+- A pivot support/resistance model bought near support on a pivot-low recross and sold near resistance on a pivot-high recross; its after-fee long-only median was approximately flat across 27 cells, 9/27 positive, and 1/27 passed its quality screen. A large EMA/sweep/BOS model had 3/31 positive cells and 1/31 passing; a simple RSI 30/70 long-only model had 31/67 positive but a negative median. Each is a different model; none is a direct reproduction of QSS zone retest.
+- The audit's fee pass was long-only Bybit crypto. The sweep strategy page's code-derived exit summary includes undefined fields, which means the text report alone is insufficient to reproduce its execution logic exactly.
+- Reinforces: do not merge a public “zone retest,” sweep, or SMC label into QSS based on its name or green cells. Keep the existing module separate, and when reporting results show the exact model, side, timeframe, costs, trade count, and sample limitations.
+- No QSS signal rules or performance results changed. No tests or TradingView runs were performed.
