@@ -1,0 +1,79 @@
+# QSS FVG C2a — Start Here
+
+## What this script is
+
+QSS FVG C2a is a chart indicator that marks a researched 1-hour price-gap setup and tracks a possible entry, stop, and target on the chart. Its purpose is to make the setup easier to observe and study. It is not a broker, an order-entry system, a promise of profit, or a substitute for learning how trading risk works.
+
+The indicator can show a modeled fill when its price rules say an entry would have filled. That is a chart calculation, not proof that a broker accepted an order or that you could have received the same price. Alerts send messages; they do not place orders.
+
+Use `qss_fvg.pine` for the chart indicator. `qss_fvg_strategy.pine` is a separate TradingView strategy script for Strategy Tester research. The two scripts have different jobs; do not read an indicator marker as a Strategy Tester trade or broker fill.
+
+## First chart setup
+
+1. Open a TradingView chart and choose the exact market feed you intend to study.
+2. Set the chart to **5 minutes**. The default setup is evaluated on a **1-hour** signal timeframe and processed on the chart timeframe.
+3. Use regular candles while learning. The script calculates with standard OHLC prices even if the chart is displayed as Heikin Ashi, so a smoothed candle can look different from the prices used by the script.
+4. Open Pine Editor, paste or open `qss_fvg.pine`, save it, and add it to the chart.
+5. Keep the default C2a settings for a first look. A changed setting creates a custom configuration; the baseline research does not automatically apply to it.
+6. Read the dashboard before acting. If volume is unavailable, the default fail-closed filter pauses new setups. A market feed can report different volume from another broker, especially for CFDs and other markets where volume is tick-based.
+7. Use replay or paper observation first. Confirm the chart symbol, timeframe, price feed, volume, contract value, multiplier, minimum unit, and order increment before relying on any size estimate.
+
+The research project has data for NAS100, US30, SPX500, DAX, XAUUSD, XAGUSD, USDJPY, GBPUSD, and BTCUSD. This is a list of researched markets, not a guarantee that every broker symbol, feed, contract, or timeframe is supported. The current script does not stop you from loading it on another chart timeframe, so use the 5-minute chart for the intended setup.
+
+## Read the dashboard
+
+- **No active setup:** The script is waiting for a confirmed setup. This does not predict which way price will move.
+- **No setup — volume data unavailable:** The default volume filter is fail-closed. Check whether the selected feed has usable volume.
+- **Long setup waiting / Short setup waiting:** A setup is armed and waiting for its entry condition. It is not a market order.
+- **Entry level:** The price line used by the chosen entry mode.
+- **Modeled fill (not broker):** The script's price rules detected a possible fill. Confirm any real order separately with your broker.
+- **Setup expired / invalidated before entry:** The setup ended without the modeled entry. The next signal is a new setup.
+- **Stop reached / Main target reached:** The chart model detected one of its exit levels. A real trade can differ because of gaps, spread, slippage, fees, and execution.
+
+The **Next condition** row explains what the model is waiting for:
+- With the default passive-limit mode, price must touch or cross the marked entry level. The pending setup expires after 16 signal-timeframe bars by default. At a 1-hour signal timeframe, that is up to 16 hours, not 16 five-minute candles.
+- With the optional reclaim mode, price must touch the level and a chart bar must close back to the trade side. The following chart bar must open inside the allowed band for the script to count a fill. This mode is more complex; leave it unchanged while learning the default.
+
+The chart drawings show a setup zone, entry area/level, stop, a TP1 reference target, and a TP2 main target. A target or stop line is a planned/model level, not a guarantee that the market will execute there.
+
+## Key terms
+
+- **FVG (Fair Value Gap):** In this script, a three-candle price gap that meets the configured size and direction rules on the signal timeframe.
+- **RVOL (relative volume):** Current volume compared with its 20-bar average. The default requires the larger of the current and previous signal-bar readings to reach 1.5 times that average.
+- **ATR (Average True Range):** A measure of recent price movement used to scale gap and stop rules. It is not a prediction of future movement.
+- **1R:** The distance from the modeled entry to the stop. A 2.5R target is 2.5 times that distance from entry; it does not mean a 2.5% return or a 2.5% chance of winning.
+- **TP1 / TP2:** TP1 is a reference level. TP2 is the main target used by the C2a baseline.
+- **Standard OHLC:** Open, high, low, and close prices from regular candles. The script uses these values for its calculations, including when viewed on Heikin Ashi.
+
+## Risk-size estimate
+
+The dashboard estimates units from the account size and risk percentage, the modeled stop distance, TradingView's symbol point value, and the contract/lot multiplier, minimum, and increment in the script settings. The estimated cash loss at the stop is before spread, commissions, slippage, gaps, and other costs. Incorrect broker contract settings can make the estimate wrong. A displayed size is never a guaranteed maximum loss.
+
+Before using any size:
+1. Confirm the market's contract value or point value with your broker.
+2. Confirm whether the broker's minimum size and size increment match the script inputs.
+3. Confirm the account currency and the currency conversion used by the broker.
+4. Check that the displayed estimate makes sense for one unit on that exact symbol.
+5. If any item is unclear, treat the size as unavailable and do not use it to place an order.
+
+The default account and risk inputs are example settings, not personal advice or a recommendation.
+
+## Alerts
+
+Create alerts separately in TradingView from the chart's alert control. Choose the QSS FVG C2a script and the event you need, such as a setup being armed, a modeled fill, TP2, or a stop. An **armed** alert means “a setup is waiting”; it does not mean a fill. A fill alert is still an indicator message, not broker confirmation.
+
+TradingView alerts use a snapshot of the script, its inputs, and chart context from when the alert was created. Recreate relevant alerts after changing the script, its settings, symbol, or timeframe. Check the alert message and run it in paper/replay before relying on notifications.
+
+## Evidence and limits
+
+The C2a profile is a research baseline with a relatively low hit rate and a larger target: prior results were around 33–36% winners at 2.5R. That is a historical research snapshot, not a forecast. It can have multiple losses in a row and can lose money. Results depend on symbol, feed, costs, execution, and market conditions.
+
+The Python research is not yet proof of bar-for-bar TradingView parity, real-time alert behavior, broker sizing accuracy, or forward performance. A “ready for beginners” claim requires those checks plus paper-forward comparison. The 5-minute zone-retest module is a separate research idea and is not part of this C2a engine.
+
+For the project's current decisions, research sources, exact metrics, and next verification tasks, read [HANDOFF.md](HANDOFF.md) and [PROGRESS.md](PROGRESS.md).
+
+## More learning
+
+- TradingView: [The Technical Analysis Essentials with TradingView](https://www.youtube.com/watch?v=x9-2Nq8adek)
+- The Art of Trading: [The only video about REPAINTING in Pine Script you need to see](https://www.youtube.com/watch?v=3c4SpLElJBQ)
+- TradingView Pine docs: [Strategies](https://www.tradingview.com/pine-script-docs/concepts/strategies/), [Repainting](https://www.tradingview.com/pine-script-docs/concepts/repainting/), and [Alerts](https://www.tradingview.com/pine-script-docs/concepts/alerts/)
