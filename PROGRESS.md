@@ -149,3 +149,12 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Recommendation: keep C2a deterministic and do not add an AI classifier/filter yet. Resolve the execution contract, compile/replay, and reconcile first. This is a recommended sequence, not an implemented rule change.
 - TradingView check: Pine Editor toggle did not open in the visible chart. No Pine source was pasted, saved, published, or compiled. Compile remains unverified. The chart was not intentionally saved after the temporary interval check.
 - Next concrete work is to reopen the editor in a working view, load the exact current revision into an unsaved test copy, use standard candles/5m, and record compile and replay evidence before editing signal logic. The detailed contract and release gates are in HANDOFF.md and TRADINGVIEW_AI_RESEARCH.md.
+
+
+## Update 2026-12-18 (source-backed product audit)
+
+- Re-read current Pine scripts and onboarding/run docs on main. The drafts already include a beginner state/next-condition dashboard, check explanations, chart basics, no-order replay, cost/simulation warnings, and search-history capture. Confirmed-HTF source follows the documented offset-plus-lookahead pattern. These are static observations, not compile, chart, or user validation.
+- Newly stated unresolved gaps: indicator/Strategy Tester risk and same-bar event differences; no verified render/novice review of the 12-row dashboard and research settings; custom tester summary is less complete than full report metrics; no feed-specific broker-size reconciliation.
+- Added a multiple-testing research control using Deflated Sharpe Ratio literature as process inspiration; keep candidate counts and all tried variants, and do not treat the statistic as an edge certificate.
+- Retried TubeAlfred searches: 0 credits, requests did not run. Added independent primary TradingView and statistical-literature references instead; no claim that new videos were watched.
+- Next: freeze event semantics, compile/replay, reconcile Pine/Python, then update performance evidence and test novice comprehension. No script behavior changed.
