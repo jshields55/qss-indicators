@@ -502,3 +502,8 @@ Created a local, self-contained interactive HTML walkthrough alongside the guide
 Created a separate local visual study and detailed guide for the zone-retest foundation. The study exposes confirmed bands, pending retest state, candidate markers and preview levels. It pauses candidates on synthetic-price charts and makes no orders. It can diverge from the original strategy because it has no position state. The original strategy is unchanged. The complete draft source and guide are recorded in [HANDOFF.md](HANDOFF.md). TradingView compilation, replay, parity and novice comprehension remain unverified.
 
 The guided study now also shows elapsed retest bars and the last transition, including cancellation or expiry. The source and guide in HANDOFF.md contain this revision. No compile or replay has been run.
+
+
+## Zone evidence review
+
+Read the New York Fed's published-level study and the related Journal of Finance order-clustering paper through Firecrawl. The former reports a sample-specific bounce-frequency difference for published FX levels, and explicitly leaves profitability and decisive-break behavior for further research. The latter suggests a possible mechanism using one bank's order data. Neither validates QSS's mechanical pivot or retest rules. Sources, limits and a matched-baseline research proposal are in [HANDOFF.md](HANDOFF.md).
