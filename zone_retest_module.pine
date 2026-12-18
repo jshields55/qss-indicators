@@ -57,8 +57,8 @@ bool bullishRejection = useRejections and inSupportZone and close > supportTop a
 bool bearishRejection = useRejections and inResistanceZone and close < resistanceBottom and close < open
 
 // ── Break -> retest state ─────────────────────────────────────────────────
-// A confirmed close through the far edge arms a role-reversal setup. The
-// subsequent overlap/rejection is required before an entry can be signaled.
+// A confirmed close through the far edge arms a role-reversal setup. A retest
+// can only qualify on a later bar; the breakout bar itself is never the retest.
 var bool waitLongRetest = false
 var bool waitShortRetest = false
 var int longBreakBar = na
@@ -90,8 +90,8 @@ if waitLongRetest and (bar_index - longBreakBar > retestBars or close < flippedS
 if waitShortRetest and (bar_index - shortBreakBar > retestBars or close > flippedResistanceTop)
     waitShortRetest := false
 
-bool longRetestTouch = waitLongRetest and low <= flippedSupportTop and high >= flippedSupportBottom
-bool shortRetestTouch = waitShortRetest and high >= flippedResistanceBottom and low <= flippedResistanceTop
+bool longRetestTouch = waitLongRetest and bar_index > longBreakBar and low <= flippedSupportTop and high >= flippedSupportBottom
+bool shortRetestTouch = waitShortRetest and bar_index > shortBreakBar and high >= flippedResistanceBottom and low <= flippedResistanceTop
 bool bullishRetest = useBreakRetest and longRetestTouch and close > flippedSupportTop and close > open
 bool bearishRetest = useBreakRetest and shortRetestTouch and close < flippedResistanceBottom and close < open
 
@@ -128,6 +128,12 @@ plot(showZones ? resistanceTop : na, "Resistance zone top", color=color.new(colo
 plot(showZones ? resistanceBottom : na, "Resistance zone bottom", color=color.new(color.red, 35), style=plot.style_linebr)
 plot(showZones ? supportTop : na, "Support zone top", color=color.new(color.green, 35), style=plot.style_linebr)
 plot(showZones ? supportBottom : na, "Support zone bottom", color=color.new(color.green, 35), style=plot.style_linebr)
+plot(showZones and waitLongRetest ? flippedSupportTop : na, "Pending long retest top (frozen)", color=color.aqua, linewidth=2, style=plot.style_linebr)
+plot(showZones and waitLongRetest ? flippedSupportBottom : na, "Pending long retest bottom (frozen)", color=color.aqua, linewidth=2, style=plot.style_linebr)
+plot(showZones and waitShortRetest ? flippedResistanceTop : na, "Pending short retest top (frozen)", color=color.orange, linewidth=2, style=plot.style_linebr)
+plot(showZones and waitShortRetest ? flippedResistanceBottom : na, "Pending short retest bottom (frozen)", color=color.orange, linewidth=2, style=plot.style_linebr)
+plotshape(waitLongRetest and barstate.islast, "Waiting for bullish retest", shape.labeldown, location.top, color=color.aqua, text="WAIT RT+", textcolor=color.black)
+plotshape(waitShortRetest and barstate.islast, "Waiting for bearish retest", shape.labelup, location.bottom, color=color.orange, text="WAIT RT-", textcolor=color.black)
 
 plotshape(bullishRejection, "Bullish zone rejection", shape.triangleup, location.belowbar, color=color.lime, size=size.tiny, text="ZR+")
 plotshape(bearishRejection, "Bearish zone rejection", shape.triangledown, location.abovebar, color=color.red, size=size.tiny, text="ZR-")
