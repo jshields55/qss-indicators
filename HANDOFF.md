@@ -6854,3 +6854,93 @@ After the preceding portable patches, apply this incremental patch to the recons
 +b020b03d13b87f3c21c38e419a8a1870ca5040b857e7bbb09eb2314ff277573b  qss_zone_first_session_guide.html
 +43f9faa375419aa02e5bea68498d61824e5b18e3b6a6d69c846dd1701c08aaed  qss_zone_transfer_practice.html
 ```
+
+
+## Public MTF source comparison · 2026-12-18
+
+Reviewed the LuxAlgo page’s publicly supplied Support and Resistance Signals MTF Pine source. Its chart-window pivot length scales with the selected interval, while QSS requests confirmed higher-timeframe OHLC. The reference also backdates boxes to pivot indices and uses different interaction conditions. These findings are source observations, not verified performance. No source was incorporated or run. The updated starter has 17 files and passed integrity and link checks. No QSS Pine source changed.
+
+Apply this incremental patch after the preceding portable patches. It adds the comparison report and updates the start page, review status and manifest.
+
+```diff
+--- QSS_START_HERE.html
++++ QSS_START_HERE.html
+@@ -63,7 +63,7 @@
+ </section>
+ <section class="card">
+ <h2>For the project reviewer</h2>
+-<p>Read the <a href="REVIEW_STATUS.md">review status and evidence checklist</a>, then the <a href="README_qss_zone_tutorial_comparison.md">new tutorial comparison</a>. Broader research is in <a href="TRADINGVIEW_AI_RESEARCH.md">TradingView and AI research</a> and the <a href="README_jooviers_gems_five_video_review.md">Jooviers review</a>.</p>
++<p>Read the <a href="REVIEW_STATUS.md">review status and evidence checklist</a>, then the <a href="README_qss_zone_tutorial_comparison.md">tutorial comparison</a> and <a href="README_qss_luxalgo_mtf_source_comparison.md">LuxAlgo source comparison</a>. Broader research is in <a href="TRADINGVIEW_AI_RESEARCH.md">TradingView and AI research</a> and the <a href="README_jooviers_gems_five_video_review.md">Jooviers review</a>.</p>
+ <p class="muted">All included guides work locally. Research links open external pages when selected. The package contains indicators and documentation, with no broker connection.</p>
+ </section>
+ </main></body></html>
+--- /dev/null
++++ README_qss_luxalgo_mtf_source_comparison.md
+@@ -0,0 +1,38 @@
++# QSS and LuxAlgo’s support/resistance MTF model
++
++## Scope and source
++
++This review examines the publicly supplied Pine source on LuxAlgo’s [Support and Resistance Signals MTF page](https://www.luxalgo.com/library/indicator/support-and-resistance-signals-mtf/). The page describes a Vela indicator and also lists TradingView availability. The source reviewed is the one embedded in that page on 2026-12-18. Its SHA-256 is `5dc42fed8e37c691c862893cce7d8082114833b79cb40fccad87342263e37a82` when encoded as UTF-8. This identifies the reviewed text and does not establish that a separately distributed TradingView version is identical.
++
++The source header credits LuxAlgo and specifies CC BY-NC-SA 4.0. This report summarizes behavior and links to the original. No source was incorporated into QSS or executed. No compilation, chart inspection, backtest or profit verification was performed for the reference.
++
++## What the source actually does
++
++The following observations refer to the page’s source text, with line numbers counted from its opening license comment.
++
++1. **Detection and timeframes.** The chart-bar structure takes its prices and volume from the chart (lines 70–76, 124). The detection setting converts the selected interval to a minute count and scales the pivot length against the chart interval (lines 142–159). The pivot calls use that length on both sides (lines 224 and 286). The reviewed source contains no `request.security` call. A four-hour setting on a five-minute chart with length 15 gives a nominal 720 chart bars per side. This approximates elapsed trading bars through a longer chart window. It does not request confirmed four-hour OHLC candles. Session gaps, alignment and chart style can therefore matter.
++2. **Band construction.** A resistance box starts at the pivot’s earlier chart index after detection. Its width depends on the recent high-to-low range and a margin setting (lines 226–248). Support uses a corresponding lower-side construction (lines 286–310). A box drawn back to its pivot does not mean it was available at that pivot. The reference keeps arrays of prior zones and has an option to consider historical zones.
++3. **Interactions.** The source maintains state for breaks, tests, rejections and related interactions. Its optional false-breakout setting changes the price threshold for a break (lines 351 and 371, with corresponding support logic around line 522). Its test condition around line 399 can accept a close inside a resistance band. The QSS rejection rule requires a close beyond the opposite edge and a directional candle body. A visually similar marker can therefore represent a different rule.
++4. **Context and alerts.** Volume is compared with a moving average and used in contextual labels, including wick-related markings (lines 164–174 and 413–415). The break threshold inspected above is price based. The source includes alert calls and separate optional wick zones. The reviewed text has no explicit `barstate.isconfirmed` gate and uses a mixture of alert frequencies. Historical appearance alone cannot establish what a user saw during an open candle. TradingView explains that indicators update as realtime price or volume changes in its [execution model](https://www.tradingview.com/pine-script-docs/language/execution-model/).
++
++## Comparison with the Zone First Session draft
++
++| Question | LuxAlgo reference | QSS proposal |
++| --- | --- | --- |
++| Where did the band come from? | A chart-window pivot with a scaled detection length and range-based width | Confirmed daily, 4h and 1h requests, with wick-to-body or ATR boundaries |
++| When did we know it? | A box can begin at the earlier pivot index after detection | The panel records pivot and confirmation times; a newly available band is excluded on its first chart bar |
++| What does a break mean? | An optional margin changes the price threshold | A close crosses the band edge; the frozen band then waits for a later retest |
++| What does a rejection mean? | A test or rejection can use different within-band conditions | The candle touches the band and closes beyond the opposite edge and its own open |
++| What is shown? | Several interaction labels, historical boxes and optional wick zones | Nearby source bands, a highest-priority wait and a selected-event explanation |
++
++These differences matter when comparing screenshots. Neither a matching label nor a similar interval setting proves matching event times. The source review cannot establish that either implementation is profitable or that the reference behaves identically on TradingView.
++
++## Design decisions for QSS
++
++- **Keep the source and confirmation receipt.** Add an explicit explanation of the delay between a pivot and its confirmation in the first-use lesson. The current practice page includes that distinction.
++- **Keep the event vocabulary small.** The reference shows how many interactions can be labeled. QSS first use should continue to distinguish rejection, break, waiting, retest, cancellation and expiry. Use Detail for extra context.
++- **Treat volume and wick context as separate hypotheses.** A feed’s volume may be unavailable or represent ticks. A wick does not establish manipulation. Any future filter needs a definition, a source and separate evidence.
++- **Consider a historical-zone study only as a separate proposal.** A useful question is whether a reader can identify an older still-relevant band and its last confirmed interaction. Define retirement and priority first. The current draft uses a limited set of recent bands.
++- **Review the real chart when authorized.** Record exact source, symbol, chart style, interval, session and settings. Inspect what is visible during an open candle and after it closes. A later behavioral or performance comparison needs its own authorization and frozen assumptions.
++
++No QSS Pine logic changed as a result of this review. The reference’s labels and public description provide design inspiration. They supply no independently verified trade ledger or net performance result.
+--- REVIEW_STATUS.md
++++ REVIEW_STATUS.md
+@@ -55,3 +55,7 @@
+ ## Independent zone practice
+ 
+ The starter now includes twelve fictional transfer examples covering both support and resistance, waiting and termination, source availability, priority and the limits of a candidate. A local check verified the fixture outcomes and exercised the interaction handlers with a simplified document model. This provides evidence for the examples and handlers only. Browser layout, assistive-technology use and uncoached reader comprehension remain unverified. The exercise does not calculate pivots, run a strategy or use market data.
++
++## Public source comparison
++
++Reviewed the publicly supplied LuxAlgo MTF source and documented how its chart-window pivot scaling, band construction and event conditions differ from the QSS proposal. The source was not run or compiled. The comparison supplies design evidence only. See README_qss_luxalgo_mtf_source_comparison.md.
+--- FILES.sha256
++++ FILES.sha256
+@@ -1,12 +1,13 @@
+ 9ce07712edeccf67a2787da349a7d893df2950853a9aa8f57647c0e19a2f2a0d  EXECUTION_CONTRACT_DRAFT.md
+-c0fba2d9cab5c23b9ec77c0f4e312cc9cb373c322fbf65e2a70f60b0165c5425  QSS_START_HERE.html
++4e90bd32df458eec23422d831e7a3175d48b091aa1625bec5c887fa23b64daa7  QSS_START_HERE.html
+ 32a9f66405bf68c782cb5215421914760427d9eb3b10e1020d1c1ad1aab9d2ec  README_jooviers_gems_five_video_review.md
+ e7066026ee6ab4350b0767cf8abfc391102a65854e5097498507a3e67a939888  README_qss_first_session.md
++5bcbee0c7b5916ed096cf7eb641c184f9c46e4f9db28e35525ef15941f85aba5  README_qss_luxalgo_mtf_source_comparison.md
+ 99e8e9be39e9618fc3e7f68d0a72f7f73af890f89b5b8b73f06c600ad9bf1ebd  README_qss_novice_research.md
+ de5028f53e501d5b71c82e2641467b825baf1cefc1fdf2e07f2ec10d780c2888  README_qss_public_model_comparison.md
+ 9d251a707ec1ca4252ec86b59ee7112a7b5b82391fb440855a8de8ef54e95f0c  README_qss_zone_first_session.md
+ 3c6a7683b4f84fac21e655a533ddf39688b87c3bc59ea9a7e9dc654a4cab65f3  README_qss_zone_tutorial_comparison.md
+-c2415e1da505bcd9fb82c492abc6c23c08942787f2aaf472a5006e52817577ee  REVIEW_STATUS.md
++cf383fa279fe5125520a3ab3fca6562f677b5da9dcaaf59e7b83bfce028e07bf  REVIEW_STATUS.md
+ 4df79bd447597b7d1d138c4c2c4956091bd45a966d45e4a86235d511c8da0f9e  TRADINGVIEW_AI_RESEARCH.md
+ aa610c317aed4a1183a7d10df3de744015b1bacb596bc2f6e135bc3ad7578886  qss_first_session_guide.html
+ 0d4e3b2320c1300b58d18226de054e9ebab289afa46eda14c7077419bb5e847e  qss_fvg_first_session_draft.pine
+```
