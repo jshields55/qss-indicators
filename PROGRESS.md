@@ -292,3 +292,10 @@
 - The creator describes beginning with IBKR paper trading, then reports that bot results were “very meh” against the backtest; the presenter cites limited backtest scope and discretionary decisions not yet fully codified. This is a self-reported demonstration, not independent proof.
 - Added a four-gate product sequence: strategy evidence, Pine/Python parity, TradingView fill/alert behavior, and paper-forward reconciliation. A working API connection proves connectivity only.
 - No Pine changes or tests were made. Compile/replay, parity and paper observation are still outstanding.
+
+
+
+## Update 2026-12-17 (Proposed beginner-release gates)
+- Added a measurable six-gate acceptance table to `TRADINGVIEW_AI_RESEARCH.md`: Pine behavior, Python parity, simulation assumptions, evidence integrity, novice comprehension, and paper-forward reconciliation.
+- Marked current evidence honestly: compile/replay and parity pending; visual fit/comprehension and paper reconciliation not verified.
+- No code or backtest results changed; no tests were run.
