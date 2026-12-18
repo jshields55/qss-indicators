@@ -306,3 +306,10 @@
 - Source review found both dashboard scripts exposed a configurable signal timeframe while hard-coding the risk/volume row labels to “1h.” Changed those display strings to use a timeframe label derived from `signal_tf`.
 - The indicator already had the label helper; the Strategy Tester copy now uses the same display formatting. Signal rules, values, orders, and sizing calculations are unchanged.
 - This is a static display correction only. Pine compilation and TradingView layout review are still required.
+
+
+
+## Update 2026-12-17 (Fill-bar exit timing review)
+- Static read of `qss_fvg.pine` found an execution detail for the Pine/Python parity spec: the passive fill bar checks stop touch, but TP2 is checked only on subsequent bars. A target touched on the fill bar is not reported as reached by the indicator.
+- OHLC may not establish whether target was touched before or after entry, so document an explicit sequencing rule for same-bar stop, TP2, both, and gaps before parity review.
+- This is a code-reading observation, not a measured mismatch. No code/tests/results changed.
