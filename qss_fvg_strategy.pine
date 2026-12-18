@@ -84,6 +84,19 @@ f_htf_fvg(float _min_atr, int _atr_n, int _vol_n, float _rv_thr, bool _rv2, bool
 
 [htf_t, htf_bull, htf_bear, htf_zt, htf_zb, htf_anc, htf_atr, htf_rvol, htf_vol_ok, htf_close] = request.security(std_sym, signal_tf, f_htf_fvg(fvg_min_atr, atr_len, vol_len, rvol_thresh, rvol_lookback2, use_rvol, fail_closed_vol, sl_buffer_atr), lookahead=barmerge.lookahead_on)
 
+f_timeframe_label(string _tf) =>
+    int tf_sec = timeframe.in_seconds(_tf)
+    string tf_label = _tf
+    if not na(tf_sec)
+        if tf_sec >= 86400 and tf_sec % 86400 == 0
+            tf_label := str.tostring(int(tf_sec / 86400)) + "d"
+        else if tf_sec >= 3600 and tf_sec % 3600 == 0
+            tf_label := str.tostring(int(tf_sec / 3600)) + "h"
+        else if tf_sec >= 60 and tf_sec % 60 == 0
+            tf_label := str.tostring(int(tf_sec / 60)) + "m"
+    tf_label
+
+
 if timeframe.in_seconds(timeframe.period) >= timeframe.in_seconds(signal_tf)
     runtime.error("Chart timeframe must be lower than the signal timeframe. Default: 5m chart with 1h signal.")
 
@@ -468,12 +481,12 @@ if barstate.islast and show_dashboard
     table.cell(tab, 0, 4, "TP1 / TP2", bgcolor=color.black, text_color=color.white)
     table.cell(tab, 1, 4, na(tp2_px) ? "—" : (str.tostring(tp1_px, format.mintick) + " / " + str.tostring(tp2_px, format.mintick)), bgcolor=color.black, text_color=color.teal)
 
-    table.cell(tab, 0, 5, "Risk (1h ATR)", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 0, 5, "Risk (" + f_timeframe_label(signal_tf) + " ATR)", bgcolor=color.black, text_color=color.white)
     table.cell(tab, 1, 5, na(trade_risk_atr) ? "—" : str.tostring(trade_risk_atr, "#.##") + " ATR", bgcolor=color.black, text_color=color.white)
 
     color vol_bg = not htf_vol_ok ? color.new(color.red, 35) : (htf_rvol >= rvol_thresh ? color.new(color.green, 55) : color.black)
     string vol_txt = not htf_vol_ok ? "VOL UNAVAILABLE" : (str.tostring(htf_rvol, "#.##") + "x (req " + str.tostring(rvol_thresh, "#.#") + "x)")
-    table.cell(tab, 0, 6, "1h RVOL (2-bar)", bgcolor=vol_bg, text_color=color.white)
+    table.cell(tab, 0, 6, f_timeframe_label(signal_tf) + " RVOL (2-bar)", bgcolor=vol_bg, text_color=color.white)
     table.cell(tab, 1, 6, vol_txt, bgcolor=vol_bg, text_color=color.white)
 
     table.cell(tab, 0, 7, "Last Event / Skip Reason", bgcolor=color.black, text_color=color.white)
