@@ -545,8 +545,11 @@ if barstate.islast and show_dashboard
     string target_txt = na(tp2_px) ? "—" : (str.tostring(tp1_px, format.mintick) + " / " + str.tostring(tp2_px, format.mintick))
     string stop_dist_txt = na(trade_risk_atr) ? "—" : str.tostring(trade_risk_atr, "#.##") + " × 1h ATR"
 
-    table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=color.gray, text_color=color.white)
-    table.cell(tab, 1, 0, syminfo.ticker + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf), bgcolor=color.gray, text_color=color.white)
+    bool timeframes_match_c2a = timeframe.period == "5" and signal_tf == "60"
+    color header_bg = timeframes_match_c2a ? color.gray : color.new(color.orange, 20)
+    string profile_hint = timeframes_match_c2a ? "C2a timeframes" : "CUSTOM — baseline may not apply"
+    table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=header_bg, text_color=color.white)
+    table.cell(tab, 1, 0, syminfo.ticker + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint, bgcolor=header_bg, text_color=color.white)
 
     table.cell(tab, 0, 1, "What is happening?", bgcolor=state_bg, text_color=color.white)
     table.cell(tab, 1, 1, status_txt, bgcolor=state_bg, text_color=color.white)
