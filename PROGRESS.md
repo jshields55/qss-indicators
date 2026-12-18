@@ -259,3 +259,12 @@
 ## Update 2026-12-17 (Alert setup guidance)
 - Clarified when to use the named alert conditions versus `Any alert() function call`, including which events the detailed dynamic path carries and how duplicate notifications can occur.
 - No Pine alert code changed. Alert creation, snapshot behavior, and actual notification delivery remain unverified in TradingView.
+
+
+
+## Update 2026-12-17 (AI-assisted scanner and TradingView workflow review)
+- Reviewed Humbled Trader's *I Built an AI Trading System With Claude + TradingView*. TubeAlfred transcript access was unavailable for this follow-up; used a public-caption transcript mirror and linked it alongside the original video in `TRADINGVIEW_AI_RESEARCH.md`.
+- Captured the transferable workflow lesson: specify a trader-owned rule, express its conditions explicitly, then use scanner automation, Pine simulation, broader Python comparison, and alerts as distinct steps.
+- Recorded why the displayed outcomes are not durable edge evidence: 14 trades on one stock, an acknowledged 100%-equity sizing assumption, a limited selected-symbol test, and a 30-day/32-stock Python example while iteration was ongoing. Cost/slippage assumptions were not fully reproducible from the transcript.
+- Updated the beginner-readiness gap analysis: condition-level diagnostics, full assumptions beside metrics, outcome measures beyond win rate, and explicit separation between pattern detection, simulated fills, and broker orders.
+- No Pine code or trade rules changed. No compile, replay, or tests were run. The critical runtime/parity gate and novice comprehension review remain open.
