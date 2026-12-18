@@ -8047,3 +8047,413 @@ The 22-file starter includes the reference and a rule comparison with hand-calcu
  8ba799fdef527fac4d331af82ec3abfaba5635bb851a957b2e5723d06dfe2996  qss_zone_selected_band_preview.html
  43f9faa375419aa02e5bea68498d61824e5b18e3b6a6d69c846dd1701c08aaed  qss_zone_transfer_practice.html
 ```
+
+## Original-band lesson and wait receipt · 2026-12-18
+
+The local signal reference now records last-closed-bar wait changes in an optional panel row, including cancellation when a rejection takes the main panel. Its SHA-256 is `61ee72a6b99b3d756b4972015edece2caba9cb67e6b3a0d30d388dd194105185`. The original repository strategy is unchanged. The reference still assumes flat for valid-candidate wait consumption and can diverge when the strategy holds a position. The new interactive lesson has eight fictional paths and eighteen frames, including same-candle cancellation and rejection. Static source and simplified lesson interaction checks passed. Compilation, chart behavior, runtime parity and uncoached comprehension remain unverified. No strategy, replay, performance test, alert or order was run. The starter contains 23 files. The patch below updates the prior 22-file starter and was checked by applying it locally.
+
+```diff
+--- QSS_START_HERE.html
++++ QSS_START_HERE.html
+@@ -35,19 +35,19 @@
+ <section class="card">
+ <p class="tag">Step 2 · Zone Retest</p>
+ <h2>Follow a band through a break and later retest</h2>
+-<p class="note">The original repository strategy uses one source interval and ATR bands. The separate multi-timeframe lesson below uses different band and wait rules. Compare the <a href="qss_zone_original_signal_reference.pine">original-signal reference draft</a> and <a href="README_qss_zone_original_reference.md">rule comparison</a> before treating their markers as equivalent. The reference assumes flat for wait consumption and remains uncompiled.</p>
+-<p>Open the <a href="qss_zone_first_session_guide.html">interactive Zone First Session guide</a>. Move one closed candle at a time. Try the rejection, cancellation and expiry examples too. Then use <a href="qss_zone_transfer_practice.html">Zone practice</a> to check unfamiliar support, resistance and waiting examples.</p>
++<p class="note">Start with the original repository strategy’s single-interval, pivot-ATR band rules. The separate multi-timeframe draft uses different boundaries and waits. Their markers can differ.</p>
++<p>Open the <a href="qss_zone_original_lesson.html">interactive original-band lesson</a>. Try the band calculator and move through the fictional closed candles. Include the cancellation and same-candle rejection example. Then read the <a href="README_qss_zone_original_reference.md">original rule comparison</a> and review the <a href="qss_zone_original_signal_reference.pine">signal reference draft</a>.</p>
+ <ol>
+-<li>Identify the price band and when its pivot became known.</li>
++<li>Identify the band and when its pivot became known.</li>
+ <li>Read the break, then the later wait and possible retest.</li>
+-<li>Explain the panel’s candidate and hypothetical preview. A candidate does not establish an order or fill.</li>
++<li>Explain the candidate and hypothetical preview. A candidate does not establish an order or fill.</li>
+ </ol>
++<details><summary>Explore the separate multi-timeframe draft</summary>
++<p>Open the <a href="qss_zone_first_session_guide.html">Zone First Session guide</a> and <a href="qss_zone_transfer_practice.html">Zone practice</a>. Review the <a href="qss_zone_first_session_draft.pine">Pine source</a> and <a href="README_qss_zone_first_session.md">design notes</a>. These examples use different band and wait rules.</p>
++</details>
+ <details><summary>Optional selected-band display draft</summary>
+-<p>The separate <a href="qss_zone_selected_band_preview.html">selected-band preview</a> illustrates a dashed outline for the panel’s band. Review the <a href="qss_zone_selected_band_draft.pine">Pine draft</a> and <a href="README_qss_zone_selected_band.md">notes</a>. This revision remains uncompiled.</p>
++<p>The separate <a href="qss_zone_selected_band_preview.html">selected-band preview</a> illustrates a dashed outline for the multi-timeframe panel’s band. Review the <a href="qss_zone_selected_band_draft.pine">Pine draft</a> and <a href="README_qss_zone_selected_band.md">notes</a>. This revision remains uncompiled.</p>
+ </details>
+-<details><summary>Review the Pine draft</summary>
+-<p>Open <a href="qss_zone_first_session_draft.pine">Zone First Session source</a> in a text editor and read the <a href="README_qss_zone_first_session.md">design notes</a>. The guide uses prewritten examples. It cannot inspect your chart.</p>
+-</details>
+ </section>
+ <section class="card">
+ <p class="tag">Step 3 · Optional separate study</p>
+--- README_qss_zone_original_reference.md
++++ README_qss_zone_original_reference.md
+@@ -11,7 +11,7 @@
+ The comparison uses [the repository module at the inspected commit](https://github.com/jshields55/qss-indicators/blob/02ecf9e660d6e51b94a8a489af51f64fd3786ee7/zone_retest_module.pine).
+ 
+ - Repository source Git blob `2a0728db2ae9bbbb152b9c9f6879cdb392d717f0`, SHA-256 `caceeb769002d66e6568b6029888de4f5473688d48cabb3502db2d5802de388f`.
+-- Local signal reference SHA-256 `9bf6195f80c84457f0cdf146fa242538cd7bdd4305ddfe8dfeca71717a09184a`.
++- Local signal reference SHA-256 `61ee72a6b99b3d756b4972015edece2caba9cb67e6b3a0d30d388dd194105185`.
+ - The separate [Zone Selected Band draft](qss_zone_selected_band_draft.pine) is based on the multi-timeframe First Session draft. Its source SHA-256 is `3ea76d1d3fe751e89ad27355ed6cb23ac0f30e15772b6f17ae4dfcbd35facf54`.
+ 
+ ## What the original does
+@@ -46,6 +46,12 @@
+ 
+ These are hand-calculated fictional examples of rule differences. They are not market observations, trade simulations or performance results. Choosing Pivot ± ATR in the multi-timeframe draft can align the width for a matched pivot. It leaves the other differences in the table.
+ 
++## Learn the original band rules
++
++Open [the interactive original-band lesson](qss_zone_original_lesson.html) after extracting the starter folder. It uses eight fictional paths and eighteen closed-candle examples. Change the example pivot, ATR and width to see how the band is calculated. Move through a path one candle at a time, then answer the question about the current state. Examples cover rejection, a break followed by a later retest, cancellation, expiry, an opposite break and a newly confirmed band.
++
++A cancellation can occur on the same candle as a rejection of the original resistance. The panel can show the rejection as its main state while the optional **Wait changes** row records the cancellation. A break starts a wait on its own candle and cannot also be its later retest. The row records changes on the last closed chart candle, including consumption under the flat assumption. It does not store a history or show a fill. The fictional lesson isolates the stated conditions and is not a market replay or a substitute for the original strategy.
++
+ ## Review order
+ 
+ 1. Read the original strategy and this signal reference together. Decide whether the product should teach the original single-interval rule, the multi-timeframe alternative, or both as separately named models.
+--- qss_zone_original_signal_reference.pine
++++ qss_zone_original_signal_reference.pine
+@@ -42,6 +42,7 @@
+ bool usable = chart.is_standard and timeframe.isminutes and timeframe.multiplier == 5 and timeframe.in_seconds(zoneTf) > timeframe.in_seconds()
+ bool showMarks = input.bool(true, "Show candidate marks")
+ bool showPanel = input.bool(true, "Show explanation panel")
++bool showWaitReceipt = input.bool(true, "Show wait changes", tooltip="Display only. Explains wait changes on the last closed bar.")
+ float resistanceHalfWidth = swingHighAtr * zoneAtrWidth
+ float supportHalfWidth = swingLowAtr * zoneAtrWidth
+ float resistanceBottom = swingHigh - resistanceHalfWidth
+@@ -81,6 +82,7 @@
+ var string nextText = "Wait for a confirmed source pivot."
+ var string previewText = "No candidate preview"
+ var string closeText = "Unavailable"
++var string waitChangeText = "No wait change on the last closed bar"
+ 
+ f_price(float p) =>
+     na(p) ? "—" : str.tostring(p, format.mintick)
+@@ -107,13 +109,22 @@
+         result += currentLine
+     result
+ 
++f_note(string current, string addition) =>
++    current == "" ? addition : current + "\n" + addition
++
+ if usable and barstate.isconfirmed
++    waitChangeText := ""
+     closeText := f_time(time_close) + " " + syminfo.timezone
+     string ended = ""
+     float endedLo = na
+     float endedHi = na
+     int endedPivot = na
+     if useBreakRetest and brokeAboveResistance
++        if waitLongRetest
++            waitChangeText := f_note(waitChangeText, "Long wait replaced · " + f_band(flippedSupportBottom, flippedSupportTop))
++        if waitShortRetest
++            waitChangeText := f_note(waitChangeText, "Short wait cleared by opposite break · " + f_band(flippedResistanceBottom, flippedResistanceTop))
++        waitChangeText := f_note(waitChangeText, "Long wait started · " + f_band(resistanceBottom, resistanceTop))
+         waitLongRetest := true
+         longBreakBar := bar_index
+         flippedSupportBottom := resistanceBottom
+@@ -121,6 +132,11 @@
+         longPivot := swingHighTime
+         waitShortRetest := false
+     if useBreakRetest and brokeBelowSupport
++        if waitShortRetest
++            waitChangeText := f_note(waitChangeText, "Short wait replaced · " + f_band(flippedResistanceBottom, flippedResistanceTop))
++        if waitLongRetest
++            waitChangeText := f_note(waitChangeText, "Long wait cleared by opposite break · " + f_band(flippedSupportBottom, flippedSupportTop))
++        waitChangeText := f_note(waitChangeText, "Short wait started · " + f_band(supportBottom, supportTop))
+         waitShortRetest := true
+         shortBreakBar := bar_index
+         flippedResistanceBottom := supportBottom
+@@ -132,12 +148,14 @@
+         endedLo := flippedSupportBottom
+         endedHi := flippedSupportTop
+         endedPivot := longPivot
++        waitChangeText := f_note(waitChangeText, ended + " · " + f_band(endedLo, endedHi))
+         waitLongRetest := false
+     if waitShortRetest and (bar_index - shortBreakBar > retestBars or close > flippedResistanceTop)
+         ended := bar_index - shortBreakBar > retestBars ? "Short wait expired" : "Short wait cancelled"
+         endedLo := flippedResistanceBottom
+         endedHi := flippedResistanceTop
+         endedPivot := shortPivot
++        waitChangeText := f_note(waitChangeText, ended + " · " + f_band(endedLo, endedHi))
+         waitShortRetest := false
+     bool longRetestTouch = waitLongRetest and bar_index > longBreakBar and low <= flippedSupportTop and high >= flippedSupportBottom
+     bool shortRetestTouch = waitShortRetest and bar_index > shortBreakBar and high >= flippedResistanceBottom and low <= flippedResistanceTop
+@@ -166,8 +184,12 @@
+             float target = close + (isLong ? 1 : -1) * risk * targetR
+             previewText := "Close " + f_price(close) + " · stop " + f_price(stop) + " · target " + f_price(target) + "\n1R = " + f_price(risk)
+             if isLong
++                if waitLongRetest
++                    waitChangeText := f_note(waitChangeText, "Long wait consumed · flat assumed")
+                 waitLongRetest := false
+             else
++                if waitShortRetest
++                    waitChangeText := f_note(waitChangeText, "Short wait consumed · flat assumed")
+                 waitShortRetest := false
+         else
+             previewText := "Risk distance unavailable or too small"
+@@ -176,7 +198,7 @@
+         float lo = isLong ? flippedSupportBottom : flippedResistanceBottom
+         float hi = isLong ? flippedSupportTop : flippedResistanceTop
+         int age = bar_index - (isLong ? longBreakBar : shortBreakBar)
+-        statusText := isLong ? "Waiting for a long retest" : "Waiting for a short retest"
++        statusText := age == 0 ? (isLong ? "Close crossed above resistance · long wait started" : "Close crossed below support · short wait started") : (isLong ? "Waiting for a long retest" : "Waiting for a short retest")
+         bandText := f_band(lo, hi) + "\nPivot " + f_time(isLong ? longPivot : shortPivot)
+         nextText := (isLong ? "Later touch and close above the band and open." : "Later touch and close below the band and open.") + " Age " + str.tostring(age) + "/" + str.tostring(retestBars)
+     else if ended != ""
+@@ -200,6 +222,9 @@
+             bandText := "No confirmed band available"
+             nextText := "Wait for enough source bars to confirm a pivot."
+ 
++    if waitChangeText == ""
++        waitChangeText := "No wait change on this bar"
++
+ // Display follows the original source bands and frozen wait bands.
+ rTop = plot(usable and showZones ? resistanceTop : na, "Resistance top", color=color.new(color.red, 35), style=plot.style_linebr)
+ rBot = plot(usable and showZones ? resistanceBottom : na, "Resistance bottom", color=color.new(color.red, 35), style=plot.style_linebr)
+@@ -218,7 +243,7 @@
+ plotshape(showMarks and bullishRetest, title="Long retest candidate", style=shape.circle, location=location.belowbar, color=color.aqua, size=size.tiny)
+ plotshape(showMarks and bearishRetest, title="Short retest candidate", style=shape.circle, location=location.abovebar, color=color.orange, size=size.tiny)
+ 
+-var table panel = table.new(position.bottom_right, 2, 8, border_width=1)
++var table panel = table.new(position.bottom_right, 2, showWaitReceipt ? 9 : 8, border_width=1)
+ f_row(int row, string title, string value) =>
+     table.cell(panel, 0, row, title, bgcolor=color.rgb(38, 51, 68), text_color=color.white, text_halign=text.align_left)
+     table.cell(panel, 1, row, f_wrap(value, 38), bgcolor=color.rgb(20, 29, 40), text_color=color.white, text_halign=text.align_left)
+@@ -232,5 +257,7 @@
+         f_row(5, "Preview only", usable ? previewText : "Paused")
+         f_row(6, "Chart marks", (showMarks ? "Triangle = rejection · circle = retest. Below = long · above = short." : "Candidate marks hidden.") + (showZones ? "" : "\nZone drawings hidden.") + "\nNo orders or broker fills.")
+         f_row(7, "Rules", "Rejection " + (useRejections ? "on" : "off") + " · break/retest " + (useBreakRetest ? "on" : "off"))
++        if showWaitReceipt
++            f_row(8, "Wait changes", usable ? waitChangeText : "Paused")
+     else
+-        table.clear(panel, 0, 0, 1, 7)
++        table.clear(panel, 0, 0, 1, showWaitReceipt ? 8 : 7)
+--- /dev/null
++++ qss_zone_original_lesson.html
+@@ -0,0 +1,189 @@
++<!doctype html>
++<html lang="en">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width, initial-scale=1">
++<title>QSS Original Zone Lesson</title>
++<style>
++:root{color-scheme:dark;--bg:#101722;--card:#1b2839;--line:#52687e;--ink:#f4f7fa;--muted:#c4d2df;--accent:#9edcff;--gold:#ffdb89;--up:#72d6b5;--down:#f49ba6}
++*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,sans-serif}main{max-width:940px;margin:auto;padding:24px 16px 48px}h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(2rem,5vw,3rem);line-height:1.15}a{color:var(--accent)}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}.note{border-left:4px solid var(--gold);padding:10px 14px;background:#29271f;border-radius:5px}.muted,small{color:var(--muted)}.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(220px,1fr);gap:16px;align-items:start}svg{width:100%;height:auto;background:#101b29;border:1px solid var(--line);border-radius:9px}select,button,input{font:inherit}select,button{color:var(--ink);background:#26394e;border:1px solid #8298ae;border-radius:8px;padding:8px 12px;max-width:100%}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}input{accent-color:var(--accent)}a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:3px}label{display:block;padding:5px 0}fieldset{border:1px solid var(--line);border-radius:9px;margin:12px 0;padding:12px}legend,dt{font-weight:700}dl{margin:0}dd{margin:0 0 10px;white-space:pre-line}.controls{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px}.feedback{border-left:4px solid var(--accent);background:#20374a;padding:10px 12px;margin:12px 0}.key{display:flex;gap:12px;flex-wrap:wrap;font-size:.9rem;color:var(--muted)}.sw{display:inline-block;width:12px;height:12px;border:1px solid white;margin-right:4px}[hidden]{display:none!important}@media(max-width:680px){.grid{grid-template-columns:1fr}.card{padding:13px}}
++</style>
++</head>
++<body><main>
++<p><a href="QSS_START_HERE.html">Study starter</a> · <a href="README_qss_zone_original_reference.md">Original rule notes</a></p>
++<h1>Original zone lesson</h1>
++<p>Learn the single-timeframe ATR band and the original break/retest sequence using fictional prices.</p>
++<p class="note">Each example supplies the known band and previous wait state. This lesson has no market or broker connection. A candidate is a rule match. It does not establish an order or fill.</p>
++<section class="card">
++<h2>See how the band is sized</h2>
++<p>A pivot at 104.0 with a source ATR of 4.0 and a width multiplier of 0.20 has a half-width of 0.8. The band is 103.2–104.8. ATR summarizes recent price movement on the source interval.</p>
++<label for="width">Fictional width multiplier <strong id="width-value">0.20</strong></label>
++<input id="width" type="range" min="0.05" max="0.50" step="0.05" value="0.20">
++<p id="band-value" aria-live="polite"></p>
++<p class="muted">This calculator changes the illustration only. The lessons below keep the original example’s 0.20 setting.</p>
++</section>
++<section class="card">
++<h2>Read a closed candle</h2>
++<label for="path"><strong>Choose an example path</strong></label>
++<select id="path">
++<option value="sequence">A break and later candles</option>
++<option value="cancel">A wait that ends</option>
++<option value="cancelReject">Two things on one candle</option>
++<option value="expire">A two-bar wait limit</option>
++<option value="opposite">A move through the opposite band</option>
++<option value="newbreak">A newly available band</option>
++<option value="reject">A touch on a new band</option>
++<option value="support">A support-band example</option>
++</select>
++<p id="position" class="muted" aria-live="polite"></p>
++<div class="grid">
++<div>
++<svg id="chart" viewBox="0 0 440 260" role="img" aria-labelledby="chart-title chart-desc"><title id="chart-title">Fictional closed candle and bands</title><desc id="chart-desc"></desc></svg>
++<p class="key"><span><i class="sw" style="background:#e36f81"></i>Resistance</span><span><i class="sw" style="background:#48a78e"></i>Support</span><span><i class="sw" style="background:#ffdb89"></i>Frozen wait</span></p>
++</div>
++<div><h3>Known before this check</h3><dl><dt>Band and wait state</dt><dd id="facts"></dd><dt>Candle prices</dt><dd id="prices"></dd></dl></div>
++</div>
++<form id="quiz">
++<fieldset><legend>What does the original rule identify on this candle?</legend><div id="choices"></div></fieldset>
++<button id="check" type="submit">Check explanation</button>
++</form>
++<p id="feedback" class="feedback" role="status" hidden></p>
++<div class="controls"><button id="previous" type="button">Previous</button><span id="count" class="muted"></span><button id="next" type="button">Next candle</button></div>
++</section>
++<section class="card">
++<h2>Use the reference carefully</h2>
++<p>The <a href="qss_zone_original_signal_reference.pine">original signal-reference draft</a> assumes flat when it consumes a wait. The repository strategy also checks its position before accepting an entry. The reference has no order or position tracking.</p>
++<p>The original reference and the multi-timeframe lesson use different band and wait rules. The Pine draft has not been compiled or visually checked. The examples here do not establish profitability.</p>
++</section>
++</main>
++<script id="lesson-core">
++const R=[103.2,104.8],S=[98.2,99.8],limit=20;
++const frame=(prev,bar,expected,why,extra={})=>({prev,bar,expected,why,r:R,s:null,wait:null,limit,...extra});
++const start=frame(104.1,[104.1,105.8,104,105.4],"startLong","The close crossed above 104.8 from at or below that edge. A long wait starts. A retest must be on a later candle.");
++const wait=frame(105.4,[105.4,106,105,105.6],"waiting","The low stayed above 104.8. The long wait continues without a touch.",{wait:{side:"long",age:1,band:R}});
++const paths={
++ sequence:[
++  frame(103.7,[103.7,104.3,103.4,104.1],"none","The close is inside the band. It did not cross above 104.8 or close below the band."),
++  start,wait,
++  frame(105.6,[104.5,105.6,104.1,105.3],"longRetest","The later candle touched the frozen band and closed above 104.8 and its open.",{wait:{side:"long",age:2,band:R}})
++ ],
++ cancel:[start,
++  frame(105.4,[102.9,103.1,102.5,103],"cancelled","The close fell below 103.2, cancelling the long wait. This candle did not touch the band.",{wait:{side:"long",age:1,band:R}})
++ ],
++ cancelReject:[start,
++  frame(105.4,[105.4,105.6,102.7,103],"shortReject","The close cancels the long wait. The candle also touches resistance and closes below the band and its open, creating a short rejection candidate. The panel shows the candidate.",{wait:{side:"long",age:1,band:R}})
++ ],
++ expire:[
++  {...start,why:"A close crossed above 104.8. This example uses a two-bar wait limit.",limit:2},
++  {...wait,limit:2},
++  frame(105.6,[105.6,106.2,105.1,105.8],"waiting","This is the second later candle. The age has not exceeded the two-bar limit.",{wait:{side:"long",age:2,band:R},limit:2}),
++  frame(105.8,[104.4,105.5,104,105.2],"expired","The age is three and the limit is two. Expiry is checked before the possible retest.",{wait:{side:"long",age:3,band:R},limit:2})
++ ],
++ opposite:[
++  {...start,s:S},
++  frame(105.4,[100.5,101.2,97.6,98],"startShort","After a gap below resistance, the close crossed below 98.2. The short wait starts and clears the long wait.",{s:S,wait:{side:"long",age:1,band:R}}),
++  frame(98,[98,99,97.3,97.6],"shortRetest","This later candle touched the frozen support band and closed below 98.2 and its open.",{s:S,wait:{side:"short",age:1,band:S}})
++ ],
++ newbreak:[frame(104.4,[104.4,105.6,104.2,105.2],"none","A newly replaced resistance band does not start a break wait on its first chart candle.",{newR:true})],
++ reject:[frame(104,[104,104.3,102.6,102.9],"shortReject","The candle touched the resistance band and closed below 103.2 and its open. Rejection can occur on a newly available band.",{newR:true})],
++ support:[frame(99.5,[99.5,100.5,99,100.2],"longReject","The candle touched support and closed above 99.8 and its open.",{r:null,s:S})]
++};
++const choices=[
++ ["longReject","Long rejection candidate"],["shortReject","Short rejection candidate"],
++ ["startLong","A new long wait starts"],["startShort","A new short wait starts"],
++ ["longRetest","Long retest candidate"],["shortRetest","Short retest candidate"],
++ ["waiting","The existing wait continues"],["cancelled","The wait is cancelled"],
++ ["expired","The wait expires"],["none","No candidate or new wait"]
++];
++// Each fictional frame supplies its prior state. This checks one rule illustration only.
++function classify(e){
++ const [o,h,l,c]=e.bar, touch=b=>b&&l<=b[1]&&h>=b[0];
++ let w=e.wait?{...e.wait}:null,started="",ended="";
++ const up=!!e.r&&!e.newR&&c>e.r[1]&&e.prev<=e.r[1];
++ const down=!!e.s&&!e.newS&&c<e.s[0]&&e.prev>=e.s[0];
++ if(up){w={side:"long",age:0,band:e.r};started="startLong";}
++ if(down){w={side:"short",age:0,band:e.s};started="startShort";}
++ if(w){
++  const cancel=w.side==="long"?c<w.band[0]:c>w.band[1];
++  if(w.age>e.limit){ended="expired";w=null;}
++  else if(cancel){ended="cancelled";w=null;}
++ }
++ const lr=w&&w.side==="long"&&w.age>0&&touch(w.band)&&c>w.band[1]&&c>o;
++ const sr=w&&w.side==="short"&&w.age>0&&touch(w.band)&&c<w.band[0]&&c<o;
++ const lj=touch(e.s)&&c>e.s[1]&&c>o;
++ const sj=touch(e.r)&&c<e.r[0]&&c<o;
++ if(lr||sr||lj||sj)return lr?"longRetest":sr?"shortRetest":lj?"longReject":"shortReject";
++ if(started)return started;
++ if(ended)return ended;
++ return w?"waiting":"none";
++}
++</script>
++<script id="lesson-ui">
++const $=id=>document.getElementById(id),ns="http://www.w3.org/2000/svg";
++let index=0,checked=false;
++function add(tag,attrs,value){
++ const n=document.createElementNS(ns,tag);
++ for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));
++ if(value!==undefined)n.textContent=value;$("chart").append(n);
++}
++function draw(e){
++ const svg=$("chart");while(svg.children.length>2)svg.lastChild.remove();
++ const [o,h,l,c]=e.bar,levels=[e.prev,o,h,l,c,...(e.r||[]),...(e.s||[])];
++ const min=Math.floor(Math.min(...levels)-.5),max=Math.ceil(Math.max(...levels)+.5);
++ const y=p=>220-(p-min)/(max-min)*195;
++ for(let i=0;i<=4;i++){
++  const p=min+(max-min)*i/4,yy=y(p);
++  add("line",{x1:46,x2:425,y1:yy,y2:yy,stroke:"#34495c"});
++  add("text",{x:42,y:yy+4,fill:"#c4d2df","text-anchor":"end","font-size":13},p.toFixed(1));
++ }
++ function band(b,color){if(b)add("rect",{x:46,y:y(b[1]),width:379,height:y(b[0])-y(b[1]),fill:color,"fill-opacity":.20,stroke:color});}
++ band(e.r,"#e36f81");band(e.s,"#48a78e");if(e.wait)band(e.wait.band,"#ffdb89");
++ add("line",{x1:77,x2:119,y1:y(e.prev),y2:y(e.prev),stroke:"#c4d2df","stroke-width":3});
++ const col=c>=o?"#72d6b5":"#f49ba6";
++ add("line",{x1:245,x2:245,y1:y(h),y2:y(l),stroke:col,"stroke-width":3});
++ add("rect",{x:229,y:Math.min(y(o),y(c)),width:32,height:Math.max(2,Math.abs(y(o)-y(c))),fill:col,rx:2});
++ add("text",{x:98,y:246,fill:"#c4d2df","text-anchor":"middle","font-size":13},"Prior close");
++ add("text",{x:245,y:246,fill:"#c4d2df","text-anchor":"middle","font-size":13},"Closed candle");
++ $("chart-desc").textContent="Fictional candle. Exact prices and bands are listed beside the chart.";
++}
++const fmt=b=>b[0].toFixed(1)+"–"+b[1].toFixed(1);
++function render(focus=false){
++ const path=paths[$("path").value],e=path[index], [o,h,l,c]=e.bar;
++ checked=false;draw(e);
++ $("position").textContent="Example candle "+(index+1)+" of "+path.length;
++ const facts=[];
++ if(e.r)facts.push("Resistance "+fmt(e.r)+(e.newR?" · newly available":""));
++ if(e.s)facts.push("Support "+fmt(e.s)+(e.newS?" · newly available":""));
++ facts.push(e.wait?e.wait.side+" wait · age "+e.wait.age+" of "+e.limit+" · "+fmt(e.wait.band):"No active wait");
++ $("facts").textContent=facts.join("\n");
++ $("prices").textContent="Prior close "+e.prev.toFixed(1)+"\nOpen "+o.toFixed(1)+" · High "+h.toFixed(1)+" · Low "+l.toFixed(1)+" · Close "+c.toFixed(1);
++ $("choices").replaceChildren();
++ for(const [value,label] of choices){
++  const row=document.createElement("label"),input=document.createElement("input");
++  input.type="radio";input.name="answer";input.value=value;
++  row.append(input,document.createTextNode(" "+label));$("choices").append(row);
++ }
++ $("feedback").hidden=true;$("check").disabled=false;
++ $("previous").disabled=index===0;$("next").disabled=index===path.length-1;
++ $("count").textContent=(index+1)+" / "+path.length;
++ if(focus)$("position").focus();
++}
++function width(){
++ const w=Number($("width").value),half=4*w;
++ $("width-value").textContent=w.toFixed(2);
++ $("band-value").textContent="Half-width "+half.toFixed(2)+" · band "+(104-half).toFixed(2)+"–"+(104+half).toFixed(2);
++}
++$("position").tabIndex=-1;
++$("width").addEventListener("input",width);
++$("path").addEventListener("change",()=>{index=0;render();});
++$("previous").addEventListener("click",()=>{if(index>0){index--;render(true);}});
++$("next").addEventListener("click",()=>{if(index<paths[$("path").value].length-1){index++;render(true);}});
++$("quiz").addEventListener("submit",event=>{
++ event.preventDefault();
++ const a=document.querySelector('input[name="answer"]:checked'),e=paths[$("path").value][index];
++ $("feedback").textContent=!a?"Choose an answer first.":(a.value===e.expected?"That matches the rule. ":"Review the prices and state. ")+e.why;
++ $("feedback").hidden=false;checked=!!a;
++});
++width();render();
++</script>
++</body></html>
+--- REVIEW_STATUS.md
++++ REVIEW_STATUS.md
+@@ -67,3 +67,7 @@
+ ## Original zone signal reference
+ 
+ Compared the current repository module with the multi-timeframe teaching draft. The original uses a single source interval, pivot-ATR bands and mutually exclusive waits. The teaching draft uses multiple lanes and different default boundaries. A separate local signal-only reference retains the original source and band calculations and mirrors key signal expressions. It assumes flat when consuming a valid candidate’s wait, so it can diverge while the original strategy holds a position. Static checks passed. Compilation, chart behavior and runtime parity remain unverified. No strategy or trading test was run. See README_qss_zone_original_reference.md.
++
++## Original-band lesson and wait changes
++
++The original-band lesson adds eight fictional paths and eighteen closed-candle frames. Local checks verified the stated rules, continuity and interaction handlers in a simplified document model. The lesson includes a cancellation and rejection on the same candle. The signal reference now offers a last-closed-bar wait-change row so a cancellation can remain visible when the rejection takes priority in the main panel. The change affects the explanation only. The original reference still assumes flat when consuming a valid candidate’s wait. The revised source has not been compiled or inspected in TradingView. No live chart, replay, strategy, performance test, alert or order was run for this revision. Reader comprehension remains unmeasured.
+--- FILES.sha256
++++ FILES.sha256
+@@ -1,21 +1,22 @@
+ 9ce07712edeccf67a2787da349a7d893df2950853a9aa8f57647c0e19a2f2a0d  EXECUTION_CONTRACT_DRAFT.md
+-0d2a2f3b67d1f04f237469165dbdd66b5078880cff77a1033133c8cf0dd47f46  QSS_START_HERE.html
++5c1d66bff9861916fba44648f4db0a4eacf480c001355994e302f97873903433  QSS_START_HERE.html
+ 32a9f66405bf68c782cb5215421914760427d9eb3b10e1020d1c1ad1aab9d2ec  README_jooviers_gems_five_video_review.md
+ e7066026ee6ab4350b0767cf8abfc391102a65854e5097498507a3e67a939888  README_qss_first_session.md
+ 5bcbee0c7b5916ed096cf7eb641c184f9c46e4f9db28e35525ef15941f85aba5  README_qss_luxalgo_mtf_source_comparison.md
+ 99e8e9be39e9618fc3e7f68d0a72f7f73af890f89b5b8b73f06c600ad9bf1ebd  README_qss_novice_research.md
+ de5028f53e501d5b71c82e2641467b825baf1cefc1fdf2e07f2ec10d780c2888  README_qss_public_model_comparison.md
+ 9d251a707ec1ca4252ec86b59ee7112a7b5b82391fb440855a8de8ef54e95f0c  README_qss_zone_first_session.md
+-b744656c589db3967303bdc4f774f4ef9a3d57ed9db7b1d541e85533bf00226d  README_qss_zone_original_reference.md
++14f3f68a6b98c86305b2b28377e5e225b0ec2f997dc362491e5653068e982f03  README_qss_zone_original_reference.md
+ f8c0ed7678b95d48a02735658751ac6270444e4ff57bebd9521c2d61b88fe235  README_qss_zone_selected_band.md
+ 3c6a7683b4f84fac21e655a533ddf39688b87c3bc59ea9a7e9dc654a4cab65f3  README_qss_zone_tutorial_comparison.md
+-66a8e66eaf1ba945024f29cac695cf47f0fb9a82bb6422a7b93794b505d14e0c  REVIEW_STATUS.md
++d8ad79e28b4ae28397bb7dcaa276d2a2f59c32c6d72bedd5613dd91d6523d0f5  REVIEW_STATUS.md
+ 4df79bd447597b7d1d138c4c2c4956091bd45a966d45e4a86235d511c8da0f9e  TRADINGVIEW_AI_RESEARCH.md
+ aa610c317aed4a1183a7d10df3de744015b1bacb596bc2f6e135bc3ad7578886  qss_first_session_guide.html
+ 0d4e3b2320c1300b58d18226de054e9ebab289afa46eda14c7077419bb5e847e  qss_fvg_first_session_draft.pine
+ cde69abec1a74160fe7bcc56f8bbb22f9e9b56470105fbf09c3b814e234af39a  qss_zone_first_session_draft.pine
+ b020b03d13b87f3c21c38e419a8a1870ca5040b857e7bbb09eb2314ff277573b  qss_zone_first_session_guide.html
+-9bf6195f80c84457f0cdf146fa242538cd7bdd4305ddfe8dfeca71717a09184a  qss_zone_original_signal_reference.pine
++8a433cd1dc5a072e04d0ed24a00b49c011b1112fa8e75b14756ec315d16a4eab  qss_zone_original_lesson.html
++61ee72a6b99b3d756b4972015edece2caba9cb67e6b3a0d30d388dd194105185  qss_zone_original_signal_reference.pine
+ 3ea76d1d3fe751e89ad27355ed6cb23ac0f30e15772b6f17ae4dfcbd35facf54  qss_zone_selected_band_draft.pine
+ 8ba799fdef527fac4d331af82ec3abfaba5635bb851a957b2e5723d06dfe2996  qss_zone_selected_band_preview.html
+ 43f9faa375419aa02e5bea68498d61824e5b18e3b6a6d69c846dd1701c08aaed  qss_zone_transfer_practice.html
+```
