@@ -439,3 +439,12 @@ Treat this as a narrow visual Bar Replay observation only. Next, select a histor
 ### Temporary input sensitivity follow-up
 
 A separate, unsaved sensitivity pass on the same Dec 16 replay used zone half-width 0.01, stop lookback 1, and zero ATR stop padding to make the zone/stop conditions easier to reach. The inspected later-bar snapshot still showed no pending-band series (the pending plots were empty). This does not establish that the branch can never trigger; the sample did not yield a confirmed and followed-through breakout. The script inputs were restored to their original defaults afterward, and no layout or source was saved.
+
+
+## Update 2026-12-18 (quality audit evidence reconciliation)
+
+- Reconciled the quality matrix's compile row with the current evidence: the zone module has compiled/rendered on standard 5m BATS:AAPL and shown ZR+ markers during a limited standard 5m OANDA:XAUUSD replay; the primary C2a indicator and Strategy Tester remain uncompiled in TradingView.
+- Recorded that the sampled XAUUSD windows did not show a confirmed close-through followed by a pending break/retest state. A temporary narrow-zone/short-stop sensitivity pass also yielded no clearly observable pending state; defaults were restored. The min-tick guard remains unexercised, and Pine/Python event parity is still open.
+- Refreshed NOVICE_VALIDATION_PLAN.md to keep user testing deferred until zone state events and parity are verified and pending age/invalidation explanations are visible.
+- Retried a focused broader TubeAlfred search for TradingView/Pine strategy validation tutorials; the request was not run because the connected account still has 0 credits. No new videos were consumed; continue using accessible primary sources and state source limits.
+- Next priorities: locate and replay a real frozen-zone break/retest lifecycle and a controlled minimum-tick blocked-entry case; separately, compile/review the C2a pair when the appropriate TradingView source-send approval is in place. No Pine rule or strategy performance result changed.
