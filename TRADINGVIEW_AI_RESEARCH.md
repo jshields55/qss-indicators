@@ -198,3 +198,11 @@ In the indicator's passive-entry branch, once the entry is modeled as filled, th
 This is not automatically a false result: OHLC alone cannot reveal whether the bar's high/low sequence touched TP2 before or after the resting entry filled. It is an execution-model choice that must be stated. Before parity is claimed, define how the indicator and Python lab handle: (a) fill-bar stop only; (b) fill-bar TP2 without stop; (c) both stop and TP2 on the fill bar; and (d) a gap through the entry or exit. Decide whether conservative lower-timeframe sequencing is available for the target TradingView use case, or whether the model will conservatively defer ambiguous exits. Match and document the same rule in both implementations. Relevant code: [indicator fill-bar logic](https://github.com/jshields55/qss-indicators/blob/main/qss_fvg.pine#L274-L324).
 
 This was a read-only static finding, not a backtest result. The Pine and Python behavior on these cases remains unverified.
+
+
+
+## First-use chart literacy gap
+
+The original quick-start explained settings and indicator terms but began with TradingView setup instructions, which assumes a new user already understands a candlestick chart. Added a plain-language orientation to `START_HERE.md`: time and price axes, what a candle summarizes, how the default 5m chart relates to the 1h signal interval, and the difference between idle, armed, entry level, modeled fill, and model exit levels.
+
+This helps explain the tool but is not usability evidence. It has not been reviewed by novice users or rendered in TradingView. Keep the first-use comprehension gate open and verify that readers do not mistake a setup marker, line touch, model fill, or alert for a broker order.
