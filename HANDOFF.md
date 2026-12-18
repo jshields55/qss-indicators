@@ -5975,3 +5975,298 @@ TradingView explains its [higher-timeframe data behavior](https://www.tradingvie
 
 The draft has not been executed or compared with chart data. No performance result follows from it. The next useful decision is whether the chart reference or the existing lab should be the canonical model after a documented event-by-event comparison. Keep the beginner panel educational until that comparison and a usability review are complete.
 ```
+
+## C2a first-chart lesson and learning research · 2026-12-18
+
+The existing first-chart lesson covers zone retests. A separate local C2a lesson now illustrates the proposed execution reference using fictional one-hour and five-minute candles. It covers source checks, waiting, modeled fill, cancellation, a gap beyond the stop, and long/short examples. It sends no orders or alerts. The current repository Pine can differ from the proposed reference. The lesson has not been browser-reviewed or evaluated with participants.
+
+Two TradingView tutorials were reviewed from English auto-generated captions through Firecrawl. [Chart types](https://www.youtube.com/watch?v=I8dZ7YwD9to) demonstrates candle anatomy. [Bar Replay](https://www.youtube.com/watch?v=_Lgh-5kD7tw) demonstrates predeclared practice conditions and later revises a rule after a loss. That revision is a new hypothesis. The [FCA trading-app experiment](https://www.fca.org.uk/publications/fca-research/research-note-digital-engagement-practices-trading-apps-experiment) supports caution about engagement incentives. A [financial education RCT](https://doi.org/10.1016/j.jce.2024.08.001) supports investigating active learning, with limits on transfer to trading. No new strategy performance was measured.
+
+The next evidence gates remain TradingView compile and visual review, chart/strategy/lab event reconciliation, an uncoached novice walkthrough and independent evaluation of frozen rules. The lesson cannot establish any of these. Local files are in the projectless chat's outputs directory. The drafts below allow reconstruction in another chat.
+
+### qss_c2a_first_chart_lesson.html
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QSS | Learn the C2a chart</title>
+<style>
+:root{color-scheme:dark;--bg:#101722;--card:#192435;--line:#43566d;--ink:#f1f5fa;--muted:#bbccdb;--blue:#95caff;--gold:#ffd580;--up:#6de0b0;--down:#ff9da7;--focus:#a3d1ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,sans-serif}main{max-width:1080px;margin:auto;padding:28px 20px 50px}
+h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(32px,5vw,48px);line-height:1.1;letter-spacing:-.035em}h2{font-size:clamp(23px,3vw,32px);line-height:1.2}h3{font-size:19px}
+.eyebrow{color:var(--blue);font-size:13px;letter-spacing:.09em;text-transform:uppercase;font-weight:700}.muted,small,caption{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:18px}.notice{border-left:4px solid var(--gold);padding:10px 14px;background:#28271f;margin:16px 0}
+.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(245px,1fr);gap:20px;align-items:start}.chart{width:100%;height:auto;display:block;background:#111b28;border:1px solid var(--line);border-radius:10px}
+label,legend{font-weight:650}select,button{font:inherit;color:var(--ink);background:#26364a;border:1px solid #70849b;border-radius:9px;padding:10px 14px}select{max-width:100%}button{cursor:pointer}button:disabled{opacity:.48;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.primary{background:#a5d1ff;color:#101722;font-weight:700}.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px}.controls span{flex:1;text-align:center}
+.status{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:3px 10px;color:var(--gold);font-weight:700;font-size:14px;margin:0 0 10px}
+.facts{padding:12px;background:#111b28;border-radius:10px;margin:12px 0}.facts p:last-child{margin-bottom:0}.facts strong{color:var(--blue)}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:12px;margin:14px 0}legend{padding:0 5px}.choice{display:flex;gap:9px;align-items:baseline;font-weight:500;padding:7px 2px}.feedback{min-height:2em;color:var(--muted);margin-top:9px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}caption{text-align:left;padding:7px 0}th,td{text-align:left;padding:5px 7px;border-bottom:1px solid var(--line)}th{color:var(--muted)}.tablewrap{overflow:auto}.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:14px;color:var(--muted);margin:8px 0}.swatch{display:inline-block;width:12px;height:12px;margin-right:5px;border-radius:2px}
+details{margin-top:14px}summary{cursor:pointer;color:var(--blue);font-weight:650}li{margin-bottom:6px}a{color:var(--blue)}
+@media(max-width:760px){.layout{grid-template-columns:1fr}main{padding:16px 10px 35px}.card{padding:14px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="eyebrow">QSS chart practice</p>
+<h1>Learn the C2a chart</h1>
+<p class="muted">Read a higher-timeframe setup and follow its possible outcomes one closed candle at a time.</p>
+<p class="notice"><strong>Fictional, order-free practice.</strong> This lesson illustrates the proposed C2a execution reference. It sends no orders or alerts, and it does not establish a profitable strategy. The current TradingView scripts can behave differently.</p>
+</header>
+<section class="card">
+<label for="scenario">Choose a practice case</label><br>
+<select id="scenario">
+<option value="long">Long setup, modeled target</option>
+<option value="volume">Gap found, volume check fails</option>
+<option value="missing">Gap found, current volume unavailable</option>
+<option value="small">Gap below the minimum</option>
+<option value="cancel">Waiting setup is cancelled</option>
+<option value="gap">Open setup gaps beyond its stop</option>
+<option value="short">Short setup, modeled target</option>
+</select>
+<p class="muted"><small>Changing the case restarts the lesson. All prices and volume readings are invented.</small></p>
+</section>
+<section class="card" aria-labelledby="stage-title">
+<p class="eyebrow" id="progress"></p>
+<h2 id="stage-title" tabindex="-1"></h2>
+<div class="layout">
+<div>
+<svg id="chart" class="chart" viewBox="0 0 660 315" role="img" aria-label="Illustrative price candles"></svg>
+<div class="legend"><span><i class="swatch" style="background:var(--up)"></i>Close above open</span><span><i class="swatch" style="background:var(--down)"></i>Close below open</span><span><i class="swatch" style="background:var(--gold)"></i>Gap band when shown</span></div>
+<div class="tablewrap">
+<table><caption id="caption">Visible candle prices</caption><thead><tr><th scope="col">Bar</th><th scope="col">Open</th><th scope="col">High</th><th scope="col">Low</th><th scope="col">Close</th></tr></thead><tbody id="prices"></tbody></table>
+</div>
+</div>
+<div>
+<span class="status" id="status"></span>
+<p id="explain"></p>
+<div class="facts" id="facts"></div>
+<fieldset id="question-box">
+<legend id="question"></legend>
+<div id="choices"></div>
+<button id="check" type="button">Check answer</button>
+<p class="feedback" id="feedback" role="status" aria-live="polite"></p>
+</fieldset>
+</div>
+</div>
+<div class="controls">
+<button id="back" type="button">Previous</button>
+<span class="muted" id="count"></span>
+<button class="primary" id="next" type="button">Next step</button>
+<button id="restart" type="button">Restart</button>
+</div>
+</section>
+<section class="card">
+<h2>Words used in this lesson</h2>
+<details><summary>Price candles and timeframes</summary><p>A candle records the first, highest, lowest and last prices in an interval. A 1-hour candle summarizes one hour. A 5-minute candle summarizes five minutes. A candle does not reveal the complete order of price moves inside it.</p></details>
+<details><summary>Gap, ATR and relative volume</summary><p>This model looks for a three-candle price gap with a direction-matching middle candle. ATR is an average of recent true ranges. Relative volume compares volume with its recent average. The example uses a gap of at least 0.30 ATR and requires the larger of current and previous relative volume to reach 1.50.</p></details>
+<details><summary>Planned entry, stop, target and R</summary><p>The planned entry is a proposed limit price. The stop and target are planned exit levels. One R is the planned entry-to-stop distance. A target of 2.5R is 2.5 times that distance. Real fills and losses can differ, and costs reduce returns.</p></details>
+<details><summary>Model events and real orders</summary><p>A model marker describes an assumption about a historical or simulated price path. It does not confirm a broker order. A stop can execute at a different price, and a limit might never fill. TradingView Bar Replay and live-data Paper Trading are separate workflows.</p></details>
+<p class="muted">More reading on <a href="https://www.tradingview.com/pine-script-docs/concepts/strategies/">TradingView's broker emulator</a> and <a href="https://www.investor.gov/introduction-investing/investing-basics/how-stock-markets-work/types-orders">order types from Investor.gov</a>.</p>
+</section>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const base=[
+ {o:97,h:100,l:96,c:99},
+ {o:99,h:105,l:98,c:104},
+ {o:105,h:108,l:103,c:107}
+];
+const arm={o:107,h:108,l:104,c:106};
+const wait={o:106,h:107,l:105,c:106};
+const fill={o:106,h:107,l:102,c:104};
+const bridge={o:104,h:112,l:103,c:110};
+const win={o:110,h:119,l:109,c:117};
+const gapExit={o:94,h:96,l:92,c:95};
+const cancel={o:106,h:133,l:105,c:125};
+const mirror=b=>({o:210-b.o,h:210-b.l,l:210-b.h,c:210-b.c});
+const fmt=x=>Number(x.toFixed(2)).toString();
+let stage=0,accepted=false;
+function caseData(){
+ const id=el('scenario').value, short=id==='short',side=short?-1:1;
+ let source=base.map(b=>({...b}));
+ if(id==='small')source[2].l=100.8;
+ let chart=id==='cancel'?[arm,wait,cancel]:id==='gap'?[arm,wait,fill,gapExit]:[arm,wait,fill,bridge,win];
+ if(short){source=source.map(mirror);chart=chart.map(mirror);}
+ const atr=5,usable=id!=='missing',now=usable?1.1:null,prev=id==='volume'?1.2:1.7;
+ const gap=side===1?source[2].l-source[0].h:source[0].l-source[2].h;
+ const direction=side*(source[1].c-source[1].o)>0;
+ const gapPass=gap>=.30*atr&&direction,volPass=usable&&Math.max(now,prev)>=1.5;
+ const top=side===1?source[2].l:source[0].l;
+ const bottom=side===1?source[0].h:source[2].h;
+ const anchor=side===1?source[1].l-.2*atr:source[1].h+.2*atr;
+ const entry=side===1?Math.min(top,source[2].c):Math.max(bottom,source[2].c);
+ const risk=Math.max(.5*atr,Math.min(2.5*atr,side*(entry-anchor)));
+ const stop=entry-side*risk,target=entry+side*2.5*risk;
+ const ref=Math.max(.6*atr,Math.min(2.8*atr,side*(source[2].c-anchor)));
+ const invalidTarget=source[2].c+side*2.5*ref;
+ return {id,short,side,source,chart,atr,now,prev,usable,gap,direction,gapPass,volPass,top,bottom,anchor,entry,risk,stop,target,invalidTarget};
+}
+function lessons(d){
+ const side=d.short?'short':'long';
+ const s=[
+  {title:'Read one candle',status:'Chart basics',tf:'source',n:1,
+   text:'Time runs left to right and price runs vertically. This is the first of three one-hour candles. Its body runs from the open to the close. The thin lines reach the high and low.',
+   facts:['Open '+fmt(d.source[0].o)+' · Close '+fmt(d.source[0].c),'High '+fmt(d.source[0].h)+' · Low '+fmt(d.source[0].l)],
+   q:'Which number is the first price in this hour?',answers:[fmt(d.source[0].o)+' — open',fmt(d.source[0].h)+' — high',fmt(d.source[0].c)+' — close'],correct:0,why:'The open is the first price in the interval.'},
+  {title:'Check the three-candle gap',status:d.gapPass?'Gap check passes':'No setup',tf:'source',n:3,band:true,
+   text:'The study compares the first and third candles and checks the direction of the middle candle. Here the assumed one-hour ATR is 5. The minimum gap is 0.30 × 5 = 1.5.',
+   facts:['Measured gap '+fmt(d.gap)+' · Minimum 1.5','Middle candle direction '+(d.direction?'matches':'does not match')],
+   q:'Does this example pass the gap and direction check?',answers:['Yes, the gap reaches the minimum and direction matches','No, at least one condition fails'],correct:d.gapPass?0:1,why:d.gapPass?'The gap is at least 1.5 and the middle candle matches.':'The gap is below the required 1.5, so the study does not arm a setup.'}
+ ];
+ if(!d.gapPass){s.push({title:'Review the no-setup result',status:'No setup',tf:'source',n:3,band:true,text:'A visible price gap can be too small for the study. There is no pending entry in this example. Wait for a new completed source candle.',facts:['No entry, stop or target was armed.'],final:true});return s;}
+ s.push({title:'Check relative volume',status:d.volPass?'Source checks pass':'No setup',tf:'source',n:3,band:true,
+  text:'Relative volume compares a candle’s volume with its recent average. This example requires usable current volume and uses the larger of the current and previous readings.',
+  facts:d.usable?['Current '+fmt(d.now)+' · Previous '+fmt(d.prev),'Maximum '+fmt(Math.max(d.now,d.prev))+' · Required 1.50']:['Current unavailable · Previous '+fmt(d.prev),'The default requires usable current volume.'],
+  q:'Does the volume check pass?',answers:['Yes, the required checks pass','No, the required checks do not pass'],correct:d.volPass?0:1,
+  why:d.volPass?'The previous reading is 1.70, so the maximum passes.':d.usable?'The largest reading is 1.20. The source does not qualify.':'The current volume is unusable. The previous reading alone cannot pass the default gate.'});
+ if(!d.volPass){s.push({title:'Review the no-setup result',status:'No setup',tf:'source',n:3,band:true,text:'The price pattern passed, but the volume requirement did not. No setup is armed. A quiet chart can be the correct model state.',facts:['Gap passes · Volume fails'],final:true});return s;}
+ s.push({title:'Read the first five-minute bar',status:'Setup armed after close',tf:'chart',n:1,levels:true,
+  text:'The completed hourly source passes both checks. The first five-minute bar that sees it closes and arms a '+side+' setup. This arm bar cannot fill the new limit.',
+  facts:['Structural anchor '+fmt(d.anchor)+' · Hourly ATR '+fmt(d.atr),'Planned entry '+fmt(d.entry)+' · Stop '+fmt(d.stop),'Target '+fmt(d.target)+' · Planned distance '+fmt(d.risk)+' = 1R'],
+  q:'Did the arm bar fill the new order?',answers:['Yes, any price on it can fill','No, the order becomes eligible on a later bar'],correct:1,why:'The reference arms at the close. The arm bar’s earlier prices cannot fill it.'});
+ s.push({title:'Watch the pending limit',status:'Waiting',tf:'chart',n:2,levels:true,
+  text:'The next candle stays away from the planned entry. A setup can wait without becoming a position. The reference can also cancel or expire an unfilled setup.',
+  facts:['Entry '+fmt(d.entry)+' · Candle range '+fmt(d.chart[1].l)+'–'+fmt(d.chart[1].h),'Cancellation level '+fmt(d.invalidTarget)+' on the favorable side'],
+  q:'What is the current model state?',answers:['A position is open','A limit is still waiting'],correct:1,why:'The candle did not reach the limit, so no fill is modeled.'});
+ if(d.id==='cancel'){
+  s.push({title:'The waiting setup ends',status:'Cancelled before fill',tf:'chart',n:3,levels:true,
+   text:'The candle reaches the cancellation level without reaching the entry. At the close, the reference ends the waiting setup.',
+   facts:['Cancellation level '+fmt(d.invalidTarget)+' · Entry '+fmt(d.entry),'No modeled fill or trade return'],
+   q:'What did the model record?',answers:['A cancelled setup with no fill','A winning trade'],correct:0,why:'The entry was never reached. A cancelled setup is not a winning trade.'});
+ }else{
+  s.push({title:'A later bar reaches the limit',status:'Modeled fill',tf:'chart',n:3,levels:true,
+   text:'This bar reaches the planned limit. Under the reference’s assumed price path, the limit fills at '+fmt(d.entry)+'. A real limit order may not fill at that price or at all.',
+   facts:['Modeled fill '+fmt(d.entry)+' · Planned stop '+fmt(d.stop),'The stop and target remain at the levels set when armed.'],
+   q:'What does a model fill confirm?',answers:['A broker executed an order','The reference assumed a fill from the candle'],correct:1,why:'The model uses candle prices. It cannot confirm a broker execution.'});
+  if(d.id!=='gap'){
+   s.push({title:'The position remains open in the model',status:'Modeled position open',tf:'chart',n:4,levels:true,
+    text:'The next candle reaches neither the stop nor the target. The model keeps the position open. Its eventual outcome is still unknown.',
+    facts:['Stop '+fmt(d.stop)+' · Target '+fmt(d.target),'The displayed levels are planned prices.'],
+    q:'Has the target been reached yet?',answers:['Yes','No'],correct:1,why:'This candle has not reached the target.'});
+  }
+  const gap=d.id==='gap',end=d.chart[d.chart.length-1];
+  const exit=gap?end.o:d.target,rr=d.side*(exit-d.entry)/d.risk;
+  s.push({title:gap?'A gap crosses the stop':'The modeled target is reached',status:gap?'Modeled stop':'Modeled target',tf:'chart',n:d.chart.length,levels:true,
+   text:gap?'The next candle opens beyond the stop. This reference uses the opening price for that gap. A real execution can differ further.':'The later candle reaches the primary target under the assumed price path. The reference closes the modeled position.',
+   facts:['Modeled exit '+fmt(exit)+' · Gross result '+fmt(rr)+'R','Costs, sizing, spread and slippage are excluded.'],
+   q:gap?'Was the loss limited to exactly 1R?':'What does 2.5R mean here?',
+   answers:gap?['Yes, the line guarantees 1R','No, the modeled gap produced a larger loss']:['The gross price gain is 2.5 times planned risk','The strategy wins 2.5 out of 10 trades'],correct:gap?1:0,
+   why:gap?'A gap can produce a loss greater than the planned distance.':'R measures the price change relative to planned risk. It is not a win rate.'});
+ }
+ s.push({title:'Review the complete path',status:'Practice recap',tf:'chart',n:d.chart.length,levels:true,
+  text:'You followed a completed hourly source, a five-minute arm bar and the later outcome. The chart illustrates one possible path. It provides no evidence of a trading edge.',
+  facts:['Source checks → armed → waiting → '+(d.id==='cancel'?'cancelled':d.id==='gap'?'modeled stop':'modeled target')],final:true});
+ return s;
+}
+function draw(d,s){
+ const bars=s.tf==='source'?d.source.slice(0,s.n):d.chart.slice(0,s.n);
+ const levels=s.levels?[{v:d.entry,t:'Entry',color:'#95caff'},{v:d.stop,t:'Stop',color:'#ff9da7'},{v:d.target,t:'Target',color:'#6de0b0'}]:[];
+ const band=s.band&&d.gap>0;
+ const vals=bars.flatMap(b=>[b.h,b.l]).concat(levels.map(x=>x.v));
+ if(band)vals.push(d.top,d.bottom);
+ let lo=Math.min(...vals),hi=Math.max(...vals);const pad=Math.max((hi-lo)*.12,1);lo-=pad;hi+=pad;
+ const left=45,right=530,top=18,bottom=273;
+ const y=v=>top+(hi-v)/(hi-lo)*(bottom-top);
+ const step=(right-left)/Math.max(5,bars.length),x=i=>left+step*(i+.5);
+ let svg='';
+ for(let j=0;j<=5;j++){const v=lo+(hi-lo)*j/5,yy=y(v);svg+='<line x1="'+left+'" x2="'+right+'" y1="'+yy+'" y2="'+yy+'" stroke="#34465b"/><text x="39" y="'+(yy+4)+'" text-anchor="end" fill="#bbccdb" font-size="12">'+fmt(v)+'</text>';}
+ if(band){svg+='<rect x="'+left+'" y="'+y(d.top)+'" width="'+(right-left)+'" height="'+(y(d.bottom)-y(d.top))+'" fill="#ffd580" opacity=".24"/>';}
+ for(const a of levels){svg+='<line x1="'+left+'" x2="'+right+'" y1="'+y(a.v)+'" y2="'+y(a.v)+'" stroke="'+a.color+'" stroke-dasharray="5 4"/><text x="538" y="'+(y(a.v)+4)+'" fill="'+a.color+'" font-size="13">'+a.t+' '+fmt(a.v)+'</text>';}
+ bars.forEach((b,i)=>{const xx=x(i),color=b.c>=b.o?'#6de0b0':'#ff9da7';svg+='<line x1="'+xx+'" x2="'+xx+'" y1="'+y(b.h)+'" y2="'+y(b.l)+'" stroke="'+color+'" stroke-width="2"/><rect x="'+(xx-13)+'" y="'+Math.min(y(b.o),y(b.c))+'" width="26" height="'+Math.max(2,Math.abs(y(b.o)-y(b.c)))+'" fill="'+color+'"/><text x="'+xx+'" y="295" text-anchor="middle" fill="#bbccdb" font-size="13">'+(i+1)+'</text>';});
+ el('chart').innerHTML=svg;el('chart').setAttribute('aria-label',(s.tf==='source'?'One-hour':'Five-minute')+' fictional candles, '+bars.length+' visible. Prices are in the table below.');
+ el('caption').textContent=(s.tf==='source'?'One-hour':'Five-minute')+' candle prices';
+ el('prices').innerHTML=bars.map((b,i)=>'<tr><th scope="row">'+(i+1)+'</th><td>'+fmt(b.o)+'</td><td>'+fmt(b.h)+'</td><td>'+fmt(b.l)+'</td><td>'+fmt(b.c)+'</td></tr>').join('');
+}
+function render(){
+ const d=caseData(),steps=lessons(d),s=steps[stage];accepted=false;
+ el('progress').textContent='Practice step '+(stage+1)+' of '+steps.length;
+ el('stage-title').textContent=s.title;el('status').textContent=s.status;el('explain').textContent=s.text;
+ el('facts').replaceChildren();
+ for(const f of s.facts){const p=document.createElement('p');p.textContent=f;el('facts').appendChild(p);}
+ el('question-box').hidden=!!s.final;el('feedback').textContent='';el('check').disabled=false;
+ el('question').textContent=s.q||'';el('choices').replaceChildren();
+ if(!s.final){s.answers.forEach((answer,i)=>{const label=document.createElement('label');label.className='choice';const input=document.createElement('input');input.type='radio';input.name='answer';input.value=String(i);label.append(input,document.createTextNode(answer));el('choices').appendChild(label);});}
+ draw(d,s);el('back').disabled=stage===0;el('next').disabled=!s.final;el('next').textContent=s.final?'Finished':'Next step';el('count').textContent=(stage+1)+' / '+steps.length;
+ if(s.final)el('next').disabled=true;
+}
+el('check').addEventListener('click',()=>{
+ const chosen=document.querySelector('input[name="answer"]:checked');
+ if(!chosen){el('feedback').textContent='Choose an answer first.';return;}
+ const s=lessons(caseData())[stage];accepted=Number(chosen.value)===s.correct;
+ el('feedback').textContent=(accepted?'Correct. ':'Review this step. ')+s.why;
+ el('next').disabled=!accepted;
+});
+el('choices').addEventListener('change',()=>{accepted=false;el('next').disabled=true;el('feedback').textContent='';});
+el('next').addEventListener('click',()=>{const steps=lessons(caseData());if(accepted&&stage<steps.length-1){stage++;render();el('stage-title').focus();}});
+el('back').addEventListener('click',()=>{if(stage>0){stage--;render();}});
+el('restart').addEventListener('click',()=>{stage=0;render();});
+el('scenario').addEventListener('change',()=>{stage=0;render();});
+render();
+</script>
+</body>
+</html>
+```
+
+### README_qss_novice_research.md
+
+```markdown
+# QSS beginner learning and decision research
+
+## Finding
+
+The most useful next product improvement is a first-use path for the actual C2a chart study. The existing zone-retest lesson teaches a different setup. A new user needs to understand the price chart, the hourly source, the five-minute waiting state and the difference between a planned level and a real execution. A chart can correctly show no setup. More signals and more trading activity are poor measures of learning.
+
+The separate [C2a practice lesson](qss_c2a_first_chart_lesson.html) illustrates that path with invented candles. It includes long and short target examples, a failed gap check, low or unavailable volume, cancellation before fill, and a gap beyond a planned stop. It is an educational reference, not a replica of the current repository script or a performance demonstration.
+
+## What was reviewed
+
+This pass is a focused addition to the existing QSS research, not a complete survey of YouTube. Public English auto-generated captions were reviewed through Firecrawl on 2026-12-18. Captions can misrecognize words. No video or audio was downloaded.
+
+- TradingView, [How to Choose a Chart Type: Tutorial for Beginners](https://www.youtube.com/watch?v=I8dZ7YwD9to), published October 2026. Around 1:31–2:23 the presenter identifies open, high, low and close on a candle and describes what a wick shows. The lesson separates line, candle, bar and Renko views. QSS can show the same candle both visually and in a price table, then explain the timeframe before asking about a setup. A wick alone does not reveal the order of all intrabar moves.
+- TradingView, [Bar Replay Trading for Pros: Tutorial](https://www.youtube.com/watch?v=_Lgh-5kD7tw), published February 2024. The presenter shows replay controls, speed and an example with practice orders. Around 7:43–8:05 the presenter describes setting conditions before advancing. Around 11:28–12:50 a stopped trade and missed move lead to a revised idea. Around 16:26–17:38 the presenter discusses session results and payoff size. That is a useful learning demonstration. Changing a rule after seeing its outcome creates a new hypothesis and does not validate it. The present QSS lesson remains order-free.
+- The [FCA trading-app experiment](https://www.fca.org.uk/publications/fca-research/research-note-digital-engagement-practices-trading-apps-experiment) tested flashing prices, push notifications, leaderboards, and points/prize draws with over 9,000 consumers. The regulator reports that digital engagement practices can change trading frequency and investment risk, with some evidence of larger effects in lower-literacy groups. This supports caution about engagement incentives. It does not establish how QSS users would respond. Avoid trade-count streaks, leaderboards, urgency and celebratory profit effects in the learning path.
+- [Cannistrà and colleagues, Journal of Comparative Economics](https://doi.org/10.1016/j.jce.2024.08.001) report a randomized study of a game-based financial education course involving 2,220 students in four countries and a 0.313-standard-deviation gain in measured financial literacy. This is evidence for one educational intervention in students. It does not show that a trading game improves trading outcomes. QSS can use active questions and feedback without rewarding risk-taking.
+
+## What the current project already provides
+
+The repository has a short first-session guide, a fuller reference, a dashboard with state and gate explanations, a separate strategy simulation and a novice validation plan. The current Pine source distinguishes model setup and fill alerts from broker orders. These are source-level features. The current script's compilation, visual behavior, event parity and novice comprehension remain unverified.
+
+The proposed execution reference and the repository's current script may differ on price-event ordering and fill assumptions. The practice lesson explicitly uses the proposed reference. A learner should be told which version they are viewing before comparing the lesson with a TradingView chart.
+
+## Priority gaps and proposed decisions
+
+| Priority | Gap | Action and evidence needed |
+| --- | --- | --- |
+| 1 | Chart literacy before the first signal | Show price and time axes, one candle's four prices and the 1-hour versus 5-minute distinction. Ask a neutral question before revealing the next candle. Observe whether an actual beginner can explain it. |
+| 2 | No setup can be hard to interpret | Show the specific failed gate with the latest completed source values, including missing volume. Ask what would need to change. Verify the displayed explanation against the actual script and chart. |
+| 3 | Planned prices can look like fills | Label armed, waiting, modeled fill, cancellation and modeled exit separately. Demonstrate a gap beyond the stop and a limit that never fills. Compare the script, strategy and lab event by event on the same data. |
+| 4 | Performance can look more certain than it is | Show sample size, losses, costs, drawdown, the test period and assumptions. Keep historical, untouched evaluation and forward results separate. Record all candidate searches. |
+| 5 | Practice can accidentally encourage action | Use neutral feedback for correct explanations, including correct decisions to wait. Avoid incentives for trade frequency. Observe comprehension and critical misunderstandings in uncoached sessions. |
+
+## How to read the examples
+
+In the long example the first hour's high is 100 and the third hour's low is 103. The gap is 3. With an assumed hourly ATR of 5, the minimum is 1.5. The middle candle closes above its open. The current relative-volume reading is 1.1 and the previous is 1.7, so the maximum passes the default 1.5 threshold when current volume is usable.
+
+The illustrative planned entry is 103, the stop is 97 and the primary target is 118. One planned R is 6 points. A modeled target at 118 is 2.5R before costs. In the gap example, a later bar opens at 94 after the modeled entry. The reference counts a 9-point loss, or 1.5R. Actual execution can differ further. The cancellation example reaches the reference's favorable-side cancellation level without reaching the entry. It produces no modeled trade.
+
+These numbers are fictional. The example assumes a usable ATR and supplied relative-volume readings from earlier history. It does not calculate a market's full indicator history, commissions, position size or broker fills.
+
+## Release and research boundaries
+
+1. Compile and visually review the current Pine drafts in TradingView when authorized. Compare exact feed, session, settings, timestamps and standard candles across the chart, strategy and lab. Keep unexplained differences open.
+2. Follow the existing novice validation plan. Ask participants to identify a candle, explain a failed gate, distinguish a modeled fill from an actual order and describe a gap loss. Record prompts, observed errors and whether help was needed. Revise and retest comprehension before describing the product as beginner-ready.
+3. Evaluate the frozen strategy separately with realistic costs, uncertainty, search history and an untouched period. The earlier research result does not establish that this indicator revision is profitable. The zone-retest track remains a separate hypothesis.
+4. Keep automation outside the present lesson. Any later bot needs its own execution reconciliation, operational controls and authorization.
+
+TradingView documents [historical fill assumptions](https://www.tradingview.com/pine-script-docs/concepts/strategies/). [Investor.gov's order guide](https://www.investor.gov/introduction-investing/investing-basics/how-stock-markets-work/types-orders) explains that stop prices and execution prices can differ. The lesson follows the proposed reference's simplified OHLC assumptions and cannot determine actual liquidity or tick order.
+
+## Status
+
+The lesson is a local draft. Its visual presentation and interactive behavior have not been reviewed in a browser or with participants. No new backtest, TradingView upload, broker action or performance result was produced.
+```
