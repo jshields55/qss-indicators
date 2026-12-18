@@ -812,3 +812,14 @@ What is useful for QSS:
 Sources: [Moskowitz, Ooi & Pedersen (2012), Time Series Momentum](https://fairmodel.econ.yale.edu/ec439/mosk.pdf), [Hurst, Ooi & Pedersen (2014), A Century of Evidence on Trend-Following Investing](https://www.trendfollowing.com/whitepaper/Century_Evidence_Trend_Following.pdf), and [Hurst, Ooi & Pedersen (2020), You Can't Always Trend When You Want](https://www.aqr.com/-/media/AQR/Documents/Journal-Articles/JPM-You-Cant-Always-Trend-When-You-Want.pdf?sc_lang=en).
 
 This broadens the model survey to include a documented systematic strategy family. It remains a literature review, not a new QSS strategy experiment; Pine rules and backtest results were not changed.
+
+
+## Reclaim-mode source audit: distance and expiry semantics (2026-12-18)
+
+A line-level comparison of the current indicator and Strategy Tester found additional reclaim-mode differences beyond the previously documented bracket timing. This is a static source audit only; no TradingView replay or measured trade comparison was performed.
+
+- In `qss_fvg.pine`, a touched bar arms reclaim if it closes past the limit. The configured distance band is checked on the next bar's standard open; a qualifying modeled entry is priced at that open. The expiry condition only runs while reclaim is not armed, so the already-armed state can persist beyond the maximum wait count until the next open qualifies or invalidates.
+- In `qss_fvg_strategy.pine`, the touched bar's close must itself be within the reclaim band before it submits a market order. Its stop and targets are calculated from that close, while the order fills on a later tick/open. Before entry, it can expire at the configured HTF wait count when the current bar does not touch the limit.
+- Therefore the optional branches can differ on which setups qualify, whether an aged setup remains pending, the entry price, and the stop/target/R basis. Similar names and default inputs do not imply parity.
+
+**QSS consequence:** Keep reclaim mode out of shared indicator/Strategy Tester/Python performance comparisons and out of beginner-facing recommendations until one common state machine is chosen, implemented across each version, and replayed. Either unify (a) whether the band applies to the touch-bar close or next-bar open, (b) expiry after reclaim arming, and (c) bracket/quantity basis, or label the branches as separate experiments. Current source anchors: [indicator reclaim block](https://github.com/jshields55/qss-indicators/blob/main/qss_fvg.pine#L234-L260), [indicator pending expiry](https://github.com/jshields55/qss-indicators/blob/main/qss_fvg.pine#L335-L351), [Strategy Tester reclaim/expiry block](https://github.com/jshields55/qss-indicators/blob/main/qss_fvg_strategy.pine#L270-L352). The details are also in [EXECUTION_CONTRACT_DRAFT.md](EXECUTION_CONTRACT_DRAFT.md).
