@@ -728,3 +728,38 @@ Source: [Bailey & López de Prado, The Deflated Sharpe Ratio](https://papers.ssr
 Do not add a new model yet. The highest-value next sequence remains: (1) choose shared fill/bracket/exit semantics, (2) compile both scripts and verify the confirmed-HTF behavior in TradingView, (3) replay and reconcile events/prices/size against Python, (4) only then interpret performance, and (5) test the 12-row dashboard and default-settings path with a novice. This review found a strong explanation layer in source, but no runtime or user evidence to claim high-quality beginner readiness.
 
 TubeAlfred search was retried on 2026-12-18 and again returned insufficient credits (0 available); those requests did not run. This addition relies on current public Pine documentation and statistical literature plus static repository review. It does not claim the additional tutorials were directly watched.
+
+
+## Broader product and bot benchmark: what a strong report should reveal (2026-12-18)
+
+### Evaluation dashboard pattern — Universal Signal Backtester
+
+LuxAlgo's Universal Signal Backtester is a useful interface example: it accepts predefined or user-supplied indicator signals, simulates configurable TP/SL ladders, and reports P&L, win rate, Sharpe, profit factor, recovery, stagnation, and a time heatmap. Its published documentation explains what drawdown/profit factor mean and warns that high win rate alone is not enough. Borrow the metric explanations and full risk summary, not its claimed results or optimization loop. Its own library page says cost simulation is off by default; the tutorial describes a Suggested TP metric and filters. Per-day/hour slices and target optimization can become another large parameter search, so they must be recorded and validated out of sample rather than used to cherry-pick a favorable session. LuxAlgo also documents that its internal optimizer can disagree with TradingView's strategy engine because their order-opening logic differs—direct confirmation that even a convenient on-chart dashboard needs an execution-parity check.
+
+Sources: [Universal Signal Backtester description](https://www.luxalgo.com/library/indicator/universal-signal-backtester/), [LuxAlgo performance metric guide](https://docs.luxalgo.com/platform/charts/strategies/performance), [LuxAlgo optimizer limitation](https://luxalgo.netlify.app/backtesting-system/s-o/optimization/).
+
+### Trade-by-trade replication pattern — Pine to MT5
+
+A published Pine-to-MT5 comparison report (Funded Engineering, October 2026) is a useful engineering format, not a profitability example. It records exact Pine source/data/settings, compares every trade, and categorizes mismatches. Its report says a direct port matched 280/637 TradingView trades; a later build matched 520/637, while the remaining differences were attributed to explicit rule differences, feed, spread/ticks, and warm-up. The report further notes that TradingView bars opened at :02 while the other platform used :00; this changed which bar closed above a channel. Its one-month Python replication matched 35/35 trades using TradingView's own bars, but the full cross-platform run was a strategy tester, not live/demonstration performance, and the author sells migration services. Borrow its mismatch ledger and exact data identity; do not treat its service claims as independent evidence of a trading edge.
+
+Source: [From TradingView to MT5, trade by trade: verification report](https://fundedengineering.com/reports/fundedengineering-pine-to-mt5-report.pdf).
+
+### Performance disclosure example — Gold AI report
+
+Gold AI Research published a technical report that reports a 316-trade TradingView/OANDA XAUUSD backtest, a 45.9% win rate, PF 1.91, average +0.52R, and 23.1% maximum drawdown; it also names 13 consecutive losses, a stronger recent three-year period, and weaker long-run periods. It describes about 2% risk per trade and daily/total loss stops. The report is published by the strategy's own provider under the label “Independent Verification”; its rules are proprietary, so this is not a genuinely independent audit of the strategy or a reproducible proof of profits. It also says swap and reopen spread spikes/order delay were excluded. Treat it strictly as a disclosure-format example: win rate, payoff, drawdown, streaks, regime concentration, costs, exposure controls, and omissions should appear together. Do not borrow its risk limits or performance expectation.
+
+Source: [Gold AI Research technical report GAR-2026-11](https://goldai.site/report.pdf).
+
+### Additional release requirements for any future bot
+
+A single-symbol Pine strategy cannot, by itself, reliably police account-wide exposure across other charts, positions, and manual orders. The examples reinforce that “risk per trade” is not the whole safety layer. If the project later moves from a decision-support indicator to an automated bot, separately specify and test portfolio position caps, daily/overall loss pauses, duplicate-alert/idempotency handling, stale/missed alert behavior, broker acknowledgements/partial fills, reconnect/retry behavior, manual intervention, and reconciliation to actual broker positions. TradingView's current documentation says alerts are created separately from the script and store a snapshot of script/inputs/chart context; changing code or chart settings does not update the running alert. Its docs also distinguish indicator alert() events from strategy broker-emulator order-fill alerts, and explicitly say webhook alerts are not designed as a broker execution guarantee. The current QSS indicator is simulation/notification only, so these bot controls are a later, separate gate.
+
+Sources: [TradingView alert snapshot and setup](https://www.tradingview.com/pine-script-docs/faq/alerts/), [indicator vs strategy alert events](https://www.tradingview.com/pine-script-docs/concepts/alerts/), [TradingView webhook guidance](https://www.tradingview.com/support/solutions/43000722015-using-credentials-for-webhooks/).
+
+### What this changes in the QSS roadmap
+
+- Keep the main indicator dashboard focused on current setup state and risk; do not turn it into a performance-optimization heatmap. Keep the Strategy Tester result review separate and guide beginners to net results after costs, profit factor, max drawdown, expectancy/average win-loss, trade count, and loss streaks.
+- Add a trade-by-trade difference ledger to the parity evidence: exact bar timestamp/session alignment, source revision, symbol/feed, event type, prices, size/risk basis, close reason, and a single evidence-backed cause for each mismatch. Record warm-up/data range and any lower-timeframe data used.
+- Treat account-wide circuit breakers and alert-to-broker reconciliation as a bot project after the indicator's alert/model parity is proven. Never let a high win rate or on-chart heatmap stand in for those controls.
+
+These additional examples did not alter any Pine rules or the C2a research conclusion. Full videos were not accessed through TubeAlfred because its zero-credit limit prevented requests; the LuxAlgo official library/docs and public technical reports were reviewed as written sources.
