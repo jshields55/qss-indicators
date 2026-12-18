@@ -369,3 +369,9 @@ A tempting fix is to enable calc_on_order_fills=true and rebuild the Strategy Te
 Before claiming the Strategy Tester represents the same C2a model as the indicator/Python, explicitly choose and implement one common contract for (a) opening-gap limit fills, (b) structural stop distance after a better fill, (c) entry-bar stop/target ordering, and (d) a bar touching both limit and invalidation. Preserve the current indicator/Python convention unless an evidence-backed change is chosen; do not compare their results to the present Strategy Tester as if execution is identical. Then compile/replay identical bars and compare event timestamps, entry prices, stop/target prices, exits, and size assumptions.
 
 This audit changed no Pine code, Python logic, trade rules, or metrics. No compile/replay/test was run.
+
+
+### Bar Magnifier and the user's plan constraint
+
+TradingView's current [Bar Magnifier guide](https://www.tradingview.com/support/solutions/43000669285-what-is-bar-magnifier-backtesting-mode/) says its lower-timeframe inspection can refine historical fill sequencing; for a 5-minute chart it uses 30-second bars. The same guide says this feature requires Premium or a higher plan. The current handoff records a Free plan, so a QSS validation method must not depend on Bar Magnifier being available. Treat it as an optional comparison if the user's plan changes; preserve an explicit standard-OHLC fill convention that can be understood and reproduced on the current plan. The feature may improve intrabar path detail but does not by itself resolve the current requested-price vs actual-fill bracket difference or prove live execution.
+
