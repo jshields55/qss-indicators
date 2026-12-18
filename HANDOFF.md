@@ -11528,3 +11528,51 @@ aa610c317aed4a1183a7d10df3de744015b1bacb596bc2f6e135bc3ad7578886  qss_first_sess
 cde69abec1a74160fe7bcc56f8bbb22f9e9b56470105fbf09c3b814e234af39a  qss_zone_first_session_draft.pine
 cd59e71a6261345fccec6b2a8bc8428102634927620c7e812aee47ba4bca0ef8  qss_zone_first_session_guide.html
 ```
+
+
+## Zone First Session static source audit · 2026-12-18
+
+The exact source SHA-256 remains `cde69abec1a74160fe7bcc56f8bbb22f9e9b56470105fbf09c3b814e234af39a`. Local structural checks found 24 plots, 8 plot shapes, 12 fills and 2 alert conditions. A conservative count of 50 is below the documented limit of 64. Three eight-field requests total 24 tuple elements against 127. Each returned field uses a one-source-bar offset with lookahead on. This does not establish compilation or runtime behavior. No trading test, replay, alert or order was run. The source remains uncompiled and uninspected. The previously requested TradingView permission remains pending for the revised source.
+
+After the preceding portable patch, apply the following incremental patch to the reconstructed starter files and `FILES.sha256`. It changes only the two documents and manifest. The updated archive was checked for integrity, hashes and local links.
+
+```diff
+--- README_qss_zone_first_session.md
++++ README_qss_zone_first_session.md
+@@ -48,3 +48,11 @@
+ The guide's JavaScript syntax, unique IDs and local links were checked statically. Its visual appearance and interactions remain unverified. The Pine source still contains candidate alert conditions. No alert was created.
+ 
+ See [the tutorial comparison](README_qss_zone_tutorial_comparison.md) for the research behind the display priorities. TradingView documents [confirmed higher-timeframe requests](https://www.tradingview.com/pine-script-docs/concepts/other-timeframes-and-data/) and [temporary script drafts](https://www.tradingview.com/support/solutions/43000711497-how-to-create-a-new-script/). These references do not establish the behavior or performance of this draft.
++
++## Static source audit
++
++The exact source identified above passed a local structural check. It contains 24 `plot` calls, 8 `plotshape` calls, 12 `fill` calls and 2 `alertcondition` calls. A conservative estimate counting all fills and the four variable text colors as additional plot counts is 50 against TradingView's limit of 64. The compiler remains the authority on the actual count.
++
++The three higher-timeframe requests each return eight fields, for 24 tuple elements against the documented limit of 127. All eight returned fields are offset by one source bar and each request uses `lookahead_on`. This matches TradingView's documented pattern for requesting confirmed higher-timeframe values. The source also gates decision updates on a confirmed chart bar. These checks do not establish compilation, chart behavior, event parity or profitability.
++
++See TradingView's [Pine limits](https://www.tradingview.com/pine-script-docs/writing/limitations/), [higher-timeframe request guidance](https://www.tradingview.com/pine-script-docs/concepts/other-timeframes-and-data/) and [bar-state documentation](https://www.tradingview.com/pine-script-docs/concepts/bar-states/). Compilation and visual inspection of this exact revision remain outstanding.
+--- REVIEW_STATUS.md
++++ REVIEW_STATUS.md
+@@ -47,3 +47,7 @@
+ - EXECUTION_CONTRACT_DRAFT.md contains a proposed C2a comparison contract and outstanding conflicts. It remains a draft.
+ 
+ [TradingView’s script instructions](https://www.tradingview.com/support/solutions/43000711497-how-to-create-a-new-script/) explain temporary drafts and saving to a personal library.
++
++## Zone static source audit
++
++The exact Zone First Session source listed above passed local structural checks. It has 24 plot calls, 8 plotshape calls, 12 fills and 2 alert conditions. A conservative estimate is 50 plot counts against the documented limit of 64. The three eight-field higher-timeframe requests use 24 of 127 tuple elements. Every returned field is offset one source bar and the requests use lookahead on. Decision updates require a confirmed chart bar. These findings establish source structure only. The exact revision still needs TradingView compilation and visual inspection. No trading test or order was run. See README_qss_zone_first_session.md for documentation links and limits.
+--- FILES.sha256
++++ FILES.sha256
+@@ -4,9 +4,9 @@
+ e7066026ee6ab4350b0767cf8abfc391102a65854e5097498507a3e67a939888  README_qss_first_session.md
+ 99e8e9be39e9618fc3e7f68d0a72f7f73af890f89b5b8b73f06c600ad9bf1ebd  README_qss_novice_research.md
+ de5028f53e501d5b71c82e2641467b825baf1cefc1fdf2e07f2ec10d780c2888  README_qss_public_model_comparison.md
+-1599e34a4d786d0a0737540a8f429516784a1d1915f3c66f387c4865715c589b  README_qss_zone_first_session.md
++cbe479343652e2318c6cdd1c0484098945e994fbf91abf6568dd662683b9ee6c  README_qss_zone_first_session.md
+ 3c6a7683b4f84fac21e655a533ddf39688b87c3bc59ea9a7e9dc654a4cab65f3  README_qss_zone_tutorial_comparison.md
+-03a4c2fe53b389f5356de408bc6c1cc57227cbb19523a79931eade2ffa6df419  REVIEW_STATUS.md
++2cf3e084920d20cf326cab22eede5c17f10acb04dc1cc96f185c169977ea9bd0  REVIEW_STATUS.md
+ 4df79bd447597b7d1d138c4c2c4956091bd45a966d45e4a86235d511c8da0f9e  TRADINGVIEW_AI_RESEARCH.md
+ aa610c317aed4a1183a7d10df3de744015b1bacb596bc2f6e135bc3ad7578886  qss_first_session_guide.html
+ 0d4e3b2320c1300b58d18226de054e9ebab289afa46eda14c7077419bb5e847e  qss_fvg_first_session_draft.pine
+```
