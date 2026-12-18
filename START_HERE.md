@@ -8,6 +8,24 @@ The indicator can show a modeled fill when its price rules say an entry would ha
 
 Use `qss_fvg.pine` for the chart indicator. `qss_fvg_strategy.pine` is a separate TradingView strategy script for Strategy Tester research. The two scripts have different jobs; do not read an indicator marker as a Strategy Tester trade or broker fill.
 
+## If this is your first time looking at a chart
+
+A chart is a picture of past price movement. The **left-to-right axis** is time; the **up-and-down axis** is price. Each candle summarizes one time interval: its body shows the opening and closing prices, and its thin wick shows the highest and lowest prices during that interval. A five-minute candle summarizes five minutes; a one-hour candle summarizes an hour. Candle colors can depend on the chart theme, so use the QSS labels and dashboard text rather than assuming a color means a signal.
+
+For the intended QSS setup, the chart is set to **5 minutes** while the indicator looks for its larger setup on **1 hour**. The hourly setup is checked only after that hourly candle is confirmed. The smaller chart then tracks whether the marked entry condition happens. That is why a triangle or zone can appear before there is a modeled fill.
+
+Use these chart labels as a sequence:
+
+1. **No active setup:** Nothing is currently waiting for an entry. This is a normal state, not a buy or sell instruction.
+2. **Long/Short setup waiting:** A pattern passed the configured checks and is armed. Price has not yet met the entry condition.
+3. **Entry level:** The price the model is watching. A line touching this level does not confirm that a broker order filled.
+4. **Modeled fill:** The indicator's chart-price rules count an entry. It is still not a broker fill.
+5. **Stop / TP1 / TP2:** The model's exit reference levels. TP1 is informational in the C2a default; TP2 is the main target. These levels do not cap the loss or guarantee an exit price.
+
+If the chart shows no setup, read **What is happening?** and **Next condition** in the dashboard. A volume warning can explain one reason; otherwise, the script may simply be waiting for a qualifying confirmed gap. Do not change settings just to make a marker appear.
+
+Before creating alerts, watch the indicator in Bar Replay or paper observation and follow one complete example from setup to expiry, invalidation, modeled fill, or modeled exit. An alert is only a notification. It does not place or manage an order.
+
 ## First chart setup
 
 1. Open a TradingView chart and choose the exact market feed you intend to study.
