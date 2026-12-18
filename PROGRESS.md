@@ -220,3 +220,9 @@
 - Corrected stale source labels in both Pine scripts: “Validated C2a Preset” became “C2a research defaults,” the Strategy Tester exit option now says “C2a research default,” and “$10k Funded Account” became “Example Account.”
 - Updated the current-file description in HANDOFF.md to reflect pending TradingView/Python parity. These are wording changes only; entry/exit logic and size formulas were not changed.
 - No compile, replay, or tests run. The scripts remain drafts pending the runtime and parity gates.
+
+
+## Update 2026-12-17 (Strategy Tester leverage and cost defaults)
+- Static audit found `margin_long=0` / `margin_short=0` in the Strategy Tester script. TradingView documents zero margin as effectively infinite leverage and warns it can make results misleading.
+- Changed default margin to 100% (1:1) and added a dashboard reminder to set broker-specific commission and slippage in Strategy Properties. Added the same guidance to START_HERE.md.
+- This is a simulation-default change, not a signal-rule change; it may change accepted trades and results. No compile, replay, or tests were run. Recheck results only after the runtime/parity gate with identical fees, slippage, and margin assumptions.
