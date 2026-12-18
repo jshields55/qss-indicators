@@ -7,14 +7,13 @@
 
 QSS already has a meaningful beginner-facing foundation: a short getting-started route, a full chart reference, plain-language dashboard states, modeled-fill labels, an alert explanation, a run-record template, a separate Strategy Tester, a separate zone-retest scaffold, and a substantial source review. The main gap is no longer a shortage of indicator ideas. It is proving that the user-facing chart study, Strategy Tester, and research results refer to the same well-defined events under stated data and fill assumptions, then checking that a new user can understand those events.
 
-The next work should reduce uncertainty in this order:
+The work has two separate paths. The user's favored zone-retest concept is the next foundation research path; C2a is the existing core indicator path. Do not combine their signals or results.
 
-1. Freeze a precise, testable C2a event and execution contract.
-2. Compile and inspect the indicator and Strategy Tester in TradingView; replay every named boundary case.
-3. Reconcile Pine chart events with Strategy Tester/Python on identical bars and settings, trade by trade.
-4. Review the rendered workflow with a novice and fix comprehension/layout failures.
-5. Run preregistered, cost-aware robustness and forward-observation work only after implementation parity.
-6. Consider additional signal families or automation only when their separate evidence gates are met.
+1. **Zone-retest foundation:** settle the zone lifecycle and boundary rule (recommended: freeze edges from pivot-bar ATR once confirmed); ensure the same rule in Pine/Python; compile/render/replay and reconcile events; then run the corrected research against matched breakout/rejection baselines, realistic costs, and a null placebo.
+2. **C2a core product:** freeze a precise event/execution contract; compile/replay the indicator and Strategy Tester; reconcile their events with Python on identical bars/settings.
+3. Review rendered workflows with a novice, once behavior is verified.
+4. Run preregistered, cost-aware robustness and forward observation only after implementation parity.
+5. Consider fusion or automation only after the separate evidence gates pass.
 
 Adding another model, filter, or optimizer before steps 1–3 risks improving a backtest for behavior that the chart tool does not actually implement.
 
