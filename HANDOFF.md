@@ -4579,3 +4579,227 @@ Ask a first-time chart reader to explain what the panel says in four situations:
 
 This is a proposed review. No novice study, TradingView compilation, performance test or broker action was performed for this draft. The original repository indicator remains unchanged. The draft has not been uploaded or published.
 ```
+
+
+## Zone beginner panel and information depth · 2026-12-18
+
+A separate local zone draft offers an eight-row Guided view and the prior 15-row Full detail view. Guided shows the last closed bar, its explanation, next condition, pending band, current candidate preview and latest zone confirmations. Older context bands default to zero. Candidate and alert rules are intended to remain unchanged. This has not been compiled, rendered, compared or reviewed with beginners. The original repository indicator is unchanged.
+
+A 32-participant study of AI training-data explanations found that detailed explanations were preferred despite greater cognitive load, and progressive disclosure did not effectively reduce that load. This is a design caution, not a trading-chart validation. The guide below specifies a proposed first-use review and critical misunderstandings to observe.
+
+Recreate `qss_zone_lifecycle_study_draft.pine` using the earlier lifecycle instructions. Save the diff below beside it as `qss_zone_beginner_panel_draft.patch` and apply it with `patch -o qss_zone_beginner_panel_draft.pine qss_zone_lifecycle_study_draft.pine qss_zone_beginner_panel_draft.patch`. Save the guide as `README_qss_zone_beginner_panel.md` in the same directory.
+
+### Beginner-panel draft patch
+
+```diff
+--- qss_zone_lifecycle_study_draft.pine
++++ qss_zone_beginner_panel_draft.pine
+@@ -1,7 +1,8 @@
+ //@version=6
+-indicator("QSS Zone Retest [Lifecycle Study Draft]", shorttitle="QSS Z LC", overlay=true, max_labels_count=20)
++indicator("QSS Zone Retest [Beginner Panel Draft]", shorttitle="QSS ZG", overlay=true, max_labels_count=20)
+ 
+ // Educational candidate study. This script does not submit or simulate orders.
++// Guided and full panel views share the same candidate and alert conditions.
+ // Derived from the local context study draft. Candidate rules are unchanged.
+ // Original source: zone_retest_module.pine, blob 2a0728db2ae9bbbb152b9c9f6879cdb392d717f0.
+ // See README_qss_zone_lifecycle_study.md for differences and limitations.
+@@ -20,7 +21,8 @@
+ bool showZones = input.bool(true, "Show zone bands", group="Display")
+ bool showMarkers = input.bool(true, "Show candidate markers", group="Display")
+ bool showPanel = input.bool(true, "Show guided panel", group="Display")
+-int olderPerSide = input.int(1, "Older pivots per side", minval=0, maxval=2, group="Context only", tooltip="Older bands are reference only. They never trigger a candidate.")
++string panelView = input.string("Guided", "Panel view", options=["Guided", "Full detail"], group="Display", tooltip="Guided shows the latest closed-bar explanation. Full detail shows the complete lifecycle and source receipts.")
++int olderPerSide = input.int(0, "Older pivots per side", minval=0, maxval=2, group="Context only", tooltip="Older bands are reference only. They never trigger a candidate.")
+ bool showContextLabels = input.bool(true, "Label older bands", group="Context only")
+ 
+ // Each pivot's band uses the ATR from its own pivot bar. The one-bar offset
+@@ -393,7 +395,8 @@
+ int guideHighConfirmed = barstate.isconfirmed ? highConfirmedAt : highConfirmedAt[1]
+ int guideLowConfirmed = barstate.isconfirmed ? lowConfirmedAt : lowConfirmedAt[1]
+ 
+-var table panel = table.new(position.top_right, 2, 15, border_width=1, border_color=color.new(color.gray, 55))
++int panelRows = panelView == "Guided" ? 8 : 15
++var table panel = table.new(position.top_right, 2, panelRows, border_width=1, border_color=color.new(color.gray, 55))
+ if barstate.islast
+     if showPanel
+         color labelBg = color.rgb(34, 43, 55)
+@@ -410,46 +413,88 @@
+         string transitionText = lastTransition + (transitionTime == "" ? "" : " · " + transitionTime + " " + syminfo.timezone)
+         string levelsText = na(lastEntry) ? "No preview yet" : "Entry " + f_price(lastEntry) + " / stop " + f_price(lastStop) + " / target " + f_price(lastTarget)
+         string contextText = not usableChart ? "Paused on synthetic-price chart" : "Close " + f_price(guideClose) + " · " + f_bandPosition(guideClose, guideSupportBottom, guideSupportTop, "support pivot") + " · " + f_bandPosition(guideClose, guideResistanceBottom, guideResistanceTop, "resistance pivot")
+-        table.cell(panel, 0, 0, "QSS Zone Context", bgcolor=labelBg, text_color=color.white)
+-        table.cell(panel, 1, 0, "Study draft · " + timeframe.period + " / source " + zoneTf, bgcolor=labelBg, text_color=color.white)
+-        table.cell(panel, 0, 1, "Last closed bar", bgcolor=labelBg, text_color=color.white)
+-        table.cell(panel, 1, 1, stateText, bgcolor=valueBg, text_color=color.white)
+-        table.cell(panel, 0, 2, "What to watch", bgcolor=labelBg, text_color=color.white)
+-        table.cell(panel, 1, 2, nextText, bgcolor=valueBg, text_color=color.white)
+-        table.cell(panel, 0, 3, "Pending band", bgcolor=labelBg, text_color=color.white)
+-        table.cell(panel, 1, 3, bandText, bgcolor=valueBg, text_color=color.white)
+-        table.cell(panel, 0, 4, "Last candidate", bgcolor=labelBg, text_color=color.white)
+-        table.cell(panel, 1, 4, lastText, bgcolor=valueBg, text_color=color.white)
+-        table.cell(panel, 0, 5, "Last preview", bgcolor=labelBg, text_color=color.white)
+-        table.cell(panel, 1, 5, levelsText, bgcolor=valueBg, text_color=color.white)
+-        table.cell(panel, 0, 6, "Last transition", bgcolor=labelBg, text_color=color.white)
+-        table.cell(panel, 1, 6, transitionText, bgcolor=valueBg, text_color=color.white)
+-        table.cell(panel, 0, 7, "Close vs pivot bands", bgcolor=labelBg, text_color=color.white)
+-        table.cell(panel, 1, 7, contextText, bgcolor=valueBg, text_color=color.white)
+-        table.cell(panel, 0, 8, "Markers", bgcolor=labelBg, text_color=color.white)
+-        table.cell(panel, 1, 8, "ZR = rejection · RT = break retest · + long / − short", bgcolor=valueBg, text_color=color.white)
+-        table.cell(panel, 0, 9, "Study only", bgcolor=labelBg, text_color=color.white)
+-        table.cell(panel, 1, 9, "No orders. Preview uses the candidate close.", bgcolor=valueBg, text_color=color.silver)
+-        int contextCount = (drawH1 ? 1 : 0) + (drawH2 ? 1 : 0) + (drawL1 ? 1 : 0) + (drawL2 ? 1 : 0)
+-        string contextNote = not drawBands ? "Bands hidden or paused" : str.tostring(contextCount) + " gray bands · reference only"
+-        table.cell(panel, 0, 10, "Older pivots", bgcolor=labelBg, text_color=color.white)
+-        table.cell(panel, 1, 10, contextNote, bgcolor=valueBg, text_color=color.silver)
+-        table.cell(panel, 0, 11, "Why this bar", bgcolor=labelBg, text_color=color.white)
+-        table.cell(panel, 1, 11, usableChart ? lastExplanation : "Switch to regular candles.", bgcolor=valueBg, text_color=color.white)
+-        string supportOrigin = usableChart ? f_origin(guideSupportBottom, guideSupportTop, guideLowTime, guideLowConfirmed) : "Paused on synthetic-price chart"
+-        string resistanceOrigin = usableChart ? f_origin(guideResistanceBottom, guideResistanceTop, guideHighTime, guideHighConfirmed) : "Paused on synthetic-price chart"
+-        string endText = "No ended wait in loaded history"
+-        if not na(lastWaitReceipt)
+-            string direction = lastWaitReceipt.side == 1 ? "Long" : "Short"
+-            endText := direction + " · " + lastWaitReceipt.reason + "\nBand " + f_price(lastWaitReceipt.bottom) + "–" + f_price(lastWaitReceipt.top) + " · age " + str.tostring(lastWaitReceipt.age) + " chart bars\nChart bar opened " + f_stamp(lastWaitReceipt.chartTime) + " " + syminfo.timezone
+-        table.cell(panel, 0, 12, "Support origin", bgcolor=labelBg, text_color=color.white)
+-        table.cell(panel, 1, 12, supportOrigin, bgcolor=valueBg, text_color=color.silver)
+-        table.cell(panel, 0, 13, "Resistance origin", bgcolor=labelBg, text_color=color.white)
+-        table.cell(panel, 1, 13, resistanceOrigin, bgcolor=valueBg, text_color=color.silver)
+-        table.cell(panel, 0, 14, "Last wait ended", bgcolor=labelBg, text_color=color.white)
+-        table.cell(panel, 1, 14, endText, bgcolor=valueBg, text_color=color.silver)
++        if panelView == "Guided"
++            int guideBarTime = barstate.isconfirmed ? time : time[1]
++            string guideState = usableChart and currentState == "Candidate on last closed bar" ? lastKind + " candidate" : stateText
++            string guidePreview = "No candidate on the last closed bar."
++            if usableChart and currentState == "Candidate on last closed bar"
++                guidePreview := lastKind + " · chart bar opened " + lastTime + " " + syminfo.timezone
++                guidePreview += "\nClose " + f_price(lastEntry) + " / stop " + f_price(lastStop) + " / target " + f_price(lastTarget)
++                guidePreview += "\n1R price distance " + f_price(math.abs(lastEntry - lastStop)) + ". Actual loss can differ."
++            else if not usableChart
++                guidePreview := "Candidates are paused on this chart."
++            string guideBand = "No pending retest."
++            if usableChart and (waitLong or waitShort)
++                int breakIndex = waitLong ? longBreakBar : shortBreakBar
++                guideBand := (waitLong ? "Long " : "Short ") + f_price(waitLong ? flippedSupportBottom : flippedResistanceBottom) + "–" + f_price(waitLong ? flippedSupportTop : flippedResistanceTop)
++                guideBand += " · " + str.tostring(lastClosedIndex - breakIndex) + "/" + str.tostring(retestBars) + " chart bars"
++            string guideZones = usableChart ? "No confirmed bands available." : "Paused on synthetic-price chart."
++            if usableChart
++                string supportText = na(guideSupportBottom) ? "Support unavailable" : "Support " + f_price(guideSupportBottom) + "–" + f_price(guideSupportTop) + " · confirmed " + f_stamp(guideLowConfirmed)
++                string resistanceText = na(guideResistanceBottom) ? "Resistance unavailable" : "Resistance " + f_price(guideResistanceBottom) + "–" + f_price(guideResistanceTop) + " · confirmed " + f_stamp(guideHighConfirmed)
++                guideZones := supportText + "\n" + resistanceText + " · " + syminfo.timezone
++            string guideNext = nextText
++            if usableChart and waitLong and currentState != "Candidate on last closed bar"
++                guideNext := "A later bar must touch the frozen band and close above its top and its open."
++            else if usableChart and waitShort and currentState != "Candidate on last closed bar"
++                guideNext := "A later bar must touch the frozen band and close below its bottom and its open."
++            table.cell(panel, 0, 0, "QSS Zone Guide", bgcolor=labelBg, text_color=color.white)
++            table.cell(panel, 1, 0, "Chart " + timeframe.period + " / source " + zoneTf, bgcolor=labelBg, text_color=color.white)
++            table.cell(panel, 0, 1, "Last closed bar", bgcolor=labelBg, text_color=color.white)
++            table.cell(panel, 1, 1, guideState + "\nOpened " + f_stamp(guideBarTime) + " " + syminfo.timezone, bgcolor=valueBg, text_color=color.white)
++            table.cell(panel, 0, 2, "Why", bgcolor=labelBg, text_color=color.white)
++            table.cell(panel, 1, 2, usableChart ? lastExplanation : "Switch to regular candles.", bgcolor=valueBg, text_color=color.white)
++            table.cell(panel, 0, 3, "What to watch", bgcolor=labelBg, text_color=color.white)
++            table.cell(panel, 1, 3, guideNext, bgcolor=valueBg, text_color=color.white)
++            table.cell(panel, 0, 4, "Pending band", bgcolor=labelBg, text_color=color.white)
++            table.cell(panel, 1, 4, guideBand, bgcolor=valueBg, text_color=color.white)
++            table.cell(panel, 0, 5, "Preview only", bgcolor=labelBg, text_color=color.white)
++            table.cell(panel, 1, 5, guidePreview, bgcolor=valueBg, text_color=color.white)
++            table.cell(panel, 0, 6, "Latest zones", bgcolor=labelBg, text_color=color.white)
++            table.cell(panel, 1, 6, guideZones, bgcolor=valueBg, text_color=color.silver)
++            table.cell(panel, 0, 7, "Study only", bgcolor=labelBg, text_color=color.white)
++            table.cell(panel, 1, 7, "No orders or position tracking. Select Full detail in settings for receipts and pivot times.", bgcolor=valueBg, text_color=color.silver)
++        else
++            table.cell(panel, 0, 0, "QSS Zone Context", bgcolor=labelBg, text_color=color.white)
++            table.cell(panel, 1, 0, "Study draft · " + timeframe.period + " / source " + zoneTf, bgcolor=labelBg, text_color=color.white)
++            table.cell(panel, 0, 1, "Last closed bar", bgcolor=labelBg, text_color=color.white)
++            table.cell(panel, 1, 1, stateText, bgcolor=valueBg, text_color=color.white)
++            table.cell(panel, 0, 2, "What to watch", bgcolor=labelBg, text_color=color.white)
++            table.cell(panel, 1, 2, nextText, bgcolor=valueBg, text_color=color.white)
++            table.cell(panel, 0, 3, "Pending band", bgcolor=labelBg, text_color=color.white)
++            table.cell(panel, 1, 3, bandText, bgcolor=valueBg, text_color=color.white)
++            table.cell(panel, 0, 4, "Last candidate", bgcolor=labelBg, text_color=color.white)
++            table.cell(panel, 1, 4, lastText, bgcolor=valueBg, text_color=color.white)
++            table.cell(panel, 0, 5, "Last preview", bgcolor=labelBg, text_color=color.white)
++            table.cell(panel, 1, 5, levelsText, bgcolor=valueBg, text_color=color.white)
++            table.cell(panel, 0, 6, "Last transition", bgcolor=labelBg, text_color=color.white)
++            table.cell(panel, 1, 6, transitionText, bgcolor=valueBg, text_color=color.white)
++            table.cell(panel, 0, 7, "Close vs pivot bands", bgcolor=labelBg, text_color=color.white)
++            table.cell(panel, 1, 7, contextText, bgcolor=valueBg, text_color=color.white)
++            table.cell(panel, 0, 8, "Markers", bgcolor=labelBg, text_color=color.white)
++            table.cell(panel, 1, 8, "ZR = rejection · RT = break retest · + long / − short", bgcolor=valueBg, text_color=color.white)
++            table.cell(panel, 0, 9, "Study only", bgcolor=labelBg, text_color=color.white)
++            table.cell(panel, 1, 9, "No orders. Preview uses the candidate close.", bgcolor=valueBg, text_color=color.silver)
++            int contextCount = (drawH1 ? 1 : 0) + (drawH2 ? 1 : 0) + (drawL1 ? 1 : 0) + (drawL2 ? 1 : 0)
++            string contextNote = not drawBands ? "Bands hidden or paused" : str.tostring(contextCount) + " gray bands · reference only"
++            table.cell(panel, 0, 10, "Older pivots", bgcolor=labelBg, text_color=color.white)
++            table.cell(panel, 1, 10, contextNote, bgcolor=valueBg, text_color=color.silver)
++            table.cell(panel, 0, 11, "Why this bar", bgcolor=labelBg, text_color=color.white)
++            table.cell(panel, 1, 11, usableChart ? lastExplanation : "Switch to regular candles.", bgcolor=valueBg, text_color=color.white)
++            string supportOrigin = usableChart ? f_origin(guideSupportBottom, guideSupportTop, guideLowTime, guideLowConfirmed) : "Paused on synthetic-price chart"
++            string resistanceOrigin = usableChart ? f_origin(guideResistanceBottom, guideResistanceTop, guideHighTime, guideHighConfirmed) : "Paused on synthetic-price chart"
++            string endText = "No ended wait in loaded history"
++            if not na(lastWaitReceipt)
++                string direction = lastWaitReceipt.side == 1 ? "Long" : "Short"
++                endText := direction + " · " + lastWaitReceipt.reason + "\nBand " + f_price(lastWaitReceipt.bottom) + "–" + f_price(lastWaitReceipt.top) + " · age " + str.tostring(lastWaitReceipt.age) + " chart bars\nChart bar opened " + f_stamp(lastWaitReceipt.chartTime) + " " + syminfo.timezone
++            table.cell(panel, 0, 12, "Support origin", bgcolor=labelBg, text_color=color.white)
++            table.cell(panel, 1, 12, supportOrigin, bgcolor=valueBg, text_color=color.silver)
++            table.cell(panel, 0, 13, "Resistance origin", bgcolor=labelBg, text_color=color.white)
++            table.cell(panel, 1, 13, resistanceOrigin, bgcolor=valueBg, text_color=color.silver)
++            table.cell(panel, 0, 14, "Last wait ended", bgcolor=labelBg, text_color=color.white)
++            table.cell(panel, 1, 14, endText, bgcolor=valueBg, text_color=color.silver)
+     else
+-        table.clear(panel, 0, 0, 1, 14)
++        table.clear(panel, 0, 0, 1, panelRows - 1)
+ 
+ alertcondition(longCandidate, "Long zone candidate", "QSS Zone Context: long candidate on a closed chart bar. Study only.")
+ alertcondition(shortCandidate, "Short zone candidate", "QSS Zone Context: short candidate on a closed chart bar. Study only.")
+```
+
+### Beginner-panel guide
+
+```markdown
+# QSS Zone Retest beginner panel
+
+## What changed
+
+The separate [beginner-panel draft](qss_zone_beginner_panel_draft.pine) starts from [the lifecycle study](qss_zone_lifecycle_study_draft.pine). It keeps the same pattern and alert conditions by design. The original repository files remain unchanged.
+
+The default **Guided** panel presents eight rows for a first chart session. It shows the last closed bar and its opening time, the reason for the state, what to watch next, any pending band, a preview for a candidate on that bar, the latest confirmed zones, and the study-only boundary. The previous 15-row panel remains available through **Settings → Inputs → Display → Panel view → Full detail**. Its receipts identify earlier candidates, transitions, pivot times and ended waits.
+
+Older reference bands default to zero in the new draft to reduce clutter. Set **Older pivots per side** to one or two to show eligible older bands. They are context only and do not trigger candidates. This changes the default display from the lifecycle draft.
+
+The draft has not been compiled or viewed in TradingView. No chart comparison, performance test or beginner session has been performed. Its intended preservation of candidate and alert behavior is a source-level design claim and needs verification.
+
+## First chart session
+
+1. In TradingView, choose a specific symbol and feed with regular time-based candles. Start with a 5-minute chart and the default 4-hour zone source. The source timeframe must be higher than the chart timeframe.
+2. Open the draft only when you are ready to review it. Keep **Panel view** on **Guided** and leave older pivots at zero. The panel reads the last completed chart bar. During an open bar it can describe the preceding bar.
+3. Locate the latest support and resistance bands. The source confirmation time tells you when the pivot became available. A pivot's price may belong to an earlier bar. The full view also shows the pivot bar time.
+4. Read **Why** and **What to watch**. A pending band is a frozen price range from a break. For a long retest, a later candle must touch the band and close above both its top and its own open. A short retest uses the opposite conditions. A break candle cannot be its own retest.
+5. If a candidate appears, read its marker and **Preview only**. ZR+ and ZR− mean zone rejection candidates. RT+ and RT− mean break-and-retest candidates. The preview uses the candidate close, a stop level and a target level. One R is the distance between the preview close and stop. A price distance is not a dollar loss or a guarantee of the eventual execution price.
+6. Use Bar Replay to advance closed bars if you choose to review historical chart behavior. Avoid Buy, Sell, Paper Trading and broker controls. TradingView states that broker and Paper Trading orders use real-time data during ordinary Bar Replay. The study itself places no orders and tracks no position.
+7. Select **Full detail** to inspect a prior transition or the reason a wait ended. A last candidate or preview can be older than the current bar. Return to **Guided** for the short view.
+
+## Example of a waiting state
+
+Suppose a confirmed resistance band spans 98 to 102 and a candle closes through its upper edge. A long wait can start. On a later bar, a low of 101, high of 104, open of 102.5 and close of 103.5 meet the touch and close conditions. A close inside the band leaves the wait pending unless another rule ends it. A close below 98 cancels the long wait. A wait also expires after its configured chart-bar age is exceeded.
+
+These prices are invented. A candidate still requires a usable stop distance and no conflicting opposite pattern. A chart candle does not establish the order of all intrabar price movements. No candidate guarantees an entry or a profitable outcome.
+
+## Why offer two views
+
+Nielsen Norman Group describes progressive disclosure as showing important functions first and making specialized detail available on request. A 2026 study of AI training-data explanations with 32 participants found that people preferred detailed explanations despite greater cognitive load. Progressive disclosure improved perceived learning and did not effectively reduce cognitive load in that study. The study did not evaluate trading charts or QSS.
+
+The design therefore keeps the reason, next condition, pending band and study limitation visible in Guided view. Full detail preserves the explanation of provenance and ended waits. A shorter panel is a design hypothesis. Its value depends on whether users correctly interpret the chart.
+
+Sources include [Nielsen Norman Group on progressive disclosure](https://www.nngroup.com/articles/progressive-disclosure/), [Anik and Bunt on information depth](https://hcirxiv.org/2026.iui.28/), [TradingView on tables](https://www.tradingview.com/pine-script-docs/visuals/tables/), [TradingView on higher-timeframe data](https://www.tradingview.com/pine-script-docs/concepts/other-timeframes-and-data/) and [TradingView on Bar Replay](https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/).
+
+## Proposed novice review
+
+First confirm that the draft compiles and renders and that the original and new copies mark the same candidates on identical closed bars. Record the feed, timeframes, settings and source revisions. Exercise both directions, a pending wait, a retest, cancellation, expiry, missing zones and a synthetic-price chart. The earlier zone replay did not establish pending-retest or minimum-tick coverage.
+
+Then invite first-time chart readers to describe the last closed bar without coaching. Ask them to point to the active band, explain when its pivot became known, identify what would end a wait, and distinguish a candidate preview from a real order. Ask them to locate a prior ended wait in Full detail and return to Guided. Include a case with no candidate and a case where the last candidate is old.
+
+Record task completion, incorrect interpretations, requests for help and the words participants use. Treat a belief that a candidate placed an order or guaranteed a loss limit as a critical misunderstanding. Revise wording and layout before a broader review if it occurs. Review light and dark charts, small displays and text without relying on color. A preferred layout or a self-reported confidence score alone cannot establish comprehension.
+
+This is a proposed review plan. No participants were recruited and no results are claimed.
+```
