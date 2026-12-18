@@ -159,3 +159,8 @@ After that definition is reflected identically in Pine and Python: compile and r
 ## Zone result normalization versus Strategy Tester orders
 
 The Python zone lab reports R-normalized outcomes and point-cost deductions, but does not model the Pine Strategy Tester's one-unit default order size, initial capital, contract/point value, broker size increments, or capital/margin rejection. The Strategy Tester may therefore accept or reject trades differently under a chosen symbol's contract specification. Add an order-eligibility/quantity reconciliation before treating Pine and Python as one result; report normalized R separately from account-currency performance. No current evidence clears this gate.
+
+
+## Zone lab exit and tick-size parity gate
+
+The current zone lab imports `_resolve_trade`, which prioritizes stop before target on any bar containing both. TradingView's broker emulator instead follows its inferred standard-OHLC path. The lab also accepts positive stop distances below `syminfo.mintick`, while Pine skips those. This can produce different exits and entries even when signal timestamps match. Add instrument-specific tick size and use/reconcile an emulator-path resolver before claiming Strategy Tester outcome parity. Refer to [TradingView's broker emulator documentation](https://www.tradingview.com/pine-script-docs/concepts/strategies/#broker-emulator).
