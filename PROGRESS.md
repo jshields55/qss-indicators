@@ -23,6 +23,7 @@ Detailed Python experiment inventories, tables, and historical result entries re
 
 - The product goal is a high-quality, understandable TradingView decision-support tool for beginners. The user's aspiration of **55% winners at 2:1 or better across several markets is not achieved or established**; do not tune rules to force it.
 - The C2a indicator and Strategy Tester are research drafts. Neither has verified TradingView compilation, chart rendering, replay, or event-by-event parity against Python. Do not call either profitable, beginner-ready, or operationally dependable.
+- Indicator alert titles/messages now say “MODEL” and “MODELED FILL (NOT BROKER)” for model events; existing alerts retain their creation-time snapshot and should be recreated to use new text. Alert delivery remains unverified.
 - The Strategy Tester starts with **zero commission and zero slippage** unless the user changes Strategy Properties. Its dashboard now makes the default visible. Record actual properties using the run template before interpreting results.
 - The prior Phase 5 frozen 2026 result (`+0.1263 R` net 1x / `+0.0882 R` net 2x) applies only to its preregistered candidate and assumptions. It does not verify current Pine behavior or later experiments. Previously inspected periods are not fresh holdout evidence.
 - The mechanical zone-retest draft did not survive the recorded post-cost comparisons and weakened C2a fusion; keep it separate unless a new, preregistered hypothesis justifies a separate experiment.
@@ -45,3 +46,10 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - [HANDOFF.md](HANDOFF.md) — concise project and research handoff for another AI chat.
 - [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md) — complete historical progress/experiment log.
 - [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md) — former detailed handoff, including prior implementation and audit notes.
+
+
+## Update 2026-12-17 (modeled alert wording)
+
+- Static review found indicator alert messages called model events “FILLED,” “TP2 HIT,” and “SL HIT” without saying they were not broker executions.
+- Updated alert titles/messages in qss_fvg.pine to identify armed/model events and mark fills “MODELED FILL (NOT BROKER ORDER).” Added a matching note in QSS_REFERENCE.md; existing TradingView alerts must be recreated to pick up new wording because their script snapshot is fixed at creation.
+- No signal or order behavior changed. Pine compile, alert delivery, and message display remain unverified.
