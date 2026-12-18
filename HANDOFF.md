@@ -234,3 +234,7 @@ Static review of the current zone lab found two additional differences after the
 ## Zone ATR warm-up alignment (2026-12-18)
 
 The Python lab's shared RMA helper starts EWM from the first value, while Pine ta.rma uses an SMA seed for its initial window. Since zone widths now freeze using ATR at the pivot bar and swing-stop padding uses 5m ATR, the difference could change both levels and risk. The zone lab now uses a local SMA-seeded Wilder RMA for source, 5m, and 15m ATR series. This improves formula-level alignment, but does not prove exact runtime parity. Zone metrics generated before the frozen-band and seed changes remain stale; no backtest or Pine replay was run.
+
+## Zone Retest TradingView compile attempt (2026-12-18)
+
+After the user's explicit approval, pasted the current `zone_retest_module.pine` source into a fresh, unsaved TradingView Pine Editor on a standard-candle 5-minute BATS:AAPL chart. Clicking **Add to chart** opened a TradingView login prompt before any compile result appeared. The script was not saved or published, and the chart layout was not saved. Compile status remains unknown; this is an authentication/access blocker, not a compiler error. Resume from the open temporary editor after the user signs in, then compile without saving or publishing. If compilation succeeds, record it only as syntax/runtime acceptance on that chart; visual review, replay, Pine/Python event parity, and strategy performance remain separate gates.
