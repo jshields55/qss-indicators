@@ -22,6 +22,7 @@ Detailed Python experiment inventories, tables, and historical result entries re
 ## Current state
 
 - The product goal is a high-quality, understandable TradingView decision-support tool for beginners. The user's aspiration of **55% winners at 2:1 or better across several markets is not achieved or established**; do not tune rules to force it.
+- The Strategy Tester title is now `QSS FVG C2a Strategy Tester [Simulation Only]` with short title `QSS Sim`; its source and guide state it does not submit broker orders. Actual TradingView display and compilation are unverified.
 - The C2a indicator and Strategy Tester are research drafts. Neither has verified TradingView compilation, chart rendering, replay, or event-by-event parity against Python. Do not call either profitable, beginner-ready, or operationally dependable.
 - Indicator alert titles/messages now say “MODEL” and “MODELED FILL (NOT BROKER)” for model events; existing alerts retain their creation-time snapshot and should be recreated to use new text. Alert delivery remains unverified.
 - The Strategy Tester starts with **zero commission and zero slippage** unless the user changes Strategy Properties. Its dashboard now makes the default visible. Record actual properties using the run template before interpreting results.
@@ -53,3 +54,10 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Static review found indicator alert messages called model events “FILLED,” “TP2 HIT,” and “SL HIT” without saying they were not broker executions.
 - Updated alert titles/messages in qss_fvg.pine to identify armed/model events and mark fills “MODELED FILL (NOT BROKER ORDER).” Added a matching note in QSS_REFERENCE.md; existing TradingView alerts must be recreated to pick up new wording because their script snapshot is fixed at creation.
 - No signal or order behavior changed. Pine compile, alert delivery, and message display remain unverified.
+
+
+## Update 2026-12-17 (simulation-only script identity)
+
+- Renamed the Strategy Tester title/short title to `QSS FVG C2a Strategy Tester [Simulation Only]` / `QSS Sim`; added a source comment that it does not submit broker orders.
+- Updated START_HERE.md and QSS_REFERENCE.md to use the visible name and explain its role.
+- No rule/order logic changed. Pine compile and TradingView display remain unverified.
