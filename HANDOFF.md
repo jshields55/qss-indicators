@@ -435,3 +435,10 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Static review of `qss_fvg.pine` found that the passive-entry fill bar checks for a same-bar stop, then moves to OPEN if that stop was not hit. The TP2 check is only in the later open-trade branch, so TP2 is not reported on the fill bar.
 - OHLC does not resolve the order of the entry touch and target touch. Specify behavior for fill-bar stop, TP2-only, both stop and TP2, and entry/exit gaps; then make Python and Pine follow the same stated execution model.
 - Do not call this a demonstrated backtest discrepancy yet; no parity run has been made. Static code review only.
+
+
+
+## First-use chart orientation — 2026-12-17
+- Added an introductory chart-reading section to `START_HERE.md` for people new to candlesticks and chart timeframes. It explains the axes, candle body/wicks, default 5m chart versus 1h signal, and QSS states from idle to modeled exit.
+- Repeats that a setup, line touch, modeled fill, or alert is not a broker order, and recommends following one setup in replay/paper observation before creating alerts.
+- Added the change and remaining novice-comprehension caveat to `TRADINGVIEW_AI_RESEARCH.md`. This is documentation only; no user study or TradingView layout review has occurred.
