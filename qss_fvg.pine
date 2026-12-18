@@ -479,54 +479,108 @@ risk_budget_usd = acct_size * (risk_pct / 100.0)
 loss_per_unit = not na(trade_risk_pts) ? (trade_risk_pts * syminfo.pointvalue * contract_mult) : na
 raw_units = (not na(loss_per_unit) and loss_per_unit > 0) ? (risk_budget_usd / loss_per_unit) : na
 rounded_units = not na(raw_units) ? (math.floor(raw_units / lot_step) * lot_step) : na
-size_str = na(rounded_units) ? "—" : (rounded_units < min_lot ? "SKIP (< min)" : str.tostring(rounded_units, "#.##") + " (verify)")
+estimated_cash_risk = not na(rounded_units) and not na(loss_per_unit) ? rounded_units * loss_per_unit : na
+size_str = na(rounded_units) ? "Unavailable" : (rounded_units < min_lot ? "Below broker minimum" : str.tostring(rounded_units, "#.##") + " units (estimate)")
+cash_risk_str = na(estimated_cash_risk) ? "—" : (rounded_units < min_lot ? "Below minimum; check broker rules" : "$" + str.tostring(estimated_cash_risk, "#.##") + " before costs")
 
 // ==========================================
-// --- E. TOP-RIGHT DASHBOARD
+// --- E. BEGINNER-FACING DASHBOARD
 // ==========================================
 
 if barstate.islast and show_dashboard
-    var table tab = table.new(position.top_right, 2, 11, border_width=1)
+    var table tab = table.new(position.top_right, 2, 15, border_width=1)
 
-    string state_txt = state == 0 ? "IDLE" : (state == 1 ? ((active_side == 1 ? "PENDING L " : "PENDING S ") + str.tostring(htf_bars_waiting) + "/" + str.tostring(mit_bars)) : (active_side == 1 ? "OPEN LONG" : "OPEN SHORT"))
-    color state_bg = state == 0 ? color.new(color.gray, 60) : (active_side == 1 ? color.new(color.green, 55) : color.new(color.red, 55))
+    string status_txt = ""
+    string next_txt = ""
+    string idle_result_txt = "No active setup"
 
-    table.cell(tab, 0, 0, "QSS FVG [C2a]", bgcolor=color.gray, text_color=color.white)
-    table.cell(tab, 1, 0, syminfo.ticker + " · " + timeframe.period + " (Sig " + signal_tf + ")", bgcolor=color.gray, text_color=color.white)
+    if last_event == "TP2 LONG" or last_event == "TP2 SHORT"
+        idle_result_txt := "Main target reached"
+    else if last_event == "SL LONG" or last_event == "SL SHORT"
+        idle_result_txt := "Stop reached"
+    else if last_event == "FILL+SL LONG" or last_event == "FILL+SL SHORT"
+        idle_result_txt := "Filled and stopped on same bar"
+    else if last_event == "EXPIRED"
+        idle_result_txt := "Setup expired before entry"
+    else if last_event == "INVALIDATED"
+        idle_result_txt := "Setup invalidated before entry"
 
-    table.cell(tab, 0, 1, "State", bgcolor=state_bg, text_color=color.white)
-    table.cell(tab, 1, 1, state_txt, bgcolor=state_bg, text_color=color.white)
+    bool volume_missing_blocks = use_rvol and fail_closed_vol and not htf_vol_ok
+    if state == 0
+        if volume_missing_blocks
+            status_txt := "No setup — volume data unavailable"
+            next_txt := "Check this feed's volume; the filter pauses new setups."
+        else
+            status_txt := idle_result_txt
+            next_txt := "Waiting for a confirmed " + signal_tf + " gap and volume check."
+    else if state == 1
+        status_txt := active_side == 1 ? "Long setup waiting" : "Short setup waiting"
+        if entry_mode == "Passive Limit (Recommended)"
+            int bars_left = math.max(0, mit_bars - htf_bars_waiting)
+            next_txt := "Waiting for price to touch or cross entry. " + str.tostring(bars_left) + " signal bars remain."
+        else if reclaim_armed
+            next_txt := "Entry touched; next chart bar must open near the level."
+        else
+            next_txt := "Waiting for entry touch, then a close back to the trade side."
+    else
+        status_txt := active_side == 1 ? "Long model fill active — not a broker order" : "Short model fill active — not a broker order"
+        next_txt := "The indicator tracks its model to the stop or main target. No order is placed."
 
-    table.cell(tab, 0, 2, "Entry Limit", bgcolor=color.black, text_color=color.white)
-    table.cell(tab, 1, 2, na(limit_px) ? "—" : str.tostring(state == 2 ? fill_px : limit_px, format.mintick), bgcolor=color.black, text_color=color.white)
+    color state_bg = state == 0 ? color.new(color.gray, 60) : (state == 1 ? color.new(color.orange, 40) : (active_side == 1 ? color.new(color.green, 55) : color.new(color.red, 55)))
+    string entry_label = state == 2 ? "Modeled fill (not broker)" : "Entry level"
+    string entry_txt = na(limit_px) ? "—" : str.tostring(state == 2 ? fill_px : limit_px, format.mintick)
+    string stop_txt = na(sl_px) ? "—" : str.tostring(sl_px, format.mintick)
+    string target_txt = na(tp2_px) ? "—" : (str.tostring(tp1_px, format.mintick) + " / " + str.tostring(tp2_px, format.mintick))
+    string stop_dist_txt = na(trade_risk_atr) ? "—" : str.tostring(trade_risk_atr, "#.##") + " × 1h ATR"
 
-    table.cell(tab, 0, 3, "Stop Loss", bgcolor=color.black, text_color=color.white)
-    table.cell(tab, 1, 3, na(sl_px) ? "—" : str.tostring(sl_px, format.mintick), bgcolor=color.black, text_color=color.red)
+    table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=color.gray, text_color=color.white)
+    table.cell(tab, 1, 0, syminfo.ticker + " • chart " + timeframe.period + " / signal " + signal_tf, bgcolor=color.gray, text_color=color.white)
 
-    table.cell(tab, 0, 4, "TP1 (Ref) / TP2", bgcolor=color.black, text_color=color.white)
-    table.cell(tab, 1, 4, na(tp2_px) ? "—" : (str.tostring(tp1_px, format.mintick) + " / " + str.tostring(tp2_px, format.mintick)), bgcolor=color.black, text_color=color.teal)
+    table.cell(tab, 0, 1, "What is happening?", bgcolor=state_bg, text_color=color.white)
+    table.cell(tab, 1, 1, status_txt, bgcolor=state_bg, text_color=color.white)
 
-    table.cell(tab, 0, 5, "Risk (1h ATR)", bgcolor=color.black, text_color=color.white)
-    table.cell(tab, 1, 5, na(trade_risk_atr) ? "—" : str.tostring(trade_risk_atr, "#.##") + " ATR", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 0, 2, "Next condition", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 2, next_txt, bgcolor=color.black, text_color=color.white)
 
-    table.cell(tab, 0, 6, "Size ($" + str.tostring(risk_budget_usd, "#.##") + ")", bgcolor=color.black, text_color=color.white)
-    table.cell(tab, 1, 6, size_str, bgcolor=color.black, text_color=color.yellow)
+    table.cell(tab, 0, 3, entry_label, bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 3, entry_txt, bgcolor=color.black, text_color=color.white)
+
+    table.cell(tab, 0, 4, "Stop level", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 4, stop_txt, bgcolor=color.black, text_color=color.red)
+
+    table.cell(tab, 0, 5, "Targets (reference / main)", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 5, target_txt, bgcolor=color.black, text_color=color.teal)
+
+    table.cell(tab, 0, 6, "Stop distance", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 6, stop_dist_txt, bgcolor=color.black, text_color=color.white)
+
+    table.cell(tab, 0, 7, "Estimated size", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 7, size_str, bgcolor=color.black, text_color=color.yellow)
+
+    table.cell(tab, 0, 8, "Est. loss at stop", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 8, cash_risk_str, bgcolor=color.black, text_color=color.yellow)
+
+    table.cell(tab, 0, 9, "Risk setting", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 9, "$" + str.tostring(risk_budget_usd, "#.##") + " intended per setup; not a guaranteed cap", bgcolor=color.black, text_color=color.white)
 
     color vol_bg = not htf_vol_ok ? color.new(color.red, 35) : (htf_rvol >= rvol_thresh ? color.new(color.green, 55) : color.black)
-    string vol_txt = not htf_vol_ok ? "VOL UNAVAILABLE" : (str.tostring(htf_rvol, "#.##") + "x (req " + str.tostring(rvol_thresh, "#.#") + "x)")
-    table.cell(tab, 0, 7, "1h RVOL (2-bar)", bgcolor=vol_bg, text_color=color.white)
-    table.cell(tab, 1, 7, vol_txt, bgcolor=vol_bg, text_color=color.white)
+    string vol_txt = not htf_vol_ok ? "Unavailable — check the data feed" : (str.tostring(htf_rvol, "#.##") + "× vs 20-bar average" + (use_rvol ? ("; needs " + str.tostring(rvol_thresh, "#.#") + "×") : "; filter off"))
+    table.cell(tab, 0, 10, "1h volume check", bgcolor=vol_bg, text_color=color.white)
+    table.cell(tab, 1, 10, vol_txt, bgcolor=vol_bg, text_color=color.white)
 
-    table.cell(tab, 0, 8, "Last Event", bgcolor=color.black, text_color=color.white)
-    table.cell(tab, 1, 8, last_event, bgcolor=color.black, text_color=color.white)
-
-    table.cell(tab, 0, 9, "Chart History", bgcolor=color.black, text_color=color.white)
     int hist_closed = hist_wins + hist_losses
-    string hist_wr = hist_closed > 0 ? (" (" + str.tostring(100.0 * hist_wins / hist_closed, "#.#") + "%)") : ""
-    table.cell(tab, 1, 9, str.tostring(hist_armed) + " arm · " + str.tostring(hist_filled) + " fill · " + str.tostring(hist_wins) + "W/" + str.tostring(hist_losses) + "L" + hist_wr, bgcolor=color.black, text_color=color.white)
+    string hist_txt = str.tostring(hist_armed) + " setups • " + str.tostring(hist_filled) + " model fills • " + str.tostring(hist_wins) + " targets / " + str.tostring(hist_losses) + " stops"
+    table.cell(tab, 0, 11, "Chart history", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 11, hist_txt, bgcolor=color.black, text_color=color.white)
 
-    table.cell(tab, 0, 10, "C2a Baseline", bgcolor=color.black, text_color=color.silver)
-    table.cell(tab, 1, 10, "Standard OHLC · ~33–36% @ 2.5R", bgcolor=color.black, text_color=color.silver)
+    table.cell(tab, 0, 12, "Terms", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 12, "FVG = 3-candle gap; RVOL = volume vs average;\\nATR = typical movement; 1R = entry-to-stop distance.", bgcolor=color.black, text_color=color.white)
+
+    table.cell(tab, 0, 13, "Alerts", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 13, "Messages only. An alert does not place an order.", bgcolor=color.black, text_color=color.white)
+
+    table.cell(tab, 0, 14, "Research snapshot", bgcolor=color.black, text_color=color.silver)
+    table.cell(tab, 1, 14, "~33–36% wins at 2.5R in prior research; not a forecast.", bgcolor=color.black, text_color=color.silver)
 
 // ==========================================
 // --- F. BAR-CONFIRMED ALERTS
