@@ -411,3 +411,11 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Clicking **Add to chart** opened a login prompt before a compile result was shown. This is an access blocker; compile outcome remains unknown, and it is not a compiler error.
 - No script save, publish, or chart-layout save was performed. The temporary editor is available to resume after sign-in.
 - Next: complete sign-in in that temporary session, compile without saving/publishing, record the exact result, then inspect render and reconcile boundary events against Python. A successful compile alone will not establish parity or performance.
+
+
+## Update 2026-12-18 (zone pending-state parity audit)
+
+- Static Pine/Python comparison found that Pine clears an armed retest only inside an accepted entry branch: the strategy must be flat and the planned stop distance must exceed the symbol minimum tick.
+- run_pine_draft_signals clears the pending retest immediately after emitting a one-sided signal; it does not model strategy position state or minimum-tick order eligibility. This can change later events if the signal occurs during a trade or its stop is too tight.
+- This is a source-path mismatch, not an observed TradingView discrepancy. No rule, test, compile, replay, or backtest changed or ran.
+- The temporary TradingView editor remains at a login prompt after the approved unsaved paste; compile status is still unknown. Once signed in, compile without saving/publishing, replay the pending-state edge cases, reconcile events, then decide how the Python port should model entry acceptance before rerunning results.
