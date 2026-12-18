@@ -18,7 +18,7 @@ Use `qss_fvg.pine` for the chart indicator. `qss_fvg_strategy.pine` is a separat
 6. Read the dashboard before acting. If volume is unavailable, the default fail-closed filter pauses new setups. A market feed can report different volume from another broker, especially for CFDs and other markets where volume is tick-based.
 7. Use replay or paper observation first. Confirm the chart symbol, timeframe, price feed, volume, contract value, multiplier, minimum unit, and order increment before relying on any size estimate.
 
-The research project has data for NAS100, US30, SPX500, DAX, XAUUSD, XAGUSD, USDJPY, GBPUSD, and BTCUSD. This is a list of researched markets, not a guarantee that every broker symbol, feed, contract, or timeframe is supported. The current script does not stop you from loading it on another chart timeframe, so use the 5-minute chart for the intended setup.
+The research project has data for NAS100, US30, SPX500, DAX, XAUUSD, XAGUSD, USDJPY, GBPUSD, and BTCUSD. This is a list of researched markets, not a guarantee that every broker symbol, feed, contract, or timeframe is supported. The dashboard marks a custom-timeframe warning when the chart is not 5 minutes or the signal timeframe is not 1 hour. It still calculates; the warning does not make a custom combination validated. Use the 5-minute chart and 1-hour signal timeframe for the intended setup.
 
 ## Read the dashboard
 
