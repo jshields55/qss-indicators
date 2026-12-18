@@ -336,3 +336,11 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Static review found stale confidence/account labels in the current Pine scripts: the Strategy Tester exit option said “Validated Default,” its risk group said “$10k Funded Account,” and the indicator header comment called the C2a profile “Validated.”
 - Changed these to “C2a research default” and “Example Account,” and corrected this handoff's current-file description to state Pine/Python parity is pending. These are wording-only changes; no strategy logic or sizing formulas changed.
 - The code remains uncompiled and unverified in TradingView. Continue to describe this as a research draft until the compile, replay, parity, and execution gates pass.
+
+
+## Strategy Tester leverage/cost audit — 2026-12-17
+- Official TradingView declaration documentation states that `margin_long=0` / `margin_short=0` simulate effectively infinite leverage and can produce misleading results. The strategy declaration was using zero for both.
+- Changed the Strategy Tester default to 100% margin (1:1), which is a conservative generic baseline; users may override it only to model the leverage available on the exact broker/account. Commission and slippage remain user-set in Strategy Properties because costs vary by instrument and broker, and both default to zero when unset.
+- Added an on-chart reminder and expanded `START_HERE.md` to explain the example $10k initial capital, margin, fee/slippage settings, and simulated-fill limits.
+- This changes the Strategy Tester’s default simulation constraints. It does not change the signal or exit rules, but can change which trades the simulator accepts. No compile, replay, or strategy results were run after the change. Recheck the tester after the runtime gate; do not compare its output with prior results until settings are matched.
+- Source: [TradingView Pine declaration statements](https://www.tradingview.com/pine-script-docs/language/declaration-statements/) and [strategy concepts](https://www.tradingview.com/pine-script-docs/concepts/strategies/).
