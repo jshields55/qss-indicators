@@ -4215,3 +4215,219 @@ Future review should inspect a newly confirmed pivot, a break followed by a late
 
 [TradingView's higher-timeframe data guide](https://www.tradingview.com/pine-script-docs/concepts/other-timeframes-and-data/) explains the completed-value offset used with `lookahead_on`. [Its repainting guide](https://www.tradingview.com/pine-script-docs/concepts/repainting/) discusses the visual risk of plotting pivots into the past.
 ```
+
+
+## First chart practice lesson · 2026-12-18
+
+Created a self-contained local lesson for the zone-retest foundation. It teaches candle prices, confirmed pivots, a break, an unsuccessful touch, a later candidate or cancellation, and hypothetical gap/cost arithmetic. Learners can switch between mirrored long and short examples and record a chart observation locally. All prices are invented. No account connection, orders or performance claims are involved.
+
+TradingView's Bar Replay guide warns that broker and Paper Trading orders use real-time data. Its separate historical-trading guide describes replay trading mode. The SEC's stock-order bulletin explains why a stop trigger can differ from execution price. Links and limits appear in the lesson. The lesson has not been rendered or evaluated with beginners.
+
+### Reconstruct outputs/qss_first_chart_practice.html
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QSS | Your first chart practice</title>
+<style>
+:root{color-scheme:dark;--bg:#101722;--card:#192434;--line:#3a4b60;--ink:#f0f5fa;--muted:#b7c7d8;--blue:#8ec5ff;--zone:#f0c66d;--up:#6ce0af;--down:#ff929a;--focus:#a3d1ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,sans-serif}
+main{max-width:1150px;margin:auto;padding:28px 20px 50px}h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(30px,5vw,48px);line-height:1.12;letter-spacing:-.035em}h2{font-size:clamp(23px,3vw,31px);line-height:1.2}h3{font-size:18px}
+.eyebrow{color:var(--blue);font-size:12px;letter-spacing:.11em;text-transform:uppercase;font-weight:750}.muted,small{color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:18px}.notice{border-left:4px solid var(--zone);padding:9px 14px;background:#272737;color:var(--ink);margin-top:16px}.layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(255px,.9fr);gap:18px;margin-top:15px}.chart{display:block;width:100%;height:auto;background:#111a26;border-radius:10px}.legend,.nav,.progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.legend{font-size:13px;color:var(--muted);margin:10px 0}.key{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px}.key.up{background:var(--up)}.key.down{background:var(--down)}.key.zone{background:var(--zone)}.progress{gap:5px;margin:13px 0}.progress span{height:7px;flex:1;background:#405068;border-radius:9px}.progress span.done{background:var(--blue)}
+button,select,textarea{font:inherit;color:var(--ink);background:#25354a;border:1px solid #637890;border-radius:9px;padding:10px 14px}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}.primary{background:#185d9d;border-color:#80baff}.nav{justify-content:space-between;margin-top:16px}.choices{display:grid;gap:8px;margin:10px 0}.choices button{text-align:left}.choices button[aria-pressed=true]{border:2px solid var(--blue);background:#203c59}.feedback{min-height:2em;color:var(--blue);font-weight:600}.status{display:inline-block;padding:4px 10px;border-radius:18px;background:#263a4e;color:var(--blue);font-weight:700;font-size:13px;margin-bottom:10px}textarea{width:100%;min-height:150px;resize:vertical}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted)}.tablewrap{overflow-x:auto;margin-top:12px}details{margin-top:14px}summary{cursor:pointer;color:var(--blue);font-weight:650}a{color:var(--blue)}.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.mini{border:1px solid var(--line);border-radius:10px;padding:14px}.mini p:last-child{margin-bottom:0}.risk{font-variant-numeric:tabular-nums}.path{margin:12px 0}footer{margin-top:20px;color:var(--muted);font-size:14px}
+@media(max-width:760px){main{padding:18px 12px 35px}.card{padding:14px}.layout,.split{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="eyebrow">QSS beginner practice</p>
+<h1>Your first chart</h1>
+<p class="muted">Follow a fictional zone break and retest, one closed candle at a time. Learn what the chart shows, what the study knows and what remains uncertain.</p>
+<p class="notice"><strong>Practice only.</strong> All prices are invented. This lesson sends no orders or alerts. In TradingView Bar Replay, broker and Paper Trading orders use real-time data. Avoid the Buy and Sell controls during this exercise.</p>
+</header>
+<section class="card" aria-labelledby="lesson-heading">
+<p class="eyebrow" id="progress-label">Practice step 1</p>
+<h2 id="lesson-heading">Read one candle</h2>
+<div class="path">
+<label for="direction">Practice direction</label>
+<select id="direction"><option value="long">Long break and retest</option><option value="short">Short break and retest</option></select>
+<small>Changing direction restarts the lesson.</small>
+</div>
+<div class="progress" id="progress" aria-hidden="true"></div>
+<div class="layout">
+<div>
+<svg class="chart" id="chart" viewBox="0 0 600 355" role="img" aria-label="Illustrative candle chart"></svg>
+<div class="legend"><span><i class="key up"></i>Close above open</span><span><i class="key down"></i>Close below open</span><span><i class="key zone"></i>Zone 98–102</span></div>
+<div class="tablewrap">
+<table><caption class="muted">Prices for the candles shown</caption><thead><tr><th scope="col">Bar</th><th scope="col">Open</th><th scope="col">High</th><th scope="col">Low</th><th scope="col">Close</th></tr></thead><tbody id="prices"></tbody></table>
+</div>
+</div>
+<div>
+<span class="status" id="state"></span>
+<p id="explanation"></p>
+<div class="mini risk" id="risk-summary" hidden>
+<h3>Hypothetical loss illustration</h3>
+<p id="risk-math"></p>
+<small>Assumptions are invented. No order, position or execution is represented.</small>
+</div>
+<div class="path" id="path-wrap" hidden>
+<label for="path">Choose the next example</label><br>
+<select id="path"><option value="retest">Later retest confirms</option><option value="cancel">Price closes beyond the cancellation edge</option></select>
+</div>
+<div id="question-area">
+<h3 id="question">Check your understanding</h3>
+<div class="choices" id="choices"></div>
+<p class="feedback" id="feedback" role="status" aria-live="polite"></p>
+</div>
+</div>
+</div>
+<div class="nav"><button id="back" type="button">Previous</button><span class="muted" id="step-count"></span><button class="primary" id="next" type="button">Next step</button></div>
+</section>
+<section class="card">
+<p class="eyebrow">Chart vocabulary</p><h2>Four prices, one candle</h2>
+<div class="split">
+<div class="mini"><h3>Open and close</h3><p>The open is the first price in the interval. The close is the last. The candle body spans these two prices.</p></div>
+<div class="mini"><h3>High and low</h3><p>The high and low are the extremes of the interval. The thin lines show those extremes. A candle alone cannot tell you the full order of price moves.</p></div>
+<div class="mini"><h3>Zone and pivot</h3><p>A zone is a price band. A pivot is a high or low identified after the required surrounding source bars have closed.</p></div>
+<div class="mini"><h3>Candidate and fill</h3><p>A candidate is a pattern the study recognized. A fill is an execution. A chart marker does not confirm an order or fill.</p></div>
+<div class="mini"><h3>Long and short</h3><p>A long idea anticipates a rise. A short idea anticipates a fall. Actual short selling has additional risks and availability constraints.</p></div>
+<div class="mini"><h3>Stop and target</h3><p>A stop level marks a planned exit trigger. A target is a planned favorable level. Neither guarantees an execution price. ATR describes recent price movement.</p></div>
+</div>
+</section>
+<section class="card">
+<p class="eyebrow">Move to a chart</p><h2>Practice without orders</h2>
+<ol>
+<li>Choose a specific price feed and regular, time-based candles in TradingView. The zone study defaults to 5-minute chart bars and 4-hour source bars.</li>
+<li>Review the zone study's panel. Find the latest band, its source confirmation time and any frozen pending band.</li>
+<li>Use Bar Replay to advance one candle at a time. Keep away from Buy, Sell and broker controls. Replay and live order execution are separate.</li>
+<li>Record the bar time, band, current state and reason for a candidate or cancellation. Check whether you can explain the result before changing settings.</li>
+</ol>
+<p class="muted">The <a href="qss_zone_lifecycle_study_draft.pine">zone study</a> is an uncompiled review draft. Its markers are educational candidates. If no band appears, allow for the required source bars to confirm a pivot and check that the source timeframe is higher than the chart timeframe. The separate QSS FVG model uses different rules and is not part of this example.</p>
+<label for="notes"><strong>Practice notes</strong></label>
+<p class="muted">Use this optional sheet to describe one closed chart bar. Notes stay in this page and disappear when it is closed or refreshed. Copy them elsewhere if you want to keep them. Leave account details out.</p>
+<textarea id="notes" placeholder="Price feed and chart timeframe&#10;Chart bar time and time zone&#10;Band and source confirmation time&#10;Current state and reason&#10;What remains uncertain"></textarea>
+<details><summary>Sources and limits</summary>
+<p><a href="https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/">TradingView's Bar Replay guide</a> explains that broker and Paper Trading orders use real-time data. Its <a href="https://www.tradingview.com/support/solutions/43000691889-learn-to-trade-on-historical-data/">historical trading guide</a> describes a separate replay trading mode.</p>
+<p>The <a href="https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-15">SEC investor bulletin</a> explains that a stock stop order's trigger price can differ from the execution price. Order rules and availability vary by instrument and broker. The example does not model actual execution.</p>
+</details>
+</section>
+<footer>Learning material for the QSS draft. No live prices, account connection, orders, performance results or certification of trading skill.</footer>
+</main>
+<script>
+const bars=[
+ {o:100.2,h:101.5,l:99.8,c:101.0,label:'Before'},
+ {o:101.0,h:104.5,l:100.6,c:103.0,label:'Break'},
+ {o:103.0,h:105.0,l:102.5,c:104.2,label:'Away'},
+ {o:104.2,h:104.4,l:100.8,c:101.4,label:'Touch'},
+ {o:101.4,h:104.3,l:100.9,c:103.6,label:'Retest'}
+];
+const cancelled={o:101.4,h:101.8,l:97.3,c:97.6,label:'Cancel'};
+const gap={o:97.0,h:98.0,l:96.6,c:97.4,label:'Gap'};
+const el=id=>document.getElementById(id);
+let step=0,answers={};
+const mirrorPrice=n=>Number((200-n).toFixed(1));
+const mirror=b=>({o:mirrorPrice(b.o),h:mirrorPrice(b.l),l:mirrorPrice(b.h),c:mirrorPrice(b.c),label:b.label});
+const price=n=>n.toFixed(1);
+function current(){
+ const path=el('path').value,short=el('direction').value==='short';
+ const side=short?'short':'long',sideTitle=short?'Short':'Long',mark=short?'RT-':'RT+';
+ const transform=b=>short?mirror(b):b;
+ const all=bars.map(transform).concat([transform(path==='cancel'?cancelled:gap)]);
+ const first=all[0],breakBar=all[1],touch=all[3],candidate=all[4];
+ const entry=short?96.4:103.6,stop=short?100.4:99.6,target=short?88.4:111.6,gapOpen=short?103:97;
+ const edge=short?'lower edge of 98':'upper edge of 102';
+ const cancelEdge=short?'above the top of 102':'below the bottom of 98';
+ const away=short?'below':'above';
+ const stages=[
+  {title:'Read one candle',state:'Chart basics',text:'The first candle opened at '+price(first.o)+' and closed at '+price(first.c)+'. Its highest price was '+price(first.h)+' and its lowest was '+price(first.l)+'. A five-minute candle summarizes five minutes.',count:1,
+   q:'Which price is the start of this candle?',answers:[price(first.o)+', the open',price(first.h)+', the high',price(first.c)+', the close'],correct:0,why:'The open is the first price in the interval.'},
+  {title:'Know when the band exists',state:'Confirmed zone',text:'Assume a higher-timeframe '+(short?'support':'resistance')+' pivot at 100 has already been confirmed. With an assumed source ATR of 10 and a 0.2 half-width multiplier, its example band is 98–102. The default pivot needs three later source bars to close for confirmation.',count:1,
+   q:'Could the study know this pivot when its pivot bar opened?',answers:['Yes, its later confirmation was already known','No, the right-side source bars had to close'],correct:1,why:'The pivot becomes known only after the required later source bars close.'},
+  {title:'A break starts a wait',state:'Waiting for a later retest',text:'The previous close was '+price(first.c)+'. The break candle closed at '+price(breakBar.c)+', '+away+' the band’s '+edge+'. Its range overlaps the band. The study freezes the band and waits for a later candle.',count:2,
+   q:'Does the break candle also count as its own retest?',answers:['Yes, its range touched the band','No, the retest must be on a later bar'],correct:1,why:'The break bar has age zero. Only a later bar can qualify.'},
+  {title:'A touch alone is insufficient',state:'Still waiting',text:'The next candle stayed '+away+' the band. The following candle touched it but closed at '+price(touch.c)+', inside the band. The '+side+' retest requires a close '+away+' the '+edge+' and '+away+' the candle open.',count:4,path:true,
+   q:'What does the study record on the touch candle?',answers:['A confirmed retest','A wait, because the close is inside the band','A broker fill'],correct:1,why:'The range overlaps the band, but the close did not return to the breakout side.'}
+ ];
+ const branch=path==='cancel'?[
+  {title:'The wait is cancelled',state:'Cancelled',text:'The next candle closes at '+price(all[4].c)+', strictly '+cancelEdge+'. The '+side+' wait ends. A new break would be needed for another wait.',count:5,q:'What happened?',answers:['A retest candidate formed','The wait was cancelled','A real stop order filled'],correct:1,why:'A close beyond the cancellation edge ends this wait. There was no order.'},
+  {title:'Review the cancelled path',state:'Practice recap',text:'The break occurred in this invented chart, and the later retest never qualified. Start again and choose the other path to explore a candidate and its risk preview.',count:5,final:true}
+ ]:[
+  {title:'A later candle qualifies',state:sideTitle+' retest candidate',text:'This later candle overlaps 98–102 and closes at '+price(candidate.c)+', '+away+' the '+edge+' and '+away+' its open of '+price(candidate.o)+'. It can qualify as a '+mark+' candidate if the other study checks pass. A candidate does not place an order.',count:5,
+   q:'What does '+mark+' tell you?',answers:['A '+side+' candidate met the study rules','A broker executed at '+price(entry),'The next price move is guaranteed'],correct:0,why:mark+' is a study marker on a closed candle. It does not confirm a fill or predict the next move.'},
+  {title:'Read the preview and the gap',state:'Illustrative risk',text:'Assume the five-bar '+(short?'high':'low')+' is '+(short?'100.2':'99.8')+' and chart ATR is 2.0. With 0.1 ATR padding, the stop preview is '+price(stop)+'. The distance from the candidate close is 4.0, so a 2× target preview is '+price(target)+'. The next example candle opens at '+price(gapOpen)+', beyond the stop.',count:6,risk:true,
+   q:'Does a stop level of '+price(stop)+' guarantee execution at that price?',answers:['Yes, the line guarantees that price','No, available prices can differ after a gap'],correct:1,why:'A stop can trigger at a price and execute at a different price. This study does not place a stop order.'},
+  {title:'Compare planned and gap risk',state:'Hypothetical arithmetic',text:'The preview distance is 4 points. For illustration, assume 10 units worth $1 per point each and $2 total costs. If an exit happened at the gap open of '+price(gapOpen)+', the price difference would be 6.6 points.',count:6,risk:true,
+   q:'Under those assumptions, what is the hypothetical loss including costs?',answers:['$40','$68','$2'],correct:1,why:'6.6 points × 10 units × $1, plus $2 costs, equals $68. The planned distance implied $40 before costs.'},
+  {title:'Review what you learned',state:'Practice recap',text:'You followed a confirmed band, a break, an unsuccessful touch and a later candidate. The preview is a calculation. No fill, exit or profit was established. Try the cancelled path or the other direction.',count:6,risk:true,final:true}
+ ];
+ return {stages:stages.concat(branch),all,short,entry,stop,target,gapOpen};
+}
+function draw(visible,stage,data){
+ const left=45,right=500,top=20,bottom=310;
+ const min=stage.risk?(data.short?86:96):(data.short?94:96);
+ const max=stage.risk?(data.short?104:114):(data.short?104:106);
+ const y=v=>top+(max-v)/(max-min)*(bottom-top),x=i=>left+37+i*70;
+ let s='';
+ const ticks=stage.risk?(data.short?[86,90,94,98,102,104]:[96,100,104,108,112,114]):(data.short?[94,96,98,100,102,104]:[96,98,100,102,104,106]);
+ for(const v of ticks){const yy=y(v);s+='<line x1="'+left+'" x2="'+right+'" y1="'+yy+'" y2="'+yy+'" stroke="#344355"/><text x="35" y="'+(yy+4)+'" text-anchor="end" fill="#b7c7d8" font-size="13">'+v+'</text>';}
+ if(step>=1){
+  s+='<rect x="'+left+'" y="'+y(102)+'" width="'+(right-left)+'" height="'+(y(98)-y(102))+'" fill="#f0c66d" opacity=".16"/>';
+  for(const v of [98,102])s+='<line x1="'+left+'" x2="'+right+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#f0c66d" stroke-dasharray="5 4"/>';
+  if(!stage.risk)s+='<text x="508" y="'+(y(102)+4)+'" fill="#f0c66d" font-size="12">Top 102</text><text x="508" y="'+(y(98)+4)+'" fill="#f0c66d" font-size="12">Base 98</text>';
+ }
+ if(stage.risk){
+  for(const [v,label,color] of [[data.entry,'Entry','#8ec5ff'],[data.stop,'Stop','#ff929a'],[data.target,'Target','#6ce0af']]){
+   s+='<line x1="'+left+'" x2="'+right+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="'+color+'" stroke-dasharray="4 3"/><text x="508" y="'+(y(v)+4)+'" fill="'+color+'" font-size="12">'+label+' '+price(v)+'</text>';
+  }
+ }
+ visible.forEach((b,i)=>{
+  const xx=x(i),color=b.c>=b.o?'#6ce0af':'#ff929a';
+  if(i===visible.length-1)s+='<rect x="'+(xx-26)+'" y="'+top+'" width="52" height="'+(bottom-top)+'" rx="4" fill="#8ec5ff" opacity=".08"/>';
+  s+='<line x1="'+xx+'" x2="'+xx+'" y1="'+y(b.h)+'" y2="'+y(b.l)+'" stroke="'+color+'" stroke-width="3"/>';
+  s+='<rect x="'+(xx-14)+'" y="'+Math.min(y(b.o),y(b.c))+'" width="28" height="'+Math.max(2,Math.abs(y(b.o)-y(b.c)))+'" rx="2" fill="'+color+'"/>';
+  s+='<text x="'+xx+'" y="335" text-anchor="middle" font-size="12" fill="#b7c7d8">'+b.label+'</text>';
+ });
+ el('chart').innerHTML=s;
+ el('chart').setAttribute('aria-label','Illustrative chart, '+visible.length+' candles. '+(step>=1?'Zone from 98 to 102. ':'')+stage.state+'. Exact prices are in the table.');
+}
+function render(){
+ const data=current(),stage=data.stages[step],visible=data.all.slice(0,stage.count);
+ el('progress-label').textContent='Practice step '+(step+1)+' of '+data.stages.length;
+ el('lesson-heading').textContent=stage.title;el('state').textContent=stage.state;el('explanation').textContent=stage.text;
+ el('progress').innerHTML=data.stages.map((_,i)=>'<span class="'+(i<=step?'done':'')+'"></span>').join('');
+ el('path-wrap').hidden=!stage.path;
+ el('prices').innerHTML=visible.map(b=>'<tr><th scope="row">'+b.label+'</th>'+[b.o,b.h,b.l,b.c].map(v=>'<td>'+price(v)+'</td>').join('')+'</tr>').join('');
+ draw(visible,stage,data);
+ el('risk-summary').hidden=!stage.risk;
+ if(stage.risk)el('risk-math').textContent='Preview entry '+price(data.entry)+', stop '+price(data.stop)+', target '+price(data.target)+'. Assume 10 units at $1 per point each. Planned distance: 4 × 10 = $40 before costs. If the hypothetical exit were at '+price(data.gapOpen)+', the loss would be 6.6 × 10 + $2 costs = $68.';
+ el('question-area').hidden=!!stage.final;
+ if(!stage.final){
+  el('question').textContent=stage.q;el('choices').innerHTML='';
+  stage.answers.forEach((answer,i)=>{
+   const button=document.createElement('button');button.type='button';button.textContent=answer;
+   button.setAttribute('aria-pressed',String(answers[step]===i));
+   button.addEventListener('click',()=>{answers[step]=i;render();el('choices').children[i].focus();});
+   el('choices').appendChild(button);
+  });
+  el('feedback').textContent=answers[step]===undefined?'Choose an answer to continue.':answers[step]===stage.correct?'Correct. '+stage.why:'Try again. '+stage.why;
+ }
+ el('back').disabled=step===0;
+ el('next').disabled=!stage.final&&answers[step]!==stage.correct;
+ el('next').textContent=stage.final?'Start again':'Next step';
+ el('step-count').textContent=(step+1)+' / '+data.stages.length;
+}
+el('back').addEventListener('click',()=>{step=Math.max(0,step-1);render();});
+el('next').addEventListener('click',()=>{const data=current();if(data.stages[step].final){step=0;answers={};}else if(answers[step]===data.stages[step].correct){step++;}render();el('lesson-heading').focus();});
+el('path').addEventListener('change',()=>{for(const key of Object.keys(answers)){if(Number(key)>step)delete answers[key];}render();});
+el('direction').addEventListener('change',()=>{step=0;answers={};el('path').value='retest';render();});
+el('lesson-heading').setAttribute('tabindex','-1');
+render();
+</script>
+</body>
+</html>
+```
