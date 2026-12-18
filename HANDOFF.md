@@ -685,3 +685,10 @@ This does not select correct broker costs or guarantee realistic fills. Costs ar
 Added BACKTEST_RUN_TEMPLATE.md, based on the AI-assisted TradingView tutorial workflow and QSS's cross-chat handoff need. It records exact source revision, symbol/feed, chart and signal timeframes, tested dates, inputs, Strategy Properties, fills/cost assumptions, trade list, report metrics, per-market results, parity, unknown evidence, and a skeptical review outcome. It avoids requiring screenshots when values can be transcribed and warns against committing sensitive account data. START_HERE.md links it for each future Strategy Tester run.
 
 The referenced [TraSignal tutorial](https://www.youtube.com/watch?v=ExMAvhWmvms) was discovered through its indexed companion page, not directly consumed in full; use it only as process inspiration. Its workflow reinforces the distinction between a compiling strategy and an evidence-backed result. No TradingView run or test was performed for this update.
+
+
+## First-use guide sequencing — 2026-12-17
+
+A static read of `START_HERE.md` found its first-use paragraph directed readers to Bar Replay before the guide explained how to install `qss_fvg.pine` on a chart. Reordered the sections so chart setup comes before the replay walkthrough, and clarified that the user should complete setup, rehearse first, and only then create alerts. This removes a novice dead-end without changing the signal or test behavior.
+
+No chart/UI test or novice walkthrough was run. Verify the page flow with a first-time reader when the runtime review is available.
