@@ -503,4 +503,4 @@ if barstate.islast and show_dashboard
     table.cell(tab, 1, 9, str.tostring(strategy.netprofit, "#.##") + " " + strategy.account_currency, bgcolor=color.black, text_color=pnl_col)
 
     table.cell(tab, 0, 10, "Tester assumptions", bgcolor=color.black, text_color=color.white)
-    table.cell(tab, 1, 10, "Example " + str.tostring(strategy.initial_capital, "#") + " " + strategy.account_currency + ", 1:1 margin. Set fees/slippage; fills are simulated.", bgcolor=color.black, text_color=color.yellow)
+    table.cell(tab, 1, 10, "Example " + str.tostring(strategy.initial_capital, "#") + " " + strategy.account_currency + ", 1:1 margin. Fees/slippage default to 0; set actual costs. Fills simulated.", bgcolor=color.black, text_color=color.yellow)
