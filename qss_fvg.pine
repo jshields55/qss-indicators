@@ -573,7 +573,7 @@ if barstate.islast and show_dashboard
     table.cell(tab, 1, 11, hist_txt, bgcolor=color.black, text_color=color.white)
 
     table.cell(tab, 0, 12, "Terms", bgcolor=color.black, text_color=color.white)
-    table.cell(tab, 1, 12, "FVG = 3-candle gap; RVOL = volume vs average;\\nATR = recent movement; 1R = entry-to-stop distance; TP1 = reference target; TP2 = main target.", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 12, "FVG = 3-candle gap; RVOL = volume vs average;\nATR = recent movement; 1R = entry-to-stop distance; TP1 = reference target; TP2 = main target.", bgcolor=color.black, text_color=color.white)
 
     table.cell(tab, 0, 13, "Chart price basis", bgcolor=color.black, text_color=color.white)
     table.cell(tab, 1, 13, "Calculations use standard OHLC, even on Heikin Ashi charts.", bgcolor=color.black, text_color=color.white)
