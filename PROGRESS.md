@@ -500,3 +500,5 @@ Created a local, self-contained interactive HTML walkthrough alongside the guide
 ## Zone retest guided study draft
 
 Created a separate local visual study and detailed guide for the zone-retest foundation. The study exposes confirmed bands, pending retest state, candidate markers and preview levels. It pauses candidates on synthetic-price charts and makes no orders. It can diverge from the original strategy because it has no position state. The original strategy is unchanged. The complete draft source and guide are recorded in [HANDOFF.md](HANDOFF.md). TradingView compilation, replay, parity and novice comprehension remain unverified.
+
+The guided study now also shows elapsed retest bars and the last transition, including cancellation or expiry. The source and guide in HANDOFF.md contain this revision. No compile or replay has been run.
