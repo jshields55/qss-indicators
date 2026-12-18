@@ -1,3 +1,35 @@
+<!-- QSS-COMPACTION-GUIDE -->
+# Handoff archive guide
+
+Older large source and patch blocks are stored losslessly in expandable history blocks to keep this handoff below GitHub's content-size threshold. The surrounding notes and the most recent material remain readable. Each archived block contains a gzip-compressed, base64-encoded copy of the original Markdown block and its SHA-256. The full original handoff can be reconstructed with Python 3. Save this file as `HANDOFF.md` and run the following in the same directory. It writes a separate `HANDOFF.restored.md` file.
+
+```python
+import base64, gzip, hashlib, re
+from pathlib import Path
+
+text = Path("HANDOFF.md").read_bytes().decode("utf-8")
+pattern = (
+    r"<!-- QSS-HISTORY-BLOCK v1 sha256=([0-9a-f]{64}) -->\n"
+    r"<details>\n<summary>[^\n]*</summary>\n\n"
+    r"```text\n([A-Za-z0-9+/=\n]+)\n```\n</details>\n"
+    r"<!-- /QSS-HISTORY-BLOCK -->"
+)
+def restore(match):
+    raw = gzip.decompress(base64.b64decode(match[2]))
+    assert hashlib.sha256(raw).hexdigest() == match[1]
+    return raw.decode("utf-8")
+
+text = re.sub(pattern, restore, text)
+text = re.sub(
+    r"\A<!-- QSS-COMPACTION-GUIDE -->[\s\S]*?<!-- /QSS-COMPACTION-GUIDE -->\n\n",
+    "", text, count=1,
+)
+Path("HANDOFF.restored.md").write_bytes(text.encode("utf-8"))
+```
+
+Original Git blob `ca1b2cb6497dab5c8fb1bef87be6afe435a378a9` and SHA-256 `bac3534669b53c6018d8e497ddea814f2bbe795c1ac46853eea8981bebd3c741`. The restored file reproduces the handoff as it existed immediately before this archive guide was added. Later updates remain in the current handoff.
+<!-- /QSS-COMPACTION-GUIDE -->
+
 # QSS Algo — Current Handoff
 
 Last updated: 2026-12-18. Read this briefing, then use [PROGRESS.md](PROGRESS.md) for current work/next steps and [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md) for source-based research. The previous long handoff is preserved in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md); do not load it unless a historical detail is needed. The connected `main` branch is the shared source of truth.
@@ -304,205 +336,81 @@ The source arms a qualifying signal when its existing eligibility rule permits i
 
 The review copy and explanation are in the Codex workspace at `outputs/qss_fvg_dashboard_draft.pine` and `outputs/README_qss_fvg_dashboard_draft.md`. The patch below reproduces the draft from source blob `0e97c398a4d33ce88e453f4d4fbd02f962cd8d80`. Apply it only to that revision or review conflicts. The repository indicator is unchanged. TradingView compilation, text fit, and novice comprehension remain unverified.
 
-```diff
---- a/qss_fvg.pine
-+++ b/qss_fvg.pine
-@@ -1,5 +1,5 @@
- //@version=6
--indicator("QSS FVG Momentum [C2a MTF]", shorttitle="QSS FVG", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
-+indicator("QSS FVG C2a [Display Draft]", shorttitle="QSS Draft", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
- 
- // ==========================================
- // --- A. INPUTS
-@@ -45,6 +45,7 @@
- line_extend_bars   = input.int(12, "TP/SL Line Extend Bars", minval=0, maxval=60, group=grp_ux, tooltip="How far the stop/target drawings extend to the right. Display only; it does not extend an order or change its validity.")
- show_tp1_line      = input.bool(true, "Show TP1 Reference Line (Dotted)", group=grp_ux, tooltip="Shows or hides the TP1 reference drawing. In this indicator TP1 is visual only; the model's main exit is TP2.")
- show_dashboard     = input.bool(true, "Show Top-Right Dashboard?", group=grp_ux, tooltip="Show or hide the explanation and risk-estimate panel. This does not change signals or calculations.")
-+dashboard_detail   = input.string("Guided", "Dashboard Detail", options=["Guided", "Full detail"], group=grp_ux, tooltip="Guided shows the current state and next condition. Full detail adds the individual signal checks and terms. Display only.")
- 
- // ==========================================
- // --- B. STANDARD OHLC & HTF C2a ENGINE
-@@ -115,6 +116,9 @@
- var float trade_risk_pts = na
- var float trade_risk_atr = na
- var string last_event = "NONE"
-+// Display only. Records the most recent qualifying signal and how the model handled it.
-+var int last_candidate_time = na
-+var string last_candidate_note = "No qualifying signal in loaded history"
- var int hist_armed = 0
- var int hist_filled = 0
- var int hist_wins = 0
-@@ -411,6 +415,9 @@
- 
-     // 3. Arm new 1h C2a setup on standard OHLC
-     bool can_arm = (not trade_closed_this_bar) and ((state == 0) or (state == 1 and overlap_mode == "Replace Pending"))
-+    if raw_sig_bull or raw_sig_bear
-+        last_candidate_time := time
-+        last_candidate_note := can_arm ? (state == 1 ? "Replaced the waiting setup" : "Armed a setup") : (trade_closed_this_bar ? "Skipped on the model exit bar" : (state == 1 ? "Skipped while a setup was waiting" : "Skipped while a model fill was active"))
-     if can_arm and (raw_sig_bull or raw_sig_bear)
-         if state == 1
-             f_close_drawings(keep_history, bar_index)
-@@ -509,22 +516,23 @@
- // ==========================================
- 
- if barstate.islast and show_dashboard
--    var table tab = table.new(position.top_right, 2, 12, border_width=1)
-+    var table tab = table.new(position.top_right, 2, dashboard_detail == "Guided" ? 9 : 13, border_width=1)
-+    string rvol_basis_txt = rvol_lookback2 ? "Higher of last 2 RVOL readings" : "Last RVOL reading"
- 
-     string status_txt = ""
-     string next_txt = ""
-     string idle_result_txt = "No active setup"
- 
-     if last_event == "TP2 LONG" or last_event == "TP2 SHORT"
--        idle_result_txt := "Main target reached"
-+        idle_result_txt := "No active setup · last model reached main target"
-     else if last_event == "SL LONG" or last_event == "SL SHORT"
--        idle_result_txt := "Stop reached"
-+        idle_result_txt := "No active setup · last model reached stop"
-     else if last_event == "FILL+SL LONG" or last_event == "FILL+SL SHORT"
--        idle_result_txt := "Filled and stopped on same bar"
-+        idle_result_txt := "No active setup · last model filled and stopped on one bar"
-     else if last_event == "EXPIRED"
--        idle_result_txt := "Setup expired before entry"
-+        idle_result_txt := "No active setup · last setup expired before entry"
-     else if last_event == "INVALIDATED"
--        idle_result_txt := "Setup invalidated before entry"
-+        idle_result_txt := "No active setup · last setup invalidated before entry"
- 
-     bool volume_missing_blocks = use_rvol and fail_closed_vol and not htf_vol_ok
-     bool volume_below_threshold_blocks = use_rvol and htf_vol_ok and htf_rvol < rvol_thresh
-@@ -539,7 +547,7 @@
-         if na(htf_bull_gap_atr) or na(htf_bear_gap_atr)
-             next_txt := "Waiting for enough confirmed " + f_timeframe_label(signal_tf) + " bars to evaluate the gap and volume."
-         else
--            string volume_check_txt = not use_rvol ? "RVOL off" : (not htf_vol_ok ? (fail_closed_vol ? "RVOL unavailable; blocks" : "RVOL unavailable") : ("RVOL " + str.tostring(htf_rvol, "#.##") + "×/" + str.tostring(rvol_thresh, "#.##") + "× " + (htf_rvol >= rvol_thresh ? "pass" : "below min")))
-+            string volume_check_txt = not use_rvol ? "Volume filter off" : (not htf_vol_ok ? (fail_closed_vol ? "Volume unavailable. Filter blocks setups" : "Volume unavailable. Volume gate allows setups") : (rvol_basis_txt + " " + str.tostring(htf_rvol, "#.##") + "×/" + str.tostring(rvol_thresh, "#.##") + "× " + (htf_rvol >= rvol_thresh ? "pass" : "below min")))
-             string up_gap_result = htf_bull_gap_atr >= fvg_min_atr ? "pass" : (htf_bull_gap_atr <= 0 ? "no gap" : "below min")
-             string down_gap_result = htf_bear_gap_atr >= fvg_min_atr ? "pass" : (htf_bear_gap_atr <= 0 ? "no gap" : "below min")
-             next_txt := "Last " + f_timeframe_label(signal_tf) + " checks — Up gap " + str.tostring(htf_bull_gap_atr, "#.##") + "/" + str.tostring(fvg_min_atr, "#.##") + " ATR (" + up_gap_result + "); green middle candle " + (htf_bull_middle_dir ? "yes" : "no") + ". Down gap " + str.tostring(htf_bear_gap_atr, "#.##") + "/" + str.tostring(fvg_min_atr, "#.##") + " ATR (" + down_gap_result + "); red middle candle " + (htf_bear_middle_dir ? "yes" : "no") + ". " + volume_check_txt + "."
-@@ -585,46 +593,94 @@
-         size_risk_txt := size_risk_txt + (na(quote_to_usd_rate) ? "\nUSD conversion unavailable for " + syminfo.currency + "; size estimate disabled." : "\nSize estimate is unavailable until a setup is active.")
-     size_risk_txt := size_risk_txt + (syminfo.currency != "USD" and not na(quote_to_usd_rate) ? "\n" + syminfo.currency + " converted to USD at TradingView's daily rate." : "") + " Verify broker point value, multiplier, and lot rules."
- 
--    color vol_bg = not htf_vol_ok ? color.new(color.red, 35) : (htf_rvol >= rvol_thresh ? color.new(color.green, 55) : color.black)
--    string vol_txt = not htf_vol_ok ? "Unavailable — check the data feed" : (str.tostring(htf_rvol, "#.##") + "× vs 20-bar average" + (use_rvol ? ("; needs " + str.tostring(rvol_thresh, "#.#") + "×") : "; filter off"))
-+    color vol_bg = not use_rvol ? color.black : (not htf_vol_ok ? (fail_closed_vol ? color.new(color.red, 35) : color.new(color.orange, 35)) : (htf_rvol >= rvol_thresh ? color.new(color.green, 55) : color.black))
-+    string vol_txt = not htf_vol_ok ? (use_rvol ? (fail_closed_vol ? "Volume unavailable. Setups blocked" : "Volume unavailable. Volume gate allows setups") : "Volume unavailable. Filter off") : (rvol_basis_txt + " " + str.tostring(htf_rvol, "#.##") + "×" + (rvol_lookback2 ? " (each vs " : " (vs ") + str.tostring(vol_len) + "-bar average)" + (use_rvol ? (". Needs " + str.tostring(rvol_thresh, "#.#") + "×") : ". Filter off"))
-     string terms_txt = "FVG = 3-candle gap; RVOL = volume vs average; ATR = recent movement; 1R = entry-to-stop; TP1 = reference, TP2 = main.\nCalculations use standard OHLC, even on Heikin Ashi charts."
- 
--    table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=header_bg, text_color=color.white)
--    table.cell(tab, 1, 0, syminfo.tickerid + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint, bgcolor=header_bg, text_color=color.white)
-+    string last_signal_txt = na(last_candidate_time) ? last_candidate_note : last_candidate_note + " · Chart bar opened " + str.format_time(last_candidate_time, "yyyy-MM-dd HH:mm", syminfo.timezone) + " " + syminfo.timezone
-+    string guided_next_txt = ""
-+    if state == 0
-+        if na(htf_bull_gap_atr) or na(htf_bear_gap_atr)
-+            guided_next_txt := "Wait for enough confirmed signal candles."
-+        else if use_rvol and not htf_vol_ok and fail_closed_vol
-+            guided_next_txt := "Volume is unavailable. The volume filter blocks new setups."
-+        else if use_rvol and htf_vol_ok and htf_rvol < rvol_thresh
-+            guided_next_txt := "Volume is below the required level. Wait for the next confirmed signal candle."
-+        else if not na(last_candidate_time) and last_candidate_time == time and last_candidate_note == "Skipped on the model exit bar"
-+            guided_next_txt := "A signal was skipped on the model exit bar. Wait for a new confirmed signal."
-+        else if not ((htf_bull_gap_atr >= fvg_min_atr and htf_bull_middle_dir) or (htf_bear_gap_atr >= fvg_min_atr and htf_bear_middle_dir))
-+            guided_next_txt := "Wait for a three-candle gap that meets the size and direction rules."
-+        else
-+            guided_next_txt := "The last signal candle met the gap checks. Wait for a new confirmed signal candle."
-+    else if state == 1
-+        string cancel_levels = " Before fill, cancel levels are " + str.tostring(inv_sl_px, format.mintick) + " and " + str.tostring(inv_tp_px, format.mintick) + "."
-+        if entry_mode == "Passive Limit (Recommended)"
-+            guided_next_txt := "Wait for price to reach the entry level. " + str.tostring(math.max(0, mit_bars - htf_bars_waiting)) + " signal bars remain." + cancel_levels
-+        else if reclaim_armed
-+            guided_next_txt := "The entry was touched. Wait for the next chart bar to open inside the allowed range." + cancel_levels
-+        else
-+            guided_next_txt := "Wait for a touch and a close back toward the setup direction." + cancel_levels
-+    else
-+        guided_next_txt := "The model is watching the stop and main target. No order was placed."
- 
--    table.cell(tab, 0, 1, "What is happening?", bgcolor=state_bg, text_color=color.white)
--    table.cell(tab, 1, 1, status_txt, bgcolor=state_bg, text_color=color.white)
-+    if dashboard_detail == "Guided"
-+        table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=header_bg, text_color=color.white)
-+        table.cell(tab, 1, 0, syminfo.tickerid + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint, bgcolor=header_bg, text_color=color.white)
-+        table.cell(tab, 0, 1, "Current state", bgcolor=state_bg, text_color=color.white)
-+        table.cell(tab, 1, 1, status_txt, bgcolor=state_bg, text_color=color.white)
-+        table.cell(tab, 0, 2, "What to watch", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 2, guided_next_txt, bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 0, 3, entry_label, bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 3, state == 0 ? "—" : entry_txt, bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 0, 4, stop_label, bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 4, state == 0 ? "—" : stop_txt, bgcolor=color.black, text_color=color.red)
-+        table.cell(tab, 0, 5, "Targets (reference / main)", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 5, state == 0 ? "—" : target_txt, bgcolor=color.black, text_color=color.teal)
-+        table.cell(tab, 0, 6, "Risk / size estimate", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 6, state == 0 ? "No size estimate until a setup is active." : size_risk_txt, bgcolor=color.black, text_color=color.yellow)
-+        table.cell(tab, 0, 7, "Last qualifying signal", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 7, last_signal_txt, bgcolor=color.black, text_color=color.silver)
-+        table.cell(tab, 0, 8, "Model only", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 8, "Chart estimates only. Alerts do not place orders.", bgcolor=color.black, text_color=color.silver)
-+    else
-+        table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=header_bg, text_color=color.white)
-+        table.cell(tab, 1, 0, syminfo.tickerid + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint, bgcolor=header_bg, text_color=color.white)
- 
--    table.cell(tab, 0, 2, "Next condition", bgcolor=color.black, text_color=color.white)
--    table.cell(tab, 1, 2, next_txt, bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 0, 1, "What is happening?", bgcolor=state_bg, text_color=color.white)
-+        table.cell(tab, 1, 1, status_txt, bgcolor=state_bg, text_color=color.white)
- 
--    table.cell(tab, 0, 3, entry_label, bgcolor=color.black, text_color=color.white)
--    table.cell(tab, 1, 3, entry_txt, bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 0, 2, "Next condition", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 2, next_txt, bgcolor=color.black, text_color=color.white)
- 
--    table.cell(tab, 0, 4, stop_label, bgcolor=color.black, text_color=color.white)
--    table.cell(tab, 1, 4, stop_txt, bgcolor=color.black, text_color=color.red)
-+        table.cell(tab, 0, 3, entry_label, bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 3, entry_txt, bgcolor=color.black, text_color=color.white)
- 
--    table.cell(tab, 0, 5, "Targets (reference / main)", bgcolor=color.black, text_color=color.white)
--    table.cell(tab, 1, 5, target_txt, bgcolor=color.black, text_color=color.teal)
-+        table.cell(tab, 0, 4, stop_label, bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 4, stop_txt, bgcolor=color.black, text_color=color.red)
- 
--    table.cell(tab, 0, 6, "Stop distance", bgcolor=color.black, text_color=color.white)
--    table.cell(tab, 1, 6, stop_dist_txt, bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 0, 5, "Targets (reference / main)", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 5, target_txt, bgcolor=color.black, text_color=color.teal)
- 
--    table.cell(tab, 0, 7, "Risk / size estimate", bgcolor=color.black, text_color=color.white)
--    table.cell(tab, 1, 7, size_risk_txt, bgcolor=color.black, text_color=color.yellow)
-+        table.cell(tab, 0, 6, "Stop distance", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 6, stop_dist_txt, bgcolor=color.black, text_color=color.white)
- 
--    table.cell(tab, 0, 8, f_timeframe_label(signal_tf) + " volume check", bgcolor=vol_bg, text_color=color.white)
--    table.cell(tab, 1, 8, vol_txt, bgcolor=vol_bg, text_color=color.white)
-+        table.cell(tab, 0, 7, "Risk / size estimate", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 7, size_risk_txt, bgcolor=color.black, text_color=color.yellow)
- 
--    table.cell(tab, 0, 9, "Terms & price basis", bgcolor=color.black, text_color=color.white)
--    table.cell(tab, 1, 9, terms_txt, bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 0, 8, f_timeframe_label(signal_tf) + " volume check", bgcolor=vol_bg, text_color=color.white)
-+        table.cell(tab, 1, 8, vol_txt, bgcolor=vol_bg, text_color=color.white)
- 
--    table.cell(tab, 0, 10, "Alerts", bgcolor=color.black, text_color=color.white)
--    table.cell(tab, 1, 10, "Messages only. An alert does not place an order.", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 0, 9, "Terms & price basis", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 9, terms_txt, bgcolor=color.black, text_color=color.white)
- 
--    table.cell(tab, 0, 11, "Evidence status", bgcolor=color.black, text_color=color.silver)
--    table.cell(tab, 1, 11, "Historical simulation only; Pine/Python parity and live results unverified.", bgcolor=color.black, text_color=color.silver)
-+        table.cell(tab, 0, 10, "Alerts", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 10, "Messages only. An alert does not place an order.", bgcolor=color.black, text_color=color.white)
- 
-+        table.cell(tab, 0, 11, "Evidence status", bgcolor=color.black, text_color=color.silver)
-+        table.cell(tab, 1, 11, "Historical simulation only; Pine/Python parity and live results unverified.", bgcolor=color.black, text_color=color.silver)
-+        table.cell(tab, 0, 12, "Last qualifying signal", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 12, last_signal_txt, bgcolor=color.black, text_color=color.silver)
-+
- // ==========================================
- // --- F. BAR-CONFIRMED ALERTS
- // ==========================================
+<!-- QSS-HISTORY-BLOCK v1 sha256=d12bb8a2426c2b4a7c39c447f0a9cb57443b18cd3b40f4ff12c484ec0556ec09 -->
+<details>
+<summary>Archived diff block · 16742 bytes</summary>
+
+```text
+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
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 
 ## Beginner chart walkthrough — local teaching artifact
@@ -521,251 +429,86 @@ The study shows confirmed pivot bands, pending frozen retest bands, closed-bar r
 
 ### Reconstruct qss_zone_retest_guided_draft.pine
 
-```pine
-//@version=6
-indicator("QSS Zone Retest [Guided Study Draft]", shorttitle="QSS Zone", overlay=true)
+<!-- QSS-HISTORY-BLOCK v1 sha256=daa67c5141f6cd0f990c36f7e40115b1ef325ccbb2bc2efa366027000f23eef0 -->
+<details>
+<summary>Archived pine block · 16046 bytes</summary>
 
-// Educational candidate study. This script does not submit or simulate orders.
-// Derived from zone_retest_module.pine, blob 2a0728db2ae9bbbb152b9c9f6879cdb392d717f0.
-// See README_qss_zone_retest_guided_draft.md for differences and limitations.
-
-string zoneTf = input.timeframe("240", "Zone source timeframe", group="Zones")
-int pivotLeft = input.int(3, "Pivot bars left", minval=1, group="Zones")
-int pivotRight = input.int(3, "Pivot confirmation bars right", minval=1, group="Zones", tooltip="A pivot becomes known only after these source bars close.")
-int atrLength = input.int(14, "ATR length", minval=1, group="Zones")
-float zoneAtrWidth = input.float(0.20, "Zone half-width (source ATR)", minval=0.01, step=0.01, group="Zones")
-int retestBars = input.int(20, "Maximum chart bars to wait", minval=1, group="Patterns")
-int stopLookback = input.int(5, "Stop swing lookback", minval=1, group="Preview levels")
-float stopAtrPad = input.float(0.10, "Stop padding (chart ATR)", minval=0.0, step=0.01, group="Preview levels")
-float targetR = input.float(2.0, "Target multiple of stop distance", minval=0.25, step=0.25, group="Preview levels")
-bool useRejections = input.bool(true, "Enable zone rejection candidates", group="Patterns")
-bool useBreakRetest = input.bool(true, "Enable break and retest candidates", group="Patterns")
-bool showZones = input.bool(true, "Show zone bands", group="Display")
-bool showMarkers = input.bool(true, "Show candidate markers", group="Display")
-bool showPanel = input.bool(true, "Show guided panel", group="Display")
-
-// Each pivot's band uses the ATR from its own pivot bar. The one-bar offset
-// exposes completed source-timeframe values when used with lookahead_on.
-f_latestLevels() =>
-    float ph = ta.pivothigh(high, pivotLeft, pivotRight)
-    float pl = ta.pivotlow(low, pivotLeft, pivotRight)
-    float srcAtr = ta.atr(atrLength)
-    float hi = ta.valuewhen(not na(ph), ph, 0)
-    float lo = ta.valuewhen(not na(pl), pl, 0)
-    float hiAtr = ta.valuewhen(not na(ph), srcAtr[pivotRight], 0)
-    float loAtr = ta.valuewhen(not na(pl), srcAtr[pivotRight], 0)
-    int hiTime = ta.valuewhen(not na(ph), time[pivotRight], 0)
-    int loTime = ta.valuewhen(not na(pl), time[pivotRight], 0)
-    [hi[1], hiAtr[1], hiTime[1], lo[1], loAtr[1], loTime[1]]
-
-[swingHigh, swingHighAtr, swingHighTime, swingLow, swingLowAtr, swingLowTime] = request.security(
-     syminfo.tickerid, zoneTf, f_latestLevels(),
-     gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-
-if timeframe.in_seconds() >= timeframe.in_seconds(zoneTf)
-    runtime.error("Choose a zone source timeframe higher than the chart timeframe.")
-
-// The guided study pauses candidates on synthetic-price charts.
-bool usableChart = chart.is_standard
-float resistanceTop = swingHigh + swingHighAtr * zoneAtrWidth
-float resistanceBottom = swingHigh - swingHighAtr * zoneAtrWidth
-float supportTop = swingLow + swingLowAtr * zoneAtrWidth
-float supportBottom = swingLow - swingLowAtr * zoneAtrWidth
-bool newResistance = not na(swingHighTime) and (na(swingHighTime[1]) or swingHighTime != swingHighTime[1])
-bool newSupport = not na(swingLowTime) and (na(swingLowTime[1]) or swingLowTime != swingLowTime[1])
-float chartAtr = ta.atr(atrLength)
-
-bool inSupport = not na(supportBottom) and low <= supportTop and high >= supportBottom
-bool inResistance = not na(resistanceBottom) and high >= resistanceBottom and low <= resistanceTop
-bool bullRejection = usableChart and barstate.isconfirmed and useRejections and inSupport and close > supportTop and close > open
-bool bearRejection = usableChart and barstate.isconfirmed and useRejections and inResistance and close < resistanceBottom and close < open
-
-var bool waitLong = false
-var bool waitShort = false
-var int longBreakBar = na
-var int shortBreakBar = na
-var float flippedSupportBottom = na
-var float flippedSupportTop = na
-var float flippedResistanceBottom = na
-var float flippedResistanceTop = na
-var string lastTransition = "None recorded"
-var string transitionTime = ""
-var int lastClosedIndex = na
-string transition = ""
-bool retestEnded = false
-
-bool breakUp = usableChart and barstate.isconfirmed and useBreakRetest and not newResistance and not na(resistanceTop) and close > resistanceTop and close[1] <= resistanceTop
-bool breakDown = usableChart and barstate.isconfirmed and useBreakRetest and not newSupport and not na(supportBottom) and close < supportBottom and close[1] >= supportBottom
-
-if usableChart and barstate.isconfirmed
-    if breakUp
-        waitLong := true
-        longBreakBar := bar_index
-        flippedSupportBottom := resistanceBottom
-        flippedSupportTop := resistanceTop
-        waitShort := false
-        transition := "Long break armed a retest"
-    if breakDown
-        waitShort := true
-        shortBreakBar := bar_index
-        flippedResistanceBottom := supportBottom
-        flippedResistanceTop := supportTop
-        waitLong := false
-        transition := "Short break armed a retest"
-    if waitLong and (bar_index - longBreakBar > retestBars or close < flippedSupportBottom)
-        transition := bar_index - longBreakBar > retestBars ? "Long retest expired" : "Long retest cancelled below band"
-        retestEnded := true
-        waitLong := false
-    if waitShort and (bar_index - shortBreakBar > retestBars or close > flippedResistanceTop)
-        transition := bar_index - shortBreakBar > retestBars ? "Short retest expired" : "Short retest cancelled above band"
-        retestEnded := true
-        waitShort := false
-
-bool longTouch = waitLong and bar_index > longBreakBar and low <= flippedSupportTop and high >= flippedSupportBottom
-bool shortTouch = waitShort and bar_index > shortBreakBar and high >= flippedResistanceBottom and low <= flippedResistanceTop
-bool bullRetest = usableChart and barstate.isconfirmed and useBreakRetest and longTouch and close > flippedSupportTop and close > open
-bool bearRetest = usableChart and barstate.isconfirmed and useBreakRetest and shortTouch and close < flippedResistanceBottom and close < open
-bool longPattern = bullRejection or bullRetest
-bool shortPattern = bearRejection or bearRetest
-
-// These are previews based on the signal close. Position size and actual
-// execution are outside this study. No position-availability check is made.
-float longStop = ta.lowest(low, stopLookback) - chartAtr * stopAtrPad
-float shortStop = ta.highest(high, stopLookback) + chartAtr * stopAtrPad
-float longRisk = close - longStop
-float shortRisk = shortStop - close
-bool longCandidate = longPattern and not shortPattern and not na(longRisk) and longRisk > syminfo.mintick
-bool shortCandidate = shortPattern and not longPattern and not na(shortRisk) and shortRisk > syminfo.mintick
-bool conflict = longPattern and shortPattern
-
-var string lastKind = "None recorded"
-var string lastTime = ""
-var float lastEntry = na
-var float lastStop = na
-var float lastTarget = na
-var string currentState = "Waiting for a confirmed chart bar"
-var string nextCondition = ""
-
-if usableChart and barstate.isconfirmed
-    if longCandidate
-        lastKind := bullRetest ? "Long break retest" : "Long zone rejection"
-        lastTime := str.format_time(time, "yyyy-MM-dd HH:mm", syminfo.timezone)
-        lastEntry := close
-        lastStop := longStop
-        lastTarget := close + longRisk * targetR
-        waitLong := false
-        transition := "Long candidate recorded"
-    if shortCandidate
-        lastKind := bearRetest ? "Short break retest" : "Short zone rejection"
-        lastTime := str.format_time(time, "yyyy-MM-dd HH:mm", syminfo.timezone)
-        lastEntry := close
-        lastStop := shortStop
-        lastTarget := close - shortRisk * targetR
-        waitShort := false
-        transition := "Short candidate recorded"
-    if longCandidate or shortCandidate
-        currentState := "Candidate on last closed bar"
-        nextCondition := "Review the preview levels and pattern. No order was placed."
-    else if conflict
-        currentState := "Both directions detected"
-        nextCondition := "No candidate recorded on this bar."
-    else if longPattern or shortPattern
-        currentState := "Pattern without usable stop distance"
-        nextCondition := "No candidate recorded on this bar."
-    else if retestEnded
-        currentState := "Retest ended without a candidate"
-        nextCondition := transition + ". A new break can start another retest."
-    else if waitLong
-        currentState := "Waiting for long retest"
-        nextCondition := "A later bar must touch the frozen band and close above it."
-    else if waitShort
-        currentState := "Waiting for short retest"
-        nextCondition := "A later bar must touch the frozen band and close below it."
-    else if na(supportBottom) and na(resistanceTop)
-        currentState := "Waiting for confirmed zones"
-        nextCondition := "Pivots need source bars on both sides to confirm."
-    else
-        currentState := "No pending retest"
-        nextCondition := "Watch for a zone rejection or a close through a zone."
-    lastClosedIndex := bar_index
-    if transition != ""
-        lastTransition := transition
-        transitionTime := str.format_time(time, "yyyy-MM-dd HH:mm", syminfo.timezone)
-
-color resistanceColor = color.rgb(225, 95, 95)
-color supportColor = color.rgb(55, 170, 120)
-color pendingColor = color.rgb(55, 155, 205)
-bool drawBands = showZones and usableChart
-resTopPlot = plot(drawBands ? resistanceTop : na, "Resistance top", color=color.new(resistanceColor, 20), style=plot.style_linebr)
-resBottomPlot = plot(drawBands ? resistanceBottom : na, "Resistance bottom", color=color.new(resistanceColor, 20), style=plot.style_linebr)
-supTopPlot = plot(drawBands ? supportTop : na, "Support top", color=color.new(supportColor, 20), style=plot.style_linebr)
-supBottomPlot = plot(drawBands ? supportBottom : na, "Support bottom", color=color.new(supportColor, 20), style=plot.style_linebr)
-fill(resTopPlot, resBottomPlot, color=color.new(resistanceColor, 88), title="Resistance band")
-fill(supTopPlot, supBottomPlot, color=color.new(supportColor, 88), title="Support band")
-plot(drawBands and waitLong ? flippedSupportTop : na, "Pending long band top", color=pendingColor, linewidth=2, style=plot.style_linebr)
-plot(drawBands and waitLong ? flippedSupportBottom : na, "Pending long band bottom", color=pendingColor, linewidth=2, style=plot.style_linebr)
-plot(drawBands and waitShort ? flippedResistanceTop : na, "Pending short band top", color=color.orange, linewidth=2, style=plot.style_linebr)
-plot(drawBands and waitShort ? flippedResistanceBottom : na, "Pending short band bottom", color=color.orange, linewidth=2, style=plot.style_linebr)
-
-plotshape(showMarkers and longCandidate and bullRetest, title="Long retest candidate", style=shape.circle, location=location.belowbar, color=pendingColor, size=size.tiny, text="RT+")
-plotshape(showMarkers and shortCandidate and bearRetest, title="Short retest candidate", style=shape.circle, location=location.abovebar, color=color.orange, size=size.tiny, text="RT-")
-plotshape(showMarkers and longCandidate and not bullRetest, title="Long rejection candidate", style=shape.triangleup, location=location.belowbar, color=supportColor, size=size.tiny, text="ZR+")
-plotshape(showMarkers and shortCandidate and not bearRetest, title="Short rejection candidate", style=shape.triangledown, location=location.abovebar, color=resistanceColor, size=size.tiny, text="ZR-")
-
-f_price(float value) =>
-    na(value) ? "—" : str.tostring(value, format.mintick)
-
-// Compare the last closed chart price with bands from that same bar.
-f_bandPosition(float price, float bottom, float top, string name) =>
-    na(price) or na(bottom) or na(top) ? name + " unavailable" : (price > top ? "above " : price < bottom ? "below " : "inside ") + name
-
-float guideClose = barstate.isconfirmed ? close : close[1]
-float guideSupportBottom = barstate.isconfirmed ? supportBottom : supportBottom[1]
-float guideSupportTop = barstate.isconfirmed ? supportTop : supportTop[1]
-float guideResistanceBottom = barstate.isconfirmed ? resistanceBottom : resistanceBottom[1]
-float guideResistanceTop = barstate.isconfirmed ? resistanceTop : resistanceTop[1]
-
-var table panel = table.new(position.top_right, 2, 10, border_width=1, border_color=color.new(color.gray, 55))
-if barstate.islast
-    if showPanel
-        color labelBg = color.rgb(34, 43, 55)
-        color valueBg = color.rgb(19, 27, 37)
-        string stateText = usableChart ? currentState : "Paused on synthetic-price chart"
-        string nextText = usableChart ? nextCondition : "Switch to regular candles to review candidates."
-        string bandText = waitLong ? f_price(flippedSupportBottom) + "–" + f_price(flippedSupportTop) : waitShort ? f_price(flippedResistanceBottom) + "–" + f_price(flippedResistanceTop) : "No pending retest band"
-        if waitLong or waitShort
-            int breakIndex = waitLong ? longBreakBar : shortBreakBar
-            bandText += " · " + str.tostring(lastClosedIndex - breakIndex) + "/" + str.tostring(retestBars) + " bars"
-        string lastText = lastKind + (lastTime == "" ? "" : " · " + lastTime + " " + syminfo.timezone)
-        string transitionText = lastTransition + (transitionTime == "" ? "" : " · " + transitionTime + " " + syminfo.timezone)
-        string levelsText = na(lastEntry) ? "No preview yet" : "Entry " + f_price(lastEntry) + " / stop " + f_price(lastStop) + " / target " + f_price(lastTarget)
-        string contextText = not usableChart ? "Paused on synthetic-price chart" : "Close " + f_price(guideClose) + " · " + f_bandPosition(guideClose, guideSupportBottom, guideSupportTop, "support pivot") + " · " + f_bandPosition(guideClose, guideResistanceBottom, guideResistanceTop, "resistance pivot")
-        table.cell(panel, 0, 0, "QSS Zone Guide", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 0, "Study draft · " + timeframe.period + " / source " + zoneTf, bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 0, 1, "Last closed bar", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 1, stateText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 2, "What to watch", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 2, nextText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 3, "Pending band", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 3, bandText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 4, "Last candidate", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 4, lastText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 5, "Last preview", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 5, levelsText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 6, "Last transition", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 6, transitionText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 7, "Close vs pivot bands", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 7, contextText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 8, "Markers", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 8, "ZR = rejection · RT = break retest · + long / − short", bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 9, "Study only", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 9, "No orders. Preview uses the candidate close.", bgcolor=valueBg, text_color=color.silver)
-    else
-        table.clear(panel, 0, 0, 1, 9)
-
-alertcondition(longCandidate, "Long zone candidate", "QSS Zone Guide: long candidate on a closed chart bar. Study only.")
-alertcondition(shortCandidate, "Short zone candidate", "QSS Zone Guide: short candidate on a closed chart bar. Study only.")
+```text
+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
+foVn4t1f6OVd1g75d2L+8ePH/wDVI1R1rj4AAA==
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ### Reconstruct README_qss_zone_retest_guided_draft.md
 
@@ -876,291 +619,96 @@ A separate review of the visible sample used the rendered data window with stop 
 
 ### Reconstruct qss_zone_retest_strategy_draft.pine
 
-```pine
-//@version=6
-strategy("QSS Zone Retest [Strategy Draft]", shorttitle="Zone BT", overlay=true,
-     initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=1,
-     commission_type=strategy.commission.percent, commission_value=0.05, slippage=1,
-     margin_long=100, margin_short=100, pyramiding=0, calc_on_every_tick=false,
-     calc_on_order_fills=false, process_orders_on_close=true, fill_orders_on_standard_ohlc=true)
+<!-- QSS-HISTORY-BLOCK v1 sha256=16030a7f6e874dbf1f984840dc2870d8bf58a0e69f43161a30917569bb37abc2 -->
+<details>
+<summary>Archived pine block · 18957 bytes</summary>
 
-// Simulation draft paired with qss_zone_retest_guided_draft.pine.
-// Orders are handled by TradingView's strategy emulator.
-// See README_qss_zone_retest_strategy_draft.md for assumptions and limits.
-
-string zoneTf = input.timeframe("240", "Zone source timeframe", group="Zones")
-int pivotLeft = input.int(3, "Pivot bars left", minval=1, group="Zones")
-int pivotRight = input.int(3, "Pivot confirmation bars right", minval=1, group="Zones", tooltip="A pivot becomes known only after these source bars close.")
-int atrLength = input.int(14, "ATR length", minval=1, group="Zones")
-float zoneAtrWidth = input.float(0.20, "Zone half-width (source ATR)", minval=0.01, step=0.01, group="Zones")
-int retestBars = input.int(20, "Maximum chart bars to wait", minval=1, group="Patterns")
-int stopLookback = input.int(5, "Stop swing lookback", minval=1, group="Preview levels")
-float stopAtrPad = input.float(0.10, "Stop padding (chart ATR)", minval=0.0, step=0.01, group="Preview levels")
-float targetR = input.float(2.0, "Target multiple of stop distance", minval=0.25, step=0.25, group="Preview levels")
-bool useRejections = input.bool(true, "Enable zone rejection candidates", group="Patterns")
-bool useBreakRetest = input.bool(true, "Enable break and retest candidates", group="Patterns")
-bool showZones = input.bool(true, "Show zone bands", group="Display")
-bool showMarkers = input.bool(true, "Show candidate markers", group="Display")
-bool showPanel = input.bool(true, "Show guided panel", group="Display")
-bool showBracket = input.bool(true, "Show open simulated bracket", group="Display")
-
-// Each pivot's band uses the ATR from its own pivot bar. The one-bar offset
-// exposes completed source-timeframe values when used with lookahead_on.
-f_latestLevels() =>
-    float ph = ta.pivothigh(high, pivotLeft, pivotRight)
-    float pl = ta.pivotlow(low, pivotLeft, pivotRight)
-    float srcAtr = ta.atr(atrLength)
-    float hi = ta.valuewhen(not na(ph), ph, 0)
-    float lo = ta.valuewhen(not na(pl), pl, 0)
-    float hiAtr = ta.valuewhen(not na(ph), srcAtr[pivotRight], 0)
-    float loAtr = ta.valuewhen(not na(pl), srcAtr[pivotRight], 0)
-    int hiTime = ta.valuewhen(not na(ph), time[pivotRight], 0)
-    int loTime = ta.valuewhen(not na(pl), time[pivotRight], 0)
-    [hi[1], hiAtr[1], hiTime[1], lo[1], loAtr[1], loTime[1]]
-
-[swingHigh, swingHighAtr, swingHighTime, swingLow, swingLowAtr, swingLowTime] = request.security(
-     syminfo.tickerid, zoneTf, f_latestLevels(),
-     gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-
-if timeframe.in_seconds() >= timeframe.in_seconds(zoneTf)
-    runtime.error("Choose a zone source timeframe higher than the chart timeframe.")
-
-// The guided study pauses candidates on synthetic-price charts.
-bool usableChart = chart.is_standard
-float resistanceTop = swingHigh + swingHighAtr * zoneAtrWidth
-float resistanceBottom = swingHigh - swingHighAtr * zoneAtrWidth
-float supportTop = swingLow + swingLowAtr * zoneAtrWidth
-float supportBottom = swingLow - swingLowAtr * zoneAtrWidth
-bool newResistance = not na(swingHighTime) and (na(swingHighTime[1]) or swingHighTime != swingHighTime[1])
-bool newSupport = not na(swingLowTime) and (na(swingLowTime[1]) or swingLowTime != swingLowTime[1])
-float chartAtr = ta.atr(atrLength)
-
-bool inSupport = not na(supportBottom) and low <= supportTop and high >= supportBottom
-bool inResistance = not na(resistanceBottom) and high >= resistanceBottom and low <= resistanceTop
-bool bullRejection = usableChart and barstate.isconfirmed and useRejections and inSupport and close > supportTop and close > open
-bool bearRejection = usableChart and barstate.isconfirmed and useRejections and inResistance and close < resistanceBottom and close < open
-
-var bool waitLong = false
-var bool waitShort = false
-var int longBreakBar = na
-var int shortBreakBar = na
-var float flippedSupportBottom = na
-var float flippedSupportTop = na
-var float flippedResistanceBottom = na
-var float flippedResistanceTop = na
-var string lastTransition = "None recorded"
-var string transitionTime = ""
-var int lastClosedIndex = na
-string transition = ""
-bool retestEnded = false
-
-bool breakUp = usableChart and barstate.isconfirmed and useBreakRetest and not newResistance and not na(resistanceTop) and close > resistanceTop and close[1] <= resistanceTop
-bool breakDown = usableChart and barstate.isconfirmed and useBreakRetest and not newSupport and not na(supportBottom) and close < supportBottom and close[1] >= supportBottom
-
-if usableChart and barstate.isconfirmed
-    if breakUp
-        waitLong := true
-        longBreakBar := bar_index
-        flippedSupportBottom := resistanceBottom
-        flippedSupportTop := resistanceTop
-        waitShort := false
-        transition := "Long break armed a retest"
-    if breakDown
-        waitShort := true
-        shortBreakBar := bar_index
-        flippedResistanceBottom := supportBottom
-        flippedResistanceTop := supportTop
-        waitLong := false
-        transition := "Short break armed a retest"
-    if waitLong and (bar_index - longBreakBar > retestBars or close < flippedSupportBottom)
-        transition := bar_index - longBreakBar > retestBars ? "Long retest expired" : "Long retest cancelled below band"
-        retestEnded := true
-        waitLong := false
-    if waitShort and (bar_index - shortBreakBar > retestBars or close > flippedResistanceTop)
-        transition := bar_index - shortBreakBar > retestBars ? "Short retest expired" : "Short retest cancelled above band"
-        retestEnded := true
-        waitShort := false
-
-bool longTouch = waitLong and bar_index > longBreakBar and low <= flippedSupportTop and high >= flippedSupportBottom
-bool shortTouch = waitShort and bar_index > shortBreakBar and high >= flippedResistanceBottom and low <= flippedResistanceTop
-bool bullRetest = usableChart and barstate.isconfirmed and useBreakRetest and longTouch and close > flippedSupportTop and close > open
-bool bearRetest = usableChart and barstate.isconfirmed and useBreakRetest and shortTouch and close < flippedResistanceBottom and close < open
-bool longPattern = bullRejection or bullRetest
-bool shortPattern = bearRejection or bearRetest
-
-// Candidate previews use the signal close. Position availability affects
-// the order request below, not the candidate calculation.
-float longStop = ta.lowest(low, stopLookback) - chartAtr * stopAtrPad
-float shortStop = ta.highest(high, stopLookback) + chartAtr * stopAtrPad
-float longRisk = close - longStop
-float shortRisk = shortStop - close
-bool longCandidate = longPattern and not shortPattern and not na(longRisk) and longRisk > syminfo.mintick
-bool shortCandidate = shortPattern and not longPattern and not na(shortRisk) and shortRisk > syminfo.mintick
-bool conflict = longPattern and shortPattern
-
-// Candidate state follows the guided study. Position availability affects
-// only the order request, so both scripts retain the same candidate rules.
-var string lastOrderNote = "No request recorded"
-var string lastOrderTime = ""
-var float requestedStop = na
-var float requestedTarget = na
-if longCandidate or shortCandidate
-    lastOrderTime := str.format_time(time, "yyyy-MM-dd HH:mm", syminfo.timezone)
-    if strategy.position_size == 0
-        if longCandidate
-            requestedStop := longStop
-            requestedTarget := close + longRisk * targetR
-            strategy.entry("Long", strategy.long)
-            strategy.exit("Long bracket", from_entry="Long", stop=requestedStop, limit=requestedTarget)
-            lastOrderNote := "Long request submitted to emulator"
-        else
-            requestedStop := shortStop
-            requestedTarget := close - shortRisk * targetR
-            strategy.entry("Short", strategy.short)
-            strategy.exit("Short bracket", from_entry="Short", stop=requestedStop, limit=requestedTarget)
-            lastOrderNote := "Short request submitted to emulator"
-    else
-        lastOrderNote := "Candidate skipped while position open"
-
-var string lastKind = "None recorded"
-var string lastTime = ""
-var float lastEntry = na
-var float lastStop = na
-var float lastTarget = na
-var string currentState = "Waiting for a confirmed chart bar"
-var string nextCondition = ""
-
-if usableChart and barstate.isconfirmed
-    if longCandidate
-        lastKind := bullRetest ? "Long break retest" : "Long zone rejection"
-        lastTime := str.format_time(time, "yyyy-MM-dd HH:mm", syminfo.timezone)
-        lastEntry := close
-        lastStop := longStop
-        lastTarget := close + longRisk * targetR
-        waitLong := false
-        transition := "Long candidate recorded"
-    if shortCandidate
-        lastKind := bearRetest ? "Short break retest" : "Short zone rejection"
-        lastTime := str.format_time(time, "yyyy-MM-dd HH:mm", syminfo.timezone)
-        lastEntry := close
-        lastStop := shortStop
-        lastTarget := close - shortRisk * targetR
-        waitShort := false
-        transition := "Short candidate recorded"
-    if longCandidate or shortCandidate
-        currentState := "Candidate on last closed bar"
-        nextCondition := "Review the candidate and the emulator request below."
-    else if conflict
-        currentState := "Both directions detected"
-        nextCondition := "No candidate recorded on this bar."
-    else if longPattern or shortPattern
-        currentState := "Pattern without usable stop distance"
-        nextCondition := "No candidate recorded on this bar."
-    else if retestEnded
-        currentState := "Retest ended without a candidate"
-        nextCondition := transition + ". A new break can start another retest."
-    else if waitLong
-        currentState := "Waiting for long retest"
-        nextCondition := "A later bar must touch the frozen band and close above it."
-    else if waitShort
-        currentState := "Waiting for short retest"
-        nextCondition := "A later bar must touch the frozen band and close below it."
-    else if na(supportBottom) and na(resistanceTop)
-        currentState := "Waiting for confirmed zones"
-        nextCondition := "Pivots need source bars on both sides to confirm."
-    else
-        currentState := "No pending retest"
-        nextCondition := "Watch for a zone rejection or a close through a zone."
-    lastClosedIndex := bar_index
-    if transition != ""
-        lastTransition := transition
-        transitionTime := str.format_time(time, "yyyy-MM-dd HH:mm", syminfo.timezone)
-
-color resistanceColor = color.rgb(225, 95, 95)
-color supportColor = color.rgb(55, 170, 120)
-color pendingColor = color.rgb(55, 155, 205)
-bool drawBands = showZones and usableChart
-resTopPlot = plot(drawBands ? resistanceTop : na, "Resistance top", color=color.new(resistanceColor, 20), style=plot.style_linebr)
-resBottomPlot = plot(drawBands ? resistanceBottom : na, "Resistance bottom", color=color.new(resistanceColor, 20), style=plot.style_linebr)
-supTopPlot = plot(drawBands ? supportTop : na, "Support top", color=color.new(supportColor, 20), style=plot.style_linebr)
-supBottomPlot = plot(drawBands ? supportBottom : na, "Support bottom", color=color.new(supportColor, 20), style=plot.style_linebr)
-fill(resTopPlot, resBottomPlot, color=color.new(resistanceColor, 88), title="Resistance band")
-fill(supTopPlot, supBottomPlot, color=color.new(supportColor, 88), title="Support band")
-plot(drawBands and waitLong ? flippedSupportTop : na, "Pending long band top", color=pendingColor, linewidth=2, style=plot.style_linebr)
-plot(drawBands and waitLong ? flippedSupportBottom : na, "Pending long band bottom", color=pendingColor, linewidth=2, style=plot.style_linebr)
-plot(drawBands and waitShort ? flippedResistanceTop : na, "Pending short band top", color=color.orange, linewidth=2, style=plot.style_linebr)
-plot(drawBands and waitShort ? flippedResistanceBottom : na, "Pending short band bottom", color=color.orange, linewidth=2, style=plot.style_linebr)
-
-plotshape(showMarkers and longCandidate and bullRetest, title="Long retest candidate", style=shape.circle, location=location.belowbar, color=pendingColor, size=size.tiny, text="RT+")
-plotshape(showMarkers and shortCandidate and bearRetest, title="Short retest candidate", style=shape.circle, location=location.abovebar, color=color.orange, size=size.tiny, text="RT-")
-plotshape(showMarkers and longCandidate and not bullRetest, title="Long rejection candidate", style=shape.triangleup, location=location.belowbar, color=supportColor, size=size.tiny, text="ZR+")
-plotshape(showMarkers and shortCandidate and not bearRetest, title="Short rejection candidate", style=shape.triangledown, location=location.abovebar, color=resistanceColor, size=size.tiny, text="ZR-")
-
-f_price(float value) =>
-    na(value) ? "—" : str.tostring(value, format.mintick)
-
-// Compare the last closed chart price with bands from that same bar.
-f_bandPosition(float price, float bottom, float top, string name) =>
-    na(price) or na(bottom) or na(top) ? name + " unavailable" : (price > top ? "above " : price < bottom ? "below " : "inside ") + name
-
-float guideClose = barstate.isconfirmed ? close : close[1]
-float guideSupportBottom = barstate.isconfirmed ? supportBottom : supportBottom[1]
-float guideSupportTop = barstate.isconfirmed ? supportTop : supportTop[1]
-float guideResistanceBottom = barstate.isconfirmed ? resistanceBottom : resistanceBottom[1]
-float guideResistanceTop = barstate.isconfirmed ? resistanceTop : resistanceTop[1]
-
-var table panel = table.new(position.top_right, 2, 13, border_width=1, border_color=color.new(color.gray, 55))
-if barstate.islast
-    if showPanel
-        color labelBg = color.rgb(34, 43, 55)
-        color valueBg = color.rgb(19, 27, 37)
-        string stateText = usableChart ? currentState : "Paused on synthetic-price chart"
-        string nextText = usableChart ? nextCondition : "Switch to regular candles to review candidates."
-        string bandText = waitLong ? f_price(flippedSupportBottom) + "–" + f_price(flippedSupportTop) : waitShort ? f_price(flippedResistanceBottom) + "–" + f_price(flippedResistanceTop) : "No pending retest band"
-        if waitLong or waitShort
-            int breakIndex = waitLong ? longBreakBar : shortBreakBar
-            bandText += " · " + str.tostring(lastClosedIndex - breakIndex) + "/" + str.tostring(retestBars) + " bars"
-        string lastText = lastKind + (lastTime == "" ? "" : " · " + lastTime + " " + syminfo.timezone)
-        string transitionText = lastTransition + (transitionTime == "" ? "" : " · " + transitionTime + " " + syminfo.timezone)
-        string levelsText = na(lastEntry) ? "No preview yet" : "Entry " + f_price(lastEntry) + " / stop " + f_price(lastStop) + " / target " + f_price(lastTarget)
-        string contextText = not usableChart ? "Paused on synthetic-price chart" : "Close " + f_price(guideClose) + " · " + f_bandPosition(guideClose, guideSupportBottom, guideSupportTop, "support pivot") + " · " + f_bandPosition(guideClose, guideResistanceBottom, guideResistanceTop, "resistance pivot")
-        table.cell(panel, 0, 0, "QSS Zone Test", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 0, "Strategy draft · " + timeframe.period + " / source " + zoneTf, bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 0, 1, "Last closed bar", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 1, stateText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 2, "What to watch", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 2, nextText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 3, "Pending band", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 3, bandText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 4, "Last candidate", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 4, lastText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 5, "Last preview", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 5, levelsText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 6, "Last transition", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 6, transitionText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 7, "Close vs pivot bands", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 7, contextText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 8, "Markers", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 8, "ZR = rejection · RT = break retest · + long / − short", bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 9, "Simulation only", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 9, "Check Properties for costs and size. Levels use the candidate close.", bgcolor=valueBg, text_color=color.silver)
-        string requestText = lastOrderNote + (lastOrderTime == "" ? "" : " · " + lastOrderTime + " " + syminfo.timezone)
-        string positionText = strategy.position_size > 0 ? "Long · " + str.tostring(strategy.position_size) : strategy.position_size < 0 ? "Short · " + str.tostring(math.abs(strategy.position_size)) : "Flat"
-        table.cell(panel, 0, 10, "Last request decision", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 10, requestText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 11, "Emulator position", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 11, positionText, bgcolor=valueBg, text_color=color.white)
-        string bracketText = strategy.position_size == 0 ? "No open position" : "Stop " + f_price(requestedStop) + " / target " + f_price(requestedTarget)
-        table.cell(panel, 0, 12, "Open bracket", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 12, bracketText, bgcolor=valueBg, text_color=color.white)
-    else
-        table.clear(panel, 0, 0, 1, 12)
-
-// These levels belong to the requested bracket for the open emulator position.
-plot(showBracket and strategy.position_size != 0 ? strategy.position_avg_price : na, "Open simulated entry", color=color.aqua, linewidth=2, style=plot.style_linebr)
-plot(showBracket and strategy.position_size != 0 ? requestedStop : na, "Open simulated stop", color=color.red, linewidth=2, style=plot.style_linebr)
-plot(showBracket and strategy.position_size != 0 ? requestedTarget : na, "Open simulated target", color=color.green, linewidth=2, style=plot.style_linebr)
+```text
+H4sIAAAAAAAA/80cy3Ibx/HOrxjjEsACYVKP2GYZZCRaKacixQrJxFVWuaAFMAAmWuyudwek6JOP
+OSf5l9zzKf6S9GOe+xKYIFVhSRSwM9Pd0+/umdW7d+8Klcmjzz77za0sK5Vn018fVbpMtFzfDwd/
+vL4W3+eZFFdSy0qLt9dmSHxdJiv9w2Asqk1eaq10KqcDmvriBp7mAC1N7qe63MnxkcAflSmtknS2
+SAqlk3R6egI/Y7GUq2SX6tmP+n6m7ws5tdgnK/VBLuMJt0m6k9NTA3GRb7eqQqJrK/3ApJDlQmZ6
+HE5mKCeTk2dAfqqKIll7oNukXKtslubZGkkc2we0T35S3JfJVi0VzIBviyRdzACqhC3DFtTi/XSV
+pJXdth3Oy6UsZyuVppUZF0WZL2RV8VCFkxZpXklmmsCpwVClk2yZlMtZvkkXNGV0BGIT12q7SxMN
++xJLlIkoElXKpbhTeiN+BOg/gVBmJclvtt6ppVzOaOIEBT9BEN8SEpGUUmwASQqr5/fipkxwi39W
+8u5XlbC8FZLQ5SWtvJagGi+ff/365ayOyi4wyLZLscpLkVTVblsgtYAvW4pUbZWuJkeoc4BMIISb
+lZiCthQ7PdFqK1fAbDkcPH56AnrFKlblO5CqcKMwsC7zXcEaWA1GRyoDRqjbXL+SwBILDp4OnwCQ
+Nzgi5glsOoVxWL5V2S3qZDegK7XedEFa5NlKlVuWAoEtcXY33LHQeZ5qBQ+eM3gxl6ChshLvs/wu
+E3mW3gvgmyyF3sjKbZmAk5ZMDHGJLl/JbA3CDmk7fQrEPb+5gv3hWN8OV2meaGL8c11+p5YBJBoa
+nkwen1jOb5J0dXxHk4aGJMAy8vDBqgBFpWVhPrbwkzXkBW4lpJmwvE4+gEJvxWKTlEZEOhd3iWrl
+5ptEA4syC7jSefEqz9/Pk8X7CDQY+uAaBkV1h1qWmjmtIEt5CyoPjLuVqecPggb+vEmWDe6cnljo
+RbJEkxFDpr7BmTbGdODT4HWkvqohe4wwBjc0JsAQQYNSKfIVkSeWCp3EQoY4Hz9zSPFjF9I5qKPY
+VfJK/kUu2DwtZhwasksavMySOSBEZQEpmqng4rKlWoK1V4M2yVjYL0qZvDeBpAf4HKeRc2A92Qs8
+eOc7UrFWyNcwykTPAVYA5mtVFRCmQiivk/K9LHvgOHIwMuDUXnBvkkym3cDYIYPiwKxeOC9K0FfZ
+zjiClBcyExUHA3TgPL8NJjrul8liw44HfDsyBQVUoa9BrRWrMt8KcMwCfVFhveVE3MA4sPEYvoDW
+rSqpEZj8UOS4GhwYqCNiZ9dw7By0oJBbibsNEAmYTHhCO0w2MoGglk2OVjMkvQKXjUo5HInpOYVQ
+NogC3ZJOJkTNBtzrEH+NvZcfB356FC5Mg4VpfjeEv3ssq8oF2DsvBR87dH42nLRRPIG2h5sbZsCq
+LBkWmxEABvJOwulp3jU9xelpbfpGOQraETCNb/0Gfmgg7IGQ9kNAh7pRNyDCPhJQxJ3L07xvedq3
+/O1GvT2Fr8QD8wmB0cc0N//YMUYEH384OnpLPv4bUg73ESYG33Cy+foKlcF+8rPgC076AWgv5Y+g
+unpSycWuVPp+yHlddQ8+dpVPMOGTpYJElXMXSNxqemwSwXVSVFMwnK0E7z3BbzMwobE3Aj8Y2gXY
+q1r5VGeCqSikCuDGwELOp+0jTApzstxlOGciyzIvh4PLTQ7GKhL2h/VMSqBRUdKRZOQNOJJ5JMZ/
+oCMwvqvSu+U9eDByIN5Xg58AHmUAAzh0XJRqYYBBtmciArr7S4I/5aGJqlyea+JgKSsT1W4gwk29
+DMWjSLri0yiFaax+kWsNPi0EcLwHgGpXFJD3B7hBMyxq1pjehTFaXHvct5YYk8m7K0c3LDX2Emnv
+iALksP4YLGAkIM2OHopPpqIxy6G6ZkJreIz+19CYpxEW88whCeYYVpBou3wp06GyJhkhA5kOcNzi
+q2koE3yKGouGEC2wYNsYWVeKUQSmoTIB5kgZGcV8l6YuaQIcoVbjSsxgNdgDqLapEsBkTLwNki18
+4pmA3yjJF+f13drHGO4NBTIpD0ZBwC+P7at2pthBIuXoFlICogdz9VdQPQMpVOfGI9cblrIf4kCR
+rSk9hKIABZW4ESq7m0OsWSss3uXyumZrPXPYkNsmXDVdRf+0CJQpX9Ok0lA3Z5Uywhj8gVPlBRby
+y0E4V7t5JkgOBp4fAOcS2bv8XbaUHxhPYx2vIdZyqvwyQ4dsmWvUA3n3p+KBihHm6viITCfyS+5p
+aFDAk1GkprH7diPgHbrsCRF/jWnnQQgOLarbsVhNjp12RG3DwWBU3odAToZWVg6cC8CPM5MzcIuQ
+x7uByBZgEIDOFGqBm9Gq9mdN19WxACVxVmd+SBbb6JnVIzsUKB6MDYh4U6yxJIwWDqItoyzboUe7
+ju28b9sNQz2ri6Zzgdm5d6mt0ujdNVPfu20Hi2Kn2wdE/ki052EfBKKpVcI26Y46yNkP+IURlqmn
+oVzDDuFAnMXPF8iilLp/EgMeloUDhzj0MHXhtXPPsII51uBFLPB2Zpy3inAfZvRAv7BCbGFHNOD5
+kczzW/lAftSMiL0byugm3y2wlo3UxNN+HgsyyD6aVhzmLW1q49oHON1j9RIJ0cYsawHdMLwmbVdd
+CZJp+vw3Ht3zLgww7UzpypIOQEbAzTB09PEoSpScHpgWFpAT55Cg/Z5ngQSD+VHGh/Pd5qg4u3Qd
+qoL7fBVuhMq5Sq2zJDUdZPEmN9aT3CYqTeYqhfpWJKsVgK4QEi6hIwhbBbNrGFMspfLQocJzDnMQ
+MTmy3YdsTX1RSvxhHQDg7kvYqB2BuboS4dOg0WorKdy8B0MFKsDh7k8M6FEvICTnSlXYGWaJHDsK
+Q1Rmikd7zNO95Dx/p5EkbZIRiSvIPCwBI6fPhOvc9RLgN7YTAqGHqFrBtuHHJMfuZOSVtg8Zqn2q
+FrplRyHamnqR0YhVnoJQuXkY9gT20C865mgoGYg1h4pBb0S1KFWhK3S2ieKGRIVdCq925S6V1aSe
+g9OJ1h9yYhuk4E57WxNxtyDOw20HgVaCh9HN0sENmo48DUPYi5UEK+VIlhQnYqyYlehyssrxFGmG
+7ZahpibV4B5+jl+/Pl4uxTffnG23eOTqWk9bie2DkQ237gC0MIyfVeon2NJUnLjYVCfPDXBQC3d7
+NvUG0jrLbPvMGtQjr9Sf2hOMaKUjUGa6vB9S+oEbso9x+ahjxQelhzbptL1t7FPPCNbUw8qLabSP
+MZ8yTmtkx3hirXH5rVWcajcHENja1rk7AvXJgAwzxlZGOneyHyePA5Pdj5UU1ENeEoBeZtpcto2b
+HtyB2GlTq4/yM+JlE07gfd5TyBV3G5VCqLO+BqPs4Khu4L+HNKe/HqfavcUD4POXyJS69eNAm1cg
+QIFDCHAsdmUJDL7W7NEH30E2hs/paFz43MOdfkYUZvKDvsxh+774f2gV2m76jkFn0zBfu4iKPFPl
+uKohPgQcRMAO5dMsPOa/tY5oqNNTBWLYz0HtXQPSpCAEOW0yTG7x9g0u+3T0Ii4qAzbz4/8zPjcd
+WRuj+/3X/k0GntXD631CLf5Elhf7EUCFW2DKl2x1dllscrjuik/O4+QXzQ6fWE8Wp8sT79iQZJtr
+ddP2AnOfJVSlpje7BJ1YaLnsowuynCabcG96oyo6vY2pCNM8yzab5XUSZhfg6W2+08b11G4fHJDI
+oMjuJsrYkaRS3FKWeEQ9BAXa9kgMJuI59gyNIcJ6THDJqYI8KD1FRDUSrdfopi908qnvt/Tx6bnA
+I8QSOSK2O9icpoITVQyC9E8y4zN7X1xyh0K1EUcmtB91VdD+OCh53FBqkNfejW10lPcj3kfPn+iu
+UQ/9dGurggF3VYFvGuHtLSo7oIihe0cG5qQlM2nQAroNmQfd//k4B79LNDCMw37tNg2nAsQ2vSnz
+3Xpj5hgq6mcDjV4pHhd7vf6E8gRLSe2AIjKBFh98iPhytMhT8ohWpJf0HSIF/jsp1/PhY7ya9CX9
+HZnpRi+ac5/BtNPPT+DX4xM72fC9YzL+enzyzBx5Lsvk7gXeAuKK2twa4maPy6OOgFrQvDdpjjlc
+Af8M/bqL2qnGGWjsGN2QOxsBdzgYMxlTJgbcyrDGASQKb2Do+1ROEcWEPs5Slcl5OUIS2Co+ToVt
+hDcImdPAf08LSKOHHcERpSHBHru0MyKU7R6Y+7kQn9nU8Hfu/yEk4EXcoVeIsYgkswdvv/iCbrrQ
+FelQONhPNuA9g8ci2vLHSA9hu10z4BqrUMVdinvRdibEvHtjnBiFKvLjoRRDU8NKECjCmwvTxz0M
+fAghsRybtNQkekByONW86Dg1iunhQNlgDgspB/e5lv8ratoZFBDUqvMPo4mIqjZJIYfhlUjbtbyM
+8l5fMDpFrJ0qmTTMIiTAk4UqFylSlC+oaTy1HyaULEBIa5cxdrSm+AtCTHYPKCG2glndPDIa3052
+rZlKdLsSzBtQ7fjngYRTEhYQHrO+i/DjXsKb/MYObzfPG3dya9TrUgE5qdwV+7A+9jXtO/j+6sGs
+py10s3/fPSzzu2wfOTQcctdGUBRHqxldVhtyM4euLbqrqJCamgdQtf/y8z+wTMfcSOfcouHRseBc
+ybbY+crcZb4t8BULzJLDepN7PXxBjm7F0h1lvoKrN3gqgR1vrI2ANByzXXVDIa0cm94TG7/9Rt06
+2zxKttE+aBld44Ivc5N+8zeNtzguaAWWRWKXmf59KnHDvFScI3jkA9ceOMIDXxkqcIwTf+pmqAzT
+ajHAYxoEfWQOXejIgBJaMW0/ibsw6fCZu44RLq3f/ukAUc8Tou/tIPmGTz88Dg7+Sw1Sy62iDngt
+2Vz9USfsXkLryWr0HUFSi1FTIV+Y2+r0jbIN21YFFS9m9FYLpEuQVD8Zg5TplSYOJ6fuez1f4U/r
+MgFDe/ZsNMKWZUAqmkLQOOML877KopQeVE+mL9ZRav/k6Vg8fUIga7PJBmuzT78Esj8fiyef+9nG
+MIiQG/AAtYPhi1qJh90PurredbF1UIeMZV8r4Fo9CPkqGD4W0HhStd6lIA/0fSkXoeZdDX+1dtLA
+hG7BYAozK+fJWm6UoGX/8vPfB/Bv+zy6y3UWJyPxxLpy98CML3Dglhvlcu1+RXiRBoTa7GTQpMy0
+Te01uWD38T2q+HpDBMQx7xGUyuJf/xRIf+TV6yX3cYCUNv1ZY4m/cEITSOMbYqNqnMXmmsOPxNCf
+RGDtjm6UHKglzQ0jXELc2dNtXjX02G7C3tewfhuxFXNt0t74+TUjgxsPwm2rmeIoaoLR8XvJnW/u
+Q4d6FCxBtJ9xz7E+45pCF0/gpnNjSv20yp7M5Jn25ooJSmyyHzV+JJujWIjRBzcmyzCyFsj9rHFL
+TBvXgxLk/Sbg8LsrgwfBrltt4zFj8GHCIvH9IYoOeDdqSAFjLE7oj39d+AbbXxAR1hwMjP/mRCsK
+EHcbpWUf5FOG7N475ndcrT661xIKWap8aVWDW3o4w76TcQBKToiYwavaUcGhdklvTZpI5GGaWPYf
+0guBevDdhhJB8IwQYQ5GLUC20e1QxD4JylkKBYeiFVMV4+IPRetTpwhBiXIYagG0DQuHovaZpda4
+2YPRCoC9az8Utb+21PpoczCCAXYcCw9FNKSWxvvfVu6FSX7V9DCUfz4OQ9ShyP6C3ri2b7EehlKE
++f0VvThnC3lw11c3WKEEJ9z4kI/jwWP/8te/cYI2ONTOvsSg4f9rBLxodrAdIuzLjVy8F2/KHCKP
+VpCo8xFUpU3TA5sLgt8AdJcvg8uS/Ab/PputVHory0a+Yg6Yg3zOX5MxKWRwp60zj/Rz9k7mbEVo
+UHfcOTsXJ+7+SFtK3b5sxP2UNoBfMUAuRdogbhO9mSTzqgs0VR2/BX0YfCTIn1gHZA/xl3KhqkO6
+IUQRCPBQOn+K+clLewXB7v5wVMPfUPj/Adm2XOUrZ/0ahLcWTXlA77a7/VDBXM/+oytqPSVA5621
+do5iBvUtYve35A7ETIAcsOGBvIxOog38VCZlnI8TGve+LjghDtZ0Go9VYU5eyXHE0kOujC7l4sZl
+XZ8mfGQR/qcE5PHapfgJS7E5mtyuWST2KOPb+D8woHuItVOM5Mdd8qBzlYcRWbu02UpW1TzvKfF/
+KfrfE2WvWLWSxZpeI2xdSpntS9q7d+/+DU6PjJQNSgAA
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ### Reconstruct README_qss_zone_retest_strategy_draft.md
 
@@ -1219,114 +767,50 @@ No compile, replay, parity check, novice study or performance test was run for t
 
 ### Reconstruct work/build_zone_strategy_draft.py
 
-```python
-from pathlib import Path
+<!-- QSS-HISTORY-BLOCK v1 sha256=3130da35bb79a145af34fae2d5fe86eb77c70245131850dec11c28afab9076da -->
+<details>
+<summary>Archived python block · 6362 bytes</summary>
 
-
-ROOT = Path(__file__).resolve().parent.parent
-source = (ROOT / "outputs/qss_zone_retest_guided_draft.pine").read_text()
-
-
-def replace_once(before: str, after: str) -> None:
-    global source
-    if source.count(before) != 1:
-        raise ValueError(f"Expected one source section, found {source.count(before)}")
-    source = source.replace(before, after, 1)
-
-
-replace_once(
-    'indicator("QSS Zone Retest [Guided Study Draft]", shorttitle="QSS Zone", overlay=true)',
-    '''strategy("QSS Zone Retest [Strategy Draft]", shorttitle="Zone BT", overlay=true,
-     initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=1,
-     commission_type=strategy.commission.percent, commission_value=0.05, slippage=1,
-     margin_long=100, margin_short=100, pyramiding=0, calc_on_every_tick=false,
-     calc_on_order_fills=false, process_orders_on_close=true, fill_orders_on_standard_ohlc=true)''',
-)
-replace_once(
-    "// Educational candidate study. This script does not submit or simulate orders.\n"
-    "// Derived from zone_retest_module.pine, blob 2a0728db2ae9bbbb152b9c9f6879cdb392d717f0.\n"
-    "// See README_qss_zone_retest_guided_draft.md for differences and limitations.",
-    "// Simulation draft paired with qss_zone_retest_guided_draft.pine.\n"
-    "// Orders are handled by TradingView's strategy emulator.\n"
-    "// See README_qss_zone_retest_strategy_draft.md for assumptions and limits.",
-)
-replace_once(
-    'bool showPanel = input.bool(true, "Show guided panel", group="Display")',
-    'bool showPanel = input.bool(true, "Show guided panel", group="Display")\n'
-    'bool showBracket = input.bool(true, "Show open simulated bracket", group="Display")',
-)
-replace_once(
-    "// These are previews based on the signal close. Position size and actual\n"
-    "// execution are outside this study. No position-availability check is made.",
-    "// Candidate previews use the signal close. Position availability affects\n"
-    "// the order request below, not the candidate calculation.",
-)
-replace_once(
-    'var string lastKind = "None recorded"',
-    '''// Candidate state follows the guided study. Position availability affects
-// only the order request, so both scripts retain the same candidate rules.
-var string lastOrderNote = "No request recorded"
-var string lastOrderTime = ""
-var float requestedStop = na
-var float requestedTarget = na
-if longCandidate or shortCandidate
-    lastOrderTime := str.format_time(time, "yyyy-MM-dd HH:mm", syminfo.timezone)
-    if strategy.position_size == 0
-        if longCandidate
-            requestedStop := longStop
-            requestedTarget := close + longRisk * targetR
-            strategy.entry("Long", strategy.long)
-            strategy.exit("Long bracket", from_entry="Long", stop=requestedStop, limit=requestedTarget)
-            lastOrderNote := "Long request submitted to emulator"
-        else
-            requestedStop := shortStop
-            requestedTarget := close - shortRisk * targetR
-            strategy.entry("Short", strategy.short)
-            strategy.exit("Short bracket", from_entry="Short", stop=requestedStop, limit=requestedTarget)
-            lastOrderNote := "Short request submitted to emulator"
-    else
-        lastOrderNote := "Candidate skipped while position open"
-
-var string lastKind = "None recorded"''',
-)
-replace_once(
-    'nextCondition := "Review the preview levels and pattern. No order was placed."',
-    'nextCondition := "Review the candidate and the emulator request below."',
-)
-replace_once(
-    'var table panel = table.new(position.top_right, 2, 10,',
-    'var table panel = table.new(position.top_right, 2, 13,',
-)
-replace_once('"QSS Zone Guide", bgcolor=labelBg', '"QSS Zone Test", bgcolor=labelBg')
-replace_once('"Study draft · " + timeframe.period', '"Strategy draft · " + timeframe.period')
-replace_once(
-    'table.cell(panel, 0, 9, "Study only", bgcolor=labelBg, text_color=color.white)\n'
-    '        table.cell(panel, 1, 9, "No orders. Preview uses the candidate close.", bgcolor=valueBg, text_color=color.silver)',
-    '''table.cell(panel, 0, 9, "Simulation only", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 9, "Check Properties for costs and size. Levels use the candidate close.", bgcolor=valueBg, text_color=color.silver)
-        string requestText = lastOrderNote + (lastOrderTime == "" ? "" : " · " + lastOrderTime + " " + syminfo.timezone)
-        string positionText = strategy.position_size > 0 ? "Long · " + str.tostring(strategy.position_size) : strategy.position_size < 0 ? "Short · " + str.tostring(math.abs(strategy.position_size)) : "Flat"
-        table.cell(panel, 0, 10, "Last request decision", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 10, requestText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 11, "Emulator position", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 11, positionText, bgcolor=valueBg, text_color=color.white)
-        string bracketText = strategy.position_size == 0 ? "No open position" : "Stop " + f_price(requestedStop) + " / target " + f_price(requestedTarget)
-        table.cell(panel, 0, 12, "Open bracket", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 12, bracketText, bgcolor=valueBg, text_color=color.white)''',
-)
-replace_once('table.clear(panel, 0, 0, 1, 9)', 'table.clear(panel, 0, 0, 1, 12)')
-replace_once(
-    'alertcondition(longCandidate, "Long zone candidate", "QSS Zone Guide: long candidate on a closed chart bar. Study only.")\n'
-    'alertcondition(shortCandidate, "Short zone candidate", "QSS Zone Guide: short candidate on a closed chart bar. Study only.")\n',
-    '''// These levels belong to the requested bracket for the open emulator position.
-plot(showBracket and strategy.position_size != 0 ? strategy.position_avg_price : na, "Open simulated entry", color=color.aqua, linewidth=2, style=plot.style_linebr)
-plot(showBracket and strategy.position_size != 0 ? requestedStop : na, "Open simulated stop", color=color.red, linewidth=2, style=plot.style_linebr)
-plot(showBracket and strategy.position_size != 0 ? requestedTarget : na, "Open simulated target", color=color.green, linewidth=2, style=plot.style_linebr)
-''',
-)
-
-(ROOT / "outputs/qss_zone_retest_strategy_draft.pine").write_text(source)
+```text
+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
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 
 ## Zone retest beginner walkthrough
@@ -1337,91 +821,97 @@ The lesson uses the displayed OANDA:XAUUSD five-minute bars from December 11, 20
 
 ### Reconstruct qss_zone_retest_beginner_walkthrough.html
 
-```html
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QSS Zone Retest | Guided chart walkthrough</title>
-<style>
-:root{color-scheme:dark;--bg:#101722;--card:#192434;--line:#384b60;--ink:#f1f5fa;--muted:#b6c6d7;--blue:#8fc7ff;--gold:#f3c66d;--up:#62dfad;--down:#ff8c94}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,sans-serif}main{max-width:1120px;margin:auto;padding:30px 18px 48px}h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(30px,5vw,46px);line-height:1.1;letter-spacing:-.035em}h2{font-size:24px}h3{font-size:18px}.eyebrow{color:var(--blue);font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:750}.muted,small,footer{color:var(--muted)}.card{margin-top:20px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}.notice{margin:16px 0 0;border-left:3px solid var(--gold);padding:7px 14px;color:var(--muted)}.layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(235px,.8fr);gap:18px;align-items:start}.chart{display:block;width:100%;height:auto;background:#111a26;border-radius:10px}.legend,.controls,.steps,.choices{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.legend{font-size:13px;color:var(--muted);margin:10px 0}.key{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px}.up{background:var(--up)}.down{background:var(--down)}.gold{background:var(--gold)}button{font:inherit;color:var(--ink);background:#26364a;border:1px solid #52677d;border-radius:9px;padding:8px 13px;cursor:pointer}button:disabled{opacity:.45;cursor:default}button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}.primary{background:#185b96;border-color:#75b8fa}.steps{margin:14px 0}.steps button{font-size:13px;padding:6px 10px}.steps button[aria-current=step]{background:#195e9e;border-color:var(--blue)}.controls{justify-content:space-between;margin-top:12px}.status{display:inline-block;color:var(--blue);font-size:13px;font-weight:700;background:#263a50;border-radius:20px;padding:4px 10px;margin-bottom:10px}.facts{margin:0}.facts div{padding:8px 0;border-bottom:1px solid var(--line)}.facts dt{font-size:13px;color:var(--muted)}.facts dd{margin:0;font-weight:650}.choices{align-items:stretch}.choices button{text-align:left}.feedback{margin:12px 0 0;color:var(--blue);min-height:1.5em}.terms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.term{border:1px solid var(--line);border-radius:10px;padding:12px}.term p{color:var(--muted);font-size:14px;margin:0}footer{font-size:13px;margin-top:20px}svg text{font-family:system-ui,-apple-system,sans-serif}@media(max-width:760px){.layout,.terms{grid-template-columns:1fr}.card{padding:14px}main{padding:20px 12px 35px}}
-</style>
-</head>
-<body>
-<main>
-<header><p class="eyebrow">QSS learning guide</p><h1>Follow a zone break and retest</h1><p class="muted">Step through a real OANDA gold chart example. See why a close through a zone, a touch, and a confirmed retest are different events. <a href="#words" style="color:var(--blue)">Read the chart words</a>.</p></header>
-<p class="notice">This historical teaching excerpt comes from Bar Replay of the original zone strategy. It used a 5-minute chart, 15-minute zones and 1/1 pivots. No broker or Paper Trading orders were placed. The example does not establish profitability or an executable fill.</p>
-<section class="card" aria-labelledby="chart-title">
-<p class="eyebrow">Chart walkthrough</p><h2 id="chart-title">December 11, 2026 · OANDA:XAUUSD</h2>
-<div id="steps" class="steps" aria-label="Walkthrough steps"></div>
-<div class="layout"><div>
-<svg id="chart" class="chart" viewBox="0 0 740 350" role="img" aria-label="Historical five-minute candles and frozen zone band"></svg>
-<div class="legend"><span><i class="key up"></i>Close above open</span><span><i class="key down"></i>Close below open</span><span><i class="key gold"></i>Frozen zone</span></div>
-<div class="controls"><button id="prev" type="button">Previous</button><span id="progress" class="muted"></span><button id="next" type="button" class="primary">Next step</button></div>
-</div><div aria-live="polite"><span id="status" class="status"></span><h3 id="heading"></h3><p id="description"></p><dl id="facts" class="facts"></dl></div></div>
-</section>
-<section class="card"><p class="eyebrow">If the setup changes</p><h2>What can end the wait?</h2><p>A long retest can be cancelled when a later candle closes below the band’s lower edge. Here that edge was 3,704.816. A close inside the band can leave the setup pending.</p><p class="muted">The original script also expires a pending retest when its age exceeds the configured maximum of 20 chart bars. An opposite break can replace the pending direction. An accepted entry clears the corresponding pending state.</p></section>
-<section class="card"><p class="eyebrow">Check your understanding</p><h2>Why did the 4:45 bar remain pending?</h2><p class="muted">Choose the explanation that matches the chart rules.</p>
-<div id="choices" class="choices"><button type="button" data-answer="a">It touched the band but closed inside it.</button><button type="button" data-answer="b">It closed above the band with an upward body.</button><button type="button" data-answer="c">The price never approached the band.</button></div><p id="feedback" class="feedback" aria-live="polite"></p></section>
-<section class="card" id="words"><p class="eyebrow">Chart words</p><h2>Three things to recognize</h2><div class="terms">
-<div class="term"><h3>Candle</h3><p>Each candle summarizes five minutes. Its body spans the open and close. Its thin lines show the high and low.</p></div>
-<div class="term"><h3>Zone</h3><p>A price band around a confirmed swing level. In this example, resistance was 3,704.816–3,709.614 before the break.</p></div>
-<div class="term"><h3>RT+</h3><p>A long break-retest pattern on a later candle. The original strategy can request a simulated entry when its other conditions allow it.</p></div>
-</div></section>
-<footer>Chart times are the displayed bar times from the replay. The original script and its settings were inspected in TradingView. The guided drafts still need their own compilation and replay. This guide uses a short historical excerpt and does not predict what happens next.</footer>
-</main>
-<script>
-const bars=[
- ['4:15 PM',3705.615,3710.910,3704.645,3709.125],
- ['4:20 PM',3709.065,3719.915,3708.065,3718.065],
- ['4:25 PM',3718.010,3720.860,3711.530,3711.850],
- ['4:30 PM',3712.070,3716.705,3710.360,3711.655],
- ['4:35 PM',3711.605,3714.500,3710.255,3714.360],
- ['4:40 PM',3714.415,3715.035,3710.190,3711.665],
- ['4:45 PM',3711.730,3711.840,3707.555,3708.890],
- ['4:50 PM',3708.920,3711.705,3707.190,3711.365]
-];
-const band=[3704.816,3709.614];
-const stages=[
- {label:'Before the break',end:0,status:'Resistance',title:'A wick crosses the edge',text:'The 4:15 candle reached above 3,709.614, but closed at 3,709.125. The close stayed below the top of the band, so this was not a confirmed upward break.'},
- {label:'Break',end:1,status:'Pending long retest',title:'The close moves above the band',text:'The 4:20 close was 3,718.065. The previous close was at or below the top edge. The model froze the broken band and waited for a later bar.'},
- {label:'Wait',end:5,status:'Still pending',title:'Price stays above the band',text:'The next four candles stayed above the frozen band at their lows. The model continued waiting for a later overlap.'},
- {label:'Touch',end:6,status:'Pending after a touch',title:'A touch alone is insufficient',text:'At 4:45 the low reached 3,707.555 and the close was 3,708.890, inside the band. The candle closed below its open. The pending setup remained valid because the close stayed above the lower edge.'},
- {label:'Confirm',end:7,status:'RT+ confirmed',title:'A later candle closes back above',text:'At 4:50 the low was 3,707.190 and the close was 3,711.365. The candle overlapped the band and closed above both the top and its open. The original script marked RT+ and cleared the pending band.'}
-];
-const el=id=>document.getElementById(id),price=v=>v.toLocaleString('en-US',{minimumFractionDigits:3,maximumFractionDigits:3});
-let stage=0;
-function draw(end){
- const left=56,right=622,top=20,bottom=297,min=3703,max=3723,dx=(right-left)/bars.length;
- const y=v=>top+(max-v)/(max-min)*(bottom-top),x=i=>left+dx*(i+.5);
- let s='';
- for(const v of [3704,3708,3712,3716,3720]){let p=y(v);s+='<line x1="'+left+'" x2="'+right+'" y1="'+p+'" y2="'+p+'" stroke="#344355"/><text x="49" y="'+(p+4)+'" font-size="12" text-anchor="end" fill="#b6c6d7">'+v.toLocaleString('en-US')+'</text>';}
- const edge=x(end)+dx/2;
- s+='<rect x="'+left+'" y="'+y(band[1])+'" width="'+(edge-left)+'" height="'+(y(band[0])-y(band[1]))+'" fill="#f3c66d" opacity=".20"/>';
- for(const [v,label] of [[band[1],'Top'],[band[0],'Bottom']]){let p=y(v);s+='<line x1="'+left+'" x2="'+right+'" y1="'+p+'" y2="'+p+'" stroke="#f3c66d" stroke-dasharray="5 4"/><text x="629" y="'+(p-2)+'" font-size="12" fill="#f3c66d">'+label+'</text><text x="629" y="'+(p+12)+'" font-size="12" fill="#f3c66d">'+price(v)+'</text>';}
- s+='<rect x="'+(x(end)-dx/2+3)+'" y="'+top+'" width="'+(dx-6)+'" height="'+(bottom-top)+'" rx="4" fill="#8fc7ff" opacity=".09"/>';
- for(let i=0;i<=end;i++){let [time,o,h,l,c]=bars[i],px=x(i),color=c>=o?'#62dfad':'#ff8c94';s+='<line x1="'+px+'" x2="'+px+'" y1="'+y(h)+'" y2="'+y(l)+'" stroke="'+color+'" stroke-width="2"/><rect x="'+(px-14)+'" y="'+Math.min(y(o),y(c))+'" width="28" height="'+Math.max(2,Math.abs(y(o)-y(c)))+'" rx="2" fill="'+color+'"/><text x="'+px+'" y="322" font-size="12" text-anchor="middle" fill="#b6c6d7">'+time.replace(' PM','')+'</text>';}
- s+='<text x="'+left+'" y="342" font-size="11" fill="#b6c6d7">Chart time · PM</text>';
- el('chart').innerHTML=s;
-}
-function render(){
- const st=stages[stage],b=bars[st.end];draw(st.end);
- el('steps').innerHTML=stages.map((v,i)=>'<button type="button" data-step="'+i+'" '+(i===stage?'aria-current="step"':'')+'>'+(i+1)+'. '+v.label+'</button>').join('');
- el('status').textContent=st.status;el('heading').textContent=st.title;el('description').textContent=st.text;
- el('progress').textContent='Step '+(stage+1)+' of '+stages.length;el('prev').disabled=stage===0;el('next').disabled=stage===stages.length-1;
- el('facts').innerHTML=[['Selected candle',b[0]],['Open / high',price(b[1])+' / '+price(b[2])],['Low / close',price(b[3])+' / '+price(b[4])]].map(v=>'<div><dt>'+v[0]+'</dt><dd>'+v[1]+'</dd></div>').join('');
-}
-el('steps').addEventListener('click',e=>{let b=e.target.closest('button[data-step]');if(b){stage=Number(b.dataset.step);render();el('steps').querySelector('[data-step="'+stage+'"]').focus();}});
-el('prev').addEventListener('click',()=>{stage=Math.max(0,stage-1);render()});
-el('next').addEventListener('click',()=>{stage=Math.min(stages.length-1,stage+1);render()});
-el('choices').addEventListener('click',e=>{let b=e.target.closest('button[data-answer]');if(b)el('feedback').textContent=b.dataset.answer==='a'?'Correct. The close stayed inside the band, so the required close above the top had not happened.':'Look at the 4:45 close and compare it with the band’s top. The low entered the band, but the close stayed inside it.';});
-render();
-</script>
-</body>
-</html>
+<!-- QSS-HISTORY-BLOCK v1 sha256=e81b13cfb57f9049333ba8e7f291817e98d4f0d54aa22bc8c2dda70ebadb4249 -->
+<details>
+<summary>Archived html block · 11388 bytes</summary>
+
+```text
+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
+AGv6y4kL/YHxp0+f/hdcGek/fCwAAA==
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 
 ## Zone draft close-to-band context
@@ -1515,409 +1005,128 @@ The following files reconstruct the variant from the guided study. Place the Pin
 
 ### Reconstruct qss_zone_context_study_draft.pine
 
-```pine
-//@version=6
-indicator("QSS Zone Retest [Context Study Draft]", shorttitle="Zone Context", overlay=true, max_labels_count=20)
+<!-- QSS-HISTORY-BLOCK v1 sha256=9aa531f16ccb7b2d046703a12969a1c9d6f8e88032ed229f2dbc1c04b86da9c5 -->
+<details>
+<summary>Archived pine block · 27655 bytes</summary>
 
-// Educational candidate study. This script does not submit or simulate orders.
-// Derived from zone_retest_module.pine, blob 2a0728db2ae9bbbb152b9c9f6879cdb392d717f0.
-// Derived from the guided study without changing its candidate rules.
-// See README_qss_zone_context_study.md for differences and limitations.
-
-string zoneTf = input.timeframe("240", "Zone source timeframe", group="Zones")
-int pivotLeft = input.int(3, "Pivot bars left", minval=1, group="Zones")
-int pivotRight = input.int(3, "Pivot confirmation bars right", minval=1, group="Zones", tooltip="A pivot becomes known only after these source bars close.")
-int atrLength = input.int(14, "ATR length", minval=1, group="Zones")
-float zoneAtrWidth = input.float(0.20, "Zone half-width (source ATR)", minval=0.01, step=0.01, group="Zones")
-int retestBars = input.int(20, "Maximum chart bars to wait", minval=1, group="Patterns")
-int stopLookback = input.int(5, "Stop swing lookback", minval=1, group="Preview levels")
-float stopAtrPad = input.float(0.10, "Stop padding (chart ATR)", minval=0.0, step=0.01, group="Preview levels")
-float targetR = input.float(2.0, "Target multiple of stop distance", minval=0.25, step=0.25, group="Preview levels")
-bool useRejections = input.bool(true, "Enable zone rejection candidates", group="Patterns")
-bool useBreakRetest = input.bool(true, "Enable break and retest candidates", group="Patterns")
-bool showZones = input.bool(true, "Show zone bands", group="Display")
-bool showMarkers = input.bool(true, "Show candidate markers", group="Display")
-bool showPanel = input.bool(true, "Show guided panel", group="Display")
-int olderPerSide = input.int(1, "Older pivots per side", minval=0, maxval=2, group="Context only", tooltip="Older bands are reference only. They never trigger a candidate.")
-bool showContextLabels = input.bool(true, "Label older bands", group="Context only")
-
-// Each pivot's band uses the ATR from its own pivot bar. The one-bar offset
-// exposes completed source-timeframe values when used with lookahead_on.
-f_latestLevels() =>
-    float ph = ta.pivothigh(high, pivotLeft, pivotRight)
-    float pl = ta.pivotlow(low, pivotLeft, pivotRight)
-    float srcAtr = ta.atr(atrLength)
-    float hi = ta.valuewhen(not na(ph), ph, 0)
-    float lo = ta.valuewhen(not na(pl), pl, 0)
-    float hiAtr = ta.valuewhen(not na(ph), srcAtr[pivotRight], 0)
-    float loAtr = ta.valuewhen(not na(pl), srcAtr[pivotRight], 0)
-    int hiTime = ta.valuewhen(not na(ph), time[pivotRight], 0)
-    int loTime = ta.valuewhen(not na(pl), time[pivotRight], 0)
-    [hi[1], hiAtr[1], hiTime[1], lo[1], loAtr[1], loTime[1]]
-
-[swingHigh, swingHighAtr, swingHighTime, swingLow, swingLowAtr, swingLowTime] = request.security(
-     syminfo.tickerid, zoneTf, f_latestLevels(),
-     gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-
-if timeframe.in_seconds() >= timeframe.in_seconds(zoneTf)
-    runtime.error("Choose a zone source timeframe higher than the chart timeframe.")
-
-// Older confirmed pivots provide chart context only. They do not feed the
-// rejection, break, retest, preview or alert conditions below.
-f_olderLevels() =>
-    float ph = ta.pivothigh(high, pivotLeft, pivotRight)
-    float pl = ta.pivotlow(low, pivotLeft, pivotRight)
-    float a = ta.atr(atrLength)
-    float h1 = ta.valuewhen(not na(ph), ph, 1)
-    float h2 = ta.valuewhen(not na(ph), ph, 2)
-    float l1 = ta.valuewhen(not na(pl), pl, 1)
-    float l2 = ta.valuewhen(not na(pl), pl, 2)
-    float ha1 = ta.valuewhen(not na(ph), a[pivotRight], 1)
-    float ha2 = ta.valuewhen(not na(ph), a[pivotRight], 2)
-    float la1 = ta.valuewhen(not na(pl), a[pivotRight], 1)
-    float la2 = ta.valuewhen(not na(pl), a[pivotRight], 2)
-    int ht1 = ta.valuewhen(not na(ph), time[pivotRight], 1)
-    int ht2 = ta.valuewhen(not na(ph), time[pivotRight], 2)
-    int lt1 = ta.valuewhen(not na(pl), time[pivotRight], 1)
-    int lt2 = ta.valuewhen(not na(pl), time[pivotRight], 2)
-    int hc1 = ta.valuewhen(not na(ph), time_close, 1)
-    int hc2 = ta.valuewhen(not na(ph), time_close, 2)
-    int lc1 = ta.valuewhen(not na(pl), time_close, 1)
-    int lc2 = ta.valuewhen(not na(pl), time_close, 2)
-    [h1[1], ha1[1], ht1[1], hc1[1], h2[1], ha2[1], ht2[1], hc2[1], l1[1], la1[1], lt1[1], lc1[1], l2[1], la2[1], lt2[1], lc2[1]]
-
-[oldH1, oldHA1, oldHT1, oldHC1, oldH2, oldHA2, oldHT2, oldHC2, oldL1, oldLA1, oldLT1, oldLC1, oldL2, oldLA2, oldLT2, oldLC2] = request.security(
-     syminfo.tickerid, zoneTf, f_olderLevels(),
-     gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-
-// The guided study pauses candidates on synthetic-price charts.
-bool usableChart = chart.is_standard
-float resistanceTop = swingHigh + swingHighAtr * zoneAtrWidth
-float resistanceBottom = swingHigh - swingHighAtr * zoneAtrWidth
-float supportTop = swingLow + swingLowAtr * zoneAtrWidth
-float supportBottom = swingLow - swingLowAtr * zoneAtrWidth
-bool newResistance = not na(swingHighTime) and (na(swingHighTime[1]) or swingHighTime != swingHighTime[1])
-bool newSupport = not na(swingLowTime) and (na(swingLowTime[1]) or swingLowTime != swingLowTime[1])
-float chartAtr = ta.atr(atrLength)
-
-bool inSupport = not na(supportBottom) and low <= supportTop and high >= supportBottom
-bool inResistance = not na(resistanceBottom) and high >= resistanceBottom and low <= resistanceTop
-bool bullRejection = usableChart and barstate.isconfirmed and useRejections and inSupport and close > supportTop and close > open
-bool bearRejection = usableChart and barstate.isconfirmed and useRejections and inResistance and close < resistanceBottom and close < open
-
-var bool waitLong = false
-var bool waitShort = false
-var int longBreakBar = na
-var int shortBreakBar = na
-var float flippedSupportBottom = na
-var float flippedSupportTop = na
-var float flippedResistanceBottom = na
-var float flippedResistanceTop = na
-var string lastTransition = "None recorded"
-var string transitionTime = ""
-var int lastClosedIndex = na
-string transition = ""
-bool retestEnded = false
-
-bool breakUp = usableChart and barstate.isconfirmed and useBreakRetest and not newResistance and not na(resistanceTop) and close > resistanceTop and close[1] <= resistanceTop
-bool breakDown = usableChart and barstate.isconfirmed and useBreakRetest and not newSupport and not na(supportBottom) and close < supportBottom and close[1] >= supportBottom
-
-if usableChart and barstate.isconfirmed
-    if breakUp
-        waitLong := true
-        longBreakBar := bar_index
-        flippedSupportBottom := resistanceBottom
-        flippedSupportTop := resistanceTop
-        waitShort := false
-        transition := "Long break armed a retest"
-    if breakDown
-        waitShort := true
-        shortBreakBar := bar_index
-        flippedResistanceBottom := supportBottom
-        flippedResistanceTop := supportTop
-        waitLong := false
-        transition := "Short break armed a retest"
-    if waitLong and (bar_index - longBreakBar > retestBars or close < flippedSupportBottom)
-        transition := bar_index - longBreakBar > retestBars ? "Long retest expired" : "Long retest cancelled below band"
-        retestEnded := true
-        waitLong := false
-    if waitShort and (bar_index - shortBreakBar > retestBars or close > flippedResistanceTop)
-        transition := bar_index - shortBreakBar > retestBars ? "Short retest expired" : "Short retest cancelled above band"
-        retestEnded := true
-        waitShort := false
-
-bool longTouch = waitLong and bar_index > longBreakBar and low <= flippedSupportTop and high >= flippedSupportBottom
-bool shortTouch = waitShort and bar_index > shortBreakBar and high >= flippedResistanceBottom and low <= flippedResistanceTop
-bool bullRetest = usableChart and barstate.isconfirmed and useBreakRetest and longTouch and close > flippedSupportTop and close > open
-bool bearRetest = usableChart and barstate.isconfirmed and useBreakRetest and shortTouch and close < flippedResistanceBottom and close < open
-bool longPattern = bullRejection or bullRetest
-bool shortPattern = bearRejection or bearRetest
-
-// These are previews based on the signal close. Position size and actual
-// execution are outside this study. No position-availability check is made.
-float longStop = ta.lowest(low, stopLookback) - chartAtr * stopAtrPad
-float shortStop = ta.highest(high, stopLookback) + chartAtr * stopAtrPad
-float longRisk = close - longStop
-float shortRisk = shortStop - close
-bool longCandidate = longPattern and not shortPattern and not na(longRisk) and longRisk > syminfo.mintick
-bool shortCandidate = shortPattern and not longPattern and not na(shortRisk) and shortRisk > syminfo.mintick
-bool conflict = longPattern and shortPattern
-
-var string lastKind = "None recorded"
-var string lastTime = ""
-var float lastEntry = na
-var float lastStop = na
-var float lastTarget = na
-var string currentState = "Waiting for a confirmed chart bar"
-var string nextCondition = ""
-
-if usableChart and barstate.isconfirmed
-    if longCandidate
-        lastKind := bullRetest ? "Long break retest" : "Long zone rejection"
-        lastTime := str.format_time(time, "yyyy-MM-dd HH:mm", syminfo.timezone)
-        lastEntry := close
-        lastStop := longStop
-        lastTarget := close + longRisk * targetR
-        waitLong := false
-        transition := "Long candidate recorded"
-    if shortCandidate
-        lastKind := bearRetest ? "Short break retest" : "Short zone rejection"
-        lastTime := str.format_time(time, "yyyy-MM-dd HH:mm", syminfo.timezone)
-        lastEntry := close
-        lastStop := shortStop
-        lastTarget := close - shortRisk * targetR
-        waitShort := false
-        transition := "Short candidate recorded"
-    if longCandidate or shortCandidate
-        currentState := "Candidate on last closed bar"
-        nextCondition := "Review the preview levels and pattern. No order was placed."
-    else if conflict
-        currentState := "Both directions detected"
-        nextCondition := "No candidate recorded on this bar."
-    else if longPattern or shortPattern
-        currentState := "Pattern without usable stop distance"
-        nextCondition := "No candidate recorded on this bar."
-    else if retestEnded
-        currentState := "Retest ended without a candidate"
-        nextCondition := transition + ". A new break can start another retest."
-    else if waitLong
-        currentState := "Waiting for long retest"
-        nextCondition := "A later bar must touch the frozen band and close above it."
-    else if waitShort
-        currentState := "Waiting for short retest"
-        nextCondition := "A later bar must touch the frozen band and close below it."
-    else if na(supportBottom) and na(resistanceTop)
-        currentState := "Waiting for confirmed zones"
-        nextCondition := "Pivots need source bars on both sides to confirm."
-    else
-        currentState := "No pending retest"
-        nextCondition := "Watch for a zone rejection or a close through a zone."
-    lastClosedIndex := bar_index
-    if transition != ""
-        lastTransition := transition
-        transitionTime := str.format_time(time, "yyyy-MM-dd HH:mm", syminfo.timezone)
-
-// Suppress an older band if it overlaps an active band. Among older
-// bands, a newer pivot has priority. Equal timestamps favor a high.
-f_overlap(float aLo, float aHi, float bLo, float bHi) =>
-    not na(aLo) and not na(aHi) and not na(bLo) and not na(bHi) and aLo <= bHi and bLo <= aHi
-
-f_blocked(float lo, float hi, int pivotTime, int rank, bool eligible, float otherLo, float otherHi, int otherTime, int otherRank) =>
-    eligible and (otherTime > pivotTime or (otherTime == pivotTime and otherRank < rank)) and f_overlap(lo, hi, otherLo, otherHi)
-
-float h1Lo = oldH1 - oldHA1 * zoneAtrWidth
-float h1Hi = oldH1 + oldHA1 * zoneAtrWidth
-float h2Lo = oldH2 - oldHA2 * zoneAtrWidth
-float h2Hi = oldH2 + oldHA2 * zoneAtrWidth
-float l1Lo = oldL1 - oldLA1 * zoneAtrWidth
-float l1Hi = oldL1 + oldLA1 * zoneAtrWidth
-float l2Lo = oldL2 - oldLA2 * zoneAtrWidth
-float l2Hi = oldL2 + oldLA2 * zoneAtrWidth
-bool h1Eligible = olderPerSide >= 1 and not na(oldHT1) and not na(h1Lo) and not f_overlap(h1Lo, h1Hi, supportBottom, supportTop) and not f_overlap(h1Lo, h1Hi, resistanceBottom, resistanceTop)
-bool h2Eligible = olderPerSide >= 2 and not na(oldHT2) and not na(h2Lo) and not f_overlap(h2Lo, h2Hi, supportBottom, supportTop) and not f_overlap(h2Lo, h2Hi, resistanceBottom, resistanceTop)
-bool l1Eligible = olderPerSide >= 1 and not na(oldLT1) and not na(l1Lo) and not f_overlap(l1Lo, l1Hi, supportBottom, supportTop) and not f_overlap(l1Lo, l1Hi, resistanceBottom, resistanceTop)
-bool l2Eligible = olderPerSide >= 2 and not na(oldLT2) and not na(l2Lo) and not f_overlap(l2Lo, l2Hi, supportBottom, supportTop) and not f_overlap(l2Lo, l2Hi, resistanceBottom, resistanceTop)
-bool h1Visible = h1Eligible and not f_blocked(h1Lo, h1Hi, oldHT1, 0, h2Eligible, h2Lo, h2Hi, oldHT2, 1) and not f_blocked(h1Lo, h1Hi, oldHT1, 0, l1Eligible, l1Lo, l1Hi, oldLT1, 2) and not f_blocked(h1Lo, h1Hi, oldHT1, 0, l2Eligible, l2Lo, l2Hi, oldLT2, 3)
-bool h2Visible = h2Eligible and not f_blocked(h2Lo, h2Hi, oldHT2, 1, h1Eligible, h1Lo, h1Hi, oldHT1, 0) and not f_blocked(h2Lo, h2Hi, oldHT2, 1, l1Eligible, l1Lo, l1Hi, oldLT1, 2) and not f_blocked(h2Lo, h2Hi, oldHT2, 1, l2Eligible, l2Lo, l2Hi, oldLT2, 3)
-bool l1Visible = l1Eligible and not f_blocked(l1Lo, l1Hi, oldLT1, 2, h1Eligible, h1Lo, h1Hi, oldHT1, 0) and not f_blocked(l1Lo, l1Hi, oldLT1, 2, h2Eligible, h2Lo, h2Hi, oldHT2, 1) and not f_blocked(l1Lo, l1Hi, oldLT1, 2, l2Eligible, l2Lo, l2Hi, oldLT2, 3)
-bool l2Visible = l2Eligible and not f_blocked(l2Lo, l2Hi, oldLT2, 3, h1Eligible, h1Lo, h1Hi, oldHT1, 0) and not f_blocked(l2Lo, l2Hi, oldLT2, 3, h2Eligible, h2Lo, h2Hi, oldHT2, 1) and not f_blocked(l2Lo, l2Hi, oldLT2, 3, l1Eligible, l1Lo, l1Hi, oldLT1, 2)
-
-color resistanceColor = color.rgb(225, 95, 95)
-color supportColor = color.rgb(55, 170, 120)
-color pendingColor = color.rgb(55, 155, 205)
-bool drawBands = showZones and usableChart
-resTopPlot = plot(drawBands ? resistanceTop : na, "Resistance top", color=color.new(resistanceColor, 20), style=plot.style_linebr)
-resBottomPlot = plot(drawBands ? resistanceBottom : na, "Resistance bottom", color=color.new(resistanceColor, 20), style=plot.style_linebr)
-supTopPlot = plot(drawBands ? supportTop : na, "Support top", color=color.new(supportColor, 20), style=plot.style_linebr)
-supBottomPlot = plot(drawBands ? supportBottom : na, "Support bottom", color=color.new(supportColor, 20), style=plot.style_linebr)
-fill(resTopPlot, resBottomPlot, color=color.new(resistanceColor, 88), title="Resistance band")
-fill(supTopPlot, supBottomPlot, color=color.new(supportColor, 88), title="Support band")
-plot(drawBands and waitLong ? flippedSupportTop : na, "Pending long band top", color=pendingColor, linewidth=2, style=plot.style_linebr)
-plot(drawBands and waitLong ? flippedSupportBottom : na, "Pending long band bottom", color=pendingColor, linewidth=2, style=plot.style_linebr)
-plot(drawBands and waitShort ? flippedResistanceTop : na, "Pending short band top", color=color.orange, linewidth=2, style=plot.style_linebr)
-plot(drawBands and waitShort ? flippedResistanceBottom : na, "Pending short band bottom", color=color.orange, linewidth=2, style=plot.style_linebr)
-
-// Neutral bands are older reference pivots. Plots start when the
-// confirmed source value is available and are never shifted backwards.
-color contextColor = color.rgb(140, 151, 168)
-bool drawH1 = drawBands and h1Visible
-bool drawH2 = drawBands and h2Visible
-bool drawL1 = drawBands and l1Visible
-bool drawL2 = drawBands and l2Visible
-// Leave a gap when a slot changes identity, so unrelated pivots do not join.
-bool plotH1 = drawH1 and not na(oldHT1[1]) and oldHT1 == oldHT1[1]
-bool plotH2 = drawH2 and not na(oldHT2[1]) and oldHT2 == oldHT2[1]
-bool plotL1 = drawL1 and not na(oldLT1[1]) and oldLT1 == oldLT1[1]
-bool plotL2 = drawL2 and not na(oldLT2[1]) and oldLT2 == oldLT2[1]
-ctxH1Top = plot(plotH1 ? h1Hi : na, "Prior high 1 top", color=color.new(contextColor, 45), style=plot.style_linebr)
-ctxH1Bot = plot(plotH1 ? h1Lo : na, "Prior high 1 bottom", color=color.new(contextColor, 45), style=plot.style_linebr)
-ctxH2Top = plot(plotH2 ? h2Hi : na, "Prior high 2 top", color=color.new(contextColor, 45), style=plot.style_linebr)
-ctxH2Bot = plot(plotH2 ? h2Lo : na, "Prior high 2 bottom", color=color.new(contextColor, 45), style=plot.style_linebr)
-ctxL1Top = plot(plotL1 ? l1Hi : na, "Prior low 1 top", color=color.new(contextColor, 45), style=plot.style_linebr)
-ctxL1Bot = plot(plotL1 ? l1Lo : na, "Prior low 1 bottom", color=color.new(contextColor, 45), style=plot.style_linebr)
-ctxL2Top = plot(plotL2 ? l2Hi : na, "Prior low 2 top", color=color.new(contextColor, 45), style=plot.style_linebr)
-ctxL2Bot = plot(plotL2 ? l2Lo : na, "Prior low 2 bottom", color=color.new(contextColor, 45), style=plot.style_linebr)
-fill(ctxH1Top, ctxH1Bot, color=color.new(contextColor, 95), title="Prior high 1 band", fillgaps=false)
-fill(ctxH2Top, ctxH2Bot, color=color.new(contextColor, 95), title="Prior high 2 band", fillgaps=false)
-fill(ctxL1Top, ctxL1Bot, color=color.new(contextColor, 95), title="Prior low 1 band", fillgaps=false)
-fill(ctxL2Top, ctxL2Bot, color=color.new(contextColor, 95), title="Prior low 2 band", fillgaps=false)
-
-plotshape(showMarkers and longCandidate and bullRetest, title="Long retest candidate", style=shape.circle, location=location.belowbar, color=pendingColor, size=size.tiny, text="RT+")
-plotshape(showMarkers and shortCandidate and bearRetest, title="Short retest candidate", style=shape.circle, location=location.abovebar, color=color.orange, size=size.tiny, text="RT-")
-plotshape(showMarkers and longCandidate and not bullRetest, title="Long rejection candidate", style=shape.triangleup, location=location.belowbar, color=supportColor, size=size.tiny, text="ZR+")
-plotshape(showMarkers and shortCandidate and not bearRetest, title="Short rejection candidate", style=shape.triangledown, location=location.abovebar, color=resistanceColor, size=size.tiny, text="ZR-")
-
-// Explain the last closed bar without changing any candidate conditions.
-var string lastExplanation = "Waiting for a closed chart bar."
-if usableChart and barstate.isconfirmed
-    if longCandidate or shortCandidate
-        lastExplanation := bullRetest or bearRetest ? "A later bar touched the frozen band and closed back beyond it." : "A bar touched the latest band and closed away from it."
-    else if conflict
-        lastExplanation := "Both directions matched. No candidate was recorded."
-    else if longPattern or shortPattern
-        lastExplanation := "The pattern matched, but the stop preview distance was unavailable or at most one tick."
-    else if retestEnded
-        lastExplanation := transition + ". A new break is needed for another retest."
-    else if waitLong
-        if bar_index == longBreakBar
-            lastExplanation := "The break armed a long retest. A later bar must touch the frozen band."
-        else if not longTouch
-            lastExplanation := "The waiting bar did not touch the frozen long band."
-        else if close <= flippedSupportTop
-            lastExplanation := "The bar touched the band but did not close above its upper edge."
-        else
-            lastExplanation := "The close was above the band, but the candle did not close above its open."
-    else if waitShort
-        if bar_index == shortBreakBar
-            lastExplanation := "The break armed a short retest. A later bar must touch the frozen band."
-        else if not shortTouch
-            lastExplanation := "The waiting bar did not touch the frozen short band."
-        else if close >= flippedResistanceBottom
-            lastExplanation := "The bar touched the band but did not close below its lower edge."
-        else
-            lastExplanation := "The close was below the band, but the candle did not close below its open."
-    else if not useRejections and not useBreakRetest
-        lastExplanation := "Both pattern options are turned off."
-    else if useBreakRetest and ((newResistance and not na(resistanceTop) and close > resistanceTop and close[1] <= resistanceTop) or (newSupport and not na(supportBottom) and close < supportBottom and close[1] >= supportBottom))
-        lastExplanation := "A new pivot band appeared on this bar. A break requires a crossing of an existing band."
-    else if useRejections and inSupport and inResistance
-        lastExplanation := "The bar touched both latest bands without a qualifying rejection."
-    else if useRejections and inSupport
-        lastExplanation := "Support was touched. A rejection needs a close above the band and above the open."
-    else if useRejections and inResistance
-        lastExplanation := "Resistance was touched. A rejection needs a close below the band and below the open."
-    else if na(supportBottom) and na(resistanceTop)
-        lastExplanation := "No confirmed pivot bands are available yet."
-    else
-        lastExplanation := "No enabled pattern matched on this closed bar."
-
-f_price(float value) =>
-    na(value) ? "—" : str.tostring(value, format.mintick)
-
-// Compare the last closed chart price with bands from that same bar.
-f_bandPosition(float price, float bottom, float top, string name) =>
-    na(price) or na(bottom) or na(top) ? name + " unavailable" : (price > top ? "above " : price < bottom ? "below " : "inside ") + name
-
-// Last-bar labels identify context bands and the source confirmation time.
-f_contextLabel(label previous, bool visible, float price, string name, int confirmedAt) =>
-    label result = previous
-    if visible and showContextLabels and not na(price) and not na(confirmedAt)
-        string tip = "Reference only · source " + zoneTf + " · confirmed " + str.format_time(confirmedAt, "yyyy-MM-dd HH:mm", syminfo.timezone) + " " + syminfo.timezone
-        if na(result)
-            result := label.new(bar_index + 2, price, name, xloc=xloc.bar_index, style=label.style_label_left, color=color.rgb(70, 79, 94), textcolor=color.white, size=size.tiny, tooltip=tip)
-        else
-            label.set_xy(result, bar_index + 2, price)
-            label.set_text(result, name)
-            label.set_tooltip(result, tip)
-    else
-        if not na(result)
-            label.delete(result)
-            result := na
-    result
-
-var label h1Label = na
-var label h2Label = na
-var label l1Label = na
-var label l2Label = na
-if barstate.islast
-    h1Label := f_contextLabel(h1Label, drawH1, oldH1, "Prior high 1", oldHC1)
-    h2Label := f_contextLabel(h2Label, drawH2, oldH2, "Prior high 2", oldHC2)
-    l1Label := f_contextLabel(l1Label, drawL1, oldL1, "Prior low 1", oldLC1)
-    l2Label := f_contextLabel(l2Label, drawL2, oldL2, "Prior low 2", oldLC2)
-
-float guideClose = barstate.isconfirmed ? close : close[1]
-float guideSupportBottom = barstate.isconfirmed ? supportBottom : supportBottom[1]
-float guideSupportTop = barstate.isconfirmed ? supportTop : supportTop[1]
-float guideResistanceBottom = barstate.isconfirmed ? resistanceBottom : resistanceBottom[1]
-float guideResistanceTop = barstate.isconfirmed ? resistanceTop : resistanceTop[1]
-
-var table panel = table.new(position.top_right, 2, 12, border_width=1, border_color=color.new(color.gray, 55))
-if barstate.islast
-    if showPanel
-        color labelBg = color.rgb(34, 43, 55)
-        color valueBg = color.rgb(19, 27, 37)
-        string stateText = usableChart ? currentState : "Paused on synthetic-price chart"
-        string nextText = usableChart ? nextCondition : "Switch to regular candles to review candidates."
-        string bandText = waitLong ? f_price(flippedSupportBottom) + "–" + f_price(flippedSupportTop) : waitShort ? f_price(flippedResistanceBottom) + "–" + f_price(flippedResistanceTop) : "No pending retest band"
-        if waitLong or waitShort
-            int breakIndex = waitLong ? longBreakBar : shortBreakBar
-            bandText += " · " + str.tostring(lastClosedIndex - breakIndex) + "/" + str.tostring(retestBars) + " bars"
-        string lastText = lastKind + (lastTime == "" ? "" : " · " + lastTime + " " + syminfo.timezone)
-        string transitionText = lastTransition + (transitionTime == "" ? "" : " · " + transitionTime + " " + syminfo.timezone)
-        string levelsText = na(lastEntry) ? "No preview yet" : "Entry " + f_price(lastEntry) + " / stop " + f_price(lastStop) + " / target " + f_price(lastTarget)
-        string contextText = not usableChart ? "Paused on synthetic-price chart" : "Close " + f_price(guideClose) + " · " + f_bandPosition(guideClose, guideSupportBottom, guideSupportTop, "support pivot") + " · " + f_bandPosition(guideClose, guideResistanceBottom, guideResistanceTop, "resistance pivot")
-        table.cell(panel, 0, 0, "QSS Zone Context", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 0, "Study draft · " + timeframe.period + " / source " + zoneTf, bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 0, 1, "Last closed bar", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 1, stateText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 2, "What to watch", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 2, nextText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 3, "Pending band", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 3, bandText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 4, "Last candidate", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 4, lastText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 5, "Last preview", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 5, levelsText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 6, "Last transition", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 6, transitionText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 7, "Close vs pivot bands", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 7, contextText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 8, "Markers", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 8, "ZR = rejection · RT = break retest · + long / − short", bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 9, "Study only", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 9, "No orders. Preview uses the candidate close.", bgcolor=valueBg, text_color=color.silver)
-        int contextCount = (drawH1 ? 1 : 0) + (drawH2 ? 1 : 0) + (drawL1 ? 1 : 0) + (drawL2 ? 1 : 0)
-        string contextNote = not drawBands ? "Bands hidden or paused" : str.tostring(contextCount) + " gray bands · reference only"
-        table.cell(panel, 0, 10, "Older pivots", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 10, contextNote, bgcolor=valueBg, text_color=color.silver)
-        table.cell(panel, 0, 11, "Why this bar", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 11, usableChart ? lastExplanation : "Switch to regular candles.", bgcolor=valueBg, text_color=color.white)
-    else
-        table.clear(panel, 0, 0, 1, 11)
-
-alertcondition(longCandidate, "Long zone candidate", "QSS Zone Context: long candidate on a closed chart bar. Study only.")
-alertcondition(shortCandidate, "Short zone candidate", "QSS Zone Context: short candidate on a closed chart bar. Study only.")
+```text
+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
+0NadxAdsAAA=
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ### Reconstruct README_qss_zone_context_study.md
 
@@ -1994,235 +1203,81 @@ Any future change to level selection, retest logic or volume filtering should be
 
 ### Reconstruct build_zone_context_study.py
 
-```python
-from pathlib import Path
+<!-- QSS-HISTORY-BLOCK v1 sha256=a2702329cff959b4c0c67e7826ed601a2c0ad7064ffcf49720dfe407763a8151 -->
+<details>
+<summary>Archived python block · 14451 bytes</summary>
 
-
-ROOT = Path(__file__).resolve().parent.parent
-source = (ROOT / "outputs/qss_zone_retest_guided_draft.pine").read_text()
-
-
-def replace_once(before: str, after: str) -> None:
-    global source
-    if source.count(before) != 1:
-        raise ValueError(f"Expected one source section, found {source.count(before)}")
-    source = source.replace(before, after, 1)
-
-
-replace_once(
-    'indicator("QSS Zone Retest [Guided Study Draft]", shorttitle="QSS Zone", overlay=true)',
-    'indicator("QSS Zone Retest [Context Study Draft]", shorttitle="Zone Context", overlay=true, max_labels_count=20)',
-)
-replace_once(
-    "// See README_qss_zone_retest_guided_draft.md for differences and limitations.",
-    "// Derived from the guided study without changing its candidate rules.\n"
-    "// See README_qss_zone_context_study.md for differences and limitations.",
-)
-replace_once(
-    '"QSS Zone Guide", bgcolor=labelBg',
-    '"QSS Zone Context", bgcolor=labelBg',
-)
-replace_once(
-    'alertcondition(longCandidate, "Long zone candidate", "QSS Zone Guide: long candidate on a closed chart bar. Study only.")',
-    'alertcondition(longCandidate, "Long zone candidate", "QSS Zone Context: long candidate on a closed chart bar. Study only.")',
-)
-replace_once(
-    'alertcondition(shortCandidate, "Short zone candidate", "QSS Zone Guide: short candidate on a closed chart bar. Study only.")',
-    'alertcondition(shortCandidate, "Short zone candidate", "QSS Zone Context: short candidate on a closed chart bar. Study only.")',
-)
-replace_once(
-    'bool showPanel = input.bool(true, "Show guided panel", group="Display")',
-    '''bool showPanel = input.bool(true, "Show guided panel", group="Display")
-int olderPerSide = input.int(1, "Older pivots per side", minval=0, maxval=2, group="Context only", tooltip="Older bands are reference only. They never trigger a candidate.")
-bool showContextLabels = input.bool(true, "Label older bands", group="Context only")''',
-)
-replace_once(
-    "// The guided study pauses candidates on synthetic-price charts.",
-    '''// Older confirmed pivots provide chart context only. They do not feed the
-// rejection, break, retest, preview or alert conditions below.
-f_olderLevels() =>
-    float ph = ta.pivothigh(high, pivotLeft, pivotRight)
-    float pl = ta.pivotlow(low, pivotLeft, pivotRight)
-    float a = ta.atr(atrLength)
-    float h1 = ta.valuewhen(not na(ph), ph, 1)
-    float h2 = ta.valuewhen(not na(ph), ph, 2)
-    float l1 = ta.valuewhen(not na(pl), pl, 1)
-    float l2 = ta.valuewhen(not na(pl), pl, 2)
-    float ha1 = ta.valuewhen(not na(ph), a[pivotRight], 1)
-    float ha2 = ta.valuewhen(not na(ph), a[pivotRight], 2)
-    float la1 = ta.valuewhen(not na(pl), a[pivotRight], 1)
-    float la2 = ta.valuewhen(not na(pl), a[pivotRight], 2)
-    int ht1 = ta.valuewhen(not na(ph), time[pivotRight], 1)
-    int ht2 = ta.valuewhen(not na(ph), time[pivotRight], 2)
-    int lt1 = ta.valuewhen(not na(pl), time[pivotRight], 1)
-    int lt2 = ta.valuewhen(not na(pl), time[pivotRight], 2)
-    int hc1 = ta.valuewhen(not na(ph), time_close, 1)
-    int hc2 = ta.valuewhen(not na(ph), time_close, 2)
-    int lc1 = ta.valuewhen(not na(pl), time_close, 1)
-    int lc2 = ta.valuewhen(not na(pl), time_close, 2)
-    [h1[1], ha1[1], ht1[1], hc1[1], h2[1], ha2[1], ht2[1], hc2[1], l1[1], la1[1], lt1[1], lc1[1], l2[1], la2[1], lt2[1], lc2[1]]
-
-[oldH1, oldHA1, oldHT1, oldHC1, oldH2, oldHA2, oldHT2, oldHC2, oldL1, oldLA1, oldLT1, oldLC1, oldL2, oldLA2, oldLT2, oldLC2] = request.security(
-     syminfo.tickerid, zoneTf, f_olderLevels(),
-     gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-
-// The guided study pauses candidates on synthetic-price charts.''',
-)
-replace_once(
-    "color resistanceColor = color.rgb(225, 95, 95)",
-    '''// Suppress an older band if it overlaps an active band. Among older
-// bands, a newer pivot has priority. Equal timestamps favor a high.
-f_overlap(float aLo, float aHi, float bLo, float bHi) =>
-    not na(aLo) and not na(aHi) and not na(bLo) and not na(bHi) and aLo <= bHi and bLo <= aHi
-
-f_blocked(float lo, float hi, int pivotTime, int rank, bool eligible, float otherLo, float otherHi, int otherTime, int otherRank) =>
-    eligible and (otherTime > pivotTime or (otherTime == pivotTime and otherRank < rank)) and f_overlap(lo, hi, otherLo, otherHi)
-
-float h1Lo = oldH1 - oldHA1 * zoneAtrWidth
-float h1Hi = oldH1 + oldHA1 * zoneAtrWidth
-float h2Lo = oldH2 - oldHA2 * zoneAtrWidth
-float h2Hi = oldH2 + oldHA2 * zoneAtrWidth
-float l1Lo = oldL1 - oldLA1 * zoneAtrWidth
-float l1Hi = oldL1 + oldLA1 * zoneAtrWidth
-float l2Lo = oldL2 - oldLA2 * zoneAtrWidth
-float l2Hi = oldL2 + oldLA2 * zoneAtrWidth
-bool h1Eligible = olderPerSide >= 1 and not na(oldHT1) and not na(h1Lo) and not f_overlap(h1Lo, h1Hi, supportBottom, supportTop) and not f_overlap(h1Lo, h1Hi, resistanceBottom, resistanceTop)
-bool h2Eligible = olderPerSide >= 2 and not na(oldHT2) and not na(h2Lo) and not f_overlap(h2Lo, h2Hi, supportBottom, supportTop) and not f_overlap(h2Lo, h2Hi, resistanceBottom, resistanceTop)
-bool l1Eligible = olderPerSide >= 1 and not na(oldLT1) and not na(l1Lo) and not f_overlap(l1Lo, l1Hi, supportBottom, supportTop) and not f_overlap(l1Lo, l1Hi, resistanceBottom, resistanceTop)
-bool l2Eligible = olderPerSide >= 2 and not na(oldLT2) and not na(l2Lo) and not f_overlap(l2Lo, l2Hi, supportBottom, supportTop) and not f_overlap(l2Lo, l2Hi, resistanceBottom, resistanceTop)
-bool h1Visible = h1Eligible and not f_blocked(h1Lo, h1Hi, oldHT1, 0, h2Eligible, h2Lo, h2Hi, oldHT2, 1) and not f_blocked(h1Lo, h1Hi, oldHT1, 0, l1Eligible, l1Lo, l1Hi, oldLT1, 2) and not f_blocked(h1Lo, h1Hi, oldHT1, 0, l2Eligible, l2Lo, l2Hi, oldLT2, 3)
-bool h2Visible = h2Eligible and not f_blocked(h2Lo, h2Hi, oldHT2, 1, h1Eligible, h1Lo, h1Hi, oldHT1, 0) and not f_blocked(h2Lo, h2Hi, oldHT2, 1, l1Eligible, l1Lo, l1Hi, oldLT1, 2) and not f_blocked(h2Lo, h2Hi, oldHT2, 1, l2Eligible, l2Lo, l2Hi, oldLT2, 3)
-bool l1Visible = l1Eligible and not f_blocked(l1Lo, l1Hi, oldLT1, 2, h1Eligible, h1Lo, h1Hi, oldHT1, 0) and not f_blocked(l1Lo, l1Hi, oldLT1, 2, h2Eligible, h2Lo, h2Hi, oldHT2, 1) and not f_blocked(l1Lo, l1Hi, oldLT1, 2, l2Eligible, l2Lo, l2Hi, oldLT2, 3)
-bool l2Visible = l2Eligible and not f_blocked(l2Lo, l2Hi, oldLT2, 3, h1Eligible, h1Lo, h1Hi, oldHT1, 0) and not f_blocked(l2Lo, l2Hi, oldLT2, 3, h2Eligible, h2Lo, h2Hi, oldHT2, 1) and not f_blocked(l2Lo, l2Hi, oldLT2, 3, l1Eligible, l1Lo, l1Hi, oldLT1, 2)
-
-color resistanceColor = color.rgb(225, 95, 95)''',
-)
-replace_once(
-    'plotshape(showMarkers and longCandidate and bullRetest,',
-    '''// Neutral bands are older reference pivots. Plots start when the
-// confirmed source value is available and are never shifted backwards.
-color contextColor = color.rgb(140, 151, 168)
-bool drawH1 = drawBands and h1Visible
-bool drawH2 = drawBands and h2Visible
-bool drawL1 = drawBands and l1Visible
-bool drawL2 = drawBands and l2Visible
-// Leave a gap when a slot changes identity, so unrelated pivots do not join.
-bool plotH1 = drawH1 and not na(oldHT1[1]) and oldHT1 == oldHT1[1]
-bool plotH2 = drawH2 and not na(oldHT2[1]) and oldHT2 == oldHT2[1]
-bool plotL1 = drawL1 and not na(oldLT1[1]) and oldLT1 == oldLT1[1]
-bool plotL2 = drawL2 and not na(oldLT2[1]) and oldLT2 == oldLT2[1]
-ctxH1Top = plot(plotH1 ? h1Hi : na, "Prior high 1 top", color=color.new(contextColor, 45), style=plot.style_linebr)
-ctxH1Bot = plot(plotH1 ? h1Lo : na, "Prior high 1 bottom", color=color.new(contextColor, 45), style=plot.style_linebr)
-ctxH2Top = plot(plotH2 ? h2Hi : na, "Prior high 2 top", color=color.new(contextColor, 45), style=plot.style_linebr)
-ctxH2Bot = plot(plotH2 ? h2Lo : na, "Prior high 2 bottom", color=color.new(contextColor, 45), style=plot.style_linebr)
-ctxL1Top = plot(plotL1 ? l1Hi : na, "Prior low 1 top", color=color.new(contextColor, 45), style=plot.style_linebr)
-ctxL1Bot = plot(plotL1 ? l1Lo : na, "Prior low 1 bottom", color=color.new(contextColor, 45), style=plot.style_linebr)
-ctxL2Top = plot(plotL2 ? l2Hi : na, "Prior low 2 top", color=color.new(contextColor, 45), style=plot.style_linebr)
-ctxL2Bot = plot(plotL2 ? l2Lo : na, "Prior low 2 bottom", color=color.new(contextColor, 45), style=plot.style_linebr)
-fill(ctxH1Top, ctxH1Bot, color=color.new(contextColor, 95), title="Prior high 1 band", fillgaps=false)
-fill(ctxH2Top, ctxH2Bot, color=color.new(contextColor, 95), title="Prior high 2 band", fillgaps=false)
-fill(ctxL1Top, ctxL1Bot, color=color.new(contextColor, 95), title="Prior low 1 band", fillgaps=false)
-fill(ctxL2Top, ctxL2Bot, color=color.new(contextColor, 95), title="Prior low 2 band", fillgaps=false)
-
-plotshape(showMarkers and longCandidate and bullRetest,''',
-)
-replace_once(
-    "float guideClose = barstate.isconfirmed ? close : close[1]",
-    '''// Last-bar labels identify context bands and the source confirmation time.
-f_contextLabel(label previous, bool visible, float price, string name, int confirmedAt) =>
-    label result = previous
-    if visible and showContextLabels and not na(price) and not na(confirmedAt)
-        string tip = "Reference only · source " + zoneTf + " · confirmed " + str.format_time(confirmedAt, "yyyy-MM-dd HH:mm", syminfo.timezone) + " " + syminfo.timezone
-        if na(result)
-            result := label.new(bar_index + 2, price, name, xloc=xloc.bar_index, style=label.style_label_left, color=color.rgb(70, 79, 94), textcolor=color.white, size=size.tiny, tooltip=tip)
-        else
-            label.set_xy(result, bar_index + 2, price)
-            label.set_text(result, name)
-            label.set_tooltip(result, tip)
-    else
-        if not na(result)
-            label.delete(result)
-            result := na
-    result
-
-var label h1Label = na
-var label h2Label = na
-var label l1Label = na
-var label l2Label = na
-if barstate.islast
-    h1Label := f_contextLabel(h1Label, drawH1, oldH1, "Prior high 1", oldHC1)
-    h2Label := f_contextLabel(h2Label, drawH2, oldH2, "Prior high 2", oldHC2)
-    l1Label := f_contextLabel(l1Label, drawL1, oldL1, "Prior low 1", oldLC1)
-    l2Label := f_contextLabel(l2Label, drawL2, oldL2, "Prior low 2", oldLC2)
-
-float guideClose = barstate.isconfirmed ? close : close[1]''',
-)
-replace_once(
-    "f_price(float value) =>",
-    '''// Explain the last closed bar without changing any candidate conditions.
-var string lastExplanation = "Waiting for a closed chart bar."
-if usableChart and barstate.isconfirmed
-    if longCandidate or shortCandidate
-        lastExplanation := bullRetest or bearRetest ? "A later bar touched the frozen band and closed back beyond it." : "A bar touched the latest band and closed away from it."
-    else if conflict
-        lastExplanation := "Both directions matched. No candidate was recorded."
-    else if longPattern or shortPattern
-        lastExplanation := "The pattern matched, but the stop preview distance was unavailable or at most one tick."
-    else if retestEnded
-        lastExplanation := transition + ". A new break is needed for another retest."
-    else if waitLong
-        if bar_index == longBreakBar
-            lastExplanation := "The break armed a long retest. A later bar must touch the frozen band."
-        else if not longTouch
-            lastExplanation := "The waiting bar did not touch the frozen long band."
-        else if close <= flippedSupportTop
-            lastExplanation := "The bar touched the band but did not close above its upper edge."
-        else
-            lastExplanation := "The close was above the band, but the candle did not close above its open."
-    else if waitShort
-        if bar_index == shortBreakBar
-            lastExplanation := "The break armed a short retest. A later bar must touch the frozen band."
-        else if not shortTouch
-            lastExplanation := "The waiting bar did not touch the frozen short band."
-        else if close >= flippedResistanceBottom
-            lastExplanation := "The bar touched the band but did not close below its lower edge."
-        else
-            lastExplanation := "The close was below the band, but the candle did not close below its open."
-    else if not useRejections and not useBreakRetest
-        lastExplanation := "Both pattern options are turned off."
-    else if useBreakRetest and ((newResistance and not na(resistanceTop) and close > resistanceTop and close[1] <= resistanceTop) or (newSupport and not na(supportBottom) and close < supportBottom and close[1] >= supportBottom))
-        lastExplanation := "A new pivot band appeared on this bar. A break requires a crossing of an existing band."
-    else if useRejections and inSupport and inResistance
-        lastExplanation := "The bar touched both latest bands without a qualifying rejection."
-    else if useRejections and inSupport
-        lastExplanation := "Support was touched. A rejection needs a close above the band and above the open."
-    else if useRejections and inResistance
-        lastExplanation := "Resistance was touched. A rejection needs a close below the band and below the open."
-    else if na(supportBottom) and na(resistanceTop)
-        lastExplanation := "No confirmed pivot bands are available yet."
-    else
-        lastExplanation := "No enabled pattern matched on this closed bar."
-
-f_price(float value) =>''',
-)
-replace_once(
-    "table.new(position.top_right, 2, 10,",
-    "table.new(position.top_right, 2, 12,",
-)
-replace_once(
-    '''        table.cell(panel, 1, 9, "No orders. Preview uses the candidate close.", bgcolor=valueBg, text_color=color.silver)''',
-    '''        table.cell(panel, 1, 9, "No orders. Preview uses the candidate close.", bgcolor=valueBg, text_color=color.silver)
-        int contextCount = (drawH1 ? 1 : 0) + (drawH2 ? 1 : 0) + (drawL1 ? 1 : 0) + (drawL2 ? 1 : 0)
-        string contextNote = not drawBands ? "Bands hidden or paused" : str.tostring(contextCount) + " gray bands · reference only"
-        table.cell(panel, 0, 10, "Older pivots", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 10, contextNote, bgcolor=valueBg, text_color=color.silver)
-        table.cell(panel, 0, 11, "Why this bar", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 11, usableChart ? lastExplanation : "Switch to regular candles.", bgcolor=valueBg, text_color=color.white)''',
-)
-replace_once("table.clear(panel, 0, 0, 1, 9)", "table.clear(panel, 0, 0, 1, 11)")
-
-(ROOT / "outputs/qss_zone_context_study_draft.pine").write_text(source)
+```text
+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
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 
 ## Context study explanation panel · 2026-12-18
@@ -2236,137 +1291,90 @@ A local interactive lesson uses hypothetical candles to explain the active band,
 
 ### Reconstruct qss_zone_context_walkthrough.html
 
-```html
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QSS Zone Context | Beginner walkthrough</title>
-<style>
-:root{color-scheme:dark;--bg:#101722;--card:#192434;--line:#394c62;--ink:#f1f5fa;--muted:#b8c8d8;--blue:#91caff;--green:#68dfb0;--red:#ff959c;--gray:#a0aabd;--pending:#77d6f2}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,sans-serif}main{max-width:1080px;margin:auto;padding:28px 16px 48px}h1,h2,h3,p{margin:0 0 10px}h1{font-size:clamp(30px,5vw,46px);line-height:1.12;letter-spacing:-.035em}h2{font-size:24px}h3{font-size:18px}.eyebrow{color:var(--blue);font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:750}.muted,small{color:var(--muted)}.card{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:15px;padding:18px}.notice{border-left:3px solid var(--blue);padding:7px 12px;color:var(--muted);margin-top:16px}.layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(220px,.75fr);gap:16px;align-items:start}.chart{display:block;width:100%;height:auto;background:#111a26;border-radius:10px}.legend,.controls,.steps,.choices{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.legend{margin:9px 0;color:var(--muted);font-size:13px}.key{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px}button{font:inherit;color:var(--ink);background:#26364a;border:1px solid #52677d;border-radius:8px;padding:7px 11px;cursor:pointer}button:disabled{opacity:.45;cursor:default}button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}button[aria-pressed=true],button[aria-current=step]{background:#195e9e;border-color:var(--blue)}.steps{margin:12px 0}.steps button{font-size:13px}.controls{justify-content:space-between;margin-top:12px}.facts{margin:0}.facts div{padding:7px 0;border-bottom:1px solid var(--line)}.facts dt{font-size:13px;color:var(--muted)}.facts dd{margin:0;font-weight:650}.status{font-size:13px;color:var(--blue);font-weight:700}.feedback{color:var(--blue);min-height:1.5em;margin-top:10px}.terms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.term{border:1px solid var(--line);border-radius:9px;padding:11px}.term p{font-size:14px;color:var(--muted);margin:0}a{color:var(--blue)}svg text{font-family:system-ui,-apple-system,sans-serif}@media(max-width:760px){.layout,.terms{grid-template-columns:1fr}.card{padding:13px}}
-</style>
-</head>
-<body>
-<main>
-<header>
-<p class="eyebrow">QSS learning guide</p>
-<h1>Read the active band and older references</h1>
-<p class="muted">Move through a break and retest one candle at a time. Switch the ending to see what happens when price closes back through the band.</p>
-</header>
-<p class="notice">This is a made-up price example for learning the draft's rules. It contains no live prices, trade instructions, or performance results.</p>
-<section class="card" aria-labelledby="walk-title">
-<p class="eyebrow">Interactive example</p>
-<h2 id="walk-title">A resistance band from 100 to 102</h2>
-<p class="muted">The gray band from 95 to 97 is an older pivot high. It is visible for context only and cannot trigger a candidate.</p>
-<div class="steps" aria-label="Choose the ending">
-<button type="button" id="confirm-path" aria-pressed="true">Confirmation ending</button>
-<button type="button" id="cancel-path" aria-pressed="false">Cancellation ending</button>
-<button type="button" id="older-toggle" aria-pressed="true">Show older reference</button>
-</div>
-<div class="steps" id="steps" aria-label="Choose a candle"></div>
-<div class="layout">
-<div>
-<svg id="chart" class="chart" viewBox="0 0 760 370" role="img" aria-label="Illustrated price candles and pivot bands"></svg>
-<div class="legend">
-<span><i class="key" style="background:var(--red)"></i>Latest resistance</span>
-<span><i class="key" style="background:var(--pending)"></i>Pending band</span>
-<span><i class="key" style="background:var(--gray)"></i>Older reference</span>
-<span><i class="key" style="background:var(--green)"></i>Rising candle</span>
-</div>
-</div>
-<aside aria-live="polite">
-<p class="status" id="status"></p>
-<h3 id="heading"></h3>
-<p id="description"></p>
-<dl class="facts" id="facts"></dl>
-</aside>
-</div>
-<div class="controls">
-<button type="button" id="prev">Previous</button>
-<span class="muted" id="progress"></span>
-<button type="button" id="next">Next candle</button>
-</div>
-</section>
-<section class="card">
-<p class="eyebrow">Check your understanding</p>
-<h2>Which band can start a candidate?</h2>
-<p class="muted">The colored band is the latest pivot in this example. The gray band is an older reference.</p>
-<div class="choices">
-<button type="button" data-answer="active">The latest colored band</button>
-<button type="button" data-answer="old">The older gray band</button>
-<button type="button" data-answer="both">Both bands</button>
-</div>
-<p class="feedback" id="feedback" aria-live="polite"></p>
-</section>
-<section class="card">
-<h2>Chart words</h2>
-<div class="terms">
-<div class="term"><h3>Open and close</h3><p>The open is the starting price of a candle. The close is the ending price.</p></div>
-<div class="term"><h3>High and low</h3><p>The highest and lowest prices reached during that candle.</p></div>
-<div class="term"><h3>Band</h3><p>A range of prices. A touch occurs when the candle's range overlaps it.</p></div>
-<div class="term"><h3>Break</h3><p>In this example, a close moves from at or below the band top to above it.</p></div>
-<div class="term"><h3>Retest</h3><p>A later candle touches the frozen band and closes beyond it in the break's direction.</p></div>
-<div class="term"><h3>Candidate</h3><p>A closed-bar pattern meeting the draft's rules and stop-preview checks. It does not mean an order was filled.</p></div>
-</div>
-</section>
-<p class="notice">The context study is an uncompiled draft. The illustrated path simplifies the existing rules and does not establish whether a candidate would be profitable. The draft also supports other patterns and short-side conditions.</p>
-</main>
-<script>
-const candles = [
- {o:100.5,h:102,l:99.8,c:101.4,label:'Before break',status:'No pending retest',title:'Price is near the latest band',text:'The candle closes inside 100–102. It has not closed above the top, so no long break is armed.'},
- {o:101.4,h:104.3,l:101.2,c:103.6,label:'Break',status:'Long retest armed',title:'The close moves above 102',text:'The previous close was at or below 102. This close is above 102, so the draft can begin waiting for a later touch.'},
- {o:103.6,h:103.9,l:101,c:101.5,label:'Touch',status:'Still waiting',title:'The candle touches the band',text:'The low reaches 101, but the close is 101.5. A touch alone does not confirm a long retest. The close remains inside the band.'}
-];
-const endings = {
- confirm:{o:101.5,h:104.5,l:101.1,c:104.1,label:'Confirm',status:'Retest conditions met',title:'A later close finishes above the band',text:'The candle overlaps 100–102, closes above 102 and closes above its open. These are the retest conditions. A usable stop preview and no opposite pattern are also required for a candidate.'},
- cancel:{o:101.5,h:101.8,l:98.7,c:99.2,label:'Cancel',status:'Retest cancelled',title:'The close falls below 100',text:'The close is below the frozen band’s lower edge. The waiting long retest is cancelled. A new qualifying break would be needed to arm another one.'}
-};
-const el=id=>document.getElementById(id);
-let step=0,path='confirm',showOlder=true;
-function draw(bars){
- const left=55,right=565,top=18,bottom=323,min=94,max=106;
- const y=v=>top+(max-v)/(max-min)*(bottom-top),x=i=>left+65+i*112;
- let s='';
- for(const v of [94,96,98,100,102,104,106]){
-   const yy=y(v);s+='<line x1="'+left+'" x2="'+right+'" y1="'+yy+'" y2="'+yy+'" stroke="#344355"/><text x="45" y="'+(yy+4)+'" text-anchor="end" font-size="13" fill="#b8c8d8">'+v+'</text>';
- }
- const band=(lo,hi,color,name)=>'<rect x="'+left+'" y="'+y(hi)+'" width="'+(right-left)+'" height="'+(y(lo)-y(hi))+'" fill="'+color+'" opacity=".19"/><line x1="'+left+'" x2="'+right+'" y1="'+y(hi)+'" y2="'+y(hi)+'" stroke="'+color+'" stroke-dasharray="5 4"/><line x1="'+left+'" x2="'+right+'" y1="'+y(lo)+'" y2="'+y(lo)+'" stroke="'+color+'" stroke-dasharray="5 4"/><text x="576" y="'+(y(hi)+6)+'" fill="'+color+'" font-size="14">'+name+'</text>';
- const pending=step===1||step===2;
- s+=band(100,102,pending?'#77d6f2':'#ff959c',pending?'Frozen retest band':'Latest resistance');
- if(showOlder)s+=band(95,97,'#a0aabd','Older pivot only');
- for(let i=0;i<=step;i++){
-   const b=bars[i],xx=x(i),c=b.c>=b.o?'#68dfb0':'#ff959c';
-   if(i===step)s+='<rect x="'+(xx-33)+'" y="'+top+'" width="66" height="'+(bottom-top)+'" fill="#91caff" opacity=".08" rx="4"/>';
-   s+='<line x1="'+xx+'" x2="'+xx+'" y1="'+y(b.h)+'" y2="'+y(b.l)+'" stroke="'+c+'" stroke-width="3"/><rect x="'+(xx-17)+'" y="'+Math.min(y(b.o),y(b.c))+'" width="34" height="'+Math.max(2,Math.abs(y(b.o)-y(b.c)))+'" fill="'+c+'" rx="2"/><text x="'+xx+'" y="346" text-anchor="middle" fill="#b8c8d8" font-size="13">'+b.label+'</text>';
- }
- el('chart').innerHTML=s;
-}
-function render(){
- const bars=[...candles,endings[path]],b=bars[step];
- draw(bars);
- el('steps').innerHTML=bars.map((v,i)=>'<button type="button" data-step="'+i+'" '+(i===step?'aria-current="step"':'')+'>'+(i+1)+'. '+v.label+'</button>').join('');
- el('status').textContent=b.status;el('heading').textContent=b.title;el('description').textContent=b.text;
- el('facts').innerHTML=[['Open',b.o],['High',b.h],['Low',b.l],['Close',b.c]].map(v=>'<div><dt>'+v[0]+'</dt><dd>'+v[1].toFixed(1)+'</dd></div>').join('');
- el('progress').textContent='Candle '+(step+1)+' of 4';el('prev').disabled=step===0;el('next').disabled=step===3;
- el('confirm-path').setAttribute('aria-pressed',String(path==='confirm'));el('cancel-path').setAttribute('aria-pressed',String(path==='cancel'));
- el('older-toggle').setAttribute('aria-pressed',String(showOlder));
-}
-el('steps').addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(b){step=Number(b.dataset.step);render();el('steps').querySelector('[data-step="'+step+'"]').focus();}});
-el('prev').addEventListener('click',()=>{step=Math.max(0,step-1);render();});
-el('next').addEventListener('click',()=>{step=Math.min(3,step+1);render();});
-el('confirm-path').addEventListener('click',()=>{path='confirm';render();});
-el('cancel-path').addEventListener('click',()=>{path='cancel';render();});
-el('older-toggle').addEventListener('click',()=>{showOlder=!showOlder;render();});
-document.querySelector('.choices').addEventListener('click',e=>{
- const b=e.target.closest('[data-answer]');if(b)el('feedback').textContent=b.dataset.answer==='active'?'Correct. The latest colored band participates in the candidate rules.':'The gray band supplies context only. The latest colored band is used by the candidate rules.';
-});
-render();
-</script>
-</body>
-</html>
+<!-- QSS-HISTORY-BLOCK v1 sha256=a2c26f0476e00ae14c84018d22fdd9a4c3626ec0d1e77b9dceb0aed56b832ce9 -->
+<details>
+<summary>Archived html block · 10986 bytes</summary>
+
+```text
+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
+u4nf2OoqAAA=
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 
 ## FVG size display precision · 2026-12-18
@@ -2377,60 +1385,42 @@ After reconstructing the earlier FVG dashboard draft from the source revision an
 
 ### Reconstruct FVG dashboard precision patch
 
-```diff
---- a/outputs/qss_fvg_dashboard_draft.pine
-+++ b/outputs/qss_fvg_dashboard_draft.pine
-@@ -496,8 +496,8 @@
- raw_units = (not na(loss_per_unit) and loss_per_unit > 0) ? (risk_budget_usd / loss_per_unit) : na
- rounded_units = not na(raw_units) ? (math.floor(raw_units / lot_step) * lot_step) : na
- estimated_cash_risk = not na(rounded_units) and not na(loss_per_unit) ? rounded_units * loss_per_unit : na
--size_str = na(rounded_units) ? "Unavailable" : (rounded_units < min_lot ? "Below broker minimum" : str.tostring(rounded_units, "#.##") + " units (estimate)")
--cash_risk_str = na(estimated_cash_risk) ? "—" : (rounded_units < min_lot ? "Below minimum; check broker rules" : "$" + str.tostring(estimated_cash_risk, "#.##") + " before costs")
-+size_str = na(rounded_units) ? "Size unavailable" : (rounded_units < min_lot ? "Below configured minimum" : str.tostring(rounded_units, "#.##########") + " configured units (estimate)")
-+cash_risk_str = na(estimated_cash_risk) ? "—" : (rounded_units < min_lot ? "Below configured minimum" : "$" + str.tostring(estimated_cash_risk, "#.##") + " before costs")
- 
- f_timeframe_label(string _tf) =>
-     int tf_sec = timeframe.in_seconds(_tf)
-@@ -586,12 +586,20 @@
-     string size_risk_txt = "$" + str.tostring(risk_budget_usd, "#.##") + " intended budget per setup"
-     if not na(rounded_units)
-         if rounded_units < min_lot
--            size_risk_txt := size_risk_txt + "\nSize is below the configured broker minimum."
--        else
--            size_risk_txt := size_risk_txt + "\n" + size_str + "; estimated stop loss " + cash_risk_str + "."
-+            size_risk_txt := size_risk_txt + "\nSize is below the configured minimum."
-+        else
-+            size_risk_txt := size_risk_txt + "\n" + size_str + "\nEstimated stop loss " + cash_risk_str + "."
-     else
--        size_risk_txt := size_risk_txt + (na(quote_to_usd_rate) ? "\nUSD conversion unavailable for " + syminfo.currency + "; size estimate disabled." : "\nSize estimate is unavailable until a setup is active.")
--    size_risk_txt := size_risk_txt + (syminfo.currency != "USD" and not na(quote_to_usd_rate) ? "\n" + syminfo.currency + " converted to USD at TradingView's daily rate." : "") + " Verify broker point value, multiplier, and lot rules."
-+        if na(quote_to_usd_rate)
-+            size_risk_txt := size_risk_txt + "\nUSD conversion is unavailable for " + syminfo.currency + ". Size estimate disabled."
-+        else if na(syminfo.pointvalue) or syminfo.pointvalue <= 0
-+            size_risk_txt := size_risk_txt + "\nA usable symbol point value is unavailable. Size estimate disabled."
-+        else if na(trade_risk_pts) or trade_risk_pts <= 0
-+            size_risk_txt := size_risk_txt + "\nSize estimate is unavailable without a positive modeled stop distance."
-+        else
-+            size_risk_txt := size_risk_txt + "\nSize could not be calculated from the current settings."
-+    size_risk_txt := size_risk_txt + (syminfo.currency != "USD" and not na(quote_to_usd_rate) ? "\n" + syminfo.currency + " converted to USD at TradingView's daily rate." : "")
-+    size_risk_txt := size_risk_txt + "\nConfigured step " + str.tostring(lot_step, "#.##########") + " and minimum " + str.tostring(min_lot, "#.##########") + ". Rounded down from zero in step increments. Verify the broker's unit, point value and size rules. Costs and gaps can change losses."
- 
-     color vol_bg = not use_rvol ? color.black : (not htf_vol_ok ? (fail_closed_vol ? color.new(color.red, 35) : color.new(color.orange, 35)) : (htf_rvol >= rvol_thresh ? color.new(color.green, 55) : color.black))
-     string vol_txt = not htf_vol_ok ? (use_rvol ? (fail_closed_vol ? "Volume unavailable. Setups blocked" : "Volume unavailable. Volume gate allows setups") : "Volume unavailable. Filter off") : (rvol_basis_txt + " " + str.tostring(htf_rvol, "#.##") + "×" + (rvol_lookback2 ? " (each vs " : " (vs ") + str.tostring(vol_len) + "-bar average)" + (use_rvol ? (". Needs " + str.tostring(rvol_thresh, "#.#") + "×") : ". Filter off"))
-@@ -692,10 +700,10 @@
- alertcondition(ev_loss_sl, title="C2a Model Stop Detected", message="QSS FVG C2a MODEL STOP DETECTED on {{exchange}}:{{ticker}} ({{interval}})")
- 
- if ev_arm_long
--    alert("QSS FVG MODEL SETUP ARMED LONG | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Size " + size_str, alert.freq_once_per_bar_close)
-+    alert("QSS FVG MODEL SETUP ARMED LONG | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Estimated size " + size_str + " | Verify broker units. Costs excluded.", alert.freq_once_per_bar_close)
- 
- if ev_arm_short
--    alert("QSS FVG MODEL SETUP ARMED SHORT | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Size " + size_str, alert.freq_once_per_bar_close)
-+    alert("QSS FVG MODEL SETUP ARMED SHORT | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Estimated size " + size_str + " | Verify broker units. Costs excluded.", alert.freq_once_per_bar_close)
- 
- if ev_fill_long
-     alert("QSS FVG MODELED FILL LONG (NOT BROKER ORDER) | " + syminfo.tickerid + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick), alert.freq_once_per_bar_close)
+<!-- QSS-HISTORY-BLOCK v1 sha256=144ea9ab967b0c679f6492876358cbf8cf7238ab5d4dfeaad7ef0a838a649f62 -->
+<details>
+<summary>Archived diff block · 5952 bytes</summary>
+
+```text
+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
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ### Reconstruct README_qss_fvg_dashboard_draft.md
 
@@ -2507,93 +1497,56 @@ After applying the FVG dashboard precision patch above, apply this supplemental 
 
 ### Reconstruct FVG source checks patch
 
-```diff
---- a/outputs/qss_fvg_dashboard_draft.pine
-+++ b/outputs/qss_fvg_dashboard_draft.pine
-@@ -67,6 +67,10 @@
-     bool _v_gate = not _use_rv ? true : (_v_ok ? (_rv_eff >= _rv_thr) : (not _fc_vol))
-     float _bgap = bar_index >= 2 ? (low - high[2]) : 0.0
-     float _sgap = bar_index >= 2 ? (low[2] - high) : 0.0
-+    // These independent checks explain the same source conditions used below.
-+    bool _bull_gap_ok = bar_index >= 2 and _bgap >= _min_atr * _atr
-+    bool _bear_gap_ok = bar_index >= 2 and _sgap >= _min_atr * _atr
-+    bool _gap_history_ok = bar_index >= 2
-     bool _bull = bar_index >= 2 and (_bgap >= _min_atr * _atr) and (close[1] > open[1]) and _v_gate
-     bool _bear = bar_index >= 2 and (_sgap >= _min_atr * _atr) and (close[1] < open[1]) and _v_gate
-     float _zt = _bull ? low : (_bear ? low[2] : na)
-@@ -77,9 +81,9 @@
-     float _bear_gap_atr = math.max(_sgap, 0.0) / _atr
-     bool _bull_middle_dir = close[1] > open[1]
-     bool _bear_middle_dir = close[1] < open[1]
--    [time[1], _bull[1], _bear[1], _zt[1], _zb[1], _anc[1], _atr[1], _rv_eff[1], _v_ok[1], close[1], _bull_gap_atr[1], _bear_gap_atr[1], _bull_middle_dir[1], _bear_middle_dir[1]]
-+    [time[1], _bull[1], _bear[1], _zt[1], _zb[1], _anc[1], _atr[1], _rv_eff[1], _v_ok[1], close[1], _bull_gap_atr[1], _bear_gap_atr[1], _bull_middle_dir[1], _bear_middle_dir[1], _bull_gap_ok[1], _bear_gap_ok[1], _rv_now[1], _rv_prev[1], _v_ok[2], _gap_history_ok[1]]
- 
--[htf_t, htf_bull, htf_bear, htf_zt, htf_zb, htf_anc, htf_atr, htf_rvol, htf_vol_ok, htf_close, htf_bull_gap_atr, htf_bear_gap_atr, htf_bull_middle_dir, htf_bear_middle_dir] = request.security(std_sym, signal_tf, f_htf_fvg(fvg_min_atr, atr_len, vol_len, rvol_thresh, rvol_lookback2, use_rvol, fail_closed_vol, sl_buffer_atr), lookahead=barmerge.lookahead_on)
-+[htf_t, htf_bull, htf_bear, htf_zt, htf_zb, htf_anc, htf_atr, htf_rvol, htf_vol_ok, htf_close, htf_bull_gap_atr, htf_bear_gap_atr, htf_bull_middle_dir, htf_bear_middle_dir, htf_bull_gap_ok, htf_bear_gap_ok, htf_rv_now, htf_rv_prev, htf_prev_vol_ok, htf_gap_history_ok] = request.security(std_sym, signal_tf, f_htf_fvg(fvg_min_atr, atr_len, vol_len, rvol_thresh, rvol_lookback2, use_rvol, fail_closed_vol, sl_buffer_atr), lookahead=barmerge.lookahead_on)
- 
- if timeframe.in_seconds(timeframe.period) >= timeframe.in_seconds(signal_tf)
-     runtime.error("Chart timeframe must be lower than the signal timeframe. Default: 5m chart with 1h signal.")
-@@ -516,8 +520,8 @@
- // ==========================================
- 
- if barstate.islast and show_dashboard
--    var table tab = table.new(position.top_right, 2, dashboard_detail == "Guided" ? 9 : 13, border_width=1)
--    string rvol_basis_txt = rvol_lookback2 ? "Higher of last 2 RVOL readings" : "Last RVOL reading"
-+    var table tab = table.new(position.top_right, 2, dashboard_detail == "Guided" ? 11 : 14, border_width=1)
-+    string rvol_basis_txt = rvol_lookback2 ? (htf_prev_vol_ok ? "Higher of last 2 RVOL readings" : "Current RVOL, prior unavailable") : "Last RVOL reading"
- 
-     string status_txt = ""
-     string next_txt = ""
-@@ -602,7 +606,27 @@
-     size_risk_txt := size_risk_txt + "\nConfigured step " + str.tostring(lot_step, "#.##########") + " and minimum " + str.tostring(min_lot, "#.##########") + ". Rounded down from zero in step increments. Verify the broker's unit, point value and size rules. Costs and gaps can change losses."
- 
-     color vol_bg = not use_rvol ? color.black : (not htf_vol_ok ? (fail_closed_vol ? color.new(color.red, 35) : color.new(color.orange, 35)) : (htf_rvol >= rvol_thresh ? color.new(color.green, 55) : color.black))
--    string vol_txt = not htf_vol_ok ? (use_rvol ? (fail_closed_vol ? "Volume unavailable. Setups blocked" : "Volume unavailable. Volume gate allows setups") : "Volume unavailable. Filter off") : (rvol_basis_txt + " " + str.tostring(htf_rvol, "#.##") + "×" + (rvol_lookback2 ? " (each vs " : " (vs ") + str.tostring(vol_len) + "-bar average)" + (use_rvol ? (". Needs " + str.tostring(rvol_thresh, "#.#") + "×") : ". Filter off"))
-+    string vol_txt = ""
-+    if not use_rvol
-+        vol_txt := "Volume filter off."
-+    else if not htf_vol_ok
-+        vol_txt := fail_closed_vol ? "Current volume or average unusable. Filter blocks setups." : "Current volume or average unusable. Filter permits setups."
-+    else
-+        string current_rv = str.tostring(htf_rv_now, "#.####") + "×"
-+        string prior_rv = htf_prev_vol_ok ? str.tostring(htf_rv_prev, "#.####") + "×" : "unavailable"
-+        vol_txt := "Current " + current_rv + " vs " + str.tostring(vol_len) + "-bar average"
-+        if rvol_lookback2
-+            vol_txt += "\nPrevious " + prior_rv + (htf_prev_vol_ok ? " · higher reading used" : " · current used")
-+        vol_txt += "\nSelected " + str.tostring(htf_rvol, "#.####") + "× · needs " + str.tostring(rvol_thresh, "#.####") + "× · " + (htf_rvol >= rvol_thresh ? "pass" : "below minimum")
-+    string source_checks_txt = "Waiting for enough confirmed source bars."
-+    if not htf_gap_history_ok
-+        source_checks_txt := "Waiting for three confirmed source candles."
-+    else if not na(htf_t) and not na(htf_bull_gap_atr) and not na(htf_bear_gap_atr)
-+        string middle_dir = htf_bull_middle_dir ? "up" : htf_bear_middle_dir ? "down" : "flat"
-+        source_checks_txt := "Source bar opened " + str.format_time(htf_t, "yyyy-MM-dd HH:mm", syminfo.timezone) + " " + syminfo.timezone
-+        source_checks_txt += "\nUp gap " + str.tostring(htf_bull_gap_atr, "#.####") + " / " + str.tostring(fvg_min_atr, "#.####") + " ATR · " + (htf_bull_gap_ok ? "size pass" : "below minimum")
-+        source_checks_txt += "\nDown gap " + str.tostring(htf_bear_gap_atr, "#.####") + " / " + str.tostring(fvg_min_atr, "#.####") + " ATR · " + (htf_bear_gap_ok ? "size pass" : "below minimum")
-+        source_checks_txt += "\nMiddle candle " + middle_dir
-     string terms_txt = "FVG = 3-candle gap; RVOL = volume vs average; ATR = recent movement; 1R = entry-to-stop; TP1 = reference, TP2 = main.\nCalculations use standard OHLC, even on Heikin Ashi charts."
- 
-     string last_signal_txt = na(last_candidate_time) ? last_candidate_note : last_candidate_note + " · Chart bar opened " + str.format_time(last_candidate_time, "yyyy-MM-dd HH:mm", syminfo.timezone) + " " + syminfo.timezone
-@@ -650,6 +674,10 @@
-         table.cell(tab, 1, 7, last_signal_txt, bgcolor=color.black, text_color=color.silver)
-         table.cell(tab, 0, 8, "Model only", bgcolor=color.black, text_color=color.white)
-         table.cell(tab, 1, 8, "Chart estimates only. Alerts do not place orders.", bgcolor=color.black, text_color=color.silver)
-+        table.cell(tab, 0, 9, "Last closed source", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 9, source_checks_txt, bgcolor=color.black, text_color=color.silver)
-+        table.cell(tab, 0, 10, "Volume gate", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 10, vol_txt, bgcolor=vol_bg, text_color=color.white)
-     else
-         table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=header_bg, text_color=color.white)
-         table.cell(tab, 1, 0, syminfo.tickerid + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint, bgcolor=header_bg, text_color=color.white)
-@@ -688,6 +716,8 @@
-         table.cell(tab, 1, 11, "Historical simulation only; Pine/Python parity and live results unverified.", bgcolor=color.black, text_color=color.silver)
-         table.cell(tab, 0, 12, "Last qualifying signal", bgcolor=color.black, text_color=color.white)
-         table.cell(tab, 1, 12, last_signal_txt, bgcolor=color.black, text_color=color.silver)
-+        table.cell(tab, 0, 13, "Last closed source", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 13, source_checks_txt, bgcolor=color.black, text_color=color.silver)
- 
- // ==========================================
- // --- F. BAR-CONFIRMED ALERTS
+<!-- QSS-HISTORY-BLOCK v1 sha256=06e4e4336235cf893a1ff066f62f107cc332165c5658642d8cd8ffdfa4dffd04 -->
+<details>
+<summary>Archived diff block · 8022 bytes</summary>
+
+```text
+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
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 
 ## FVG timing explanations and alert context · 2026-12-18
@@ -2604,388 +1557,135 @@ The local dashboard draft records a dated note for selected mixed-level candles.
 
 This consolidated patch supersedes the earlier FVG dashboard reconstruction patches. In a fresh workspace with the exact repository source blob `0e97c398a4d33ce88e453f4d4fbd02f962cd8d80`, create `outputs/qss_fvg_dashboard_draft.pine` as a copy of `qss_fvg.pine`. From the workspace root, apply the following patch with `patch -p1`. Keep the repository's original source unchanged. The updated README is recorded above.
 
-```diff
---- a/outputs/qss_fvg_dashboard_draft.pine
-+++ b/outputs/qss_fvg_dashboard_draft.pine
-@@ -1,5 +1,5 @@
- //@version=6
--indicator("QSS FVG Momentum [C2a MTF]", shorttitle="QSS FVG", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
-+indicator("QSS FVG C2a [Display Draft]", shorttitle="QSS Draft", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
- 
- // ==========================================
- // --- A. INPUTS
-@@ -45,6 +45,7 @@
- line_extend_bars   = input.int(12, "TP/SL Line Extend Bars", minval=0, maxval=60, group=grp_ux, tooltip="How far the stop/target drawings extend to the right. Display only; it does not extend an order or change its validity.")
- show_tp1_line      = input.bool(true, "Show TP1 Reference Line (Dotted)", group=grp_ux, tooltip="Shows or hides the TP1 reference drawing. In this indicator TP1 is visual only; the model's main exit is TP2.")
- show_dashboard     = input.bool(true, "Show Top-Right Dashboard?", group=grp_ux, tooltip="Show or hide the explanation and risk-estimate panel. This does not change signals or calculations.")
-+dashboard_detail   = input.string("Guided", "Dashboard Detail", options=["Guided", "Full detail"], group=grp_ux, tooltip="Guided shows the current state and next condition. Full detail adds the individual signal checks and terms. Display only.")
- 
- // ==========================================
- // --- B. STANDARD OHLC & HTF C2a ENGINE
-@@ -66,6 +67,10 @@
-     bool _v_gate = not _use_rv ? true : (_v_ok ? (_rv_eff >= _rv_thr) : (not _fc_vol))
-     float _bgap = bar_index >= 2 ? (low - high[2]) : 0.0
-     float _sgap = bar_index >= 2 ? (low[2] - high) : 0.0
-+    // These independent checks explain the same source conditions used below.
-+    bool _bull_gap_ok = bar_index >= 2 and _bgap >= _min_atr * _atr
-+    bool _bear_gap_ok = bar_index >= 2 and _sgap >= _min_atr * _atr
-+    bool _gap_history_ok = bar_index >= 2
-     bool _bull = bar_index >= 2 and (_bgap >= _min_atr * _atr) and (close[1] > open[1]) and _v_gate
-     bool _bear = bar_index >= 2 and (_sgap >= _min_atr * _atr) and (close[1] < open[1]) and _v_gate
-     float _zt = _bull ? low : (_bear ? low[2] : na)
-@@ -76,9 +81,9 @@
-     float _bear_gap_atr = math.max(_sgap, 0.0) / _atr
-     bool _bull_middle_dir = close[1] > open[1]
-     bool _bear_middle_dir = close[1] < open[1]
--    [time[1], _bull[1], _bear[1], _zt[1], _zb[1], _anc[1], _atr[1], _rv_eff[1], _v_ok[1], close[1], _bull_gap_atr[1], _bear_gap_atr[1], _bull_middle_dir[1], _bear_middle_dir[1]]
-+    [time[1], _bull[1], _bear[1], _zt[1], _zb[1], _anc[1], _atr[1], _rv_eff[1], _v_ok[1], close[1], _bull_gap_atr[1], _bear_gap_atr[1], _bull_middle_dir[1], _bear_middle_dir[1], _bull_gap_ok[1], _bear_gap_ok[1], _rv_now[1], _rv_prev[1], _v_ok[2], _gap_history_ok[1]]
- 
--[htf_t, htf_bull, htf_bear, htf_zt, htf_zb, htf_anc, htf_atr, htf_rvol, htf_vol_ok, htf_close, htf_bull_gap_atr, htf_bear_gap_atr, htf_bull_middle_dir, htf_bear_middle_dir] = request.security(std_sym, signal_tf, f_htf_fvg(fvg_min_atr, atr_len, vol_len, rvol_thresh, rvol_lookback2, use_rvol, fail_closed_vol, sl_buffer_atr), lookahead=barmerge.lookahead_on)
-+[htf_t, htf_bull, htf_bear, htf_zt, htf_zb, htf_anc, htf_atr, htf_rvol, htf_vol_ok, htf_close, htf_bull_gap_atr, htf_bear_gap_atr, htf_bull_middle_dir, htf_bear_middle_dir, htf_bull_gap_ok, htf_bear_gap_ok, htf_rv_now, htf_rv_prev, htf_prev_vol_ok, htf_gap_history_ok] = request.security(std_sym, signal_tf, f_htf_fvg(fvg_min_atr, atr_len, vol_len, rvol_thresh, rvol_lookback2, use_rvol, fail_closed_vol, sl_buffer_atr), lookahead=barmerge.lookahead_on)
- 
- if timeframe.in_seconds(timeframe.period) >= timeframe.in_seconds(signal_tf)
-     runtime.error("Chart timeframe must be lower than the signal timeframe. Default: 5m chart with 1h signal.")
-@@ -115,6 +120,14 @@
- var float trade_risk_pts = na
- var float trade_risk_atr = na
- var string last_event = "NONE"
-+// Explanations only. These fields never determine a model event.
-+var int last_path_time = na
-+var string last_path_note = "No flagged candle in loaded history"
-+string path_note_this_bar = ""
-+string pending_end_this_bar = ""
-+// Display only. Records the most recent qualifying signal and how the model handled it.
-+var int last_candidate_time = na
-+var string last_candidate_note = "No qualifying signal in loaded history"
- var int hist_armed = 0
- var int hist_filled = 0
- var int hist_wins = 0
-@@ -246,6 +259,8 @@
-                 bool pre_inv = active_side == 1 ? (std_l <= struct_sl_anchor or std_h >= inv_tp_px) : (std_h >= struct_sl_anchor or std_l <= inv_tp_px)
-                 bool touched = active_side == 1 ? (std_l <= limit_px) : (std_h >= limit_px)
-                 if pre_inv
-+                    if touched
-+                        path_note_this_bar := "Entry-touch and cancellation conditions occurred on one candle. Reclaim mode cancels before evaluating the reclaim."
-                     invalidated_now := true
-                 else if touched
-                     bool reclaimed = active_side == 1 ? (std_c > limit_px) : (std_c < limit_px)
-@@ -257,6 +272,7 @@
-         if invalidated_now
-             f_close_drawings(keep_history, bar_index)
-             ev_expired := true
-+            pending_end_this_bar := "previous setup invalidated"
-             last_event := "INVALIDATED"
-             state := 0
-             active_side := 0
-@@ -280,6 +296,17 @@
-             float live_tp2 = px_fill + active_side * clamped_d * tp2_rr
- 
-             bool same_bar_sl = active_side == 1 ? (std_l <= live_sl) : (std_h >= live_sl)
-+            bool same_bar_target = active_side == 1 ? (std_h >= live_tp2) : (std_l <= live_tp2)
-+            bool entry_inside_bar = active_side == 1 ? std_o > limit_px : std_o < limit_px
-+            bool cancel_in_range = active_side == 1 ? (std_l <= inv_sl_px or std_h >= inv_tp_px) : (std_h >= inv_sl_px or std_l <= inv_tp_px)
-+            if same_bar_sl and same_bar_target
-+                path_note_this_bar := "Entry, stop and main target were in the candle range. The model counts the stop. The price sequence is unknown."
-+            else if same_bar_sl
-+                path_note_this_bar := "Entry and stop were in the candle range. The model counts the stop on the entry candle."
-+            else if same_bar_target
-+                path_note_this_bar := "Entry and main target were in the candle range. The model keeps the fill open and does not count the target on the entry candle."
-+            else if entry_mode == "Passive Limit (Recommended)" and entry_inside_bar and cancel_in_range
-+                path_note_this_bar := "Entry and a pending cancellation level were in the candle range. After opening checks, the model gives the intrabar entry priority."
-             hist_filled += 1
-             if same_bar_sl
-                 f_close_drawings(keep_history, bar_index)
-@@ -335,6 +362,7 @@
-         else if htf_bars_waiting >= mit_bars and not reclaim_armed
-             f_close_drawings(keep_history, bar_index)
-             ev_expired := true
-+            pending_end_this_bar := "previous setup expired"
-             last_event := "EXPIRED"
-             state := 0
-             active_side := 0
-@@ -370,6 +398,8 @@
-         bool sl_hit = active_side == 1 ? (std_l <= sl_px) : (std_h >= sl_px)
-         bool tp2_hit = active_side == 1 ? (std_h >= tp2_px) : (std_l <= tp2_px)
- 
-+        if sl_hit and tp2_hit
-+            path_note_this_bar := "Stop and main target were in the same candle range. The model counts the stop. The price sequence is unknown."
-         if sl_hit
-             f_close_drawings(keep_history, bar_index)
-             hist_losses += 1
-@@ -411,6 +441,9 @@
- 
-     // 3. Arm new 1h C2a setup on standard OHLC
-     bool can_arm = (not trade_closed_this_bar) and ((state == 0) or (state == 1 and overlap_mode == "Replace Pending"))
-+    if raw_sig_bull or raw_sig_bear
-+        last_candidate_time := time
-+        last_candidate_note := can_arm ? (state == 1 ? "Replaced the waiting setup" : "Armed a setup") : (trade_closed_this_bar ? "Skipped on the model exit bar" : (state == 1 ? "Skipped while a setup was waiting" : "Skipped while a model fill was active"))
-     if can_arm and (raw_sig_bull or raw_sig_bear)
-         if state == 1
-             f_close_drawings(keep_history, bar_index)
-@@ -474,6 +507,10 @@
-             ev_arm_short := true
-             last_event := "ARM SHORT"
- 
-+if path_note_this_bar != ""
-+    last_path_time := time
-+    last_path_note := path_note_this_bar
-+
- // ==========================================
- // --- D. PLOTS & POSITION SIZING CALC
- // ==========================================
-@@ -489,8 +526,8 @@
- raw_units = (not na(loss_per_unit) and loss_per_unit > 0) ? (risk_budget_usd / loss_per_unit) : na
- rounded_units = not na(raw_units) ? (math.floor(raw_units / lot_step) * lot_step) : na
- estimated_cash_risk = not na(rounded_units) and not na(loss_per_unit) ? rounded_units * loss_per_unit : na
--size_str = na(rounded_units) ? "Unavailable" : (rounded_units < min_lot ? "Below broker minimum" : str.tostring(rounded_units, "#.##") + " units (estimate)")
--cash_risk_str = na(estimated_cash_risk) ? "—" : (rounded_units < min_lot ? "Below minimum; check broker rules" : "$" + str.tostring(estimated_cash_risk, "#.##") + " before costs")
-+size_str = na(rounded_units) ? "Size unavailable" : (rounded_units < min_lot ? "Below configured minimum" : str.tostring(rounded_units, "#.##########") + " configured units (estimate)")
-+cash_risk_str = na(estimated_cash_risk) ? "—" : (rounded_units < min_lot ? "Below configured minimum" : "$" + str.tostring(estimated_cash_risk, "#.##") + " before costs")
- 
- f_timeframe_label(string _tf) =>
-     int tf_sec = timeframe.in_seconds(_tf)
-@@ -509,22 +546,23 @@
- // ==========================================
- 
- if barstate.islast and show_dashboard
--    var table tab = table.new(position.top_right, 2, 12, border_width=1)
-+    var table tab = table.new(position.top_right, 2, dashboard_detail == "Guided" ? 12 : 15, border_width=1)
-+    string rvol_basis_txt = rvol_lookback2 ? (htf_prev_vol_ok ? "Higher of last 2 RVOL readings" : "Current RVOL, prior unavailable") : "Last RVOL reading"
- 
-     string status_txt = ""
-     string next_txt = ""
-     string idle_result_txt = "No active setup"
- 
-     if last_event == "TP2 LONG" or last_event == "TP2 SHORT"
--        idle_result_txt := "Main target reached"
-+        idle_result_txt := "No active setup · last model reached main target"
-     else if last_event == "SL LONG" or last_event == "SL SHORT"
--        idle_result_txt := "Stop reached"
-+        idle_result_txt := "No active setup · last model reached stop"
-     else if last_event == "FILL+SL LONG" or last_event == "FILL+SL SHORT"
--        idle_result_txt := "Filled and stopped on same bar"
-+        idle_result_txt := "No active setup · last model filled and stopped on one bar"
-     else if last_event == "EXPIRED"
--        idle_result_txt := "Setup expired before entry"
-+        idle_result_txt := "No active setup · last setup expired before entry"
-     else if last_event == "INVALIDATED"
--        idle_result_txt := "Setup invalidated before entry"
-+        idle_result_txt := "No active setup · last setup invalidated before entry"
- 
-     bool volume_missing_blocks = use_rvol and fail_closed_vol and not htf_vol_ok
-     bool volume_below_threshold_blocks = use_rvol and htf_vol_ok and htf_rvol < rvol_thresh
-@@ -539,7 +577,7 @@
-         if na(htf_bull_gap_atr) or na(htf_bear_gap_atr)
-             next_txt := "Waiting for enough confirmed " + f_timeframe_label(signal_tf) + " bars to evaluate the gap and volume."
-         else
--            string volume_check_txt = not use_rvol ? "RVOL off" : (not htf_vol_ok ? (fail_closed_vol ? "RVOL unavailable; blocks" : "RVOL unavailable") : ("RVOL " + str.tostring(htf_rvol, "#.##") + "×/" + str.tostring(rvol_thresh, "#.##") + "× " + (htf_rvol >= rvol_thresh ? "pass" : "below min")))
-+            string volume_check_txt = not use_rvol ? "Volume filter off" : (not htf_vol_ok ? (fail_closed_vol ? "Volume unavailable. Filter blocks setups" : "Volume unavailable. Volume gate allows setups") : (rvol_basis_txt + " " + str.tostring(htf_rvol, "#.##") + "×/" + str.tostring(rvol_thresh, "#.##") + "× " + (htf_rvol >= rvol_thresh ? "pass" : "below min")))
-             string up_gap_result = htf_bull_gap_atr >= fvg_min_atr ? "pass" : (htf_bull_gap_atr <= 0 ? "no gap" : "below min")
-             string down_gap_result = htf_bear_gap_atr >= fvg_min_atr ? "pass" : (htf_bear_gap_atr <= 0 ? "no gap" : "below min")
-             next_txt := "Last " + f_timeframe_label(signal_tf) + " checks — Up gap " + str.tostring(htf_bull_gap_atr, "#.##") + "/" + str.tostring(fvg_min_atr, "#.##") + " ATR (" + up_gap_result + "); green middle candle " + (htf_bull_middle_dir ? "yes" : "no") + ". Down gap " + str.tostring(htf_bear_gap_atr, "#.##") + "/" + str.tostring(fvg_min_atr, "#.##") + " ATR (" + down_gap_result + "); red middle candle " + (htf_bear_middle_dir ? "yes" : "no") + ". " + volume_check_txt + "."
-@@ -578,53 +616,140 @@
-     string size_risk_txt = "$" + str.tostring(risk_budget_usd, "#.##") + " intended budget per setup"
-     if not na(rounded_units)
-         if rounded_units < min_lot
--            size_risk_txt := size_risk_txt + "\nSize is below the configured broker minimum."
-+            size_risk_txt := size_risk_txt + "\nSize is below the configured minimum."
-         else
--            size_risk_txt := size_risk_txt + "\n" + size_str + "; estimated stop loss " + cash_risk_str + "."
-+            size_risk_txt := size_risk_txt + "\n" + size_str + "\nEstimated stop loss " + cash_risk_str + "."
-     else
--        size_risk_txt := size_risk_txt + (na(quote_to_usd_rate) ? "\nUSD conversion unavailable for " + syminfo.currency + "; size estimate disabled." : "\nSize estimate is unavailable until a setup is active.")
--    size_risk_txt := size_risk_txt + (syminfo.currency != "USD" and not na(quote_to_usd_rate) ? "\n" + syminfo.currency + " converted to USD at TradingView's daily rate." : "") + " Verify broker point value, multiplier, and lot rules."
-+        if na(quote_to_usd_rate)
-+            size_risk_txt := size_risk_txt + "\nUSD conversion is unavailable for " + syminfo.currency + ". Size estimate disabled."
-+        else if na(syminfo.pointvalue) or syminfo.pointvalue <= 0
-+            size_risk_txt := size_risk_txt + "\nA usable symbol point value is unavailable. Size estimate disabled."
-+        else if na(trade_risk_pts) or trade_risk_pts <= 0
-+            size_risk_txt := size_risk_txt + "\nSize estimate is unavailable without a positive modeled stop distance."
-+        else
-+            size_risk_txt := size_risk_txt + "\nSize could not be calculated from the current settings."
-+    size_risk_txt := size_risk_txt + (syminfo.currency != "USD" and not na(quote_to_usd_rate) ? "\n" + syminfo.currency + " converted to USD at TradingView's daily rate." : "")
-+    size_risk_txt := size_risk_txt + "\nConfigured step " + str.tostring(lot_step, "#.##########") + " and minimum " + str.tostring(min_lot, "#.##########") + ". Rounded down from zero in step increments. Verify the broker's unit, point value and size rules. Costs and gaps can change losses."
- 
--    color vol_bg = not htf_vol_ok ? color.new(color.red, 35) : (htf_rvol >= rvol_thresh ? color.new(color.green, 55) : color.black)
--    string vol_txt = not htf_vol_ok ? "Unavailable — check the data feed" : (str.tostring(htf_rvol, "#.##") + "× vs 20-bar average" + (use_rvol ? ("; needs " + str.tostring(rvol_thresh, "#.#") + "×") : "; filter off"))
-+    color vol_bg = not use_rvol ? color.black : (not htf_vol_ok ? (fail_closed_vol ? color.new(color.red, 35) : color.new(color.orange, 35)) : (htf_rvol >= rvol_thresh ? color.new(color.green, 55) : color.black))
-+    string vol_txt = ""
-+    if not use_rvol
-+        vol_txt := "Volume filter off."
-+    else if not htf_vol_ok
-+        vol_txt := fail_closed_vol ? "Current volume or average unusable. Filter blocks setups." : "Current volume or average unusable. Filter permits setups."
-+    else
-+        string current_rv = str.tostring(htf_rv_now, "#.####") + "×"
-+        string prior_rv = htf_prev_vol_ok ? str.tostring(htf_rv_prev, "#.####") + "×" : "unavailable"
-+        vol_txt := "Current " + current_rv + " vs " + str.tostring(vol_len) + "-bar average"
-+        if rvol_lookback2
-+            vol_txt += "\nPrevious " + prior_rv + (htf_prev_vol_ok ? " · higher reading used" : " · current used")
-+        vol_txt += "\nSelected " + str.tostring(htf_rvol, "#.####") + "× · needs " + str.tostring(rvol_thresh, "#.####") + "× · " + (htf_rvol >= rvol_thresh ? "pass" : "below minimum")
-+    string source_checks_txt = "Waiting for enough confirmed source bars."
-+    if not htf_gap_history_ok
-+        source_checks_txt := "Waiting for three confirmed source candles."
-+    else if not na(htf_t) and not na(htf_bull_gap_atr) and not na(htf_bear_gap_atr)
-+        string middle_dir = htf_bull_middle_dir ? "up" : htf_bear_middle_dir ? "down" : "flat"
-+        source_checks_txt := "Source bar opened " + str.format_time(htf_t, "yyyy-MM-dd HH:mm", syminfo.timezone) + " " + syminfo.timezone
-+        source_checks_txt += "\nUp gap " + str.tostring(htf_bull_gap_atr, "#.####") + " / " + str.tostring(fvg_min_atr, "#.####") + " ATR · " + (htf_bull_gap_ok ? "size pass" : "below minimum")
-+        source_checks_txt += "\nDown gap " + str.tostring(htf_bear_gap_atr, "#.####") + " / " + str.tostring(fvg_min_atr, "#.####") + " ATR · " + (htf_bear_gap_ok ? "size pass" : "below minimum")
-+        source_checks_txt += "\nMiddle candle " + middle_dir
-     string terms_txt = "FVG = 3-candle gap; RVOL = volume vs average; ATR = recent movement; 1R = entry-to-stop; TP1 = reference, TP2 = main.\nCalculations use standard OHLC, even on Heikin Ashi charts."
- 
--    table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=header_bg, text_color=color.white)
--    table.cell(tab, 1, 0, syminfo.tickerid + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint, bgcolor=header_bg, text_color=color.white)
-+    string last_signal_txt = na(last_candidate_time) ? last_candidate_note : last_candidate_note + " · Chart bar opened " + str.format_time(last_candidate_time, "yyyy-MM-dd HH:mm", syminfo.timezone) + " " + syminfo.timezone
-+    string path_note_txt = na(last_path_time) ? last_path_note : last_path_note + "\nChart bar opened " + str.format_time(last_path_time, "yyyy-MM-dd HH:mm", syminfo.timezone) + " " + syminfo.timezone
-+    string guided_next_txt = ""
-+    if state == 0
-+        if na(htf_bull_gap_atr) or na(htf_bear_gap_atr)
-+            guided_next_txt := "Wait for enough confirmed signal candles."
-+        else if use_rvol and not htf_vol_ok and fail_closed_vol
-+            guided_next_txt := "Volume is unavailable. The volume filter blocks new setups."
-+        else if use_rvol and htf_vol_ok and htf_rvol < rvol_thresh
-+            guided_next_txt := "Volume is below the required level. Wait for the next confirmed signal candle."
-+        else if not na(last_candidate_time) and last_candidate_time == time and last_candidate_note == "Skipped on the model exit bar"
-+            guided_next_txt := "A signal was skipped on the model exit bar. Wait for a new confirmed signal."
-+        else if not ((htf_bull_gap_atr >= fvg_min_atr and htf_bull_middle_dir) or (htf_bear_gap_atr >= fvg_min_atr and htf_bear_middle_dir))
-+            guided_next_txt := "Wait for a three-candle gap that meets the size and direction rules."
-+        else
-+            guided_next_txt := "The last signal candle met the gap checks. Wait for a new confirmed signal candle."
-+    else if state == 1
-+        string cancel_levels = " Before fill, cancel levels are " + str.tostring(inv_sl_px, format.mintick) + " and " + str.tostring(inv_tp_px, format.mintick) + "."
-+        if entry_mode == "Passive Limit (Recommended)"
-+            guided_next_txt := "Wait for price to reach the entry level. " + str.tostring(math.max(0, mit_bars - htf_bars_waiting)) + " signal bars remain." + cancel_levels
-+        else if reclaim_armed
-+            guided_next_txt := "The entry was touched. Wait for the next chart bar to open inside the allowed range." + cancel_levels
-+        else
-+            guided_next_txt := "Wait for a touch and a close back toward the setup direction." + cancel_levels
-+    else
-+        guided_next_txt := "The model is watching the stop and main target. No order was placed."
- 
--    table.cell(tab, 0, 1, "What is happening?", bgcolor=state_bg, text_color=color.white)
--    table.cell(tab, 1, 1, status_txt, bgcolor=state_bg, text_color=color.white)
-+    if dashboard_detail == "Guided"
-+        table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=header_bg, text_color=color.white)
-+        table.cell(tab, 1, 0, syminfo.tickerid + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint, bgcolor=header_bg, text_color=color.white)
-+        table.cell(tab, 0, 1, "Current state", bgcolor=state_bg, text_color=color.white)
-+        table.cell(tab, 1, 1, status_txt, bgcolor=state_bg, text_color=color.white)
-+        table.cell(tab, 0, 2, "What to watch", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 2, guided_next_txt, bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 0, 3, entry_label, bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 3, state == 0 ? "—" : entry_txt, bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 0, 4, stop_label, bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 4, state == 0 ? "—" : stop_txt, bgcolor=color.black, text_color=color.red)
-+        table.cell(tab, 0, 5, "Targets (reference / main)", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 5, state == 0 ? "—" : target_txt, bgcolor=color.black, text_color=color.teal)
-+        table.cell(tab, 0, 6, "Risk / size estimate", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 6, state == 0 ? "No size estimate until a setup is active." : size_risk_txt, bgcolor=color.black, text_color=color.yellow)
-+        table.cell(tab, 0, 7, "Last qualifying signal", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 7, last_signal_txt, bgcolor=color.black, text_color=color.silver)
-+        table.cell(tab, 0, 8, "Model only", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 8, "Chart estimates only. Alerts do not place orders.", bgcolor=color.black, text_color=color.silver)
-+        table.cell(tab, 0, 9, "Last closed source", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 9, source_checks_txt, bgcolor=color.black, text_color=color.silver)
-+        table.cell(tab, 0, 10, "Volume gate", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 10, vol_txt, bgcolor=vol_bg, text_color=color.white)
-+        table.cell(tab, 0, 11, "Last timing note", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 11, path_note_txt, bgcolor=color.black, text_color=color.silver)
-+    else
-+        table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=header_bg, text_color=color.white)
-+        table.cell(tab, 1, 0, syminfo.tickerid + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint, bgcolor=header_bg, text_color=color.white)
- 
--    table.cell(tab, 0, 2, "Next condition", bgcolor=color.black, text_color=color.white)
--    table.cell(tab, 1, 2, next_txt, bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 0, 1, "What is happening?", bgcolor=state_bg, text_color=color.white)
-+        table.cell(tab, 1, 1, status_txt, bgcolor=state_bg, text_color=color.white)
- 
--    table.cell(tab, 0, 3, entry_label, bgcolor=color.black, text_color=color.white)
--    table.cell(tab, 1, 3, entry_txt, bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 0, 2, "Next condition", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 2, next_txt, bgcolor=color.black, text_color=color.white)
- 
--    table.cell(tab, 0, 4, stop_label, bgcolor=color.black, text_color=color.white)
--    table.cell(tab, 1, 4, stop_txt, bgcolor=color.black, text_color=color.red)
-+        table.cell(tab, 0, 3, entry_label, bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 3, entry_txt, bgcolor=color.black, text_color=color.white)
- 
--    table.cell(tab, 0, 5, "Targets (reference / main)", bgcolor=color.black, text_color=color.white)
--    table.cell(tab, 1, 5, target_txt, bgcolor=color.black, text_color=color.teal)
-+        table.cell(tab, 0, 4, stop_label, bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 4, stop_txt, bgcolor=color.black, text_color=color.red)
- 
--    table.cell(tab, 0, 6, "Stop distance", bgcolor=color.black, text_color=color.white)
--    table.cell(tab, 1, 6, stop_dist_txt, bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 0, 5, "Targets (reference / main)", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 5, target_txt, bgcolor=color.black, text_color=color.teal)
- 
--    table.cell(tab, 0, 7, "Risk / size estimate", bgcolor=color.black, text_color=color.white)
--    table.cell(tab, 1, 7, size_risk_txt, bgcolor=color.black, text_color=color.yellow)
-+        table.cell(tab, 0, 6, "Stop distance", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 6, stop_dist_txt, bgcolor=color.black, text_color=color.white)
- 
--    table.cell(tab, 0, 8, f_timeframe_label(signal_tf) + " volume check", bgcolor=vol_bg, text_color=color.white)
--    table.cell(tab, 1, 8, vol_txt, bgcolor=vol_bg, text_color=color.white)
-+        table.cell(tab, 0, 7, "Risk / size estimate", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 7, size_risk_txt, bgcolor=color.black, text_color=color.yellow)
- 
--    table.cell(tab, 0, 9, "Terms & price basis", bgcolor=color.black, text_color=color.white)
--    table.cell(tab, 1, 9, terms_txt, bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 0, 8, f_timeframe_label(signal_tf) + " volume check", bgcolor=vol_bg, text_color=color.white)
-+        table.cell(tab, 1, 8, vol_txt, bgcolor=vol_bg, text_color=color.white)
- 
--    table.cell(tab, 0, 10, "Alerts", bgcolor=color.black, text_color=color.white)
--    table.cell(tab, 1, 10, "Messages only. An alert does not place an order.", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 0, 9, "Terms & price basis", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 9, terms_txt, bgcolor=color.black, text_color=color.white)
- 
--    table.cell(tab, 0, 11, "Evidence status", bgcolor=color.black, text_color=color.silver)
--    table.cell(tab, 1, 11, "Historical simulation only; Pine/Python parity and live results unverified.", bgcolor=color.black, text_color=color.silver)
-+        table.cell(tab, 0, 10, "Alerts", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 10, "Messages only. An alert does not place an order.", bgcolor=color.black, text_color=color.white)
- 
-+        table.cell(tab, 0, 11, "Evidence status", bgcolor=color.black, text_color=color.silver)
-+        table.cell(tab, 1, 11, "Historical simulation only; Pine/Python parity and live results unverified.", bgcolor=color.black, text_color=color.silver)
-+        table.cell(tab, 0, 12, "Last qualifying signal", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 12, last_signal_txt, bgcolor=color.black, text_color=color.silver)
-+        table.cell(tab, 0, 13, "Last closed source", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 13, source_checks_txt, bgcolor=color.black, text_color=color.silver)
-+        table.cell(tab, 0, 14, "Last timing note", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 14, path_note_txt, bgcolor=color.black, text_color=color.silver)
-+
- // ==========================================
- // --- F. BAR-CONFIRMED ALERTS
- // ==========================================
-@@ -633,19 +758,23 @@
- alertcondition(ev_arm_short, title="C2a Model Setup Armed Short", message="QSS FVG C2a MODEL SETUP ARMED SHORT on {{exchange}}:{{ticker}} ({{interval}})")
- alertcondition(ev_fill_long or ev_fill_short, title="C2a Modeled Fill (Not Broker)", message="QSS FVG C2a MODELED FILL (NOT BROKER) on {{exchange}}:{{ticker}} ({{interval}})")
- alertcondition(ev_win_tp2, title="C2a Model Main Target Detected", message="QSS FVG C2a MODEL MAIN TARGET DETECTED on {{exchange}}:{{ticker}} ({{interval}})")
--alertcondition(ev_loss_sl, title="C2a Model Stop Detected", message="QSS FVG C2a MODEL STOP DETECTED on {{exchange}}:{{ticker}} ({{interval}})")
-+alertcondition(ev_loss_sl, title="C2a Model Stop Detected", message="QSS FVG C2a MODEL STOP on {{exchange}}:{{ticker}} ({{interval}}). Check the dashboard for timing assumptions.")
- 
-+string timing_alert_note = path_note_this_bar == "" ? "" : " | " + path_note_this_bar
-+string prior_setup_alert_note = pending_end_this_bar == "" ? "" : " | " + pending_end_this_bar
-+
- if ev_arm_long
--    alert("QSS FVG MODEL SETUP ARMED LONG | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Size " + size_str, alert.freq_once_per_bar_close)
-+    alert("QSS FVG MODEL SETUP ARMED LONG | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Estimated size " + size_str + " | Verify broker units. Costs excluded." + prior_setup_alert_note + timing_alert_note, alert.freq_once_per_bar_close)
- 
- if ev_arm_short
--    alert("QSS FVG MODEL SETUP ARMED SHORT | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Size " + size_str, alert.freq_once_per_bar_close)
-+    alert("QSS FVG MODEL SETUP ARMED SHORT | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Estimated size " + size_str + " | Verify broker units. Costs excluded." + prior_setup_alert_note + timing_alert_note, alert.freq_once_per_bar_close)
- 
- if ev_fill_long
--    alert("QSS FVG MODELED FILL LONG (NOT BROKER ORDER) | " + syminfo.tickerid + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick), alert.freq_once_per_bar_close)
-+    alert("QSS FVG MODELED FILL LONG (NOT BROKER ORDER) | " + syminfo.tickerid + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + timing_alert_note, alert.freq_once_per_bar_close)
- 
- if ev_fill_short
--    alert("QSS FVG MODELED FILL SHORT (NOT BROKER ORDER) | " + syminfo.tickerid + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick), alert.freq_once_per_bar_close)
-+    alert("QSS FVG MODELED FILL SHORT (NOT BROKER ORDER) | " + syminfo.tickerid + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + timing_alert_note, alert.freq_once_per_bar_close)
- 
--if ev_win_tp2 or ev_loss_sl or ev_expired
--    alert("QSS FVG MODEL EVENT: " + last_event + " | " + syminfo.tickerid + " | not a broker event", alert.freq_once_per_bar_close)
-+if (ev_win_tp2 or ev_loss_sl or ev_expired) and not ev_arm_long and not ev_arm_short
-+    string event_text = ev_win_tp2 or ev_loss_sl ? last_event : pending_end_this_bar
-+    alert("QSS FVG MODEL EVENT: " + event_text + " | " + syminfo.tickerid + " | not a broker event" + timing_alert_note, alert.freq_once_per_bar_close)
+<!-- QSS-HISTORY-BLOCK v1 sha256=363ceff987b9372138de8dc9fd560b57802f3d13a383a827be1d496ad8646c5c -->
+<details>
+<summary>Archived diff block · 32589 bytes</summary>
+
+```text
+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
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 
 ## Opening range evidence review · 2026-12-18
@@ -3059,176 +1759,61 @@ The local display draft now preserves the latest ended or replaced setup's direc
 
 First reconstruct the preceding consolidated FVG dashboard draft using the patch in the FVG timing section above. From the workspace root apply this incremental patch with `patch -p1`. The original repository indicator remains unchanged. The draft has not been compiled or reviewed in TradingView.
 
-```diff
---- a/outputs/qss_fvg_dashboard_draft.pine
-+++ b/outputs/qss_fvg_dashboard_draft.pine
-@@ -101,6 +101,19 @@
- // --- C. STATE MACHINE (IDLE -> PENDING -> OPEN)
- // ==========================================
- 
-+// Display-only record. A new record is made when a setup ends or is replaced.
-+type ModelReceipt
-+    int chart_time
-+    int side
-+    string outcome
-+    float planned_entry
-+    float modeled_entry
-+    float stop_level
-+    float target_level
-+    string detail
-+
-+var ModelReceipt last_receipt = na
-+
- var int state = 0                 // 0=IDLE, 1=PENDING, 2=OPEN
- var int active_side = 0
- var int armed_bar = na
-@@ -219,11 +232,13 @@
-         bool filled_now = false
-         bool invalidated_now = false
-         float px_fill = na
-+        string cancel_reason_now = ""
- 
-         if entry_mode == "Passive Limit (Recommended)"
-             if active_side == 1
-                 if std_o <= inv_sl_px or std_o >= inv_tp_px
-                     invalidated_now := true
-+                    cancel_reason_now := "The candle opened at or beyond a cancellation level."
-                 else if std_o <= limit_px
-                     filled_now := true
-                     px_fill := std_o
-@@ -232,9 +247,11 @@
-                     px_fill := limit_px
-                 else if std_l <= inv_sl_px or std_h >= inv_tp_px
-                     invalidated_now := true
-+                    cancel_reason_now := "The candle reached a cancellation level without a modeled entry."
-             else
-                 if std_o >= inv_sl_px or std_o <= inv_tp_px
-                     invalidated_now := true
-+                    cancel_reason_now := "The candle opened at or beyond a cancellation level."
-                 else if std_o >= limit_px
-                     filled_now := true
-                     px_fill := std_o
-@@ -243,6 +260,7 @@
-                     px_fill := limit_px
-                 else if std_h >= inv_sl_px or std_l <= inv_tp_px
-                     invalidated_now := true
-+                    cancel_reason_now := "The candle reached a cancellation level without a modeled entry."
-         else
-             // 5m Reclaim Confirm (GPT Spec A):
-             // Previous bar closed after reclaiming edge -> enter at this bar's standard open if inside band
-@@ -254,6 +272,7 @@
-                     px_fill := std_o
-                 else
-                     invalidated_now := true
-+                    cancel_reason_now := "The next open was outside the allowed reclaim range or beyond the structural stop."
-             else
-                 // Check if parent SL or TP broken before first touch, or first touch fails reclaim
-                 bool pre_inv = active_side == 1 ? (std_l <= struct_sl_anchor or std_h >= inv_tp_px) : (std_h >= struct_sl_anchor or std_l <= inv_tp_px)
-@@ -262,14 +281,17 @@
-                     if touched
-                         path_note_this_bar := "Entry-touch and cancellation conditions occurred on one candle. Reclaim mode cancels before evaluating the reclaim."
-                     invalidated_now := true
-+                    cancel_reason_now := "A cancellation level was in the candle range before reclaim evaluation."
-                 else if touched
-                     bool reclaimed = active_side == 1 ? (std_c > limit_px) : (std_c < limit_px)
-                     if reclaimed
-                         reclaim_armed := true
-                     else
-                         invalidated_now := true
-+                        cancel_reason_now := "Price touched the entry, but the candle did not close back on the trade side."
- 
-         if invalidated_now
-+            last_receipt := ModelReceipt.new(time, active_side, "Cancelled before modeled fill", limit_px, na, na, na, cancel_reason_now + (path_note_this_bar == "" ? "" : "\n" + path_note_this_bar)
-             f_close_drawings(keep_history, bar_index)
-             ev_expired := true
-             pending_end_this_bar := "previous setup invalidated"
-@@ -309,6 +331,7 @@
-                 path_note_this_bar := "Entry and a pending cancellation level were in the candle range. After opening checks, the model gives the intrabar entry priority."
-             hist_filled += 1
-             if same_bar_sl
-+                last_receipt := ModelReceipt.new(time, active_side, "Modeled fill and stop on one candle", limit_px, px_fill, live_sl, live_tp2, path_note_this_bar)
-                 f_close_drawings(keep_history, bar_index)
-                 hist_losses += 1
-                 ev_loss_sl := true
-@@ -360,6 +383,7 @@
-                 if not na(tp2_lbl)
-                     label.set_xy(tp2_lbl, x_end, tp2_px)
-         else if htf_bars_waiting >= mit_bars and not reclaim_armed
-+            last_receipt := ModelReceipt.new(time, active_side, "Expired before modeled fill", limit_px, na, na, na, "The configured signal-bar waiting limit was reached.")
-             f_close_drawings(keep_history, bar_index)
-             ev_expired := true
-             pending_end_this_bar := "previous setup expired"
-@@ -401,6 +425,7 @@
-         if sl_hit and tp2_hit
-             path_note_this_bar := "Stop and main target were in the same candle range. The model counts the stop. The price sequence is unknown."
-         if sl_hit
-+            last_receipt := ModelReceipt.new(time, active_side, "Model counted stop", limit_px, fill_px, sl_px, tp2_px, path_note_this_bar)
-             f_close_drawings(keep_history, bar_index)
-             hist_losses += 1
-             ev_loss_sl := true
-@@ -420,6 +445,7 @@
-             trade_risk_pts := na
-             trade_risk_atr := na
-         else if tp2_hit
-+            last_receipt := ModelReceipt.new(time, active_side, "Model counted main target", limit_px, fill_px, sl_px, tp2_px, path_note_this_bar)
-             f_close_drawings(keep_history, bar_index)
-             hist_wins += 1
-             ev_win_tp2 := true
-@@ -446,6 +472,7 @@
-         last_candidate_note := can_arm ? (state == 1 ? "Replaced the waiting setup" : "Armed a setup") : (trade_closed_this_bar ? "Skipped on the model exit bar" : (state == 1 ? "Skipped while a setup was waiting" : "Skipped while a model fill was active"))
-     if can_arm and (raw_sig_bull or raw_sig_bear)
-         if state == 1
-+            last_receipt := ModelReceipt.new(time, active_side, "Replaced before modeled fill", limit_px, na, na, na, "A new qualifying signal replaced the waiting setup.")
-             f_close_drawings(keep_history, bar_index)
- 
-         int new_side = raw_sig_bull ? 1 : -1
-@@ -546,7 +573,7 @@
- // ==========================================
- 
- if barstate.islast and show_dashboard
--    var table tab = table.new(position.top_right, 2, dashboard_detail == "Guided" ? 12 : 15, border_width=1)
-+    var table tab = table.new(position.top_right, 2, dashboard_detail == "Guided" ? 13 : 16, border_width=1)
-     string rvol_basis_txt = rvol_lookback2 ? (htf_prev_vol_ok ? "Higher of last 2 RVOL readings" : "Current RVOL, prior unavailable") : "Last RVOL reading"
- 
-     string status_txt = ""
-@@ -657,6 +684,18 @@
- 
-     string last_signal_txt = na(last_candidate_time) ? last_candidate_note : last_candidate_note + " · Chart bar opened " + str.format_time(last_candidate_time, "yyyy-MM-dd HH:mm", syminfo.timezone) + " " + syminfo.timezone
-     string path_note_txt = na(last_path_time) ? last_path_note : last_path_note + "\nChart bar opened " + str.format_time(last_path_time, "yyyy-MM-dd HH:mm", syminfo.timezone) + " " + syminfo.timezone
-+    string receipt_txt = "No ended or replaced setup in loaded history."
-+    if not na(last_receipt)
-+        string side_txt = last_receipt.side == 1 ? "Long" : "Short"
-+        receipt_txt := side_txt + " · " + last_receipt.outcome + "\nChart bar opened " + str.format_time(last_receipt.chart_time, "yyyy-MM-dd HH:mm", syminfo.timezone) + " " + syminfo.timezone
-+        receipt_txt += "\nPlanned entry " + str.tostring(last_receipt.planned_entry, format.mintick)
-+        if not na(last_receipt.modeled_entry)
-+            receipt_txt += " · Modeled entry " + str.tostring(last_receipt.modeled_entry, format.mintick)
-+            receipt_txt += "\nStop " + str.tostring(last_receipt.stop_level, format.mintick) + " · Main target " + str.tostring(last_receipt.target_level, format.mintick)
-+        else
-+            receipt_txt += " · No modeled fill"
-+        if last_receipt.detail != ""
-+            receipt_txt += "\n" + last_receipt.detail
-     string guided_next_txt = ""
-     if state == 0
-         if na(htf_bull_gap_atr) or na(htf_bear_gap_atr)
-@@ -707,6 +746,8 @@
-         table.cell(tab, 1, 10, vol_txt, bgcolor=vol_bg, text_color=color.white)
-         table.cell(tab, 0, 11, "Last timing note", bgcolor=color.black, text_color=color.white)
-         table.cell(tab, 1, 11, path_note_txt, bgcolor=color.black, text_color=color.silver)
-+        table.cell(tab, 0, 12, "Last ended setup", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 12, receipt_txt, bgcolor=color.black, text_color=color.silver)
-     else
-         table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=header_bg, text_color=color.white)
-         table.cell(tab, 1, 0, syminfo.tickerid + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint, bgcolor=header_bg, text_color=color.white)
-@@ -749,6 +790,8 @@
-         table.cell(tab, 1, 13, source_checks_txt, bgcolor=color.black, text_color=color.silver)
-         table.cell(tab, 0, 14, "Last timing note", bgcolor=color.black, text_color=color.white)
-         table.cell(tab, 1, 14, path_note_txt, bgcolor=color.black, text_color=color.silver)
-+        table.cell(tab, 0, 15, "Last ended setup", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 1, 15, receipt_txt, bgcolor=color.black, text_color=color.silver)
- 
- // ==========================================
- // --- F. BAR-CONFIRMED ALERTS
+<!-- QSS-HISTORY-BLOCK v1 sha256=515d620d700d0360c78c1bc5c09a6fc97da653a7c1d42196cf72f8248be21aa7 -->
+<details>
+<summary>Archived diff block · 9927 bytes</summary>
+
+```text
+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
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ### Updated README_qss_fvg_dashboard_draft.md
 
@@ -3317,150 +1902,52 @@ Separate local diagnostic copies expose standard OHLC, source time, signal, arm,
 
 First reconstruct `outputs/qss_fvg_dashboard_draft.pine` using the preceding consolidated patch and receipt addition. Copy the exact repository `qss_fvg_strategy.pine` blob `277c32cd74970d82c7b9fb83c813727cefe1919c` to `work/qss_fvg_strategy_reference.pine`. Save the builder below as `work/build_fvg_reconciliation_drafts.py` and run it from the workspace root with Python 3. It writes the two diagnostic Pine files under `outputs/`. This is a source-generation step and does not compile, test or trade.
 
-```python
-from pathlib import Path
+<!-- QSS-HISTORY-BLOCK v1 sha256=159b11e5f5dd11cc43159b15bab71903129e3173148bf62f5a2e703f5a6c1bf6 -->
+<details>
+<summary>Archived python block · 8508 bytes</summary>
 
-
-def replace_once(source, old, new):
-    count = source.count(old)
-    if count != 1:
-        raise ValueError(f'Expected one source location, found {count}: {old[:90]}')
-    return source.replace(old, new, 1)
-
-
-output = Path('outputs')
-indicator = (output / 'qss_fvg_dashboard_draft.pine').read_text()
-strategy = Path('work/qss_fvg_strategy_reference.pine').read_text()
-
-indicator = replace_once(indicator, 'bool trade_closed_this_bar = false\n', '''bool trade_closed_this_bar = false
-
-// Diagnostic values reset on every chart bar. They do not control model events.
-float audit_cancel = na
-float audit_fill_side = na
-float audit_fill_px = na
-float audit_fill_stop = na
-float audit_fill_target = na
-float audit_exit_side = na
-float audit_exit_kind = na
-float audit_exit_px = na
-float audit_exit_entry = na
-''')
-indicator = replace_once(indicator, '        if invalidated_now\n', '''        if invalidated_now
-            audit_cancel := active_side * 1
-''')
-indicator = replace_once(indicator, '            float live_tp2 = px_fill + active_side * clamped_d * tp2_rr\n', '''            float live_tp2 = px_fill + active_side * clamped_d * tp2_rr
-            audit_fill_side := active_side
-            audit_fill_px := px_fill
-            audit_fill_stop := live_sl
-            audit_fill_target := live_tp2
-''')
-indicator = replace_once(indicator, '            if same_bar_sl\n', '''            if same_bar_sl
-                audit_exit_side := active_side
-                audit_exit_kind := 1
-                audit_exit_px := live_sl
-                audit_exit_entry := px_fill
-''')
-indicator = replace_once(indicator, '        else if htf_bars_waiting >= mit_bars and not reclaim_armed\n', '''        else if htf_bars_waiting >= mit_bars and not reclaim_armed
-            audit_cancel := active_side * 2
-''')
-indicator = replace_once(indicator, '        if sl_hit\n', '''        if sl_hit
-            audit_exit_side := active_side
-            audit_exit_kind := 1
-            audit_exit_px := sl_px
-            audit_exit_entry := fill_px
-''')
-indicator = replace_once(indicator, '        else if tp2_hit\n', '''        else if tp2_hit
-            audit_exit_side := active_side
-            audit_exit_kind := 2
-            audit_exit_px := tp2_px
-            audit_exit_entry := fill_px
-''')
-indicator = replace_once(indicator, '            last_receipt := ModelReceipt.new(time, active_side, "Replaced before modeled fill"', '''            audit_cancel := active_side * 3
-            last_receipt := ModelReceipt.new(time, active_side, "Replaced before modeled fill"''')
-
-strategy = replace_once(strategy, 'bool trade_closed_this_bar = false\n', '''bool trade_closed_this_bar = false
-// Diagnostic values reset on every chart bar. They do not control orders.
-float audit_cancel = na
-''')
-strategy = replace_once(strategy, '            if inv_hit or htf_bars_waiting >= mit_bars\n', '''            if inv_hit or htf_bars_waiting >= mit_bars
-                audit_cancel := active_side * (inv_hit ? 1 : 2)
-''')
-strategy = replace_once(strategy, '            if pre_inv or (htf_bars_waiting >= mit_bars and not touched)\n', '''            if pre_inv or (htf_bars_waiting >= mit_bars and not touched)
-                audit_cancel := active_side * (pre_inv ? 1 : 2)
-''')
-strategy = replace_once(strategy, '                    last_event := "FAILED RECLAIM"\n', '''                    audit_cancel := active_side * 1
-                    last_event := "FAILED RECLAIM"
-''')
-strategy = replace_once(strategy, '        if pending_active\n            strategy.cancel_all()\n', '''        if pending_active
-            audit_cancel := active_side * 3
-            strategy.cancel_all()
-''')
-
-# Add exit comments only to the diagnostic copy so the emulator's exit reason
-# can be exported without inferring it from price. This changes order metadata.
-lines = []
-for line in strategy.splitlines():
-    if 'strategy.exit(' in line:
-        profit = 'AUDIT_TP1' if '"TP1_' in line else 'AUDIT_TP2'
-        loss = 'AUDIT_BE' if 'stop=be_px' in line else 'AUDIT_STOP'
-        line = line[:-1] + f', comment_profit="{profit}", comment_loss="{loss}")'
-    lines.append(line)
-strategy = '\n'.join(lines) + '\n'
-
-common = '''
-// Data Window / chart CSV only. Side is +1 long, -1 short. Empty means no event.
-plot(std_o, "QSS Audit Standard Open", display=display.data_window)
-plot(std_h, "QSS Audit Standard High", display=display.data_window)
-plot(std_l, "QSS Audit Standard Low", display=display.data_window)
-plot(std_c, "QSS Audit Standard Close", display=display.data_window)
-plot(htf_t, "QSS Audit Source Time ms", display=display.data_window)
-plot(raw_sig_bull ? 1 : raw_sig_bear ? -1 : 0, "QSS Audit Signal", display=display.data_window)
-plot(ev_arm_long ? 1 : ev_arm_short ? -1 : na, "QSS Audit Arm Side", display=display.data_window)
-plot(ev_arm_long or ev_arm_short ? limit_px : na, "QSS Audit Arm Entry", display=display.data_window)
-plot(ev_arm_long or ev_arm_short ? sl_px : na, "QSS Audit Arm Stop", display=display.data_window)
-plot(ev_arm_long or ev_arm_short ? tp2_px : na, "QSS Audit Arm Target", display=display.data_window)
-// Cancel is signed side times reason: 1 invalidated, 2 expired, 3 replaced.
-plot(audit_cancel, "QSS Audit Cancel", display=display.data_window)
-plot(audit_fill_side, "QSS Audit Fill Side", display=display.data_window)
-plot(audit_fill_px, "QSS Audit Fill Price", display=display.data_window)
-plot(audit_fill_stop, "QSS Audit Fill Stop", display=display.data_window)
-plot(audit_fill_target, "QSS Audit Fill Target", display=display.data_window)
-plot(audit_exit_side, "QSS Audit Exit Side", display=display.data_window)
-// Exit kind: 1 stop, 2 main target, 3 TP1, 4 breakeven stop.
-plot(audit_exit_kind, "QSS Audit Exit Kind", display=display.data_window)
-plot(audit_exit_px, "QSS Audit Exit Price", display=display.data_window)
-plot(audit_exit_entry, "QSS Audit Exit Entry", display=display.data_window)
-'''
-indicator += common + '''plot(not na(audit_exit_side) ? 1 : 0, "QSS Audit Exit Records", display=display.data_window)
-'''
-strategy += '''
-// Broker-emulator observations at the chart bar close. A position can open
-// and close within one bar, so also inspect the most recent closed record.
-int audit_closed_count = math.max(0, strategy.closedtrades - nz(strategy.closedtrades[1], 0))
-int audit_closed_index = strategy.closedtrades - 1
-bool audit_opened = strategy.opentrades > 0 and strategy.opentrades.entry_bar_index(0) == bar_index
-bool audit_opened_closed = audit_closed_count > 0 and strategy.closedtrades.entry_bar_index(audit_closed_index) == bar_index
-float audit_fill_side = audit_opened ? (strategy.opentrades.size(0) > 0 ? 1 : -1) : audit_opened_closed ? (strategy.closedtrades.size(audit_closed_index) > 0 ? 1 : -1) : na
-float audit_fill_px = audit_opened ? strategy.opentrades.entry_price(0) : audit_opened_closed ? strategy.closedtrades.entry_price(audit_closed_index) : na
-// The initial bracket was submitted on an earlier bar. It is not rebased to the fill.
-float audit_fill_stop = not na(audit_fill_side) ? sl_px[1] : na
-float audit_fill_target = not na(audit_fill_side) ? tp2_px[1] : na
-float audit_exit_side = audit_closed_count > 0 ? (strategy.closedtrades.size(audit_closed_index) > 0 ? 1 : -1) : na
-string audit_exit_comment = audit_closed_count > 0 ? strategy.closedtrades.exit_comment(audit_closed_index) : ""
-float audit_exit_kind = audit_exit_comment == "AUDIT_STOP" ? 1 : audit_exit_comment == "AUDIT_TP2" ? 2 : audit_exit_comment == "AUDIT_TP1" ? 3 : audit_exit_comment == "AUDIT_BE" ? 4 : na
-float audit_exit_px = audit_closed_count > 0 ? strategy.closedtrades.exit_price(audit_closed_index) : na
-float audit_exit_entry = audit_closed_count > 0 ? strategy.closedtrades.entry_price(audit_closed_index) : na
-''' + common + '''plot(audit_closed_count, "QSS Audit Exit Records", display=display.data_window)
-'''
-
-indicator = replace_once(indicator, 'indicator("QSS FVG C2a [Display Draft]", shorttitle="QSS Draft",',
-                         'indicator("QSS FVG C2a [Audit Draft]", shorttitle="QSS Aud I", precision=10,')
-strategy = replace_once(strategy, 'strategy("QSS FVG C2a Strategy Tester [Simulation Only]", shorttitle="QSS Sim",',
-                        'strategy("QSS FVG C2a [Audit Strategy Draft]", shorttitle="QSS Aud S", precision=10,')
-
-(output / 'qss_fvg_reconciliation_indicator_draft.pine').write_text(indicator)
-(output / 'qss_fvg_reconciliation_strategy_draft.pine').write_text(strategy)
+```text
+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
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ### README_qss_fvg_reconciliation_drafts.md
 
@@ -3523,53 +2010,40 @@ The local CSV comparator reads the separate diagnostic exports, reports differen
 
 After reconstructing the preceding dashboard draft, apply this patch from the workspace root with `patch -p1`. Then rerun the reconciliation builder described above to regenerate the diagnostic copies with the updated display labels.
 
-```diff
---- a/outputs/qss_fvg_dashboard_draft.pine
-+++ b/outputs/qss_fvg_dashboard_draft.pine
-@@ -45,6 +45,7 @@
- line_extend_bars   = input.int(12, "TP/SL Line Extend Bars", minval=0, maxval=60, group=grp_ux, tooltip="How far the stop/target drawings extend to the right. Display only; it does not extend an order or change its validity.")
- show_tp1_line      = input.bool(true, "Show TP1 Reference Line (Dotted)", group=grp_ux, tooltip="Shows or hides the TP1 reference drawing. In this indicator TP1 is visual only; the model's main exit is TP2.")
- show_dashboard     = input.bool(true, "Show Top-Right Dashboard?", group=grp_ux, tooltip="Show or hide the explanation and risk-estimate panel. This does not change signals or calculations.")
-+show_chart_marks   = input.bool(true, "Show Model Event Labels?", group=grp_ux, tooltip="Show or hide text and shapes for chart-model events. Signals, calculations and alerts stay the same.")
- dashboard_detail   = input.string("Guided", "Dashboard Detail", options=["Guided", "Full detail"], group=grp_ux, tooltip="Guided shows the current state and next condition. Full detail adds the individual signal checks and terms. Display only.")
- 
- // ==========================================
-@@ -222,6 +223,7 @@
- bool ev_loss_sl = false
- bool ev_expired = false
- bool trade_closed_this_bar = false
-+bool mark_same_bar_fill_stop = false
- 
- if barstate.isconfirmed
-     // 1. Pending state on standard OHLC
-@@ -331,6 +333,7 @@
-                 path_note_this_bar := "Entry and a pending cancellation level were in the candle range. After opening checks, the model gives the intrabar entry priority."
-             hist_filled += 1
-             if same_bar_sl
-+                mark_same_bar_fill_stop := true
-                 last_receipt := ModelReceipt.new(time, active_side, "Modeled fill and stop on one candle", limit_px, px_fill, live_sl, live_tp2, path_note_this_bar)
-                 f_close_drawings(keep_history, bar_index)
-                 hist_losses += 1
-@@ -542,10 +545,14 @@
- // --- D. PLOTS & POSITION SIZING CALC
- // ==========================================
- 
--plotshape(ev_arm_long, title="Arm Long FVG", style=shape.triangleup, location=location.belowbar, color=color.new(color.green, 0), size=size.small, text="FVG L")
--plotshape(ev_arm_short, title="Arm Short FVG", style=shape.triangledown, location=location.abovebar, color=color.new(color.red, 0), size=size.small, text="FVG S")
--plotshape(ev_fill_long, title="Filled Long", style=shape.circle, location=location.belowbar, color=color.lime, size=size.tiny)
--plotshape(ev_fill_short, title="Filled Short", style=shape.circle, location=location.abovebar, color=color.fuchsia, size=size.tiny)
-+plotshape(show_chart_marks and ev_arm_long, title="Arm Long FVG", style=shape.triangleup, location=location.belowbar, color=color.green, size=size.small, text="L setup", textcolor=chart.fg_color)
-+plotshape(show_chart_marks and ev_arm_short, title="Arm Short FVG", style=shape.triangledown, location=location.abovebar, color=color.red, size=size.small, text="S setup", textcolor=chart.fg_color)
-+plotshape(show_chart_marks and ev_fill_long, title="Modeled Long Fill", style=shape.circle, location=location.belowbar, color=color.lime, size=size.tiny, text="L model", textcolor=chart.fg_color)
-+plotshape(show_chart_marks and ev_fill_short, title="Modeled Short Fill", style=shape.circle, location=location.abovebar, color=color.fuchsia, size=size.tiny, text="S model", textcolor=chart.fg_color)
-+plotshape(show_chart_marks and mark_same_bar_fill_stop, title="Modeled Fill and Stop", style=shape.xcross, location=location.abovebar, color=color.red, size=size.small, text="Fill + SL", textcolor=chart.fg_color)
-+plotshape(show_chart_marks and ev_loss_sl and not mark_same_bar_fill_stop, title="Model Stop", style=shape.xcross, location=location.abovebar, color=color.red, size=size.small, text="Model SL", textcolor=chart.fg_color)
-+plotshape(show_chart_marks and ev_win_tp2, title="Model Main Target", style=shape.diamond, location=location.abovebar, color=color.teal, size=size.small, text="Model TP2", textcolor=chart.fg_color)
-+plotshape(show_chart_marks and ev_expired and not ev_arm_long and not ev_arm_short, title="Waiting Setup Ended", style=shape.square, location=location.belowbar, color=color.orange, size=size.tiny, text="Wait ended", textcolor=chart.fg_color)
- 
- risk_budget_usd = acct_size * (risk_pct / 100.0)
- quote_to_usd_rate = syminfo.currency == "USD" ? 1.0 : request.currency_rate(syminfo.currency, currency.USD, true)
+<!-- QSS-HISTORY-BLOCK v1 sha256=0bc61207a6e1e90e03d21c96ae5792857961ea55a6d6809a7362cfe2b57354eb -->
+<details>
+<summary>Archived diff block · 4544 bytes</summary>
+
+```text
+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
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ### Updated README_qss_fvg_dashboard_draft.md
 
@@ -3667,290 +2141,77 @@ For review, inspect the guided and full views at normal chart size. Pay particul
 
 ### outputs/qss_compare_chart_exports.py
 
-```python
-#!/usr/bin/env python3
-"""Compare QSS diagnostic chart CSV exports without placing or simulating orders."""
+<!-- QSS-HISTORY-BLOCK v1 sha256=76c4e224034d4f3ec8701adffe8df63011dcc7306fe2d5625849ae5435170c56 -->
+<details>
+<summary>Archived python block · 11590 bytes</summary>
 
-import argparse
-import csv
-from collections import Counter
-from datetime import datetime, timedelta, timezone
-from decimal import Decimal, InvalidOperation
-from pathlib import Path
-import sys
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
-
-
-FIELDS = {
-    "Standard Open": "Inputs",
-    "Standard High": "Inputs",
-    "Standard Low": "Inputs",
-    "Standard Close": "Inputs",
-    "Source Time ms": "Inputs",
-    "Signal": "Signal",
-    "Arm Side": "Arm",
-    "Arm Entry": "Arm",
-    "Arm Stop": "Arm",
-    "Arm Target": "Arm",
-    "Cancel": "Cancel",
-    "Fill Side": "Fill",
-    "Fill Price": "Fill",
-    "Fill Stop": "Fill",
-    "Fill Target": "Fill",
-    "Exit Side": "Exit",
-    "Exit Kind": "Exit",
-    "Exit Price": "Exit",
-    "Exit Entry": "Exit",
-    "Exit Records": "Exit",
-}
-PRICE_FIELDS = {
-    "Standard Open", "Standard High", "Standard Low", "Standard Close",
-    "Arm Entry", "Arm Stop", "Arm Target", "Fill Price", "Fill Stop",
-    "Fill Target", "Exit Price", "Exit Entry",
-}
-EMPTY = {"", "na", "nan", "null", "none", "—"}
-EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
-CODE_VALUES = {
-    "Signal": {-1, 0, 1},
-    "Arm Side": {-1, 1},
-    "Cancel": {-3, -2, -1, 1, 2, 3},
-    "Fill Side": {-1, 1},
-    "Exit Side": {-1, 1},
-    "Exit Kind": {1, 2, 3, 4},
-}
-
-
-def number(value):
-    value = value.strip()
-    if value.lower() in EMPTY:
-        return None
-    try:
-        parsed = Decimal(value)
-    except InvalidOperation as exc:
-        raise ValueError(f"invalid number {value!r}") from exc
-    if not parsed.is_finite():
-        raise ValueError(f"non-finite number {value!r}")
-    return parsed
-
-
-def timestamp(value, naive_zone):
-    value = value.strip()
-    if not value:
-        raise ValueError("empty timestamp")
-    try:
-        numeric = Decimal(value)
-    except InvalidOperation:
-        numeric = None
-    if numeric is not None:
-        if not numeric.is_finite():
-            raise ValueError(f"invalid timestamp {value!r}")
-        magnitude = abs(numeric)
-        divisor = (Decimal(1_000_000) if magnitude >= 10**14 else
-                   Decimal(1_000) if magnitude >= 10**11 else Decimal(1))
-        return EPOCH + timedelta(microseconds=int(numeric * 1_000_000 / divisor))
-    try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError as exc:
-        raise ValueError(f"unrecognized timestamp {value!r}") from exc
-    if parsed.tzinfo is not None:
-        return parsed.astimezone(timezone.utc)
-    if naive_zone is None:
-        raise ValueError("timestamp has no offset; supply --naive-timezone")
-    # Reject ambiguous and nonexistent local times at daylight-saving changes.
-    candidates = set()
-    for fold in (0, 1):
-        local = parsed.replace(tzinfo=naive_zone, fold=fold)
-        utc = local.astimezone(timezone.utc)
-        if utc.astimezone(naive_zone).replace(tzinfo=None) == parsed:
-            candidates.add(utc)
-    if len(candidates) != 1:
-        raise ValueError("ambiguous or nonexistent local time; export with UTC offsets")
-    return candidates.pop()
-
-
-def locate_columns(header):
-    times = [i for i, name in enumerate(header)
-             if name.strip().lower() in {"time", "timestamp", "datetime", "date"}]
-    if len(times) != 1:
-        raise ValueError("expected exactly one time column")
-    columns = {}
-    for field in FIELDS:
-        title = "QSS Audit " + field
-        matches = [i for i, name in enumerate(header)
-                   if name.strip() == title or name.strip().endswith(": " + title)]
-        if len(matches) != 1:
-            raise ValueError(f"expected one {title!r} column, found {len(matches)}")
-        columns[field] = matches[0]
-    return times[0], columns
-
-
-def read_export(path, naive_zone):
-    rows = {}
-    with path.open("r", encoding="utf-8-sig", newline="") as handle:
-        reader = csv.reader(handle)
-        try:
-            header = next(reader)
-        except StopIteration as exc:
-            raise ValueError(f"{path}: empty CSV") from exc
-        try:
-            time_column, columns = locate_columns(header)
-        except ValueError as exc:
-            raise ValueError(f"{path}: {exc}") from exc
-        for line, row in enumerate(reader, 2):
-            if not row or all(not cell.strip() for cell in row):
-                continue
-            if len(row) != len(header):
-                raise ValueError(f"{path}:{line}: expected {len(header)} columns, got {len(row)}")
-            try:
-                time = timestamp(row[time_column], naive_zone)
-                values = {field: number(row[index]) for field, index in columns.items()}
-                for field, allowed in CODE_VALUES.items():
-                    if values[field] is not None and values[field] not in allowed:
-                        raise ValueError(f"unexpected {field} code {values[field]}")
-                records = values["Exit Records"]
-                if records is not None and (records < 0 or records != records.to_integral_value()):
-                    raise ValueError(f"invalid Exit Records count {records}")
-            except (ValueError, OverflowError) as exc:
-                raise ValueError(f"{path}:{line}: {exc}") from exc
-            if time in rows:
-                raise ValueError(f"{path}:{line}: duplicate timestamp {time.isoformat()}")
-            rows[time] = values
-    if not rows:
-        raise ValueError(f"{path}: no data rows")
-    return rows
-
-
-def equal(field, left, right, tolerance):
-    if left is None or right is None:
-        return left is right
-    if field in PRICE_FIELDS:
-        return abs(left - right) <= tolerance
-    return left == right
-
-
-def shown(value):
-    return "" if value is None else str(value)
-
-
-def observations(rows):
-    return {
-        "signals": sum(row["Signal"] not in (None, 0) for row in rows.values()),
-        "arms": sum(row["Arm Side"] is not None for row in rows.values()),
-        "cancellations": sum(row["Cancel"] is not None for row in rows.values()),
-        "fills": sum(row["Fill Side"] is not None for row in rows.values()),
-        "exit records": sum(int(row["Exit Records"] or 0) for row in rows.values()),
-    }
-
-
-def coverage_gaps(rows):
-    gaps = Counter()
-    for row in rows.values():
-        if any(row[field] is None for field in
-               ("Standard Open", "Standard High", "Standard Low", "Standard Close", "Source Time ms", "Signal", "Exit Records")):
-            gaps["missing input or baseline fields"] += 1
-        for event, side, fields in (
-            ("arm", "Arm Side", ("Arm Entry", "Arm Stop", "Arm Target")),
-            ("fill", "Fill Side", ("Fill Price", "Fill Stop", "Fill Target")),
-            ("exit", "Exit Side", ("Exit Kind", "Exit Price", "Exit Entry")),
-        ):
-            if row[side] is not None and any(row[field] is None for field in fields):
-                gaps[f"incomplete {event} fields"] += 1
-        if (row["Exit Records"] or 0) > 0 and row["Exit Side"] is None:
-            gaps["exit record without side"] += 1
-    return dict(gaps)
-
-
-def compare(left, right, tolerance, output, max_details):
-    counts = Counter()
-    first = []
-    writer = None
-    handle = None
-    try:
-        if output:
-            # Never overwrite an existing file, including either input export.
-            handle = output.open("x", encoding="utf-8", newline="")
-            writer = csv.writer(handle)
-            writer.writerow(["time_utc", "category", "field", "indicator", "strategy"])
-        for time in sorted(left.keys() | right.keys()):
-            stamp = time.isoformat()
-            if time not in left or time not in right:
-                item = (stamp, "Missing bar", "row",
-                        "present" if time in left else "missing",
-                        "present" if time in right else "missing")
-                counts["Missing bar"] += 1
-                if len(first) < max_details:
-                    first.append(item)
-                if writer:
-                    writer.writerow(item)
-                continue
-            for field, category in FIELDS.items():
-                a, b = left[time][field], right[time][field]
-                if equal(field, a, b, tolerance):
-                    continue
-                item = (stamp, category, field, shown(a), shown(b))
-                counts[category] += 1
-                if len(first) < max_details:
-                    first.append(item)
-                if writer:
-                    writer.writerow(item)
-    finally:
-        if handle:
-            handle.close()
-    return counts, first
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("indicator", type=Path, help="CSV exported with the indicator draft")
-    parser.add_argument("strategy", type=Path, help="CSV exported with the strategy draft")
-    parser.add_argument("--naive-timezone", help="IANA zone for timestamps without an offset, such as America/New_York")
-    parser.add_argument("--price-tolerance", default="0", help="absolute price tolerance, default 0")
-    parser.add_argument("--output", type=Path, help="new CSV file for all differences; must not already exist")
-    parser.add_argument("--max-details", type=int, default=20, help="maximum differences printed, default 20")
-    args = parser.parse_args()
-    try:
-        if args.indicator.samefile(args.strategy):
-            raise ValueError("provide two different CSV exports")
-        tolerance = Decimal(args.price_tolerance)
-        if not tolerance.is_finite() or tolerance < 0 or args.max_details < 0:
-            raise ValueError("tolerance and max-details must be nonnegative")
-        zone = ZoneInfo(args.naive_timezone) if args.naive_timezone else None
-        left = read_export(args.indicator, zone)
-        right = read_export(args.strategy, zone)
-        counts, first = compare(left, right, tolerance, args.output, args.max_details)
-    except (OSError, ValueError, InvalidOperation, ZoneInfoNotFoundError, csv.Error) as exc:
-        print(f"Cannot compare: {exc}", file=sys.stderr)
-        return 2
-
-    print(f"Indicator bars: {len(left)}  Strategy bars: {len(right)}")
-    print(f"Matching timestamps: {len(left.keys() & right.keys())}")
-    print(f"Absolute price tolerance: {tolerance}")
-    left_observed, right_observed = observations(left), observations(right)
-    left_gaps, right_gaps = coverage_gaps(left), coverage_gaps(right)
-    print(f"Indicator observations: {left_observed}")
-    print(f"Strategy observations:  {right_observed}")
-    print(f"Indicator coverage gaps: {left_gaps}")
-    print(f"Strategy coverage gaps:  {right_gaps}")
-    print(f"Difference counts by category: {dict(counts)}")
-    for time, category, field, a, b in first:
-        print(f"{time} | {category} | {field} | indicator={a!r} | strategy={b!r}")
-    if args.output:
-        print(f"All differences saved to {args.output}")
-    if counts:
-        print("Differences found. Inspect the earliest one and its chart context.")
-        return 1
-    if (left_gaps or right_gaps or
-            any(any(observed[key] == 0 for key in ("signals", "arms", "fills", "exit records"))
-                for observed in (left_observed, right_observed))):
-        print("No differences in supplied fields, but event or data coverage is incomplete.")
-        return 3
-    print("No differences in the supplied fields. This does not establish full parity or live fills.")
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+```text
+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
+LQAA
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ### outputs/README_qss_compare_chart_exports.md
 
@@ -4004,169 +2265,67 @@ A separate local zone study adds display-only pivot-origin timestamps, frozen-ba
 
 First reconstruct the local context study from the earlier section. Copy `outputs/qss_zone_context_study_draft.pine` to `outputs/qss_zone_lifecycle_study_draft.pine`. From the workspace root apply the following patch with `patch -p1`. Keep the context study unchanged.
 
-```diff
---- a/outputs/qss_zone_lifecycle_study_draft.pine
-+++ b/outputs/qss_zone_lifecycle_study_draft.pine
-@@ -1,10 +1,10 @@
- //@version=6
--indicator("QSS Zone Retest [Context Study Draft]", shorttitle="Zone Context", overlay=true, max_labels_count=20)
-+indicator("QSS Zone Retest [Lifecycle Study Draft]", shorttitle="QSS Z LC", overlay=true, max_labels_count=20)
- 
- // Educational candidate study. This script does not submit or simulate orders.
--// Derived from zone_retest_module.pine, blob 2a0728db2ae9bbbb152b9c9f6879cdb392d717f0.
--// Derived from the guided study without changing its candidate rules.
--// See README_qss_zone_context_study.md for differences and limitations.
-+// Derived from the local context study draft. Candidate rules are unchanged.
-+// Original source: zone_retest_module.pine, blob 2a0728db2ae9bbbb152b9c9f6879cdb392d717f0.
-+// See README_qss_zone_lifecycle_study.md for differences and limitations.
- 
- string zoneTf = input.timeframe("240", "Zone source timeframe", group="Zones")
- int pivotLeft = input.int(3, "Pivot bars left", minval=1, group="Zones")
-@@ -35,9 +35,11 @@
-     float loAtr = ta.valuewhen(not na(pl), srcAtr[pivotRight], 0)
-     int hiTime = ta.valuewhen(not na(ph), time[pivotRight], 0)
-     int loTime = ta.valuewhen(not na(pl), time[pivotRight], 0)
--    [hi[1], hiAtr[1], hiTime[1], lo[1], loAtr[1], loTime[1]]
-+    int hiConfirmed = ta.valuewhen(not na(ph), time_close, 0)
-+    int loConfirmed = ta.valuewhen(not na(pl), time_close, 0)
-+    [hi[1], hiAtr[1], hiTime[1], lo[1], loAtr[1], loTime[1], hiConfirmed[1], loConfirmed[1]]
- 
--[swingHigh, swingHighAtr, swingHighTime, swingLow, swingLowAtr, swingLowTime] = request.security(
-+[swingHigh, swingHighAtr, swingHighTime, swingLow, swingLowAtr, swingLowTime, highConfirmedAt, lowConfirmedAt] = request.security(
-      syminfo.tickerid, zoneTf, f_latestLevels(),
-      gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
- 
-@@ -101,11 +103,29 @@
- string transition = ""
- bool retestEnded = false
- 
-+// Display-only receipt for the most recently ended or replaced wait.
-+type ZoneWaitReceipt
-+    int side
-+    string reason
-+    float bottom
-+    float top
-+    int age
-+    int chartTime
-+
-+f_waitReceipt(int side, string reason, float bottom, float top, int breakBar) =>
-+    ZoneWaitReceipt.new(side, reason, bottom, top, bar_index - breakBar, time)
-+
-+var ZoneWaitReceipt lastWaitReceipt = na
-+
- bool breakUp = usableChart and barstate.isconfirmed and useBreakRetest and not newResistance and not na(resistanceTop) and close > resistanceTop and close[1] <= resistanceTop
- bool breakDown = usableChart and barstate.isconfirmed and useBreakRetest and not newSupport and not na(supportBottom) and close < supportBottom and close[1] >= supportBottom
- 
- if usableChart and barstate.isconfirmed
-     if breakUp
-+        if waitLong
-+            lastWaitReceipt := f_waitReceipt(1, "Replaced by a new long break", flippedSupportBottom, flippedSupportTop, longBreakBar)
-+        else if waitShort
-+            lastWaitReceipt := f_waitReceipt(-1, "Cleared by an opposite break", flippedResistanceBottom, flippedResistanceTop, shortBreakBar)
-         waitLong := true
-         longBreakBar := bar_index
-         flippedSupportBottom := resistanceBottom
-@@ -113,6 +133,10 @@
-         waitShort := false
-         transition := "Long break armed a retest"
-     if breakDown
-+        if waitShort
-+            lastWaitReceipt := f_waitReceipt(-1, "Replaced by a new short break", flippedResistanceBottom, flippedResistanceTop, shortBreakBar)
-+        else if waitLong
-+            lastWaitReceipt := f_waitReceipt(1, "Cleared by an opposite break", flippedSupportBottom, flippedSupportTop, longBreakBar)
-         waitShort := true
-         shortBreakBar := bar_index
-         flippedResistanceBottom := supportBottom
-@@ -120,10 +144,12 @@
-         waitLong := false
-         transition := "Short break armed a retest"
-     if waitLong and (bar_index - longBreakBar > retestBars or close < flippedSupportBottom)
-+        lastWaitReceipt := f_waitReceipt(1, bar_index - longBreakBar > retestBars ? "Expired" : "Close below frozen band", flippedSupportBottom, flippedSupportTop, longBreakBar)
-         transition := bar_index - longBreakBar > retestBars ? "Long retest expired" : "Long retest cancelled below band"
-         retestEnded := true
-         waitLong := false
-     if waitShort and (bar_index - shortBreakBar > retestBars or close > flippedResistanceTop)
-+        lastWaitReceipt := f_waitReceipt(-1, bar_index - shortBreakBar > retestBars ? "Expired" : "Close above frozen band", flippedResistanceBottom, flippedResistanceTop, shortBreakBar)
-         transition := bar_index - shortBreakBar > retestBars ? "Short retest expired" : "Short retest cancelled above band"
-         retestEnded := true
-         waitShort := false
-@@ -155,6 +181,8 @@
- 
- if usableChart and barstate.isconfirmed
-     if longCandidate
-+        if waitLong
-+            lastWaitReceipt := f_waitReceipt(1, bullRetest ? "Retest candidate recorded" : "Rejection candidate cleared the wait", flippedSupportBottom, flippedSupportTop, longBreakBar)
-         lastKind := bullRetest ? "Long break retest" : "Long zone rejection"
-         lastTime := str.format_time(time, "yyyy-MM-dd HH:mm", syminfo.timezone)
-         lastEntry := close
-@@ -163,6 +191,8 @@
-         waitLong := false
-         transition := "Long candidate recorded"
-     if shortCandidate
-+        if waitShort
-+            lastWaitReceipt := f_waitReceipt(-1, bearRetest ? "Retest candidate recorded" : "Rejection candidate cleared the wait", flippedResistanceBottom, flippedResistanceTop, shortBreakBar)
-         lastKind := bearRetest ? "Short break retest" : "Short zone rejection"
-         lastTime := str.format_time(time, "yyyy-MM-dd HH:mm", syminfo.timezone)
-         lastEntry := close
-@@ -316,6 +346,12 @@
- f_price(float value) =>
-     na(value) ? "—" : str.tostring(value, format.mintick)
- 
-+f_stamp(int value) =>
-+    na(value) ? "unavailable" : str.format_time(value, "yyyy-MM-dd HH:mm", syminfo.timezone)
-+
-+f_origin(float bottom, float top, int pivotTime, int confirmedTime) =>
-+    na(bottom) or na(top) or na(pivotTime) or na(confirmedTime) ? "No confirmed band available" : f_price(bottom) + "–" + f_price(top) + "\nPivot bar opened " + f_stamp(pivotTime) + "\nSource confirmed " + f_stamp(confirmedTime) + " " + syminfo.timezone
-+
- // Compare the last closed chart price with bands from that same bar.
- f_bandPosition(float price, float bottom, float top, string name) =>
-     na(price) or na(bottom) or na(top) ? name + " unavailable" : (price > top ? "above " : price < bottom ? "below " : "inside ") + name
-@@ -352,8 +388,12 @@
- float guideSupportTop = barstate.isconfirmed ? supportTop : supportTop[1]
- float guideResistanceBottom = barstate.isconfirmed ? resistanceBottom : resistanceBottom[1]
- float guideResistanceTop = barstate.isconfirmed ? resistanceTop : resistanceTop[1]
-+int guideHighTime = barstate.isconfirmed ? swingHighTime : swingHighTime[1]
-+int guideLowTime = barstate.isconfirmed ? swingLowTime : swingLowTime[1]
-+int guideHighConfirmed = barstate.isconfirmed ? highConfirmedAt : highConfirmedAt[1]
-+int guideLowConfirmed = barstate.isconfirmed ? lowConfirmedAt : lowConfirmedAt[1]
- 
--var table panel = table.new(position.top_right, 2, 12, border_width=1, border_color=color.new(color.gray, 55))
-+var table panel = table.new(position.top_right, 2, 15, border_width=1, border_color=color.new(color.gray, 55))
- if barstate.islast
-     if showPanel
-         color labelBg = color.rgb(34, 43, 55)
-@@ -364,6 +404,8 @@
-         if waitLong or waitShort
-             int breakIndex = waitLong ? longBreakBar : shortBreakBar
-             bandText += " · " + str.tostring(lastClosedIndex - breakIndex) + "/" + str.tostring(retestBars) + " bars"
-+            bandText += waitLong ? "\nNeeds touch and close above " + f_price(flippedSupportTop) + " and above the candle open. Cancels below " + f_price(flippedSupportBottom) + "." : "\nNeeds touch and close below " + f_price(flippedResistanceBottom) + " and below the candle open. Cancels above " + f_price(flippedResistanceTop) + "."
-+            bandText += "\nExpires when age exceeds " + str.tostring(retestBars) + " chart bars."
-         string lastText = lastKind + (lastTime == "" ? "" : " · " + lastTime + " " + syminfo.timezone)
-         string transitionText = lastTransition + (transitionTime == "" ? "" : " · " + transitionTime + " " + syminfo.timezone)
-         string levelsText = na(lastEntry) ? "No preview yet" : "Entry " + f_price(lastEntry) + " / stop " + f_price(lastStop) + " / target " + f_price(lastTarget)
-@@ -394,8 +436,20 @@
-         table.cell(panel, 1, 10, contextNote, bgcolor=valueBg, text_color=color.silver)
-         table.cell(panel, 0, 11, "Why this bar", bgcolor=labelBg, text_color=color.white)
-         table.cell(panel, 1, 11, usableChart ? lastExplanation : "Switch to regular candles.", bgcolor=valueBg, text_color=color.white)
-+        string supportOrigin = usableChart ? f_origin(guideSupportBottom, guideSupportTop, guideLowTime, guideLowConfirmed) : "Paused on synthetic-price chart"
-+        string resistanceOrigin = usableChart ? f_origin(guideResistanceBottom, guideResistanceTop, guideHighTime, guideHighConfirmed) : "Paused on synthetic-price chart"
-+        string endText = "No ended wait in loaded history"
-+        if not na(lastWaitReceipt)
-+            string direction = lastWaitReceipt.side == 1 ? "Long" : "Short"
-+            endText := direction + " · " + lastWaitReceipt.reason + "\nBand " + f_price(lastWaitReceipt.bottom) + "–" + f_price(lastWaitReceipt.top) + " · age " + str.tostring(lastWaitReceipt.age) + " chart bars\nChart bar opened " + f_stamp(lastWaitReceipt.chartTime) + " " + syminfo.timezone
-+        table.cell(panel, 0, 12, "Support origin", bgcolor=labelBg, text_color=color.white)
-+        table.cell(panel, 1, 12, supportOrigin, bgcolor=valueBg, text_color=color.silver)
-+        table.cell(panel, 0, 13, "Resistance origin", bgcolor=labelBg, text_color=color.white)
-+        table.cell(panel, 1, 13, resistanceOrigin, bgcolor=valueBg, text_color=color.silver)
-+        table.cell(panel, 0, 14, "Last wait ended", bgcolor=labelBg, text_color=color.white)
-+        table.cell(panel, 1, 14, endText, bgcolor=valueBg, text_color=color.silver)
-     else
--        table.clear(panel, 0, 0, 1, 11)
-+        table.clear(panel, 0, 0, 1, 14)
- 
- alertcondition(longCandidate, "Long zone candidate", "QSS Zone Context: long candidate on a closed chart bar. Study only.")
- alertcondition(shortCandidate, "Short zone candidate", "QSS Zone Context: short candidate on a closed chart bar. Study only.")
+<!-- QSS-HISTORY-BLOCK v1 sha256=c53608ef3f3606d3b887e693751545f3de5b1767da00690ddb4da8a95f9d2fb1 -->
+<details>
+<summary>Archived diff block · 10704 bytes</summary>
+
+```text
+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
+7on/4eHhv0TUREnQKQAA
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ### outputs/README_qss_zone_lifecycle_study.md
 
@@ -4225,212 +2384,153 @@ TradingView's Bar Replay guide warns that broker and Paper Trading orders use re
 
 ### Reconstruct outputs/qss_first_chart_practice.html
 
-```html
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QSS | Your first chart practice</title>
-<style>
-:root{color-scheme:dark;--bg:#101722;--card:#192434;--line:#3a4b60;--ink:#f0f5fa;--muted:#b7c7d8;--blue:#8ec5ff;--zone:#f0c66d;--up:#6ce0af;--down:#ff929a;--focus:#a3d1ff}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,sans-serif}
-main{max-width:1150px;margin:auto;padding:28px 20px 50px}h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(30px,5vw,48px);line-height:1.12;letter-spacing:-.035em}h2{font-size:clamp(23px,3vw,31px);line-height:1.2}h3{font-size:18px}
-.eyebrow{color:var(--blue);font-size:12px;letter-spacing:.11em;text-transform:uppercase;font-weight:750}.muted,small{color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:18px}.notice{border-left:4px solid var(--zone);padding:9px 14px;background:#272737;color:var(--ink);margin-top:16px}.layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(255px,.9fr);gap:18px;margin-top:15px}.chart{display:block;width:100%;height:auto;background:#111a26;border-radius:10px}.legend,.nav,.progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.legend{font-size:13px;color:var(--muted);margin:10px 0}.key{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px}.key.up{background:var(--up)}.key.down{background:var(--down)}.key.zone{background:var(--zone)}.progress{gap:5px;margin:13px 0}.progress span{height:7px;flex:1;background:#405068;border-radius:9px}.progress span.done{background:var(--blue)}
-button,select,textarea{font:inherit;color:var(--ink);background:#25354a;border:1px solid #637890;border-radius:9px;padding:10px 14px}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}.primary{background:#185d9d;border-color:#80baff}.nav{justify-content:space-between;margin-top:16px}.choices{display:grid;gap:8px;margin:10px 0}.choices button{text-align:left}.choices button[aria-pressed=true]{border:2px solid var(--blue);background:#203c59}.feedback{min-height:2em;color:var(--blue);font-weight:600}.status{display:inline-block;padding:4px 10px;border-radius:18px;background:#263a4e;color:var(--blue);font-weight:700;font-size:13px;margin-bottom:10px}textarea{width:100%;min-height:150px;resize:vertical}
-table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted)}.tablewrap{overflow-x:auto;margin-top:12px}details{margin-top:14px}summary{cursor:pointer;color:var(--blue);font-weight:650}a{color:var(--blue)}.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.mini{border:1px solid var(--line);border-radius:10px;padding:14px}.mini p:last-child{margin-bottom:0}.risk{font-variant-numeric:tabular-nums}.path{margin:12px 0}footer{margin-top:20px;color:var(--muted);font-size:14px}
-@media(max-width:760px){main{padding:18px 12px 35px}.card{padding:14px}.layout,.split{grid-template-columns:1fr}}
-</style>
-</head>
-<body>
-<main>
-<header>
-<p class="eyebrow">QSS beginner practice</p>
-<h1>Your first chart</h1>
-<p class="muted">Follow a fictional zone break and retest, one closed candle at a time. Learn what the chart shows, what the study knows and what remains uncertain.</p>
-<p class="notice"><strong>Practice only.</strong> All prices are invented. This lesson sends no orders or alerts. In TradingView Bar Replay, broker and Paper Trading orders use real-time data. Avoid the Buy and Sell controls during this exercise.</p>
-</header>
-<section class="card" aria-labelledby="lesson-heading">
-<p class="eyebrow" id="progress-label">Practice step 1</p>
-<h2 id="lesson-heading">Read one candle</h2>
-<div class="path">
-<label for="direction">Practice direction</label>
-<select id="direction"><option value="long">Long break and retest</option><option value="short">Short break and retest</option></select>
-<small>Changing direction restarts the lesson.</small>
-</div>
-<div class="progress" id="progress" aria-hidden="true"></div>
-<div class="layout">
-<div>
-<svg class="chart" id="chart" viewBox="0 0 600 355" role="img" aria-label="Illustrative candle chart"></svg>
-<div class="legend"><span><i class="key up"></i>Close above open</span><span><i class="key down"></i>Close below open</span><span><i class="key zone"></i>Zone 98–102</span></div>
-<div class="tablewrap">
-<table><caption class="muted">Prices for the candles shown</caption><thead><tr><th scope="col">Bar</th><th scope="col">Open</th><th scope="col">High</th><th scope="col">Low</th><th scope="col">Close</th></tr></thead><tbody id="prices"></tbody></table>
-</div>
-</div>
-<div>
-<span class="status" id="state"></span>
-<p id="explanation"></p>
-<div class="mini risk" id="risk-summary" hidden>
-<h3>Hypothetical loss illustration</h3>
-<p id="risk-math"></p>
-<small>Assumptions are invented. No order, position or execution is represented.</small>
-</div>
-<div class="path" id="path-wrap" hidden>
-<label for="path">Choose the next example</label><br>
-<select id="path"><option value="retest">Later retest confirms</option><option value="cancel">Price closes beyond the cancellation edge</option></select>
-</div>
-<div id="question-area">
-<h3 id="question">Check your understanding</h3>
-<div class="choices" id="choices"></div>
-<p class="feedback" id="feedback" role="status" aria-live="polite"></p>
-</div>
-</div>
-</div>
-<div class="nav"><button id="back" type="button">Previous</button><span class="muted" id="step-count"></span><button class="primary" id="next" type="button">Next step</button></div>
-</section>
-<section class="card">
-<p class="eyebrow">Chart vocabulary</p><h2>Four prices, one candle</h2>
-<div class="split">
-<div class="mini"><h3>Open and close</h3><p>The open is the first price in the interval. The close is the last. The candle body spans these two prices.</p></div>
-<div class="mini"><h3>High and low</h3><p>The high and low are the extremes of the interval. The thin lines show those extremes. A candle alone cannot tell you the full order of price moves.</p></div>
-<div class="mini"><h3>Zone and pivot</h3><p>A zone is a price band. A pivot is a high or low identified after the required surrounding source bars have closed.</p></div>
-<div class="mini"><h3>Candidate and fill</h3><p>A candidate is a pattern the study recognized. A fill is an execution. A chart marker does not confirm an order or fill.</p></div>
-<div class="mini"><h3>Long and short</h3><p>A long idea anticipates a rise. A short idea anticipates a fall. Actual short selling has additional risks and availability constraints.</p></div>
-<div class="mini"><h3>Stop and target</h3><p>A stop level marks a planned exit trigger. A target is a planned favorable level. Neither guarantees an execution price. ATR describes recent price movement.</p></div>
-</div>
-</section>
-<section class="card">
-<p class="eyebrow">Move to a chart</p><h2>Practice without orders</h2>
-<ol>
-<li>Choose a specific price feed and regular, time-based candles in TradingView. The zone study defaults to 5-minute chart bars and 4-hour source bars.</li>
-<li>Review the zone study's panel. Find the latest band, its source confirmation time and any frozen pending band.</li>
-<li>Use Bar Replay to advance one candle at a time. Keep away from Buy, Sell and broker controls. Replay and live order execution are separate.</li>
-<li>Record the bar time, band, current state and reason for a candidate or cancellation. Check whether you can explain the result before changing settings.</li>
-</ol>
-<p class="muted">The <a href="qss_zone_lifecycle_study_draft.pine">zone study</a> is an uncompiled review draft. Its markers are educational candidates. If no band appears, allow for the required source bars to confirm a pivot and check that the source timeframe is higher than the chart timeframe. The separate QSS FVG model uses different rules and is not part of this example.</p>
-<label for="notes"><strong>Practice notes</strong></label>
-<p class="muted">Use this optional sheet to describe one closed chart bar. Notes stay in this page and disappear when it is closed or refreshed. Copy them elsewhere if you want to keep them. Leave account details out.</p>
-<textarea id="notes" placeholder="Price feed and chart timeframe&#10;Chart bar time and time zone&#10;Band and source confirmation time&#10;Current state and reason&#10;What remains uncertain"></textarea>
-<details><summary>Sources and limits</summary>
-<p><a href="https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/">TradingView's Bar Replay guide</a> explains that broker and Paper Trading orders use real-time data. Its <a href="https://www.tradingview.com/support/solutions/43000691889-learn-to-trade-on-historical-data/">historical trading guide</a> describes a separate replay trading mode.</p>
-<p>The <a href="https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-15">SEC investor bulletin</a> explains that a stock stop order's trigger price can differ from the execution price. Order rules and availability vary by instrument and broker. The example does not model actual execution.</p>
-</details>
-</section>
-<footer>Learning material for the QSS draft. No live prices, account connection, orders, performance results or certification of trading skill.</footer>
-</main>
-<script>
-const bars=[
- {o:100.2,h:101.5,l:99.8,c:101.0,label:'Before'},
- {o:101.0,h:104.5,l:100.6,c:103.0,label:'Break'},
- {o:103.0,h:105.0,l:102.5,c:104.2,label:'Away'},
- {o:104.2,h:104.4,l:100.8,c:101.4,label:'Touch'},
- {o:101.4,h:104.3,l:100.9,c:103.6,label:'Retest'}
-];
-const cancelled={o:101.4,h:101.8,l:97.3,c:97.6,label:'Cancel'};
-const gap={o:97.0,h:98.0,l:96.6,c:97.4,label:'Gap'};
-const el=id=>document.getElementById(id);
-let step=0,answers={};
-const mirrorPrice=n=>Number((200-n).toFixed(1));
-const mirror=b=>({o:mirrorPrice(b.o),h:mirrorPrice(b.l),l:mirrorPrice(b.h),c:mirrorPrice(b.c),label:b.label});
-const price=n=>n.toFixed(1);
-function current(){
- const path=el('path').value,short=el('direction').value==='short';
- const side=short?'short':'long',sideTitle=short?'Short':'Long',mark=short?'RT-':'RT+';
- const transform=b=>short?mirror(b):b;
- const all=bars.map(transform).concat([transform(path==='cancel'?cancelled:gap)]);
- const first=all[0],breakBar=all[1],touch=all[3],candidate=all[4];
- const entry=short?96.4:103.6,stop=short?100.4:99.6,target=short?88.4:111.6,gapOpen=short?103:97;
- const edge=short?'lower edge of 98':'upper edge of 102';
- const cancelEdge=short?'above the top of 102':'below the bottom of 98';
- const away=short?'below':'above';
- const stages=[
-  {title:'Read one candle',state:'Chart basics',text:'The first candle opened at '+price(first.o)+' and closed at '+price(first.c)+'. Its highest price was '+price(first.h)+' and its lowest was '+price(first.l)+'. A five-minute candle summarizes five minutes.',count:1,
-   q:'Which price is the start of this candle?',answers:[price(first.o)+', the open',price(first.h)+', the high',price(first.c)+', the close'],correct:0,why:'The open is the first price in the interval.'},
-  {title:'Know when the band exists',state:'Confirmed zone',text:'Assume a higher-timeframe '+(short?'support':'resistance')+' pivot at 100 has already been confirmed. With an assumed source ATR of 10 and a 0.2 half-width multiplier, its example band is 98–102. The default pivot needs three later source bars to close for confirmation.',count:1,
-   q:'Could the study know this pivot when its pivot bar opened?',answers:['Yes, its later confirmation was already known','No, the right-side source bars had to close'],correct:1,why:'The pivot becomes known only after the required later source bars close.'},
-  {title:'A break starts a wait',state:'Waiting for a later retest',text:'The previous close was '+price(first.c)+'. The break candle closed at '+price(breakBar.c)+', '+away+' the band’s '+edge+'. Its range overlaps the band. The study freezes the band and waits for a later candle.',count:2,
-   q:'Does the break candle also count as its own retest?',answers:['Yes, its range touched the band','No, the retest must be on a later bar'],correct:1,why:'The break bar has age zero. Only a later bar can qualify.'},
-  {title:'A touch alone is insufficient',state:'Still waiting',text:'The next candle stayed '+away+' the band. The following candle touched it but closed at '+price(touch.c)+', inside the band. The '+side+' retest requires a close '+away+' the '+edge+' and '+away+' the candle open.',count:4,path:true,
-   q:'What does the study record on the touch candle?',answers:['A confirmed retest','A wait, because the close is inside the band','A broker fill'],correct:1,why:'The range overlaps the band, but the close did not return to the breakout side.'}
- ];
- const branch=path==='cancel'?[
-  {title:'The wait is cancelled',state:'Cancelled',text:'The next candle closes at '+price(all[4].c)+', strictly '+cancelEdge+'. The '+side+' wait ends. A new break would be needed for another wait.',count:5,q:'What happened?',answers:['A retest candidate formed','The wait was cancelled','A real stop order filled'],correct:1,why:'A close beyond the cancellation edge ends this wait. There was no order.'},
-  {title:'Review the cancelled path',state:'Practice recap',text:'The break occurred in this invented chart, and the later retest never qualified. Start again and choose the other path to explore a candidate and its risk preview.',count:5,final:true}
- ]:[
-  {title:'A later candle qualifies',state:sideTitle+' retest candidate',text:'This later candle overlaps 98–102 and closes at '+price(candidate.c)+', '+away+' the '+edge+' and '+away+' its open of '+price(candidate.o)+'. It can qualify as a '+mark+' candidate if the other study checks pass. A candidate does not place an order.',count:5,
-   q:'What does '+mark+' tell you?',answers:['A '+side+' candidate met the study rules','A broker executed at '+price(entry),'The next price move is guaranteed'],correct:0,why:mark+' is a study marker on a closed candle. It does not confirm a fill or predict the next move.'},
-  {title:'Read the preview and the gap',state:'Illustrative risk',text:'Assume the five-bar '+(short?'high':'low')+' is '+(short?'100.2':'99.8')+' and chart ATR is 2.0. With 0.1 ATR padding, the stop preview is '+price(stop)+'. The distance from the candidate close is 4.0, so a 2× target preview is '+price(target)+'. The next example candle opens at '+price(gapOpen)+', beyond the stop.',count:6,risk:true,
-   q:'Does a stop level of '+price(stop)+' guarantee execution at that price?',answers:['Yes, the line guarantees that price','No, available prices can differ after a gap'],correct:1,why:'A stop can trigger at a price and execute at a different price. This study does not place a stop order.'},
-  {title:'Compare planned and gap risk',state:'Hypothetical arithmetic',text:'The preview distance is 4 points. For illustration, assume 10 units worth $1 per point each and $2 total costs. If an exit happened at the gap open of '+price(gapOpen)+', the price difference would be 6.6 points.',count:6,risk:true,
-   q:'Under those assumptions, what is the hypothetical loss including costs?',answers:['$40','$68','$2'],correct:1,why:'6.6 points × 10 units × $1, plus $2 costs, equals $68. The planned distance implied $40 before costs.'},
-  {title:'Review what you learned',state:'Practice recap',text:'You followed a confirmed band, a break, an unsuccessful touch and a later candidate. The preview is a calculation. No fill, exit or profit was established. Try the cancelled path or the other direction.',count:6,risk:true,final:true}
- ];
- return {stages:stages.concat(branch),all,short,entry,stop,target,gapOpen};
-}
-function draw(visible,stage,data){
- const left=45,right=500,top=20,bottom=310;
- const min=stage.risk?(data.short?86:96):(data.short?94:96);
- const max=stage.risk?(data.short?104:114):(data.short?104:106);
- const y=v=>top+(max-v)/(max-min)*(bottom-top),x=i=>left+37+i*70;
- let s='';
- const ticks=stage.risk?(data.short?[86,90,94,98,102,104]:[96,100,104,108,112,114]):(data.short?[94,96,98,100,102,104]:[96,98,100,102,104,106]);
- for(const v of ticks){const yy=y(v);s+='<line x1="'+left+'" x2="'+right+'" y1="'+yy+'" y2="'+yy+'" stroke="#344355"/><text x="35" y="'+(yy+4)+'" text-anchor="end" fill="#b7c7d8" font-size="13">'+v+'</text>';}
- if(step>=1){
-  s+='<rect x="'+left+'" y="'+y(102)+'" width="'+(right-left)+'" height="'+(y(98)-y(102))+'" fill="#f0c66d" opacity=".16"/>';
-  for(const v of [98,102])s+='<line x1="'+left+'" x2="'+right+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#f0c66d" stroke-dasharray="5 4"/>';
-  if(!stage.risk)s+='<text x="508" y="'+(y(102)+4)+'" fill="#f0c66d" font-size="12">Top 102</text><text x="508" y="'+(y(98)+4)+'" fill="#f0c66d" font-size="12">Base 98</text>';
- }
- if(stage.risk){
-  for(const [v,label,color] of [[data.entry,'Entry','#8ec5ff'],[data.stop,'Stop','#ff929a'],[data.target,'Target','#6ce0af']]){
-   s+='<line x1="'+left+'" x2="'+right+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="'+color+'" stroke-dasharray="4 3"/><text x="508" y="'+(y(v)+4)+'" fill="'+color+'" font-size="12">'+label+' '+price(v)+'</text>';
-  }
- }
- visible.forEach((b,i)=>{
-  const xx=x(i),color=b.c>=b.o?'#6ce0af':'#ff929a';
-  if(i===visible.length-1)s+='<rect x="'+(xx-26)+'" y="'+top+'" width="52" height="'+(bottom-top)+'" rx="4" fill="#8ec5ff" opacity=".08"/>';
-  s+='<line x1="'+xx+'" x2="'+xx+'" y1="'+y(b.h)+'" y2="'+y(b.l)+'" stroke="'+color+'" stroke-width="3"/>';
-  s+='<rect x="'+(xx-14)+'" y="'+Math.min(y(b.o),y(b.c))+'" width="28" height="'+Math.max(2,Math.abs(y(b.o)-y(b.c)))+'" rx="2" fill="'+color+'"/>';
-  s+='<text x="'+xx+'" y="335" text-anchor="middle" font-size="12" fill="#b7c7d8">'+b.label+'</text>';
- });
- el('chart').innerHTML=s;
- el('chart').setAttribute('aria-label','Illustrative chart, '+visible.length+' candles. '+(step>=1?'Zone from 98 to 102. ':'')+stage.state+'. Exact prices are in the table.');
-}
-function render(){
- const data=current(),stage=data.stages[step],visible=data.all.slice(0,stage.count);
- el('progress-label').textContent='Practice step '+(step+1)+' of '+data.stages.length;
- el('lesson-heading').textContent=stage.title;el('state').textContent=stage.state;el('explanation').textContent=stage.text;
- el('progress').innerHTML=data.stages.map((_,i)=>'<span class="'+(i<=step?'done':'')+'"></span>').join('');
- el('path-wrap').hidden=!stage.path;
- el('prices').innerHTML=visible.map(b=>'<tr><th scope="row">'+b.label+'</th>'+[b.o,b.h,b.l,b.c].map(v=>'<td>'+price(v)+'</td>').join('')+'</tr>').join('');
- draw(visible,stage,data);
- el('risk-summary').hidden=!stage.risk;
- if(stage.risk)el('risk-math').textContent='Preview entry '+price(data.entry)+', stop '+price(data.stop)+', target '+price(data.target)+'. Assume 10 units at $1 per point each. Planned distance: 4 × 10 = $40 before costs. If the hypothetical exit were at '+price(data.gapOpen)+', the loss would be 6.6 × 10 + $2 costs = $68.';
- el('question-area').hidden=!!stage.final;
- if(!stage.final){
-  el('question').textContent=stage.q;el('choices').innerHTML='';
-  stage.answers.forEach((answer,i)=>{
-   const button=document.createElement('button');button.type='button';button.textContent=answer;
-   button.setAttribute('aria-pressed',String(answers[step]===i));
-   button.addEventListener('click',()=>{answers[step]=i;render();el('choices').children[i].focus();});
-   el('choices').appendChild(button);
-  });
-  el('feedback').textContent=answers[step]===undefined?'Choose an answer to continue.':answers[step]===stage.correct?'Correct. '+stage.why:'Try again. '+stage.why;
- }
- el('back').disabled=step===0;
- el('next').disabled=!stage.final&&answers[step]!==stage.correct;
- el('next').textContent=stage.final?'Start again':'Next step';
- el('step-count').textContent=(step+1)+' / '+data.stages.length;
-}
-el('back').addEventListener('click',()=>{step=Math.max(0,step-1);render();});
-el('next').addEventListener('click',()=>{const data=current();if(data.stages[step].final){step=0;answers={};}else if(answers[step]===data.stages[step].correct){step++;}render();el('lesson-heading').focus();});
-el('path').addEventListener('change',()=>{for(const key of Object.keys(answers)){if(Number(key)>step)delete answers[key];}render();});
-el('direction').addEventListener('change',()=>{step=0;answers={};el('path').value='retest';render();});
-el('lesson-heading').setAttribute('tabindex','-1');
-render();
-</script>
-</body>
-</html>
+<!-- QSS-HISTORY-BLOCK v1 sha256=46485f6a4d2bba3dad7b15a3999ff1a2727a6ad186dc6c08409a169881b4b3ae -->
+<details>
+<summary>Archived html block · 20777 bytes</summary>
+
+```text
+H4sIAAAAAAAA/61c65LjxnX+P08BcxWT9IAc3oYzQw652d1ItsqyrGjXVjlbUxIINEl4QYACQHKo
+yVT5HfIjlefJm/hJ8p1zuoEGyF3JSap2lkRfz/3WDf7www/rfBNd3P8qSPz8uFUOPc4v7unDibx4
+NWuouEENygvwsVG55/hrL81UPmvs8mXntmGaY2+jZo19qA7bJM0bjp/EuYox7BAG+XoWqH3oqw4/
+uE4Yh3noRZ3M9yI169MieZhHav6vb986/+78JdmlzjJMs5x3y51t6vk55t9fybCL+yw/0uckTZL8
+yU+iJMVia7VRk8BLP0w7ncVq8qLf698MBnjwvTTA491gNBzhMQpjNXkx9EaLcQ+PYfxh8mLZW14v
+PTxtdrnC4MWNfxPc0kLRDoNvlX+9XOLxp4TmLnv+eBzgcbedvBj7qudRX5AcYvQt7wZ3tNIy8XfZ
+5IU3DPrL5fPFb54WyWMnC38K49VkkaSBSjtoeV4kwfFp46WrMJ70pgvP/7BKk10cTPZe2iJE2lNG
+UD8D2vZ0CepO+uPt41W/e33tZMcsV5vOLnQ73nYbqY40uJkXZ51MpSG233hhjG0ehQeTfv+6t32c
+6n29XZ5Mt14QEGyD2+2jM0CvQ0Oe1313PXDXQ3dbQOn0nP6Au54IEkJKTfzI22xbQ0xxr/cHd4RV
+2lMidWetwtUa8Hb7g2mk8hyIZ1vPp7063d7wWm2e14OTlQZDrDTESsP+6UqD5/XQmtHHZs8XXXVU
+izQ5PNn0Iv4JwfRQAF6Hotvvq800V495J09Bs2WSbia77ValvpcpmXyQrW+ue89dlhE323hRVNmL
+29vPXZK3pxNOUmt7KpyfACcnS6IwcKST0DOdndQLQogOMbjkSsmuTp5sBeVunJBePOl5kVrmk1Ft
+ZZLYdrHMHXr7GGIL2ovBzeBmeHMqZvZ2Y9ou8o7JLn8KwmyLr5NVGgZT+q8DaUNLrjpYY7eJs8km
+jCFsrZ7b746XadvRz4Pra3C1e4em6coTLCrbXNM2rPXFLoso8T9Mtdj2ev801VLAQmuj0e/3vcG4
+TsQeA65WKg7cbuzt3e42TVapyrJih2WkHqdeFK7iTghMsokP06VSgZDoTgM6hxSP9J9ZzhZACOv0
+VBSMftEiDgTngzoWm4Yxi3QFO0iFwY6/V1EZlLRKeQwTC2t2d9tTcdtt29JJZum0m1r1AJKQ0wEs
+N88lsYgY16XJIIwJJdPvQJniJw38jabZpF9h0Kh33Rvf1rC6IyQqqwDicwCxJj9fLHZ5nsRupiLl
+5y4prZcqj3kBmq5h7fJTSa5I+/XweuSdKuKL8fDm9q53Cl6hPMxG0p5nAeLJ36UZNtomIcmLbp2A
+w94iUsFTQvYlP066o+upHhqopbeLcjOUfURnH2YhJmicao0Gw1pz7fkJesl+bVhTfx7VnuruTrJc
+wnvTKCJ6CGYenyo6dHsd3AWGBkLHF7e9hQcXRtrz9NddlofLY0c7+AnZUEixyg9KxacWw18nMFBZ
+zWRAlG4tUdLaocc6mrhsj1krJ2TY6v3vvTT0OluSGhXM8nSnHrQdJEWp0EB8QEUGekP/+u65u1Qq
+oPYn2CfjXQbwBR/xINoJjHuANsu9fJedV2cjMGSL2YDUbNJt3QCPEY2on9n1pteb1iyOJvciAUE2
+YuoKhbAMpoWcuH0QjdbYqxTuw4ueL3IS2KeS65G3zeCI9Rfb+FoQkCIgnMuDOqsK/GEHnNsSfQPn
+Od+Hlc76UoaMrO5TAnCXUXLoPIrpt2WNopEAcWgYZU92O4GY7TYs5lVl/TkWw897p4EE2L6Nwl/k
+AVO1VV7eGrilK4TX026P4OqiI3z6R+KBnm2LiiWc7STysrzjr8MoeKqKBOQ0DbMP4qn2pDH4jHcb
+WEl/AtLuIi+l5wzWwAMHjEYOWCOXiK5VahOUo5Azfq4mFRf/vFFB6LXKePNmjJntJ45CCxQo0OSt
+huL2KWyq4icBh6upfp7QIOvz88X9lc4J7q90ukKBNaUn2FLnMCrFl62D+DLLkNtItNjgrGOhgGKs
+UivX2NKs/ryejWD9vr0MU6Ax/wK6khwcD0MxP4m9yCEP6iygix8cLw6cVOUqy12HWv0ogdVyfLRH
+yvFyzMvDjeo6XykvjZ3DGk35Wun8J1snh8wtW7N8FxydDzFaeWXuSBVhmjm72Ida42tXUCgAlVix
+MUfylCbxav6NxhQARccu0Y+bnVdRBCqwpYUhQbK2p2go6Drv1mHmRLC3SexkiH8yJ04cltAMHw5y
+uTTPus6XsfOOJDZe/RnpoPPaS51vFWmLC2IkH0BjgvkbD+G1GWhW2WUKeCAzJGI4gZd7XefVPoFW
+ENqvd0ee+lYBQvI/aRJlTrBLaYWcgFOPCNnDTGnUrwqmZ4qZYkhBktZw2IFE3gLLwQscZw3BrUOz
+sGTjnLA4YTBrmGhFJjdKSiLr2jp9LToDHltf81t8ERFg3gPGAQYH4d7sRHpIW/PaDlKRWSMIU4Hf
+2qpou7/ikYwkhQ+8qzXjPtky6nsPBgzwJATFV/j/RDTvr2RofQrEDyn9/C19fGLSlexPgFBmNH+z
+9uIVsaYABlPgNSEkzE6hDAkeDwe7QIUaLTShq2TXnFuHQaDiWYNcP9A8nS3GoyGNBNZ+VQgA6ZWs
+qr9S6eJ18jhrUHYLBw+bdN1wIGEgQLhZ2dIya3wZRQiDUi8P94aRoqoEB7apwcHZAikegtv5fWja
+EXs7uy1NCedvyCA43gJOzkm2ClyVwWemUORuTwJEMDw/M4lskUz6NxK+u9u//+0/+r2BmXFKvMLv
+cnWGHub3vre1tUhbvm/EVkBSxWQxOTI2WoBIz5nf52yW7/OUvjqZD4BB/ATqAwtxf5WvT9r/yCid
+6fgdXPTZjq+Sw9l2JpT0XBEAVwYY8hFatggJohC30SfjXEhlSSGSJBDNUEHiQJEl+s5kZqqS+aBW
+9QjrF3taHdk4WIRmF05OWpagbx0dsjQckXGyJsP5747bBHBzxOYAocwJCzEkM4AhZkdeZMOGRPYT
+FXuVYWFmR920f60NuetskyxkJoOdMKf+jh9gWxHPQPlk/Cd1lrYVmuIbZ80WHpZVE0P3Zp2QEJPk
+xIgisacH/66MVbtfpFXLJrNqFkpMEfgP8qfaMJGHgNveZB8zaxBUX6w32VP2yMgt1DGJAyPI6I+Y
+uo4KVuqcqbPwJ+h+3GFnDOlQCM6l02GlnfBV/gfnSEEFQn84vRz6Aiup+WcRUqc7xkolRkBlx8Iz
+mRRGxpVPYrqMdIr1grkCBRFmipRuT8T7lJ3I+TBUUi7eQVanejG+czORUO3DZAdSS8u8oiFiJ7SC
+qC0Ct12cF1pi1i5MfiiiT8NJIup7fU1SQuuUmxngtZf/iL8/G/u94QBrn/gSCx+JKHDdCOd2qY6C
+3E+6a45MG6cqDfzAUDJh7Cx9sUBout/O363FyJNakaRJdMm7QSe5iXMUCCpFXVo4zWgK9nWzeB42
+YkRL7idlOiQadg6EznC1hJBsKUMYke0s4Vtb7WwsaGuQHmEm1CRZnoESIVjsUOIixh/PBLWZg0iu
+iHcjTVGEpE5O0Rz0QSixwwNbItpCKLKBT/wFiLBfI4C34T7JDSqvJAoH6Ty93AJjCBYeJh2MK+wd
+oRrCTuXhMkR07i3JmhBYqfpxhyAmcLJdyik7hTUZRITXQ+C69vYmqP95SN+QxiO4FXCXsOIltH7R
+JyB7VKiOragfoVSyipFpMRI0mUfGpbFmQrNYQ5Eo3A4SRaF6YRFptKZxyiv8PMgcLxK0HAuW4FI0
+SSTz0AnHFAJeShvInymCg4efG7CE+8AAP9/Bmcko2NSI6Lr2MABJoM6iyJdJmuPtkd97ixAKdyRc
+yPVBAn+BbLxF7spLIPpcKQv+jDoitYdPImIxyeGrY7BaPYYQzjRcrVRKqMhUzRY9Zuntk5TiBFkD
+flSFYFXqrHZeCoSVqrJGRBCrvfvWCVTmp+FCkWelerMl7Rs8VpD6Pxi4P1BEmSeOZ7JXsW9FHnEA
+wIiSdQam7VtCrj0KjXP2YF2UD6XwNZDkZXQOsCKz6XL22ll4ZVKbkSWz8kAxEayMIsi6EpoRcNcd
+8ApeQsstqxQtP+qsyQ5bmgayAC4G7ltFMTurRrlsM4POxMSKL0Ltx6lYkOWs964TYkO9nNYG8e+c
+cLKQxUdnmSY/wTrDQrOis8Uo9/0TKFImtUzbYE+xguUn7JT+9wpJoXfweN0NZbGupLC0nc6ITTbb
+Nauy5aXsQhS1lCAyxZnaQrxyVSGGj5GML8jEO7saZR82i+SLg1PNNY9yeIrYPcvi4NGOebqOxCoH
+xJwk02SjfZZmQKjdFCJC8BBRE9Zi7knGl6k8x2fBrSsWqHrJhATiHtY3VUtESFn2PbHx+yhcKv/o
+R+p7Zuj3QQo73N2GlL+UfL6/8uba8O1iP9lsQ+TwTioiIVOcL8FrMYES7qpg53vaqhRYU8FiSYWM
+BXN/u1WQMhcuipyByWlK+2/ZfDC+MKjam7CnZ6LlRa1GZhBDlqm3YbtO/oY9ixdbVZ5iiKiKYbJD
+5akv/vxbWIYAZmpHUWoQLpeKmZruIiW6EoqN39JS7J65HsLBtC6HWLE3RnIwWS8FcXtRCipLC3XW
+/YlDduwgETHbcAXrCJoYu1apcxm1pkyDHABk8SihTkgKuxK5pIMTZgDJHKIjtrZ6iYTi+iXkbU2e
+702yPRLpNo6KMoXRlM0sWUQPsLsExwdSOxrCRTVokudz4OnoOrEDq6cJY2rmEnMyacjE+2qdRNC+
+WeObqtWr8evXL/q96RuDYmlK+AuJLA94LdYl+Kj5kWU+oqzc+d3ZOh8nrRoDcoCCHngrSeT8Le+X
+aZOygQUEg3UfODsvVHCd59tscnV1OBy6uVhuUqcu1AsTtnSx4ypLIrZD2dVo2Ov1bvqDm9ENDH/a
+SdlwwWAfOtipc1gfO3nSIdPb8TqcparVsUN15LXqbBHDXsEClP4BhtsyqqsdYgbWcW1tMtGo/00B
+kczA/wXH8V3/9vauE1FlllHCNNWhml6I8CGldLxDOwGfssXRi1uYlA7fK5U71U5EjyYdN3Xbqn20
+Aae8nTbqrpL9VUieA5aN007pwUpXKxWrFJBBY4T/V7E6ZB0p0l7JRwc5T6QwPLsyS5ZNnf51Y/72
+8zeO6XJM1xm+eBRJwexxPMW8AD918KRjBnIdYrfED0o+UQuM/sjerjRqlZBvD4l1FmQ3IE47CpIs
+FypGUxu8MuQVo+lJnFmGyCb31bpSCa3k1GPOlXjmCRUVQi8qvAEZZO1ivk7ES5tM0dgYKHcsC7pa
+NF2EEyldLOFIQfwml81Jiym0EkNAllvLQvZBQnMND2DURxkkRtt8fsEhMPui2fsL5ymhA7ruwKWD
+un732o0md3fdW9fnx57LpnzSfM2uuvns6hnURTNGPINWGPOUoTWFSr7ljKGecU0j8DnATJ9XGJgZ
+rxDtlBNGGqhRd6S3MFCNzIR3yc5f20CN9IyhnnGngRqbGd9ykaf5fPEw1YTQsYsKZpU1+tgNpLjB
+Uj59FCu84fHNZzN/5W1pJoYQfne3jN7dmOmBxgLW33rbcpKKZnAa8yDxWSC7SBE+jziAf338MmiF
+QXt6AaXhgsWs5yJHP0AYZk/FApsQGWXKDmYWz+Zf7zYLlbZag16vE7e7efJF+KiCVr/drk6YLWbz
+FqC1prcW3aQNyKtNURtYVJvWbWBUbfLbGjtMoM/nYrutgSy2gJleLOF+JAERh9VqP104eoaXr2cq
+ajXpS7Pd5XKbyzkeNxfHAaZvNps1ubs5NWtkMJozbnupuyZNyjWbLvW8o1uApvut7v6KuyneMz3f
+vuug/dt3l+W6xfUuop8ME0K0Fu3JohiG6G/G2cbG27aKOW14iRh62npfNLUYWcAvwtd8WQjhBOLU
+fmgXS3KNZ4aF3/ceXD5Egbvj5/6Dm5P488PwwS1CU24YPRRLgMzpUSMHuRxphSCbq1tJU0ak9mNX
+0lXdfntLo/t9tAMsKkoVE4aQ7XKHYFXQFfEvJR5oIaN0dwtS8pW4ogmaXxJW8P7cmi9nGWQv2SfI
++ElTTis4T+Ejar14SXqYDrMEj8UcXsoSjhwBI9s854kvhJI1qJyqQUwofoKO66gsC/2syVdpYGuK
+ipvO1agUR5Fd7jQvWdxb3A1tumyWxbszA3wMkPiCI/qihnfwstrItVmK8k+iLMaejop4Parq7FWR
+EQuMErCFP9FBCzkc6c26TZcdzqQP0+k4P06a361Df21qiZkuHNk5gSz4smls0eR9HWeXZxFVmm4d
+CekjdKt9ftHHxGpCjJOU9HzScxEKCtV/ac2THUHB29/HEBhOCCS7jbk2k+VZyWUJpcEiirYNn/m0
+Q+nynko7ZQrWvGwZ2yIhH2SMrsRQLd5XTeKVzudySG1PKlIRdDZA/KEAiG827DrfhTnVSR2Pdyui
+e6rwsMxLGOPAMWOZaCnXIZwNvH+4jUI6cSGRMHHLQmdy5nxOohpdKtFAxUhDiIapktpGepKVcrWY
+ohU7xzgVlTfJLgpqFwp0RsYb6STMPFJuI6piC0/zLxT3sFgzLJW05mARjlaHQDW/TkRO+Apjh8x5
+rZIaFDhYUtQvpUhDoxCyQxt4Wb7CcK5ee0ofXrgmYa/0qbY+nPYAd5gX0vUdHigek3JJZB0x2RZl
+q49ANPVPlVuMBQ2Vzcyx8YltMc5B61TzkkwiRNJI/9//9l+0NplhY37gjsgm71VK97WKkbqQwMxF
+6qzIehQ6xBdHPGKcjZhAVcjKwMjKvyRmrg28F2VUBKGIF/jSWsQMIc55IRFI2d+poADGFgs5vNvs
+KLSlIkIBGth3XiAEJBJPVlSs/5NKEyQTLBTlbE5BfkQiEC6PJxLAIOmTiZCKl9luiag8hNMtJOFt
+TuX2g8iDzXw+uTSWOveOQO2EbcKMJV8TInHSww0pwpzuNZ4RBx6gZQFQkb5Ul2xeUiN20qTTwk9y
+LLJYAcUIDvO/0mN5w4L/I5cCnAldsSgdDIALjDiUhxIpOWDt74mUp34GVC4MZ6FBaCSCuqTQ3k6f
+BBfnXTWEebiuAdDBxXl5+Ig2uEzgcnkEWZwiApIdHbEkpXxTQZw2hpRcOGUAtsDKiNPqMZ8diND+
+hI8jnlZiwdJRlS3nhUefQlvslxhQ8x95b+jnkOrmZRlwGbNSyAHvT/ezKJZA1q8V5MDmfqHYgdDh
+Bal9nHBtl6YUTL92DZvXVI6rG/xXxQF7UTmmUJiQKtEn+2fhz5OoSljUB5h/6Drh4CvNnk+dxDN2
+4qoYcsI/FaNrrqTVFNw6LCjA4kyl4E1RAwUwyPAsBgn5Ep9TnaAoW5rbE1IOdKXkt1YVDwFaQwy1
+0QkpXnjLwZi3ogq61BKL+w/CCgKKhJEKLFRUtyv0JoKkMzHxOOpgsW0Zxl7EykpiO3lfMXC2fS8A
+KmKoIq0q7UixbUmLMKsuU+iYiVfKcLkixMVS53zaeYvEzoTiRURRp8skOvK2TTq5IA9jKQXEAtZJ
+6tIirxgsLtJT5TkrzqVlbFE44vpvcVJqEfnEDBY7mpPsmrYUelnuslH2RU4ud9mmTepUVTfAyV/b
+LS1GeVxItqY4cAxOQm8NHR9cyob6XJh9a+UmKpP09LhYjpkTquSpAAaovK1D259omid6oOWz0IsV
+aZVWtsoFOpLmWtAuGcKejhRTK1znvIMqAQcO0sPM6uPiFzqp6NUsMjfO/ygYx9hBt6fj9V63z436
+srGrmQHbZIAOy/CN2ovYLdBJQlnDLLlaeK1RtwdbTWeug//+T3NwfGZl6SnWtu8/2d64oko6f2c1
+skwkAVkI6dglkla8Nsdvnn3ebemVxrAUIvu8MZcKL488jenY4IWImawT73K8jut0FTcydVK7FixB
+u8fSccYXMMA03BSTudgssi+ZIKuKNJfHYrqczBZLHzfXFNtyRTUBfpNstnRcaA75aRtAp8VUC3Dl
+Mh4S83y9oYeTjIBOI43IkGQ4/PoBjM4XUCf7/p6rM0hKGXcxWb8DxHrtfNanwrFMc5Tny6WczwZw
+ETmdYyZZLkeYfDIblj7b0QeQBHrdkNpCJKoqV4qFfFTBMLHCuDs2IH9Cuv5EN9n0fR+vvGSor6zr
+jH99en8x9qMd17oZjYp0fTbqQXo+G9/S/4NT0SgBc6BjBdHw/bO+C94hEwOReF3XUeQi0DC+FU0z
+rC1Zs6FkHHQd9YrDbKbs2SiCsaKzRj4TsuK78zHEXzBS4n7iihUDS1TqSYDhyll2tvOhIdlyF5mU
+hOsHpdsVB+jYEsamHVT1d+bk/uuEbbYrIsGWO1nqsIzuYC+iUA5S36XHM0GRo086xGUWBduzIlAN
+OhAr63j6Scp0E/kwpVMJodsuwlopCbvs2LiIqWuWpkT5PL14LuvMQeodWsWLcrSmS4duZdmZXjya
+ja5drivMrns9l+qig54rdcbZsN8rAvlNGM94DX475mWLDwp1qXQ8uRu3J3bT3Yiaysne48cm93tU
+Zh1Vp3Njz1rgONvP5gDukt+P2bev+BMwtX/TEmDpXZu2+zgLZ3NC63J4cxn+5obg57OEWdOqaIcI
+ZD4Gz/vbsXvXc+9G7t2ti/AMfyPEhXdjfOnRA/7Q0UdHf/RQBfs9zRrLxF51crUNf2MudENtWgLU
+nquNBFn7SeN8nB1b+/Y0u5w179lhPPZnjeYlo9dsOI8DemLe0eORO49H/j4ov9PFhA9q1ngxHI3o
+gv7VnA/vncdZY3iNoTSyhaGjNo2W19Igb3Tlga7gs1Jgtrzdj0fz2tKs0R825s3L/WVTDtPnzSnE
+OVy26OBmPuuTnDkMPOkC7VfCzrseWyAH7yq/eECASImLhnGHvIInILbubtsdmcN9GjD5YYGGo98c
+nTW6/TGQJHbXyfteWPrQ/sdICiZYRNVPBVnN/tLQCbwMAVTqAZBrZ2QAAVV+VQqc7G+4cN27Ldgg
+FBmdw88m/KAxfwdXzG8jMOnPLwaC/aK1XnsZvd9QsPHCMYwsIH6qUPP9Xs6+XH6v7YFp+54VQUxT
+83P6gBvSvwIBXyTdbLOadLeQOuV3H4pObcua7/iTBsjvRDQfHnh/5/+Rbc1LBr1sshk3coa2mlRo
+uq+S1FqnRlSARyRCjGhCCILAojERGf+0ge6Cup8jVmm1Fm7Yns0JYSH24+PssRW2hdazRdef47/k
+ZUGdSUFILWnhbDYzq0YqXuXrTr9dU8TW42NnMG4Xuki2tVTE60FF9SwLS4NSrDAqZEo4bOsfyKXF
+vs6wx8eSXfLd8GrBRyUltxZ8svMpfmlQh5W9qgj2RyWCf4CPpnc/W0c59D3yEa5tfQa3NtIynn5/
+weWv3iLTUzt6akGLwakw2DAZMSpQBtBkeSumdhMGyF3qQlQzvpApfdhcESQ6eXbomJhTt2a7y69l
+/u7dH76aZbWeTOWvcuQFCyQArWb5fhaUrfqCltRnYN0rcqQz8oiuAFIaKYb+ZZMvknN6d3dLhRg+
+hoFgIqkUG8LBHiVtnz8i3Ku+KykFUMp1us12JYBBYI0g2TonJzMxK47PJaaZacNCIdN7gujB1UBL
+D92aziLSv55M6HJAZmhWfTERJCKyvtE/xdOsvqaoUb7sU+bHuYG1tyaRXrb6DmNtWQGDA+QpDWbq
+nB3DPTzGeiPq/GpoqaFUkQQbUjqib33PZqZZee0ECIb3M8LxZZN+UUJY2CxePMGKf0UC0Wo2C/KZ
+F5bQpd8u1I6OegqAiN0VcIxcESgLAqP6khvfw65K+xrP76F/LkwF/iL8+Q88f8/zg3nNzgY2uNyS
+1hD4WICswbbfKztBjzqndS9ZzNrIPY6aLEnqwS6ycAql19Tl6mRb7dOVBtcURSqdVjnkVS0XRr51
+kgh3nW9qadwE+bUkg7PTTI5y5JM0lNOjA9WOvRow9RSZE9ZKWiw7XRZpJm2KBLOpCV55FcyiuCY5
+p01Cc7uFYwN7+ln9+HEqdjA5EcWmmGoepZPp0hlLQ+GRzakGv0U1K64w+YA3V/oWU6sp3RAx+dLl
+t7FMa9FogSi7EBh66XOGWv9uR9N9m9Pr2xo0bfPg8kO68FSu4AXB51Rt/wqcpouNQB5W8EPTbREu
+1cnh1JjaGpX4BxLQ9z586PLPomDEs2xTHcgVlOANDW8JADxKxtJQ85ZdjTl1JOgFP3CVzk/MmxRU
+9KdB+vZ4HsY7eIpJfaax7VzywGz5Qn5KeuSsC5rHBwmVdgl4CUoNofk5GjaFWLunBZTKjXa3LYa/
+/nUFol/VIKqucCqfvMbLpnXWAeNbvLhnNKR8GbC2iOWYrj7il54vLAw/LR2MdhEBkd/Etv12KSXE
+VwudT692zndPocQnjtvos9z8m1o3/57pzjopfp3rp2toessql5fT54pon/hlW6qtG3hnMKI3NZRG
+qUyF6E1xhAJ/XPyVpA1PmYGx3X4CwPp2Ijrac4KoHahI8bmUIIKOBwtGA4Z94+9nYDmlVv0m4ayp
+j45PGXhCj6rhQVgWYsYj4sNOn3xmsQDd/9WXau+v9O+GXMmvIf7www//A2L2KqMpUQAA
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 
 ## Guided no-setup reasons and selective classification · 2026-12-18
@@ -4441,85 +2541,46 @@ Recreate the prior `qss_fvg_dashboard_draft.pine` using the consolidated dashboa
 
 ### Decision-guide draft patch
 
-```diff
---- qss_fvg_dashboard_draft.pine
-+++ qss_fvg_decision_guide_draft.pine
-@@ -1,5 +1,5 @@
- //@version=6
--indicator("QSS FVG C2a [Display Draft]", shorttitle="QSS Draft", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
-+indicator("QSS FVG C2a [Decision Guide Draft]", shorttitle="QSS Guide", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
- 
- // ==========================================
- // --- A. INPUTS
-@@ -141,6 +141,7 @@
- string pending_end_this_bar = ""
- // Display only. Records the most recent qualifying signal and how the model handled it.
- var int last_candidate_time = na
-+var int last_candidate_source_time = na
- var string last_candidate_note = "No qualifying signal in loaded history"
- var int hist_armed = 0
- var int hist_filled = 0
-@@ -472,6 +473,7 @@
-     bool can_arm = (not trade_closed_this_bar) and ((state == 0) or (state == 1 and overlap_mode == "Replace Pending"))
-     if raw_sig_bull or raw_sig_bear
-         last_candidate_time := time
-+        last_candidate_source_time := htf_t
-         last_candidate_note := can_arm ? (state == 1 ? "Replaced the waiting setup" : "Armed a setup") : (trade_closed_this_bar ? "Skipped on the model exit bar" : (state == 1 ? "Skipped while a setup was waiting" : "Skipped while a model fill was active"))
-     if can_arm and (raw_sig_bull or raw_sig_bear)
-         if state == 1
-@@ -703,20 +705,32 @@
-             receipt_txt += " · No modeled fill"
-         if last_receipt.detail != ""
-             receipt_txt += "\n" + last_receipt.detail
-+    // Display only. These reasons describe the latest completed source candle.
-+    // They never participate in the setup, fill, exit, or alert conditions.
-+    string guided_status_txt = status_txt
-     string guided_next_txt = ""
-+    bool source_ready = htf_gap_history_ok and not na(htf_t) and not na(htf_atr) and htf_atr > 0 and not na(htf_bull_gap_atr) and not na(htf_bear_gap_atr)
-+    bool source_pattern = (htf_bull_gap_ok and htf_bull_middle_dir) or (htf_bear_gap_ok and htf_bear_middle_dir)
-+    bool source_signal_skipped = not na(last_candidate_source_time) and last_candidate_source_time == htf_t and (last_candidate_note == "Skipped on the model exit bar" or last_candidate_note == "Skipped while a setup was waiting" or last_candidate_note == "Skipped while a model fill was active")
-     if state == 0
--        if na(htf_bull_gap_atr) or na(htf_bear_gap_atr)
--            guided_next_txt := "Wait for enough confirmed signal candles."
-+        if not source_ready
-+            guided_status_txt := "Unable to evaluate · source history"
-+            guided_next_txt := "Wait for enough confirmed signal candles and a usable ATR."
-+        else if not source_pattern
-+            guided_status_txt := "No setup · gap or direction rule"
-+            guided_next_txt := "The latest closed source candle did not meet the gap and middle-candle direction rules. Wait for a new source candle."
-         else if use_rvol and not htf_vol_ok and fail_closed_vol
--            guided_next_txt := "Volume is unavailable. The volume filter blocks new setups."
-+            guided_status_txt := "Blocked · volume unavailable"
-+            guided_next_txt := "The gap and direction checks passed. The volume filter blocks new setups because usable volume is unavailable."
-         else if use_rvol and htf_vol_ok and htf_rvol < rvol_thresh
--            guided_next_txt := "Volume is below the required level. Wait for the next confirmed signal candle."
--        else if not na(last_candidate_time) and last_candidate_time == time and last_candidate_note == "Skipped on the model exit bar"
--            guided_next_txt := "A signal was skipped on the model exit bar. Wait for a new confirmed signal."
--        else if not ((htf_bull_gap_atr >= fvg_min_atr and htf_bull_middle_dir) or (htf_bear_gap_atr >= fvg_min_atr and htf_bear_middle_dir))
--            guided_next_txt := "Wait for a three-candle gap that meets the size and direction rules."
--        else
--            guided_next_txt := "The last signal candle met the gap checks. Wait for a new confirmed signal candle."
-+            guided_status_txt := "Blocked · volume below minimum"
-+            guided_next_txt := "The gap and direction checks passed. The selected volume reading is below the required threshold."
-+        else if source_signal_skipped
-+            guided_status_txt := "No active setup · signal skipped"
-+            guided_next_txt := last_candidate_note + ". Wait for a new confirmed source signal."
-+        else
-+            guided_status_txt := "No active setup · source checks passed"
-+            guided_next_txt := "The latest closed source passed the checks. A new setup is considered when a new source candle becomes available on a confirmed chart bar."
-     else if state == 1
-         string cancel_levels = " Before fill, cancel levels are " + str.tostring(inv_sl_px, format.mintick) + " and " + str.tostring(inv_tp_px, format.mintick) + "."
-         if entry_mode == "Passive Limit (Recommended)"
-@@ -732,7 +746,7 @@
-         table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=header_bg, text_color=color.white)
-         table.cell(tab, 1, 0, syminfo.tickerid + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint, bgcolor=header_bg, text_color=color.white)
-         table.cell(tab, 0, 1, "Current state", bgcolor=state_bg, text_color=color.white)
--        table.cell(tab, 1, 1, status_txt, bgcolor=state_bg, text_color=color.white)
-+        table.cell(tab, 1, 1, guided_status_txt, bgcolor=state_bg, text_color=color.white)
-         table.cell(tab, 0, 2, "What to watch", bgcolor=color.black, text_color=color.white)
-         table.cell(tab, 1, 2, guided_next_txt, bgcolor=color.black, text_color=color.white)
-         table.cell(tab, 0, 3, entry_label, bgcolor=color.black, text_color=color.white)
+<!-- QSS-HISTORY-BLOCK v1 sha256=4fb92f564f1197f903a48b38c4479e690c7142a5f77637ceb5a8b849ccc4eb60 -->
+<details>
+<summary>Archived diff block · 5946 bytes</summary>
+
+```text
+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
+FwAA
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ### Stand-aside research guide
 
@@ -4591,168 +2652,67 @@ Recreate `qss_zone_lifecycle_study_draft.pine` using the earlier lifecycle instr
 
 ### Beginner-panel draft patch
 
-```diff
---- qss_zone_lifecycle_study_draft.pine
-+++ qss_zone_beginner_panel_draft.pine
-@@ -1,7 +1,8 @@
- //@version=6
--indicator("QSS Zone Retest [Lifecycle Study Draft]", shorttitle="QSS Z LC", overlay=true, max_labels_count=20)
-+indicator("QSS Zone Retest [Beginner Panel Draft]", shorttitle="QSS ZG", overlay=true, max_labels_count=20)
- 
- // Educational candidate study. This script does not submit or simulate orders.
-+// Guided and full panel views share the same candidate and alert conditions.
- // Derived from the local context study draft. Candidate rules are unchanged.
- // Original source: zone_retest_module.pine, blob 2a0728db2ae9bbbb152b9c9f6879cdb392d717f0.
- // See README_qss_zone_lifecycle_study.md for differences and limitations.
-@@ -20,7 +21,8 @@
- bool showZones = input.bool(true, "Show zone bands", group="Display")
- bool showMarkers = input.bool(true, "Show candidate markers", group="Display")
- bool showPanel = input.bool(true, "Show guided panel", group="Display")
--int olderPerSide = input.int(1, "Older pivots per side", minval=0, maxval=2, group="Context only", tooltip="Older bands are reference only. They never trigger a candidate.")
-+string panelView = input.string("Guided", "Panel view", options=["Guided", "Full detail"], group="Display", tooltip="Guided shows the latest closed-bar explanation. Full detail shows the complete lifecycle and source receipts.")
-+int olderPerSide = input.int(0, "Older pivots per side", minval=0, maxval=2, group="Context only", tooltip="Older bands are reference only. They never trigger a candidate.")
- bool showContextLabels = input.bool(true, "Label older bands", group="Context only")
- 
- // Each pivot's band uses the ATR from its own pivot bar. The one-bar offset
-@@ -393,7 +395,8 @@
- int guideHighConfirmed = barstate.isconfirmed ? highConfirmedAt : highConfirmedAt[1]
- int guideLowConfirmed = barstate.isconfirmed ? lowConfirmedAt : lowConfirmedAt[1]
- 
--var table panel = table.new(position.top_right, 2, 15, border_width=1, border_color=color.new(color.gray, 55))
-+int panelRows = panelView == "Guided" ? 8 : 15
-+var table panel = table.new(position.top_right, 2, panelRows, border_width=1, border_color=color.new(color.gray, 55))
- if barstate.islast
-     if showPanel
-         color labelBg = color.rgb(34, 43, 55)
-@@ -410,46 +413,88 @@
-         string transitionText = lastTransition + (transitionTime == "" ? "" : " · " + transitionTime + " " + syminfo.timezone)
-         string levelsText = na(lastEntry) ? "No preview yet" : "Entry " + f_price(lastEntry) + " / stop " + f_price(lastStop) + " / target " + f_price(lastTarget)
-         string contextText = not usableChart ? "Paused on synthetic-price chart" : "Close " + f_price(guideClose) + " · " + f_bandPosition(guideClose, guideSupportBottom, guideSupportTop, "support pivot") + " · " + f_bandPosition(guideClose, guideResistanceBottom, guideResistanceTop, "resistance pivot")
--        table.cell(panel, 0, 0, "QSS Zone Context", bgcolor=labelBg, text_color=color.white)
--        table.cell(panel, 1, 0, "Study draft · " + timeframe.period + " / source " + zoneTf, bgcolor=labelBg, text_color=color.white)
--        table.cell(panel, 0, 1, "Last closed bar", bgcolor=labelBg, text_color=color.white)
--        table.cell(panel, 1, 1, stateText, bgcolor=valueBg, text_color=color.white)
--        table.cell(panel, 0, 2, "What to watch", bgcolor=labelBg, text_color=color.white)
--        table.cell(panel, 1, 2, nextText, bgcolor=valueBg, text_color=color.white)
--        table.cell(panel, 0, 3, "Pending band", bgcolor=labelBg, text_color=color.white)
--        table.cell(panel, 1, 3, bandText, bgcolor=valueBg, text_color=color.white)
--        table.cell(panel, 0, 4, "Last candidate", bgcolor=labelBg, text_color=color.white)
--        table.cell(panel, 1, 4, lastText, bgcolor=valueBg, text_color=color.white)
--        table.cell(panel, 0, 5, "Last preview", bgcolor=labelBg, text_color=color.white)
--        table.cell(panel, 1, 5, levelsText, bgcolor=valueBg, text_color=color.white)
--        table.cell(panel, 0, 6, "Last transition", bgcolor=labelBg, text_color=color.white)
--        table.cell(panel, 1, 6, transitionText, bgcolor=valueBg, text_color=color.white)
--        table.cell(panel, 0, 7, "Close vs pivot bands", bgcolor=labelBg, text_color=color.white)
--        table.cell(panel, 1, 7, contextText, bgcolor=valueBg, text_color=color.white)
--        table.cell(panel, 0, 8, "Markers", bgcolor=labelBg, text_color=color.white)
--        table.cell(panel, 1, 8, "ZR = rejection · RT = break retest · + long / − short", bgcolor=valueBg, text_color=color.white)
--        table.cell(panel, 0, 9, "Study only", bgcolor=labelBg, text_color=color.white)
--        table.cell(panel, 1, 9, "No orders. Preview uses the candidate close.", bgcolor=valueBg, text_color=color.silver)
--        int contextCount = (drawH1 ? 1 : 0) + (drawH2 ? 1 : 0) + (drawL1 ? 1 : 0) + (drawL2 ? 1 : 0)
--        string contextNote = not drawBands ? "Bands hidden or paused" : str.tostring(contextCount) + " gray bands · reference only"
--        table.cell(panel, 0, 10, "Older pivots", bgcolor=labelBg, text_color=color.white)
--        table.cell(panel, 1, 10, contextNote, bgcolor=valueBg, text_color=color.silver)
--        table.cell(panel, 0, 11, "Why this bar", bgcolor=labelBg, text_color=color.white)
--        table.cell(panel, 1, 11, usableChart ? lastExplanation : "Switch to regular candles.", bgcolor=valueBg, text_color=color.white)
--        string supportOrigin = usableChart ? f_origin(guideSupportBottom, guideSupportTop, guideLowTime, guideLowConfirmed) : "Paused on synthetic-price chart"
--        string resistanceOrigin = usableChart ? f_origin(guideResistanceBottom, guideResistanceTop, guideHighTime, guideHighConfirmed) : "Paused on synthetic-price chart"
--        string endText = "No ended wait in loaded history"
--        if not na(lastWaitReceipt)
--            string direction = lastWaitReceipt.side == 1 ? "Long" : "Short"
--            endText := direction + " · " + lastWaitReceipt.reason + "\nBand " + f_price(lastWaitReceipt.bottom) + "–" + f_price(lastWaitReceipt.top) + " · age " + str.tostring(lastWaitReceipt.age) + " chart bars\nChart bar opened " + f_stamp(lastWaitReceipt.chartTime) + " " + syminfo.timezone
--        table.cell(panel, 0, 12, "Support origin", bgcolor=labelBg, text_color=color.white)
--        table.cell(panel, 1, 12, supportOrigin, bgcolor=valueBg, text_color=color.silver)
--        table.cell(panel, 0, 13, "Resistance origin", bgcolor=labelBg, text_color=color.white)
--        table.cell(panel, 1, 13, resistanceOrigin, bgcolor=valueBg, text_color=color.silver)
--        table.cell(panel, 0, 14, "Last wait ended", bgcolor=labelBg, text_color=color.white)
--        table.cell(panel, 1, 14, endText, bgcolor=valueBg, text_color=color.silver)
-+        if panelView == "Guided"
-+            int guideBarTime = barstate.isconfirmed ? time : time[1]
-+            string guideState = usableChart and currentState == "Candidate on last closed bar" ? lastKind + " candidate" : stateText
-+            string guidePreview = "No candidate on the last closed bar."
-+            if usableChart and currentState == "Candidate on last closed bar"
-+                guidePreview := lastKind + " · chart bar opened " + lastTime + " " + syminfo.timezone
-+                guidePreview += "\nClose " + f_price(lastEntry) + " / stop " + f_price(lastStop) + " / target " + f_price(lastTarget)
-+                guidePreview += "\n1R price distance " + f_price(math.abs(lastEntry - lastStop)) + ". Actual loss can differ."
-+            else if not usableChart
-+                guidePreview := "Candidates are paused on this chart."
-+            string guideBand = "No pending retest."
-+            if usableChart and (waitLong or waitShort)
-+                int breakIndex = waitLong ? longBreakBar : shortBreakBar
-+                guideBand := (waitLong ? "Long " : "Short ") + f_price(waitLong ? flippedSupportBottom : flippedResistanceBottom) + "–" + f_price(waitLong ? flippedSupportTop : flippedResistanceTop)
-+                guideBand += " · " + str.tostring(lastClosedIndex - breakIndex) + "/" + str.tostring(retestBars) + " chart bars"
-+            string guideZones = usableChart ? "No confirmed bands available." : "Paused on synthetic-price chart."
-+            if usableChart
-+                string supportText = na(guideSupportBottom) ? "Support unavailable" : "Support " + f_price(guideSupportBottom) + "–" + f_price(guideSupportTop) + " · confirmed " + f_stamp(guideLowConfirmed)
-+                string resistanceText = na(guideResistanceBottom) ? "Resistance unavailable" : "Resistance " + f_price(guideResistanceBottom) + "–" + f_price(guideResistanceTop) + " · confirmed " + f_stamp(guideHighConfirmed)
-+                guideZones := supportText + "\n" + resistanceText + " · " + syminfo.timezone
-+            string guideNext = nextText
-+            if usableChart and waitLong and currentState != "Candidate on last closed bar"
-+                guideNext := "A later bar must touch the frozen band and close above its top and its open."
-+            else if usableChart and waitShort and currentState != "Candidate on last closed bar"
-+                guideNext := "A later bar must touch the frozen band and close below its bottom and its open."
-+            table.cell(panel, 0, 0, "QSS Zone Guide", bgcolor=labelBg, text_color=color.white)
-+            table.cell(panel, 1, 0, "Chart " + timeframe.period + " / source " + zoneTf, bgcolor=labelBg, text_color=color.white)
-+            table.cell(panel, 0, 1, "Last closed bar", bgcolor=labelBg, text_color=color.white)
-+            table.cell(panel, 1, 1, guideState + "\nOpened " + f_stamp(guideBarTime) + " " + syminfo.timezone, bgcolor=valueBg, text_color=color.white)
-+            table.cell(panel, 0, 2, "Why", bgcolor=labelBg, text_color=color.white)
-+            table.cell(panel, 1, 2, usableChart ? lastExplanation : "Switch to regular candles.", bgcolor=valueBg, text_color=color.white)
-+            table.cell(panel, 0, 3, "What to watch", bgcolor=labelBg, text_color=color.white)
-+            table.cell(panel, 1, 3, guideNext, bgcolor=valueBg, text_color=color.white)
-+            table.cell(panel, 0, 4, "Pending band", bgcolor=labelBg, text_color=color.white)
-+            table.cell(panel, 1, 4, guideBand, bgcolor=valueBg, text_color=color.white)
-+            table.cell(panel, 0, 5, "Preview only", bgcolor=labelBg, text_color=color.white)
-+            table.cell(panel, 1, 5, guidePreview, bgcolor=valueBg, text_color=color.white)
-+            table.cell(panel, 0, 6, "Latest zones", bgcolor=labelBg, text_color=color.white)
-+            table.cell(panel, 1, 6, guideZones, bgcolor=valueBg, text_color=color.silver)
-+            table.cell(panel, 0, 7, "Study only", bgcolor=labelBg, text_color=color.white)
-+            table.cell(panel, 1, 7, "No orders or position tracking. Select Full detail in settings for receipts and pivot times.", bgcolor=valueBg, text_color=color.silver)
-+        else
-+            table.cell(panel, 0, 0, "QSS Zone Context", bgcolor=labelBg, text_color=color.white)
-+            table.cell(panel, 1, 0, "Study draft · " + timeframe.period + " / source " + zoneTf, bgcolor=labelBg, text_color=color.white)
-+            table.cell(panel, 0, 1, "Last closed bar", bgcolor=labelBg, text_color=color.white)
-+            table.cell(panel, 1, 1, stateText, bgcolor=valueBg, text_color=color.white)
-+            table.cell(panel, 0, 2, "What to watch", bgcolor=labelBg, text_color=color.white)
-+            table.cell(panel, 1, 2, nextText, bgcolor=valueBg, text_color=color.white)
-+            table.cell(panel, 0, 3, "Pending band", bgcolor=labelBg, text_color=color.white)
-+            table.cell(panel, 1, 3, bandText, bgcolor=valueBg, text_color=color.white)
-+            table.cell(panel, 0, 4, "Last candidate", bgcolor=labelBg, text_color=color.white)
-+            table.cell(panel, 1, 4, lastText, bgcolor=valueBg, text_color=color.white)
-+            table.cell(panel, 0, 5, "Last preview", bgcolor=labelBg, text_color=color.white)
-+            table.cell(panel, 1, 5, levelsText, bgcolor=valueBg, text_color=color.white)
-+            table.cell(panel, 0, 6, "Last transition", bgcolor=labelBg, text_color=color.white)
-+            table.cell(panel, 1, 6, transitionText, bgcolor=valueBg, text_color=color.white)
-+            table.cell(panel, 0, 7, "Close vs pivot bands", bgcolor=labelBg, text_color=color.white)
-+            table.cell(panel, 1, 7, contextText, bgcolor=valueBg, text_color=color.white)
-+            table.cell(panel, 0, 8, "Markers", bgcolor=labelBg, text_color=color.white)
-+            table.cell(panel, 1, 8, "ZR = rejection · RT = break retest · + long / − short", bgcolor=valueBg, text_color=color.white)
-+            table.cell(panel, 0, 9, "Study only", bgcolor=labelBg, text_color=color.white)
-+            table.cell(panel, 1, 9, "No orders. Preview uses the candidate close.", bgcolor=valueBg, text_color=color.silver)
-+            int contextCount = (drawH1 ? 1 : 0) + (drawH2 ? 1 : 0) + (drawL1 ? 1 : 0) + (drawL2 ? 1 : 0)
-+            string contextNote = not drawBands ? "Bands hidden or paused" : str.tostring(contextCount) + " gray bands · reference only"
-+            table.cell(panel, 0, 10, "Older pivots", bgcolor=labelBg, text_color=color.white)
-+            table.cell(panel, 1, 10, contextNote, bgcolor=valueBg, text_color=color.silver)
-+            table.cell(panel, 0, 11, "Why this bar", bgcolor=labelBg, text_color=color.white)
-+            table.cell(panel, 1, 11, usableChart ? lastExplanation : "Switch to regular candles.", bgcolor=valueBg, text_color=color.white)
-+            string supportOrigin = usableChart ? f_origin(guideSupportBottom, guideSupportTop, guideLowTime, guideLowConfirmed) : "Paused on synthetic-price chart"
-+            string resistanceOrigin = usableChart ? f_origin(guideResistanceBottom, guideResistanceTop, guideHighTime, guideHighConfirmed) : "Paused on synthetic-price chart"
-+            string endText = "No ended wait in loaded history"
-+            if not na(lastWaitReceipt)
-+                string direction = lastWaitReceipt.side == 1 ? "Long" : "Short"
-+                endText := direction + " · " + lastWaitReceipt.reason + "\nBand " + f_price(lastWaitReceipt.bottom) + "–" + f_price(lastWaitReceipt.top) + " · age " + str.tostring(lastWaitReceipt.age) + " chart bars\nChart bar opened " + f_stamp(lastWaitReceipt.chartTime) + " " + syminfo.timezone
-+            table.cell(panel, 0, 12, "Support origin", bgcolor=labelBg, text_color=color.white)
-+            table.cell(panel, 1, 12, supportOrigin, bgcolor=valueBg, text_color=color.silver)
-+            table.cell(panel, 0, 13, "Resistance origin", bgcolor=labelBg, text_color=color.white)
-+            table.cell(panel, 1, 13, resistanceOrigin, bgcolor=valueBg, text_color=color.silver)
-+            table.cell(panel, 0, 14, "Last wait ended", bgcolor=labelBg, text_color=color.white)
-+            table.cell(panel, 1, 14, endText, bgcolor=valueBg, text_color=color.silver)
-     else
--        table.clear(panel, 0, 0, 1, 14)
-+        table.clear(panel, 0, 0, 1, panelRows - 1)
- 
- alertcondition(longCandidate, "Long zone candidate", "QSS Zone Context: long candidate on a closed chart bar. Study only.")
- alertcondition(shortCandidate, "Short zone candidate", "QSS Zone Context: short candidate on a closed chart bar. Study only.")
+<!-- QSS-HISTORY-BLOCK v1 sha256=bbab70dadb21f40341d21d350a0cd80b63c3645ea3dd19aab17d161f7b2a3d72 -->
+<details>
+<summary>Archived diff block · 15483 bytes</summary>
+
+```text
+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
+9TFCneHp1aeOf3d391/+lDTcezwAAA==
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ### Beginner-panel guide
 
@@ -4818,120 +2778,76 @@ patch -o qss_fvg_first_use_draft.pine qss_fvg_decision_guide_draft.pine qss_fvg_
 
 ### qss_zone_first_use_draft.patch
 
-```diff
---- qss_zone_beginner_panel_draft.pine
-+++ qss_zone_first_use_draft.pine
-@@ -1,5 +1,5 @@
- //@version=6
--indicator("QSS Zone Retest [Beginner Panel Draft]", shorttitle="QSS ZG", overlay=true, max_labels_count=20)
-+indicator("QSS Zone Retest [First Use Draft]", shorttitle="QSS ZFU", overlay=true, max_labels_count=20)
- 
- // Educational candidate study. This script does not submit or simulate orders.
- // Guided and full panel views share the same candidate and alert conditions.
-@@ -413,6 +413,22 @@
-         string transitionText = lastTransition + (transitionTime == "" ? "" : " · " + transitionTime + " " + syminfo.timezone)
-         string levelsText = na(lastEntry) ? "No preview yet" : "Entry " + f_price(lastEntry) + " / stop " + f_price(lastStop) + " / target " + f_price(lastTarget)
-         string contextText = not usableChart ? "Paused on synthetic-price chart" : "Close " + f_price(guideClose) + " · " + f_bandPosition(guideClose, guideSupportBottom, guideSupportTop, "support pivot") + " · " + f_bandPosition(guideClose, guideResistanceBottom, guideResistanceTop, "resistance pivot")
-+        // Display-only comparison with the default review configuration.
-+        // A match does not establish data quality, parity or profitability.
-+        string setupDifferences = ""
-+        if timeframe.period != "5"
-+            setupDifferences += "\nChart interval differs from the 5-minute example."
-+        if zoneTf != "240"
-+            setupDifferences += "\nZone source differs from the 4-hour example."
-+        if pivotLeft != 3 or pivotRight != 3 or atrLength != 14 or zoneAtrWidth != 0.20
-+            setupDifferences += "\nPivot or zone-width settings differ."
-+        if retestBars != 20 or stopLookback != 5 or stopAtrPad != 0.10 or targetR != 2.0 or not useRejections or not useBreakRetest
-+            setupDifferences += "\nPattern or preview settings differ."
-+        string setupReadout = not usableChart ? "Nonstandard chart. Candidates are paused." : setupDifferences == "" ? "Default review settings. Use regular candles. Draft unverified." : "Custom review settings. Use regular candles." + setupDifferences
-+        if not showZones
-+            setupReadout += "\nZone bands are hidden."
-+        if not showMarkers
-+            setupReadout += "\nCandidate markers are hidden."
-         if panelView == "Guided"
-             int guideBarTime = barstate.isconfirmed ? time : time[1]
-             string guideState = usableChart and currentState == "Candidate on last closed bar" ? lastKind + " candidate" : stateText
-@@ -439,7 +455,7 @@
-             else if usableChart and waitShort and currentState != "Candidate on last closed bar"
-                 guideNext := "A later bar must touch the frozen band and close below its bottom and its open."
-             table.cell(panel, 0, 0, "QSS Zone Guide", bgcolor=labelBg, text_color=color.white)
--            table.cell(panel, 1, 0, "Chart " + timeframe.period + " / source " + zoneTf, bgcolor=labelBg, text_color=color.white)
-+            table.cell(panel, 1, 0, syminfo.tickerid + " · chart " + timeframe.period + " / source " + zoneTf + "\n" + setupReadout, bgcolor=labelBg, text_color=color.white)
-             table.cell(panel, 0, 1, "Last closed bar", bgcolor=labelBg, text_color=color.white)
-             table.cell(panel, 1, 1, guideState + "\nOpened " + f_stamp(guideBarTime) + " " + syminfo.timezone, bgcolor=valueBg, text_color=color.white)
-             table.cell(panel, 0, 2, "Why", bgcolor=labelBg, text_color=color.white)
-@@ -456,7 +472,7 @@
-             table.cell(panel, 1, 7, "No orders or position tracking. Select Full detail in settings for receipts and pivot times.", bgcolor=valueBg, text_color=color.silver)
-         else
-             table.cell(panel, 0, 0, "QSS Zone Context", bgcolor=labelBg, text_color=color.white)
--            table.cell(panel, 1, 0, "Study draft · " + timeframe.period + " / source " + zoneTf, bgcolor=labelBg, text_color=color.white)
-+            table.cell(panel, 1, 0, syminfo.tickerid + " · chart " + timeframe.period + " / source " + zoneTf + "\n" + setupReadout, bgcolor=labelBg, text_color=color.white)
-             table.cell(panel, 0, 1, "Last closed bar", bgcolor=labelBg, text_color=color.white)
-             table.cell(panel, 1, 1, stateText, bgcolor=valueBg, text_color=color.white)
-             table.cell(panel, 0, 2, "What to watch", bgcolor=labelBg, text_color=color.white)
+<!-- QSS-HISTORY-BLOCK v1 sha256=3652ba3f5cb434321618b98455ce6de35d28cb19c474df36e7837a1c81ea6018 -->
+<details>
+<summary>Archived diff block · 4442 bytes</summary>
+
+```text
+H4sIAAAAAAAA/+1XX3PaRhB/96fY8GQPoBhi4mlmmDi2kzzETV3jNDNNMviQVnC10Cl3J2Pyxfre
+T9bdPf4ISByYpjN9qIYRsNrb/7u/1c3NTaLTdK/ZbMJn5/pfTI79AQ51nqPtFyrHrJ9Ylfqo0Dnu
+1ev1JVuqrfP90mGV4+QEmq1GB+p8OznZg8ePT+7QOm3y7tO9ps4THStv7H7t114Pfic5cIUenYcP
+pzO1cMlq4ZyFfqo1wI2M9V77DLvh0GsiGhKaqWnX2xIbMFb3/UwNMHP92JS577YPD/bqDyl7xcbD
+O4cP6Hn1bjtFwF7Cy6QkZeSnyiBWpDpRHsH5MplGcD3SDlxsdeEhMeggNx5cORhrD8aC0+MyY3Zj
+EwpWJAJflzrBBEgUpGWWgWQD7jROSNRIWQQ/IgVqjBV9zK0ytB5iQzS2h8RxVo5aTxpPoc5f7bak
+Zn45b3U+BG9V7uTENd576EKmnL9eEKEO+xUWTWq7XajV4DnfnkEN/vqTbnVYY6oTkcluOtZ5aiJP
+RK6fgw0DMryjwM6U52qf9b/MvZ0esI63BgqL7D5M0YtGeSjC035hdYzVI6z3MYk2xQZHj4hzBq/s
+EP0Gy7WQN22kqHoycG4kZbF0apDhGSXEs5mXijoiAYqXm+aUIK/jpoiFmFnE7rPMUOFVVQ4510IO
+ds1CmfYHlNBLE8JZ4WqA/O6VRUFFe2q8N+NV2rUpGlBz4Q8U+s742k6yr9Bp51Ue44r4JTlosIv/
+cyV79XnMqIjPtSuofZomz6YUvHGhrHYUnIn2I6nfBFNVZh5mqaX4pnpYWumkaEXUC+o+H4+W/UON
+TKHXjkjKK/hcqkz7aQNYh59yXxXWpJqYND+oSJsl06Evi3Oaf2iRHHDA9bzk0ilwsaaWWiwq0GqT
+wCNi6VR4RNq6mDoxfcxDSWiqF3tHMyERBgepNWPxvNOkhiipZ/FejYsMo1XV3CPXqShsHx1up1JG
+nDOlpWxs6DtqjujJN7RJ7i4w9azwicSOKVd6OFqSlLcXmA8pc0RpHTGJrXzh7XudBOph1D7cytRL
+Fj+X0JzIeWL1lBc3s33NRCuj+1SRT6SofSiDkzr5wpjbgYpvmdqZE8mmS5UEi1rCGhr9Ss5GQgnd
+SxX9B8YyKCvEU4vqNoDFdu4oT3nOQ9GFUn7Am2r9XaFKTPmNafKWrKLmSpRNwvyI4Gw+6x0wBhQy
+byKeK5vlPJ/P56tNNrcsEgC0OCTwsQIiGRJREBHKnJBPp3omvHZWUlzH24mQeb9mzUouBf5GZsIF
+674S4HlQKmXN0yq4PNJJgvladcwl/qzsLZX9d2UuwkhTRU6sioaKaAHe39hrDmiA5QqHcOU+jEcq
+zwCNZC9tGCQ/0k6Gmh0TLDyXiULh5K8PrU+rUmZlEcY4nyUx1YJgcI9LS/H0s8dkz9IRGqsMXRDz
+FE/YAE4+k97QKiSzf7EoSL2wDEaysB88+alxTPtBp0Nf1fWAL8Jl5FCsWzNR2vd4b9q07dH3bFvV
+wJc4/pah9RkdfgG8ElnmhTEVH3hTxgE0aKZ9wVxKIigWQKW1zExAewcDQSx5xH9NsZpTvhg6MIox
+y/Ylvw04lM9yVZRE0wY4GMYmM7Yre9/psAG8APQDTe7RZKQ97TPNh+W3gvwQPFmU1sFltrKE+c0c
+AQN2MKG+jQnLTSymwtfJfCuId7aM6R/zRbfPOmwHe7+fEjK5drFWOT9OQUs+lYYTh36heiFVYUui
+LhkX+9XmPvjmTrs0jBC/xH/meZs8fz+a7uKt9HHnqfTxcfsrffzVCBw3ZLsO7x6CYLOlkFf5+JZG
+UgQ9zAgk4RW/iCTolc5o5i0hLqVTFmOk9xsnbSfbg9QRocE2YXE6I7ypxIVHzq4texa28x/ftD1+
+jQN5z1285vzfvf+N7l3A2L/QfYpRh1CO3jt2sfvm5uZv8Y5TBloRAAA=
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ### qss_fvg_first_use_draft.patch
 
-```diff
---- qss_fvg_decision_guide_draft.pine
-+++ qss_fvg_first_use_draft.pine
-@@ -1,5 +1,5 @@
- //@version=6
--indicator("QSS FVG C2a [Decision Guide Draft]", shorttitle="QSS Guide", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
-+indicator("QSS FVG C2a [First Use Draft]", shorttitle="QSS FFU", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
- 
- // ==========================================
- // --- A. INPUTS
-@@ -638,9 +638,28 @@
-         sl_buffer_atr == 0.20 and min_risk_atr == 0.50 and max_risk_atr == 2.50 and
-         tp1_rr == 1.50 and tp2_rr == 2.50 and overlap_mode == "Ignore While Active"
-     )
--    bool research_profile_match = c2a_rules_match and timeframe.period == "5"
-+    bool research_profile_match = c2a_rules_match and timeframe.period == "5" and chart.is_standard
-     color header_bg = research_profile_match ? color.gray : color.new(color.orange, 20)
-     string profile_hint = research_profile_match ? "Draft • Pine/Python parity pending" : "CUSTOM — baseline may not apply"
-+    // Display only. Chart checks never change the model's events.
-+    string setup_differences = ""
-+    if not chart.is_standard
-+        setup_differences += "\nNonstandard chart. Chart timing can differ."
-+    if timeframe.period != "5"
-+        setup_differences += "\nChart interval differs from the 5-minute example."
-+    if signal_tf != "60"
-+        setup_differences += "\nSignal source differs from the 1-hour example."
-+    if fvg_min_atr != 0.30 or atr_len != 14
-+        setup_differences += "\nGap size or ATR length differs."
-+    if not use_rvol or vol_len != 20 or rvol_thresh != 1.50 or not rvol_lookback2 or not fail_closed_vol
-+        setup_differences += "\nVolume settings differ."
-+    if entry_mode != "Passive Limit (Recommended)" or entry_depth_pct != 0.0 or reclaim_band != 0.25 or mit_bars != 16
-+        setup_differences += "\nEntry or waiting settings differ."
-+    if sl_buffer_atr != 0.20 or min_risk_atr != 0.50 or max_risk_atr != 2.50 or tp1_rr != 1.50 or tp2_rr != 2.50 or overlap_mode != "Ignore While Active"
-+        setup_differences += "\nStop, target or overlap settings differ."
-+    if not show_chart_marks
-+        setup_differences += "\nModel event labels are hidden."
-+    string setup_readout = setup_differences == "" ? "Default review settings. Use regular candles. Draft unverified." : "Review setup · use regular candles." + setup_differences
-     color state_bg = state == 0 ? color.new(color.gray, 60) : (state == 1 ? color.new(color.orange, 40) : (active_side == 1 ? color.new(color.green, 55) : color.new(color.red, 55)))
- 
-     string entry_label = state == 2 ? "Modeled fill (not broker)" : "Entry level"
-@@ -744,7 +763,7 @@
- 
-     if dashboard_detail == "Guided"
-         table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=header_bg, text_color=color.white)
--        table.cell(tab, 1, 0, syminfo.tickerid + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint, bgcolor=header_bg, text_color=color.white)
-+        table.cell(tab, 1, 0, syminfo.tickerid + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint + "\n" + setup_readout, bgcolor=header_bg, text_color=color.white)
-         table.cell(tab, 0, 1, "Current state", bgcolor=state_bg, text_color=color.white)
-         table.cell(tab, 1, 1, guided_status_txt, bgcolor=state_bg, text_color=color.white)
-         table.cell(tab, 0, 2, "What to watch", bgcolor=color.black, text_color=color.white)
-@@ -771,7 +790,7 @@
-         table.cell(tab, 1, 12, receipt_txt, bgcolor=color.black, text_color=color.silver)
-     else
-         table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=header_bg, text_color=color.white)
--        table.cell(tab, 1, 0, syminfo.tickerid + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint, bgcolor=header_bg, text_color=color.white)
-+        table.cell(tab, 1, 0, syminfo.tickerid + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint + "\n" + setup_readout, bgcolor=header_bg, text_color=color.white)
- 
-         table.cell(tab, 0, 1, "What is happening?", bgcolor=state_bg, text_color=color.white)
-         table.cell(tab, 1, 1, status_txt, bgcolor=state_bg, text_color=color.white)
+<!-- QSS-HISTORY-BLOCK v1 sha256=90b1aa86512019d95f6323c6e151a3c276883de3cb9ccab6865d7c4a60611361 -->
+<details>
+<summary>Archived diff block · 4477 bytes</summary>
+
+```text
+H4sIAAAAAAAA/+1X3W7bNhS+91Oc6GY2bCu2GyftgKAp0qUosHZZ07QX68DQ0pFEhCY1kkriXe0h
+9gR7id3vUfYkO6RkR5ljpy1yM2CGYdmH5//nO/TFxUUqsqwzHA7hF2tZdpWzFBNhhVYsr0SKLDU8
+c3EpFHb6/f6KKxPGOlbZOwxHRzAcD6bQ9x9HRx3Y3T26QuO1He53hkKlIuFOm27049kZnHx4BccT
+Dj+9bCzCK28RXnqFP0cDsIU2zgkn8TAIhGOia9Ip+eLQmQoHMOc3TJJ1yxJdKXc4HY1q4kzfrBMl
+n6FsUXud/ia3TnyIcG63eHRycv7o/oBPGxx+9iuw+wK+iOH129Pz92ehDvtPng6eQd8/Jk9DMZYv
+K9msyjI0jDtDhmAUT0bAVQpzoZgR9vL2YNockKftg0lzcKvUlWNmwtl4KeTKSUNasjeZKtlcU53p
+IHqdK20QPhZCIrxInLjCqFba6wz9Y6a1BIMWuUkKVhqdESebc5cUcAjJhDNTSUprTQlmxRwzw+cY
+l2iEToOdadTpP6q6cJYU3LhYWGYd/eSmyUeipTZQIE8px7OcFG+w+LxmjXPDF/Bt80Phdbf+pg1X
+OXXUxHdFqJwzQuWwVFII5bYpj0Lfwt+//QGn1JC7pwtX0JSV3Ai3gBKp71UekeHo+Pzs/Q9viPN3
+mHGLvn2p5gtQ2gEvS7lo0ked9lLYkpodtJKLGI59BigPmFxaUEjl9Ukhr8EVpILKLL+xQHTlbFzr
+aIKw6KqSefRBgypBS5FEjRmRBcvr6e2venhNuk/in9RbrZbMjXjjIpXRW024gloqvrW1VuKdVsds
+s1arpiqgueKyUWwhM3oe4p8OyWjlEPCGz0uJLZtW5IpL5rJgbH/0GdbOgghYXZkE142NhwWd3GPK
+w7WfbD+7O36on4yA+pN+MonKk8Z7D1t/xUty+lf0oi/evwMSzV2xdCO+Wzm/F8wVjRox02NpZxIM
++wPmCmrbIhj34EBkLxeOpNaXM55cTpbUjAvJEqktpowYHvb1g5bVHP2xo6Lb9YpTO5pFjUI+/afc
+WkIe+J6axEH3HSZ6PqfxwLQXeSdq9hRLR0OWuDqLdSyYSC7mbObhIJAnU08nPUSj8vgA9x/2+Dtv
+wQtec+Ga8djg+1343mngO9hsofdOg96e3gbvnQaNid5AdqsEDWK3eO4A9s4mwH64dZ0uB+C4ydG1
+1G6J0tedtu01C1NMkGYu7cN23njAqeEG6s0KnLwtRJqiWmq/A0CGUFpXHkbvASSPSAFHMeOVpPbE
+K4HXK6/jcDkwmFeSGw8tKa2OuL4tQKUoRpEJTOMAse9WslUJf/3pR2RNNIL+uhvtnULY5rBeKeFr
+WNKrNXK7OfxCGcD+qEeWuyvO8T2cyx2zV/PyUFFmRbpRIjeIagDTae+elWUwDUe9cI9pZbseoVCT
+tvMTn95QNUyBlpeErq/8zOhLNL2QuHo0JBVVRuFmc7C3NziA/sH+E3r4i01tiJom5baYacJ+mlVH
+oBEqGG6NadS6qvAZ4WOCUnbp6wBG4b26+/l1Sfc/utfN8hDU4WqTUwvjjWM1tQ74uhAOm7vKfcrH
+Qbld0HBmOnYiobhESnWOgqHQ3eDrnrHVGqrT1P33WuoFqd1mdWwQWu2V3sqGZ2xfGb4osP5/KDB/
+8EndDlEz218U77YuoZCj48oYjy6hg1s9spzMr9A8Du/wbyv1Vx1XWeZu3KPoJq8n5PXHgtMVSNN2
+oZthy+tayUzStt2sPMzcwTjM3LNRM3PbgiGLtBdRlO5uHNutWSEJMZtYCLnx/4n9f2I/Z2IfnNnQ
+/cJCQX9lUNE2ev6Yg/t1E3txcfEPUxgu230RAAA=
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ### README_qss_first_use_setup.md
 
@@ -4990,622 +2906,212 @@ patch -o qss_fvg_execution_reference_strategy.pine qss_fvg_strategy.pine qss_fvg
 
 ### qss_fvg_execution_reference.patch
 
-```diff
---- qss_fvg_first_use_draft.pine
-+++ qss_fvg_execution_reference.pine
-@@ -1,5 +1,5 @@
- //@version=6
--indicator("QSS FVG C2a [First Use Draft]", shorttitle="QSS FFU", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
-+indicator("QSS FVG [Execution Reference]", shorttitle="QSS XR", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
- 
- // ==========================================
- // --- A. INPUTS
-@@ -18,9 +18,9 @@
- 
- // Entry & Trade Management
- grp_trade = "2. 5m Execution, Stop & Targets"
--entry_mode      = input.string("Passive Limit (Recommended)", "Entry Trigger Mode", options=["Passive Limit (Recommended)", "5m Reclaim Confirm"], group=grp_trade, tooltip="Passive Limit waits for price to touch or cross the entry level. Reclaim Confirm waits for a touch, a close back to the trade side, then a qualifying next-bar open.")
-+string entry_mode = "Passive Limit (Recommended)"
- entry_depth_pct = input.float(0.0, "Limit Depth % Inside FVG (0=Front Edge)", minval=0.0, maxval=80.0, step=5.0, group=grp_trade, tooltip="Moves the planned entry farther inside the marked gap. Zero uses its front edge. Changing this creates a custom setup.")
--reclaim_band    = input.float(0.25, "Reclaim Max Open Dist (Signal ATR)", minval=0.05, step=0.05, group=grp_trade, tooltip="Maximum distance from the entry level for the next chart bar's open in Reclaim Confirm mode.")
-+float reclaim_band = 0.25  // Unused in this passive-only reference.
- mit_bars        = input.int(16, "Max Signal-TF Bars Waiting For Fill", minval=1, maxval=100, group=grp_trade, tooltip="How many signal-timeframe bars a pending setup may wait. With the default 1-hour signal timeframe, 16 bars is up to 16 hours, not 16 five-minute bars.")
- sl_buffer_atr   = input.float(0.20, "Structural SL Buffer (Signal ATR)", minval=0.0, step=0.05, group=grp_trade, tooltip="Extra distance beyond the setup's structural stop anchor, measured in signal-timeframe ATR. Changes the planned stop.")
- min_risk_atr    = input.float(0.50, "Min Stop Distance (Signal ATR)", minval=0.1, step=0.05, group=grp_trade, tooltip="Minimum entry-to-stop distance. If the structural stop would be closer, the model moves the stop farther away to meet this minimum. This changes stop, target, and size estimates.")
-@@ -216,6 +216,63 @@
-     label _t2b = label.new(_line_end, _tp2, "TP2 (" + str.tostring(tp2_rr, "#.##") + "R)", style=label.style_label_left, color=color.teal, textcolor=color.white, size=size.tiny)
-     [_gbox, _ebox, _sll, _t1l, _t2l, _slb, _t1b, _t2b]
- 
-+// Reference assumptions: zero-tick limit verification, no Bar Magnifier,
-+// planned brackets, and a documented OHLC path. Equal-distance paths use
-+// the adverse extreme first and are flagged for separate review.
-+if not chart.is_standard or timeframe.period != "5" or signal_tf != "60"
-+    runtime.error("Execution reference requires a standard 5-minute chart and 1-hour source.")
-+
-+f_walk(int side, bool pending, bool marketable, float entry, float stop, float target, float o, float h, float l, float c) =>
-+    float toHigh = math.abs(o - h)
-+    float toLow = math.abs(o - l)
-+    bool tied = toHigh == toLow
-+    bool highFirst = toHigh < toLow or (tied and side == -1)
-+    float first = highFirst ? h : l
-+    float second = highFirst ? l : h
-+    bool inPosition = not pending
-+    bool didFill = false
-+    float fillPrice = na
-+    int exitKind = 0
-+    float exitPrice = na
-+    if pending and (marketable or (side == 1 ? o <= entry : o >= entry))
-+        inPosition := true
-+        didFill := true
-+        fillPrice := o
-+    if inPosition
-+        if side * (o - stop) <= 0
-+            exitKind := 1
-+            exitPrice := o
-+        else if side * (o - target) >= 0
-+            exitKind := 2
-+            exitPrice := o
-+    for k = 0 to 2
-+        if exitKind == 0
-+            float a = k == 0 ? o : k == 1 ? first : second
-+            float b = k == 0 ? first : k == 1 ? second : c
-+            if not inPosition
-+                bool crossesEntry = side == 1 ? a > entry and b <= entry : a < entry and b >= entry
-+                if crossesEntry
-+                    inPosition := true
-+                    didFill := true
-+                    fillPrice := entry
-+                    a := entry
-+            if inPosition
-+                bool stopCross = side == 1 ? b <= stop and a >= stop : b >= stop and a <= stop
-+                bool targetCross = side == 1 ? a <= target and b >= target : a >= target and b <= target
-+                if stopCross
-+                    exitKind := 1
-+                    exitPrice := stop
-+                else if targetCross
-+                    exitKind := 2
-+                    exitPrice := target
-+    [didFill, fillPrice, exitKind, exitPrice, tied]
-+
-+var bool marketableAtArm = false
-+float eventFill = na
-+float eventStop = na
-+float eventTarget = na
-+float eventExit = na
-+
- bool ev_arm_long = false
- bool ev_arm_short = false
- bool ev_fill_long = false
-@@ -227,78 +284,47 @@
- bool mark_same_bar_fill_stop = false
- 
- if barstate.isconfirmed
--    // 1. Pending state on standard OHLC
--    if state == 1 and bar_index > armed_bar
--        if is_new_htf
-+    // The resting order remains active during this bar. Cancellation and
-+    // expiry are evaluated at the close only if no fill occurred.
-+    bool eligibleBar = state == 2 or (state == 1 and bar_index > armed_bar)
-+    bool usablePrices = not na(std_o) and not na(std_h) and not na(std_l) and not na(std_c)
-+    if eligibleBar and usablePrices
-+        bool wasPending = state == 1
-+        if wasPending and is_new_htf
-             htf_bars_waiting += 1
--
--        bool filled_now = false
--        bool invalidated_now = false
--        float px_fill = na
--        string cancel_reason_now = ""
--
--        if entry_mode == "Passive Limit (Recommended)"
--            if active_side == 1
--                if std_o <= inv_sl_px or std_o >= inv_tp_px
--                    invalidated_now := true
--                    cancel_reason_now := "The candle opened at or beyond a cancellation level."
--                else if std_o <= limit_px
--                    filled_now := true
--                    px_fill := std_o
--                else if std_l <= limit_px
--                    filled_now := true
--                    px_fill := limit_px
--                else if std_l <= inv_sl_px or std_h >= inv_tp_px
--                    invalidated_now := true
--                    cancel_reason_now := "The candle reached a cancellation level without a modeled entry."
-+        [didFill, walkedFill, exitKind, walkedExit, tied] = f_walk(active_side, wasPending, marketableAtArm, limit_px, sl_px, tp2_px, std_o, std_h, std_l, std_c)
-+        if tied
-+            path_note_this_bar := "Equal distance to both extremes. This reference uses the adverse extreme first."
-+        if wasPending and marketableAtArm
-+            path_note_this_bar += (path_note_this_bar == "" ? "" : " ") + "Marketable at submission. The reference assumes the next open."
-+        if didFill
-+            hist_filled += 1
-+            fill_px := walkedFill
-+            eventFill := walkedFill
-+            eventStop := sl_px
-+            eventTarget := tp2_px
-+            ev_fill_long := active_side == 1
-+            ev_fill_short := active_side == -1
-+            state := 2
-+            last_event := active_side == 1 ? "OPEN LONG" : "OPEN SHORT"
-+        if exitKind != 0
-+            eventExit := walkedExit
-+            string outcome = exitKind == 1 ? "Model counted stop" : "Model counted main target"
-+            string detail = "Assumed exit price " + str.tostring(walkedExit, format.mintick) + "."
-+            if path_note_this_bar != ""
-+                detail += " " + path_note_this_bar
-+            last_receipt := ModelReceipt.new(time, active_side, outcome, limit_px, fill_px, sl_px, tp2_px, detail)
-+            f_close_drawings(keep_history, bar_index)
-+            if exitKind == 1
-+                hist_losses += 1
-+                ev_loss_sl := true
-+                mark_same_bar_fill_stop := didFill
-+                last_event := active_side == 1 ? "SL LONG" : "SL SHORT"
-             else
--                if std_o >= inv_sl_px or std_o <= inv_tp_px
--                    invalidated_now := true
--                    cancel_reason_now := "The candle opened at or beyond a cancellation level."
--                else if std_o >= limit_px
--                    filled_now := true
--                    px_fill := std_o
--                else if std_h >= limit_px
--                    filled_now := true
--                    px_fill := limit_px
--                else if std_h >= inv_sl_px or std_l <= inv_tp_px
--                    invalidated_now := true
--                    cancel_reason_now := "The candle reached a cancellation level without a modeled entry."
--        else
--            // 5m Reclaim Confirm (GPT Spec A):
--            // Previous bar closed after reclaiming edge -> enter at this bar's standard open if inside band
--            if reclaim_armed
--                bool in_band = active_side == 1 ? (std_o >= limit_px and std_o <= limit_px + reclaim_band * sig_atr) : (std_o <= limit_px and std_o >= limit_px - reclaim_band * sig_atr)
--                bool sl_broken = active_side == 1 ? (std_o <= struct_sl_anchor) : (std_o >= struct_sl_anchor)
--                if in_band and not sl_broken
--                    filled_now := true
--                    px_fill := std_o
--                else
--                    invalidated_now := true
--                    cancel_reason_now := "The next open was outside the allowed reclaim range or beyond the structural stop."
--            else
--                // Check if parent SL or TP broken before first touch, or first touch fails reclaim
--                bool pre_inv = active_side == 1 ? (std_l <= struct_sl_anchor or std_h >= inv_tp_px) : (std_h >= struct_sl_anchor or std_l <= inv_tp_px)
--                bool touched = active_side == 1 ? (std_l <= limit_px) : (std_h >= limit_px)
--                if pre_inv
--                    if touched
--                        path_note_this_bar := "Entry-touch and cancellation conditions occurred on one candle. Reclaim mode cancels before evaluating the reclaim."
--                    invalidated_now := true
--                    cancel_reason_now := "A cancellation level was in the candle range before reclaim evaluation."
--                else if touched
--                    bool reclaimed = active_side == 1 ? (std_c > limit_px) : (std_c < limit_px)
--                    if reclaimed
--                        reclaim_armed := true
--                    else
--                        invalidated_now := true
--                        cancel_reason_now := "Price touched the entry, but the candle did not close back on the trade side."
--
--        if invalidated_now
--            last_receipt := ModelReceipt.new(time, active_side, "Cancelled before modeled fill", limit_px, na, na, na, cancel_reason_now + (path_note_this_bar == "" ? "" : "\n" + path_note_this_bar)
--            f_close_drawings(keep_history, bar_index)
--            ev_expired := true
--            pending_end_this_bar := "previous setup invalidated"
--            last_event := "INVALIDATED"
-+                hist_wins += 1
-+                ev_win_tp2 := true
-+                last_event := active_side == 1 ? "TP2 LONG" : "TP2 SHORT"
-+            trade_closed_this_bar := true
-             state := 0
-             active_side := 0
-             armed_bar := na
-@@ -313,34 +339,16 @@
-             tp2_px := na
-             trade_risk_pts := na
-             trade_risk_atr := na
--        else if filled_now
--            float raw_d = active_side == 1 ? (px_fill - struct_sl_anchor) : (struct_sl_anchor - px_fill)
--            float clamped_d = math.max(min_risk_atr * sig_atr, math.min(max_risk_atr * sig_atr, raw_d))
--            float live_sl = px_fill - active_side * clamped_d
--            float live_tp1 = px_fill + active_side * clamped_d * tp1_rr
--            float live_tp2 = px_fill + active_side * clamped_d * tp2_rr
--
--            bool same_bar_sl = active_side == 1 ? (std_l <= live_sl) : (std_h >= live_sl)
--            bool same_bar_target = active_side == 1 ? (std_h >= live_tp2) : (std_l <= live_tp2)
--            bool entry_inside_bar = active_side == 1 ? std_o > limit_px : std_o < limit_px
--            bool cancel_in_range = active_side == 1 ? (std_l <= inv_sl_px or std_h >= inv_tp_px) : (std_h >= inv_sl_px or std_l <= inv_tp_px)
--            if same_bar_sl and same_bar_target
--                path_note_this_bar := "Entry, stop and main target were in the candle range. The model counts the stop. The price sequence is unknown."
--            else if same_bar_sl
--                path_note_this_bar := "Entry and stop were in the candle range. The model counts the stop on the entry candle."
--            else if same_bar_target
--                path_note_this_bar := "Entry and main target were in the candle range. The model keeps the fill open and does not count the target on the entry candle."
--            else if entry_mode == "Passive Limit (Recommended)" and entry_inside_bar and cancel_in_range
--                path_note_this_bar := "Entry and a pending cancellation level were in the candle range. After opening checks, the model gives the intrabar entry priority."
--            hist_filled += 1
--            if same_bar_sl
--                mark_same_bar_fill_stop := true
--                last_receipt := ModelReceipt.new(time, active_side, "Modeled fill and stop on one candle", limit_px, px_fill, live_sl, live_tp2, path_note_this_bar)
-+        else if wasPending and not didFill
-+            bool invalidated = active_side == 1 ? (std_l <= inv_sl_px or std_h >= inv_tp_px) : (std_h >= inv_sl_px or std_l <= inv_tp_px)
-+            if invalidated or htf_bars_waiting >= mit_bars
-+                string outcome = invalidated ? "Cancelled before modeled fill" : "Expired before modeled fill"
-+                string detail = invalidated ? "Cancellation level reached by the close of this bar." : "Signal-interval waiting limit reached."
-+                last_receipt := ModelReceipt.new(time, active_side, outcome, limit_px, na, na, na, detail)
-                 f_close_drawings(keep_history, bar_index)
--                hist_losses += 1
--                ev_loss_sl := true
--                trade_closed_this_bar := true
--                last_event := active_side == 1 ? "FILL+SL LONG" : "FILL+SL SHORT"
-+                ev_expired := true
-+                pending_end_this_bar := invalidated ? "previous setup invalidated" : "previous setup expired"
-+                last_event := invalidated ? "INVALIDATED" : "EXPIRED"
-                 state := 0
-                 active_side := 0
-                 armed_bar := na
-@@ -355,119 +363,20 @@
-                 tp2_px := na
-                 trade_risk_pts := na
-                 trade_risk_atr := na
--            else
--                state := 2
--                reclaim_armed := false
--                fill_px := px_fill
--                sl_px := live_sl
--                tp1_px := live_tp1
--                tp2_px := live_tp2
--                trade_risk_pts := clamped_d
--                trade_risk_atr := clamped_d / sig_atr
--                if active_side == 1
--                    ev_fill_long := true
--                    last_event := "OPEN LONG"
--                else
--                    ev_fill_short := true
--                    last_event := "OPEN SHORT"
--                int x_end = math.max(bar_index + line_extend_bars, armed_bar + box_bars_fwd)
--                if not na(sl_line)
--                    line.set_xy1(sl_line, armed_bar, sl_px)
--                    line.set_xy2(sl_line, x_end, sl_px)
--                if not na(sl_lbl)
--                    label.set_xy(sl_lbl, x_end, sl_px)
--                if not na(tp1_line)
--                    line.set_xy1(tp1_line, armed_bar, tp1_px)
--                    line.set_xy2(tp1_line, x_end, tp1_px)
--                if not na(tp1_lbl)
--                    label.set_xy(tp1_lbl, x_end, tp1_px)
--                if not na(tp2_line)
--                    line.set_xy1(tp2_line, armed_bar, tp2_px)
--                    line.set_xy2(tp2_line, x_end, tp2_px)
--                if not na(tp2_lbl)
--                    label.set_xy(tp2_lbl, x_end, tp2_px)
--        else if htf_bars_waiting >= mit_bars and not reclaim_armed
--            last_receipt := ModelReceipt.new(time, active_side, "Expired before modeled fill", limit_px, na, na, na, "The configured signal-bar waiting limit was reached.")
--            f_close_drawings(keep_history, bar_index)
--            ev_expired := true
--            pending_end_this_bar := "previous setup expired"
--            last_event := "EXPIRED"
--            state := 0
--            active_side := 0
--            armed_bar := na
--            htf_bars_waiting := 0
--            reclaim_armed := false
--            limit_px := na
--            inv_sl_px := na
--            inv_tp_px := na
--            fill_px := na
--            sl_px := na
--            tp1_px := na
--            tp2_px := na
--            trade_risk_pts := na
--            trade_risk_atr := na
--
--    // 2. Open trade state on standard OHLC
--    else if state == 2
--        int live_end = bar_index + line_extend_bars
-+    if state == 2
-+        int liveEnd = bar_index + line_extend_bars
-         if not na(sl_line)
--            line.set_x2(sl_line, live_end)
-+            line.set_x2(sl_line, liveEnd)
-         if not na(sl_lbl)
--            label.set_x(sl_lbl, live_end)
-+            label.set_x(sl_lbl, liveEnd)
-         if not na(tp1_line)
--            line.set_x2(tp1_line, live_end)
-+            line.set_x2(tp1_line, liveEnd)
-         if not na(tp1_lbl)
--            label.set_x(tp1_lbl, live_end)
-+            label.set_x(tp1_lbl, liveEnd)
-         if not na(tp2_line)
--            line.set_x2(tp2_line, live_end)
-+            line.set_x2(tp2_line, liveEnd)
-         if not na(tp2_lbl)
--            label.set_x(tp2_lbl, live_end)
--
--        bool sl_hit = active_side == 1 ? (std_l <= sl_px) : (std_h >= sl_px)
--        bool tp2_hit = active_side == 1 ? (std_h >= tp2_px) : (std_l <= tp2_px)
--
--        if sl_hit and tp2_hit
--            path_note_this_bar := "Stop and main target were in the same candle range. The model counts the stop. The price sequence is unknown."
--        if sl_hit
--            last_receipt := ModelReceipt.new(time, active_side, "Model counted stop", limit_px, fill_px, sl_px, tp2_px, path_note_this_bar)
--            f_close_drawings(keep_history, bar_index)
--            hist_losses += 1
--            ev_loss_sl := true
--            trade_closed_this_bar := true
--            last_event := active_side == 1 ? "SL LONG" : "SL SHORT"
--            state := 0
--            active_side := 0
--            armed_bar := na
--            htf_bars_waiting := 0
--            limit_px := na
--            inv_sl_px := na
--            inv_tp_px := na
--            fill_px := na
--            sl_px := na
--            tp1_px := na
--            tp2_px := na
--            trade_risk_pts := na
--            trade_risk_atr := na
--        else if tp2_hit
--            last_receipt := ModelReceipt.new(time, active_side, "Model counted main target", limit_px, fill_px, sl_px, tp2_px, path_note_this_bar)
--            f_close_drawings(keep_history, bar_index)
--            hist_wins += 1
--            ev_win_tp2 := true
--            trade_closed_this_bar := true
--            last_event := active_side == 1 ? "TP2 LONG" : "TP2 SHORT"
--            state := 0
--            active_side := 0
--            armed_bar := na
--            htf_bars_waiting := 0
--            limit_px := na
--            inv_sl_px := na
--            inv_tp_px := na
--            fill_px := na
--            sl_px := na
--            tp1_px := na
--            tp2_px := na
--            trade_risk_pts := na
--            trade_risk_atr := na
-+            label.set_x(tp2_lbl, liveEnd)
- 
-     // 3. Arm new 1h C2a setup on standard OHLC
-     bool can_arm = (not trade_closed_this_bar) and ((state == 0) or (state == 1 and overlap_mode == "Replace Pending"))
-@@ -502,6 +411,7 @@
-         float eff_inv_sl = new_side == 1 ? zb : zt
-         float eff_inv_tp = s_close + new_side * 2.50 * r_ref
- 
-+        marketableAtArm := new_side == 1 ? std_c < eff_lim : std_c > eff_lim
-         state := 1
-         hist_armed += 1
-         active_side := new_side
-@@ -659,7 +569,7 @@
-         setup_differences += "\nStop, target or overlap settings differ."
-     if not show_chart_marks
-         setup_differences += "\nModel event labels are hidden."
--    string setup_readout = setup_differences == "" ? "Default review settings. Use regular candles. Draft unverified." : "Review setup · use regular candles." + setup_differences
-+    string setup_readout = (setup_differences == "" ? "Default review settings. Use regular candles. Draft unverified." : "Review setup · use regular candles." + setup_differences) + "\nPassive limit / full TP2 reference. Planned brackets."
-     color state_bg = state == 0 ? color.new(color.gray, 60) : (state == 1 ? color.new(color.orange, 40) : (active_side == 1 ? color.new(color.green, 55) : color.new(color.red, 55)))
- 
-     string entry_label = state == 2 ? "Modeled fill (not broker)" : "Entry level"
-@@ -686,6 +596,9 @@
-     size_risk_txt := size_risk_txt + (syminfo.currency != "USD" and not na(quote_to_usd_rate) ? "\n" + syminfo.currency + " converted to USD at TradingView's daily rate." : "")
-     size_risk_txt := size_risk_txt + "\nConfigured step " + str.tostring(lot_step, "#.##########") + " and minimum " + str.tostring(min_lot, "#.##########") + ". Rounded down from zero in step increments. Verify the broker's unit, point value and size rules. Costs and gaps can change losses."
- 
-+    size_risk_txt += "\nSizing uses the planned entry-to-stop distance."
-+    if state == 2 and not na(fill_px) and not na(sl_px)
-+        size_risk_txt += " Modeled fill-to-stop distance " + str.tostring(math.abs(fill_px - sl_px), format.mintick) + "."
-     color vol_bg = not use_rvol ? color.black : (not htf_vol_ok ? (fail_closed_vol ? color.new(color.red, 35) : color.new(color.orange, 35)) : (htf_rvol >= rvol_thresh ? color.new(color.green, 55) : color.black))
-     string vol_txt = ""
-     if not use_rvol
-@@ -708,7 +621,7 @@
-         source_checks_txt += "\nUp gap " + str.tostring(htf_bull_gap_atr, "#.####") + " / " + str.tostring(fvg_min_atr, "#.####") + " ATR · " + (htf_bull_gap_ok ? "size pass" : "below minimum")
-         source_checks_txt += "\nDown gap " + str.tostring(htf_bear_gap_atr, "#.####") + " / " + str.tostring(fvg_min_atr, "#.####") + " ATR · " + (htf_bear_gap_ok ? "size pass" : "below minimum")
-         source_checks_txt += "\nMiddle candle " + middle_dir
--    string terms_txt = "FVG = 3-candle gap; RVOL = volume vs average; ATR = recent movement; 1R = entry-to-stop; TP1 = reference, TP2 = main.\nCalculations use standard OHLC, even on Heikin Ashi charts."
-+    string terms_txt = "FVG = 3-candle gap; RVOL = volume vs average; ATR = recent movement; 1R = planned entry-to-stop; TP1 = reference, TP2 = main.\nCalculations use standard OHLC, even on Heikin Ashi charts."
- 
-     string last_signal_txt = na(last_candidate_time) ? last_candidate_note : last_candidate_note + " · Chart bar opened " + str.format_time(last_candidate_time, "yyyy-MM-dd HH:mm", syminfo.timezone) + " " + syminfo.timezone
-     string path_note_txt = na(last_path_time) ? last_path_note : last_path_note + "\nChart bar opened " + str.format_time(last_path_time, "yyyy-MM-dd HH:mm", syminfo.timezone) + " " + syminfo.timezone
-@@ -807,7 +720,7 @@
-         table.cell(tab, 0, 5, "Targets (reference / main)", bgcolor=color.black, text_color=color.white)
-         table.cell(tab, 1, 5, target_txt, bgcolor=color.black, text_color=color.teal)
- 
--        table.cell(tab, 0, 6, "Stop distance", bgcolor=color.black, text_color=color.white)
-+        table.cell(tab, 0, 6, "Planned stop distance", bgcolor=color.black, text_color=color.white)
-         table.cell(tab, 1, 6, stop_dist_txt, bgcolor=color.black, text_color=color.white)
- 
-         table.cell(tab, 0, 7, "Risk / size estimate", bgcolor=color.black, text_color=color.white)
-@@ -852,12 +765,13 @@
- if ev_arm_short
-     alert("QSS FVG MODEL SETUP ARMED SHORT | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Estimated size " + size_str + " | Verify broker units. Costs excluded." + prior_setup_alert_note + timing_alert_note, alert.freq_once_per_bar_close)
- 
--if ev_fill_long
--    alert("QSS FVG MODELED FILL LONG (NOT BROKER ORDER) | " + syminfo.tickerid + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + timing_alert_note, alert.freq_once_per_bar_close)
--
--if ev_fill_short
--    alert("QSS FVG MODELED FILL SHORT (NOT BROKER ORDER) | " + syminfo.tickerid + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + timing_alert_note, alert.freq_once_per_bar_close)
-+if ev_fill_long and not ev_loss_sl and not ev_win_tp2
-+    alert("QSS FVG MODELED FILL LONG (NOT BROKER ORDER) | " + syminfo.tickerid + " @ " + str.tostring(eventFill, format.mintick) + " | SL " + str.tostring(eventStop, format.mintick) + " | TP2 " + str.tostring(eventTarget, format.mintick) + timing_alert_note, alert.freq_once_per_bar_close)
-+
-+if ev_fill_short and not ev_loss_sl and not ev_win_tp2
-+    alert("QSS FVG MODELED FILL SHORT (NOT BROKER ORDER) | " + syminfo.tickerid + " @ " + str.tostring(eventFill, format.mintick) + " | SL " + str.tostring(eventStop, format.mintick) + " | TP2 " + str.tostring(eventTarget, format.mintick) + timing_alert_note, alert.freq_once_per_bar_close)
- 
- if (ev_win_tp2 or ev_loss_sl or ev_expired) and not ev_arm_long and not ev_arm_short
-     string event_text = ev_win_tp2 or ev_loss_sl ? last_event : pending_end_this_bar
--    alert("QSS FVG MODEL EVENT: " + event_text + " | " + syminfo.tickerid + " | not a broker event" + timing_alert_note, alert.freq_once_per_bar_close)
-+    string sameBar = (ev_fill_long or ev_fill_short) ? " | Fill " + str.tostring(eventFill, format.mintick) + " | Exit " + str.tostring(eventExit, format.mintick) : ""
-+    alert("QSS FVG MODEL EVENT: " + event_text + " | " + syminfo.tickerid + sameBar + " | not a broker event" + timing_alert_note, alert.freq_once_per_bar_close)
+<!-- QSS-HISTORY-BLOCK v1 sha256=581885dffeb7a979d44a6400242e4d0936789f2e0ed24b4e09418fafd9becc0d -->
+<details>
+<summary>Archived diff block · 26687 bytes</summary>
+
+```text
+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
+OjDXLH0uCmpMPy8t379//39J1Aa/P2gAAA==
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ### qss_fvg_execution_reference_strategy.patch
 
-```diff
---- qss_fvg_strategy.pine
-+++ qss_fvg_execution_reference_strategy.pine
-@@ -1,6 +1,7 @@
- //@version=6
--strategy("QSS FVG C2a Strategy Tester [Simulation Only]", shorttitle="QSS Sim", overlay=true, initial_capital=10000, currency=currency.USD, default_qty_type=strategy.cash, default_qty_value=10000, margin_long=100, margin_short=100, calc_on_every_tick=false, process_orders_on_close=false, fill_orders_on_standard_ohlc=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
--// Strategy Tester / broker-emulator simulation only. This script does not submit orders to a broker.
-+strategy("QSS FVG [Execution Reference Strategy]", shorttitle="QSS XRS", overlay=true, initial_capital=10000, currency=currency.USD, default_qty_type=strategy.cash, default_qty_value=10000, margin_long=100, margin_short=100, calc_on_every_tick=false, calc_on_order_fills=false, process_orders_on_close=false, fill_orders_on_standard_ohlc=true, use_bar_magnifier=false, backtest_fill_limits_assumption=0, commission_type=strategy.commission.percent, commission_value=0, slippage=0, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
-+// Reference configuration for price-event comparison only. No broker orders.
-+// Zero costs are diagnostic defaults. Record and review all Properties overrides.
- 
- // ==========================================
- // --- A. INPUTS
-@@ -17,18 +18,21 @@
- rvol_lookback2  = input.bool(true, "Use max(RVOL[0], RVOL[1]) (C2a Spec)?", group=grp_sig, tooltip="When on, either the latest or immediately prior signal bar may meet the volume threshold. This is part of the C2a research default.")
- fail_closed_vol = input.bool(true, "Fail-Closed When Volume Unavailable?", group=grp_sig, tooltip="When on, do not arm a new setup if the feed does not provide usable volume data.")
- 
-+if not chart.is_standard or timeframe.period != "5" or signal_tf != "60"
-+    runtime.error("Execution reference requires a standard 5-minute chart and 1-hour source.")
-+
- // Entry & Trade Management
- grp_trade = "2. 5m Execution, Stop & Targets"
--entry_mode      = input.string("Passive Limit (Recommended)", "Entry Trigger Mode", options=["Passive Limit (Recommended)", "5m Reclaim Confirm"], group=grp_trade, tooltip="Passive Limit is the C2a research default. 5m Reclaim Confirm is experimental in this Strategy Tester draft: bracket prices use the signal-bar close while the market order can fill at the next bar open. A gap can change actual risk and targets; do not rely on this mode until corrected and verified.")
-+string entry_mode = "Passive Limit (Recommended)"
- entry_depth_pct = input.float(0.0, "Limit Depth % Inside FVG (0=Front Edge)", minval=0.0, maxval=80.0, step=5.0, group=grp_trade, tooltip="Moves a passive limit farther into the marked gap. Zero uses the front edge. Changing this departs from the C2a research default.")
--reclaim_band    = input.float(0.25, "Reclaim Max Close Dist (Signal ATR)", minval=0.05, step=0.05, group=grp_trade, tooltip="Experimental Reclaim Confirm setting: limits how far the reclaim close may be from the entry, measured in signal-timeframe ATR. This mode is not verified.")
-+float reclaim_band = 0.25  // Unused in this reference.
- mit_bars        = input.int(16, "Max Signal-TF Bars Waiting For Fill", minval=1, maxval=100, group=grp_trade, tooltip="Number of signal-timeframe bars a pending entry may wait before expiring. At the default 1-hour timeframe, 16 bars is up to 16 hours.")
- sl_buffer_atr   = input.float(0.20, "Structural SL Buffer (Signal ATR)", minval=0.0, step=0.05, group=grp_trade, tooltip="Extra space beyond the structural stop anchor, measured in signal-timeframe ATR. This changes the planned stop and risk.")
- min_risk_atr    = input.float(0.50, "Min Stop Distance (Signal ATR)", minval=0.1, step=0.05, group=grp_trade, tooltip="Minimum planned stop distance, in signal-timeframe ATR. The strategy clamps distances into the configured minimum/maximum range.")
- max_risk_atr    = input.float(2.50, "Max Stop Distance (Signal ATR)", minval=0.5, step=0.1, group=grp_trade, tooltip="Maximum planned stop distance, in signal-timeframe ATR. The strategy clamps distances into the configured minimum/maximum range.")
- tp1_rr          = input.float(1.50, "TP1 R-Multiple", minval=0.5, step=0.25, group=grp_trade, tooltip="Reference target at this multiple of planned entry-to-stop distance. TP1 is used by the optional partial-exit modes.")
- tp2_rr          = input.float(2.50, "TP2 Primary Target R-Multiple (C2a=2.5)", minval=0.5, step=0.25, group=grp_trade, tooltip="Main target measured in multiples of planned entry-to-stop distance. 2.5R is not a 2.5% return or a win probability.")
--exit_mode       = input.string("Full TP2 (C2a research default)", "Exit Mode", options=["Full TP2 (C2a research default)", "50% TP1 + 50% TP2 (No BE)", "50% TP1 + 50% TP2 (Move BE)"], group=grp_trade, tooltip="Choose one full-position TP2 exit or a two-part TP1/TP2 exit. Partial exits and moving the remaining stop to breakeven are alternatives, not the C2a research default.")
-+string exit_mode = "Full TP2 (C2a research default)"
- overlap_mode    = input.string("Ignore While Active", "New Signal While Setup Active", options=["Ignore While Active", "Replace Pending"], group=grp_trade, tooltip="Ignore new setups while one is pending, or cancel and replace the pending setup. This changes which setups are traded.")
- keep_history    = input.bool(true, "Keep Historical Golden Zones on Chart?", group=grp_trade, tooltip="Display preference only. It does not change entries, stops, targets, or Strategy Tester results.")
- 
+<!-- QSS-HISTORY-BLOCK v1 sha256=b4aa24a63b6e9ed79cdeb9c2c333dec3512809ad0e1f6a805271a714ed4e8134 -->
+<details>
+<summary>Archived diff block · 5608 bytes</summary>
+
+```text
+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
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ### qss_execution_reference.py
 
-```python
-"""QSS passive-limit/full-target OHLC reference model.
+<!-- QSS-HISTORY-BLOCK v1 sha256=ca1620c7c0f555e9b545be5a76e7b763af75b476b04aa326bf625e33f94a2447 -->
+<details>
+<summary>Archived python block · 4553 bytes</summary>
 
-Research draft. This models a named set of assumptions, not broker executions.
-It does not generate signals, size positions, charge costs, or run a backtest.
-"""
-
-from dataclasses import dataclass
-from math import isfinite
-from typing import Literal
-
-State = Literal["pending", "open"]
-NextState = Literal["pending", "open", "ended"]
-
-
-@dataclass(frozen=True)
-class Bar:
-    open: float
-    high: float
-    low: float
-    close: float
-
-
-@dataclass(frozen=True)
-class Plan:
-    side: Literal[1, -1]
-    entry: float
-    stop: float
-    target: float
-    invalidation_stop: float
-    invalidation_target: float
-    marketable_at_submission: bool = False
-
-
-@dataclass(frozen=True)
-class BarResult:
-    state: NextState
-    new_fill: float | None = None
-    exit_price: float | None = None
-    end_reason: str | None = None
-    equal_distance_path: bool = False
-
-
-def advance_bar(
-    plan: Plan,
-    bar: Bar,
-    state: State,
-    signal_intervals_waited: int,
-    max_wait_intervals: int,
-) -> BarResult:
-    """Advance one confirmed bar after the arm bar.
-
-    The caller supplies the signal-interval age and retains the original plan.
-    On a tie in distance from open to the extremes, the model chooses the
-    adverse extreme first and reports the tie for separate review.
-    """
-    if plan.side not in (1, -1) or state not in ("pending", "open"):
-        raise ValueError("Side and state must be valid.")
-    values = (bar.open, bar.high, bar.low, bar.close, plan.entry, plan.stop,
-              plan.target, plan.invalidation_stop, plan.invalidation_target)
-    if not all(isfinite(value) for value in values):
-        raise ValueError("Prices must be finite.")
-    if not (bar.low <= min(bar.open, bar.close) <= max(bar.open, bar.close) <= bar.high):
-        raise ValueError("OHLC values must describe a valid bar.")
-    if plan.side * (plan.entry - plan.stop) <= 0 or plan.side * (plan.target - plan.entry) <= 0:
-        raise ValueError("Stop and target must be on opposite sides of planned entry.")
-    if signal_intervals_waited < 0 or max_wait_intervals < 1:
-        raise ValueError("Waiting counts must be valid.")
-
-    to_high = abs(bar.open - bar.high)
-    to_low = abs(bar.open - bar.low)
-    tied = to_high == to_low
-    high_first = to_high < to_low or (tied and plan.side == -1)
-    points = (bar.open, bar.high, bar.low, bar.close) if high_first else (
-        bar.open, bar.low, bar.high, bar.close
-    )
-    in_position = state == "open"
-    new_fill = None
-
-    if not in_position:
-        at_limit = plan.side * (bar.open - plan.entry) <= 0
-        if plan.marketable_at_submission or at_limit:
-            in_position = True
-            new_fill = bar.open
-
-    if in_position:
-        if plan.side * (bar.open - plan.stop) <= 0:
-            return BarResult("ended", new_fill, bar.open, "stop", tied)
-        if plan.side * (bar.open - plan.target) >= 0:
-            return BarResult("ended", new_fill, bar.open, "target", tied)
-
-    for start, end in zip(points, points[1:]):
-        if not in_position:
-            crosses_entry = (
-                start > plan.entry >= end if plan.side == 1
-                else start < plan.entry <= end
-            )
-            if crosses_entry:
-                in_position = True
-                new_fill = plan.entry
-                start = plan.entry
-        if in_position:
-            stop_crossed = (
-                end <= plan.stop <= start if plan.side == 1
-                else start <= plan.stop <= end
-            )
-            target_crossed = (
-                start <= plan.target <= end if plan.side == 1
-                else end <= plan.target <= start
-            )
-            if stop_crossed:
-                return BarResult("ended", new_fill, plan.stop, "stop", tied)
-            if target_crossed:
-                return BarResult("ended", new_fill, plan.target, "target", tied)
-
-    if in_position:
-        return BarResult("open", new_fill, equal_distance_path=tied)
-
-    invalidated = (
-        bar.low <= plan.invalidation_stop or bar.high >= plan.invalidation_target
-        if plan.side == 1 else
-        bar.high >= plan.invalidation_stop or bar.low <= plan.invalidation_target
-    )
-    if invalidated:
-        return BarResult("ended", end_reason="invalidated", equal_distance_path=tied)
-    if signal_intervals_waited >= max_wait_intervals:
-        return BarResult("ended", end_reason="expired", equal_distance_path=tied)
-    return BarResult("pending", equal_distance_path=tied)
+```text
+H4sIAAAAAAAA/6VXS2/jNhC+61cQPkmF7TZXww76QIsWWOxum6A9LAKZliibiESqJJU4i/74zgxF
+PWzLSbC62CLn8c03D1Lb7bZ+cQetotls9ufdHau5tfJJLEpZSfd90ZTlwnGzF459+v3DL8yIQhih
+MsEqnYtyGUV/CSu4yQ4sN7xwS3Z/kNZvWsaZ4pXImQV1XTAw3VS1k1rZOVPasZ3Rj8IwcRRZQ8vL
+6A/Hci0sbe+FEoY7wazcK16CkpVfBau1la2R7IDYWKatgzdtmGkUeN3x7NEJ65YYVRQVRlcs545n
+JUAA47KqtXH9kpeouDuELWkLqaQTfse91FLtw94HWDe8jKI7h+A2YeHLrBYqB8HZnM00/J89RB/F
+0b0qBr+wInKQj6IfO1Qx+P4q1ObeNCKJaIn9zM0qYvCg4ooVpeaO3g9yfxi+l/p5+JqV2oqw8JqT
+zyVX3ouVOWgF4Ddztrh5oA2hnHkZOrBO18N3XzTDFameeCnBMaQuPRUfbZ7rVtw8Csd3pUi5S22z
+qySUqQYGdlqXwO1vUB7iLexBuTala6PDxKxYlyNaVOI5LWRZtu7Zf+yjVpg+/PGxH6VLayMzcUVG
+5akR3CJE68wliX8bXqa5BBDQTmkNxXcWTS6gafInEthxE5NijdmhHM3pHTZWGNl8GBPF065Q86RS
+QRKBZJs+c8hnvgLO3bxl90iLvUy7mbDF7Slp0FE/eUgMI8q0KqTBJgccDCYA9LM7CMZNhSswIFDp
+HlYyXpawaZu6LiU0IUp5bIvgl3FoZq5yGDOOS+VltJF7CVIU+JLMfcImd1IAShYYZNSp2BbMaVKE
+tBpRCRgM+EYjCQaG1tY7J0vArjC2k2UQi3UtBGx2DwFdFTBdrKg5DSQjnqR4XgZCfAkXHiH2DI0v
+ABdTyyQ4mSgx3frZDEg8u/gYLgHR37xsxK/GaBPP7tAkgvJGqgYw7gSjllnOEtJ8QnkLxRMj7Whz
+TgnAweD/wUjwf2gYzD1aauT2PzblvIPhH9rwDdlKnfXxpXWvkQRiMGxIfxzGakxoEyKV/iIpPoKr
+RHzGrrMdAd5YYKD1E7exsvWGVVKd0EGxJ7THj5N7gbirYOhAbGknRLmwmZGAi/vUkJkeXF8d37G4
+J58tevbJ+Q9YLufC7TG8GOTNi1+tHDBKldNqB+a0glahg1TQkLd4PqNhBZ1MtgfAJyYIW3uo5+MD
+dm6uofoHpPFAzXSjnD2vZ3+C6BRTABXNd7bLFMTfJSeIYbIvSsFGKyQB7qY3uWnVuqMz9Y3fi6yD
+YQgwJnVksc8KmIDG9gNZS4zizZ2XIKcDp3BTEizu6Bob6VR7a2SExNsMqTRciQCEHxEAz8+V0ZkW
+zp9huwy0+5TBIUsXQFAYFeKA39Mq7HRDpU+d2chosL8aTZtxIHhwj7YHUQQcXSQXozjtuVP0fceN
+ccDp0xjVH3xxez2bdxDmgyzN0AzsYZEkb/bdDkh2+63evaHOP5kq/HljYGSDLs7Wr7KOfZ3O23r9
+crN6SEZcTVYDPpnReHVO/cjaDOo1POSQ3Q4KA4Mj/8W4cW7OdKkFvIH10MCaDIzEk3HJFGNkqzPT
+rxTVSWH1vifiuygyVYBeTdepx5hf5A0ZWm/6isQX7+t9vJ2YuM6br5qruMZm2/Nj/a6MDkPrDZDh
+6zkdknae0rd0SH+hmWjQ1tOYiG/wFe5IFxtyqkDOrbcfhL3xC98Jm6HlcOs6yeLgEnT51oZjOJwr
+2KhTd7jLEw1zTjkeOZy2NfQ4CWvgMOlp6+K7RltISv/dtZkNVGfXeAw1N3HLud1c+kB6JxZxrKV5
+A45za/2HwrTmdrv9H2feBrrJEQAA
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ### README_qss_execution_reference.md
 
@@ -5665,248 +3171,80 @@ The files below can be reconstructed alongside the previously documented `qss_ex
 
 ### qss_c2a_lab_adapter.py
 
-```python
-"""Research-only C2a signal-to-execution adapter for the QSS drafts.
+<!-- QSS-HISTORY-BLOCK v1 sha256=1a1396c6ff504800b1aa6b9e06de289bd17baa706905fb4b83c86bb2805b424d -->
+<details>
+<summary>Archived python block · 11800 bytes</summary>
 
-Requires pandas and the adjacent qss_execution_reference.py. No files are
-loaded or written, and no simulation runs on import. Prices must be standard
-OHLCV, with timezone-aware bar-open indexes. See the accompanying guide.
-"""
-
-from __future__ import annotations
-
-from bisect import bisect_right
-from collections import deque
-from dataclasses import dataclass
-from math import isfinite
-from typing import Literal, Sequence
-
-import pandas as pd
-
-from qss_execution_reference import Bar, Plan, advance_bar
-
-RECEIPT_COLUMNS = [
-    "source_open", "source_close", "observed_bar", "side", "status", "fill_bar",
-    "fill_price", "end_bar", "exit_price", "gross_planned_r", "equal_distance_bars",
-    "planned_entry", "stop", "target", "marketable_at_arm",
-]
-
-
-@dataclass(frozen=True)
-class Settings:
-    atr_length: int = 14
-    volume_length: int = 20
-    minimum_gap_atr: float = 0.30
-    relative_volume: float = 1.50
-    use_volume: bool = True
-    previous_volume: bool = True
-    fail_closed_volume: bool = True
-    stop_buffer_atr: float = 0.20
-    minimum_risk_atr: float = 0.50
-    maximum_risk_atr: float = 2.50
-    entry_depth_percent: float = 0.0
-    target_r: float = 2.50
-    wait_intervals: int = 16
-    overlap: Literal["ignore", "replace_pending"] = "ignore"
-
-    def validate(self) -> None:
-        if self.atr_length < 1 or self.volume_length < 1 or self.wait_intervals < 1:
-            raise ValueError("Lengths and waiting intervals must be positive.")
-        numbers = (self.minimum_gap_atr, self.relative_volume, self.stop_buffer_atr,
-                   self.minimum_risk_atr, self.maximum_risk_atr,
-                   self.entry_depth_percent, self.target_r)
-        if not all(isfinite(x) for x in numbers):
-            raise ValueError("Settings must be finite.")
-        if (self.minimum_gap_atr <= 0 or self.relative_volume <= 0 or
-                self.stop_buffer_atr < 0 or self.minimum_risk_atr <= 0 or
-                self.maximum_risk_atr < self.minimum_risk_atr or
-                not 0 <= self.entry_depth_percent <= 80 or self.target_r <= 0):
-            raise ValueError("Settings are outside the supported range.")
-        if self.overlap not in ("ignore", "replace_pending"):
-            raise ValueError("Unsupported overlap setting.")
-
-
-def _prices(frame: pd.DataFrame, volume: bool) -> pd.DataFrame:
-    required = ["open", "high", "low", "close"] + (["volume"] if volume else [])
-    if not isinstance(frame.index, pd.DatetimeIndex) or frame.index.tz is None:
-        raise ValueError("Use a timezone-aware DatetimeIndex of bar opens.")
-    if not frame.index.is_unique or not frame.index.is_monotonic_increasing or frame.index.hasnans:
-        raise ValueError("Bar opens must be unique, ordered, and nonmissing.")
-    if not set(required).issubset(frame.columns):
-        raise ValueError("Missing required OHLCV columns.")
-    out = frame[required].astype(float).copy()
-    out.index = out.index.tz_convert("UTC")
-    for o, h, l, c in out[["open", "high", "low", "close"]].itertuples(index=False, name=None):
-        if not all(isfinite(x) for x in (o, h, l, c)) or not l <= min(o, c) <= max(o, c) <= h:
-            raise ValueError("Each bar must have finite, valid OHLC prices.")
-    return out
-
-
-def _source_features(source: pd.DataFrame, cfg: Settings) -> list[dict]:
-    """Reconstruct the draft's source conditions using only current/past bars.
-
-    RMA starts with the arithmetic mean of the first full TR window. Volume
-    averages use the last N nonmissing values, including the current bar.
-    """
-    rows = list(source.itertuples(index=False, name=None))
-    volume_window: deque[float] = deque(maxlen=cfg.volume_length)
-    tr_seed: list[float] = []
-    atr = None
-    previous_rvol = 0.0
-    features = []
-    for i, (o, h, l, c, v) in enumerate(rows):
-        previous_close = rows[i - 1][3] if i else c
-        tr = max(h - l, abs(h - previous_close), abs(l - previous_close))
-        if atr is None:
-            tr_seed.append(tr)
-            if len(tr_seed) == cfg.atr_length:
-                atr = sum(tr_seed) / cfg.atr_length
-        else:
-            atr += (tr - atr) / cfg.atr_length
-        if isfinite(v):
-            volume_window.append(v)
-        average = sum(volume_window) / cfg.volume_length if len(volume_window) == cfg.volume_length else None
-        volume_ok = isfinite(v) and v > 0 and average is not None and average > 0
-        rvol = v / average if volume_ok else 0.0
-        effective_rvol = max(rvol, previous_rvol) if cfg.previous_volume else rvol
-        gate = (not cfg.use_volume or
-                (effective_rvol >= cfg.relative_volume if volume_ok else not cfg.fail_closed_volume))
-        feature = dict(side=0)
-        if atr is not None and i >= 2:
-            a = max(atr, c * 1e-7, 1e-9)
-            o1, h1, l1, c1, _ = rows[i - 1]
-            _, h2, l2, _, _ = rows[i - 2]
-            bull = l - h2 >= cfg.minimum_gap_atr * a and c1 > o1
-            bear = l2 - h >= cfg.minimum_gap_atr * a and c1 < o1
-            if gate and (bull or bear):
-                side = 1 if bull else -1
-                feature = dict(side=side, close=c, atr=a, rvol=effective_rvol,
-                               top=l if side == 1 else l2,
-                               bottom=h2 if side == 1 else h,
-                               anchor=l1 - cfg.stop_buffer_atr * a if side == 1
-                               else h1 + cfg.stop_buffer_atr * a)
-        features.append(feature)
-        previous_rvol = rvol
-    return features
-
-
-def _make_plan(feature: dict, chart_close: float, cfg: Settings) -> Plan:
-    side = feature["side"]
-    top, bottom, atr = feature["top"], feature["bottom"], feature["atr"]
-    depth = cfg.entry_depth_percent / 100.0
-    width = max(top - bottom, 1e-9)
-    raw_entry = top - depth * width if side == 1 else bottom + depth * width
-    entry = min(raw_entry, feature["close"]) if side == 1 else max(raw_entry, feature["close"])
-    risk = max(cfg.minimum_risk_atr * atr,
-               min(cfg.maximum_risk_atr * atr, side * (entry - feature["anchor"])))
-    ref = max(0.60 * atr, min(2.80 * atr, side * (feature["close"] - feature["anchor"])))
-    return Plan(side=side, entry=entry, stop=entry - side * risk,
-                target=entry + side * cfg.target_r * risk,
-                invalidation_stop=bottom if side == 1 else top,
-                invalidation_target=feature["close"] + side * 2.50 * ref,
-                marketable_at_submission=side * (chart_close - entry) < 0)
-
-
-def simulate_c2a_reference(
-    source_1h: pd.DataFrame,
-    chart_5m: pd.DataFrame,
-    *,
-    source_close_times: Sequence | None = None,
-    settings: Settings = Settings(),
-) -> pd.DataFrame:
-    """Return one receipt per visible qualifying source signal.
-
-    Source timestamps default to open plus one hour, matching the existing
-    lab's resampling convention. Supply actual close timestamps for sessions
-    with shortened bars. Input source bars must already be completed.
-    The chart bar that first sees the source signal is the arm bar. Its range
-    cannot fill the new order. Gross R uses the planned entry-to-stop distance.
-    """
-    settings.validate()
-    source = _prices(source_1h, volume=True)
-    chart = _prices(chart_5m, volume=False)
-    if source_close_times is None:
-        closes = list(source.index + pd.Timedelta(hours=1))
-    else:
-        closes = [pd.Timestamp(t) for t in source_close_times]
-        if any(t.tzinfo is None or pd.isna(t) for t in closes):
-            raise ValueError("Source close times must be timezone-aware and nonmissing.")
-        closes = [t.tz_convert("UTC") for t in closes]
-    if len(closes) != len(source):
-        raise ValueError("Provide one close timestamp per source bar.")
-    if any(t <= o for o, t in zip(source.index, closes)):
-        raise ValueError("Source closes must follow their opens.")
-    if any(closes[i] > source.index[i + 1] for i in range(len(closes) - 1)):
-        raise ValueError("Source bars must not overlap.")
-    features = _source_features(source, settings)
-    receipts: list[dict] = []
-    active = None
-    previous_source = None
-    chart_rows = chart.itertuples(index=False, name=None)
-    for chart_time, values in zip(chart.index, chart_rows):
-        o, h, l, c = values
-        source_i = bisect_right(closes, chart_time) - 1
-        changed = previous_source is not None and source_i >= 0 and source_i != previous_source
-        closed_this_bar = False
-
-        if active is not None:
-            receipt = active["receipt"]
-            if receipt["status"] == "pending" and changed:
-                active["waited"] += 1
-            result = advance_bar(active["plan"], Bar(o, h, l, c),
-                                 receipt["status"], active["waited"], settings.wait_intervals)
-            if result.equal_distance_path:
-                receipt["equal_distance_bars"] += 1
-            if result.new_fill is not None:
-                receipt.update(fill_bar=chart_time, fill_price=result.new_fill, status="open")
-            if result.state == "ended":
-                receipt.update(end_bar=chart_time, status=result.end_reason,
-                               exit_price=result.exit_price)
-                if result.exit_price is not None:
-                    receipt["gross_planned_r"] = (
-                        receipt["side"] * (result.exit_price - receipt["fill_price"]) /
-                        abs(receipt["planned_entry"] - receipt["stop"]))
-                    closed_this_bar = True
-                active = None
-            else:
-                receipt["status"] = result.state
-
-        if changed and features[source_i]["side"]:
-            feature = features[source_i]
-            receipt = dict(source_open=source.index[source_i], source_close=closes[source_i],
-                           observed_bar=chart_time, side=feature["side"],
-                           status="", fill_bar=None, fill_price=None, end_bar=None,
-                           exit_price=None, gross_planned_r=None, equal_distance_bars=0,
-                           planned_entry=None, stop=None, target=None)
-            receipts.append(receipt)
-            can_replace = (active is not None and active["receipt"]["status"] == "pending"
-                           and settings.overlap == "replace_pending")
-            if closed_this_bar:
-                receipt["status"] = "skipped_exit_bar"
-            elif active is not None and not can_replace:
-                receipt["status"] = "skipped_active"
-            else:
-                if can_replace:
-                    active["receipt"].update(status="replaced", end_bar=chart_time)
-                plan = _make_plan(feature, c, settings)
-                receipt.update(status="pending", planned_entry=plan.entry, stop=plan.stop,
-                               target=plan.target, marketable_at_arm=plan.marketable_at_submission)
-                active = dict(plan=plan, receipt=receipt, waited=0)
-        previous_source = source_i if source_i >= 0 else None
-    return pd.DataFrame.from_records(receipts, columns=RECEIPT_COLUMNS)
-
-
-def simulate_prepared_market(prep: dict, *, source_close_times: Sequence | None = None,
-                             settings: Settings = Settings()) -> pd.DataFrame:
-    """Accept the data packs returned by the existing prepare_market_phase6.
-
-    This deliberately rebuilds source signals from OHLCV instead of using
-    prep['parents_1h']; that lab detector has its own definitions and warmup.
-    """
-    return simulate_c2a_reference(prep["tf_packs"]["1h"]["df"],
-                                  prep["tf_packs"]["5min"]["df"],
-                                  source_close_times=source_close_times, settings=settings)
+```text
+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
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ### README_qss_c2a_lab_adapter.md
 
@@ -5986,232 +3324,151 @@ The next evidence gates remain TradingView compile and visual review, chart/stra
 
 ### qss_c2a_first_chart_lesson.html
 
-```html
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QSS | Learn the C2a chart</title>
-<style>
-:root{color-scheme:dark;--bg:#101722;--card:#192435;--line:#43566d;--ink:#f1f5fa;--muted:#bbccdb;--blue:#95caff;--gold:#ffd580;--up:#6de0b0;--down:#ff9da7;--focus:#a3d1ff}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,sans-serif}main{max-width:1080px;margin:auto;padding:28px 20px 50px}
-h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(32px,5vw,48px);line-height:1.1;letter-spacing:-.035em}h2{font-size:clamp(23px,3vw,32px);line-height:1.2}h3{font-size:19px}
-.eyebrow{color:var(--blue);font-size:13px;letter-spacing:.09em;text-transform:uppercase;font-weight:700}.muted,small,caption{color:var(--muted)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:18px}.notice{border-left:4px solid var(--gold);padding:10px 14px;background:#28271f;margin:16px 0}
-.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(245px,1fr);gap:20px;align-items:start}.chart{width:100%;height:auto;display:block;background:#111b28;border:1px solid var(--line);border-radius:10px}
-label,legend{font-weight:650}select,button{font:inherit;color:var(--ink);background:#26364a;border:1px solid #70849b;border-radius:9px;padding:10px 14px}select{max-width:100%}button{cursor:pointer}button:disabled{opacity:.48;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
-.primary{background:#a5d1ff;color:#101722;font-weight:700}.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px}.controls span{flex:1;text-align:center}
-.status{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:3px 10px;color:var(--gold);font-weight:700;font-size:14px;margin:0 0 10px}
-.facts{padding:12px;background:#111b28;border-radius:10px;margin:12px 0}.facts p:last-child{margin-bottom:0}.facts strong{color:var(--blue)}
-fieldset{border:1px solid var(--line);border-radius:10px;padding:12px;margin:14px 0}legend{padding:0 5px}.choice{display:flex;gap:9px;align-items:baseline;font-weight:500;padding:7px 2px}.feedback{min-height:2em;color:var(--muted);margin-top:9px}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}caption{text-align:left;padding:7px 0}th,td{text-align:left;padding:5px 7px;border-bottom:1px solid var(--line)}th{color:var(--muted)}.tablewrap{overflow:auto}.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:14px;color:var(--muted);margin:8px 0}.swatch{display:inline-block;width:12px;height:12px;margin-right:5px;border-radius:2px}
-details{margin-top:14px}summary{cursor:pointer;color:var(--blue);font-weight:650}li{margin-bottom:6px}a{color:var(--blue)}
-@media(max-width:760px){.layout{grid-template-columns:1fr}main{padding:16px 10px 35px}.card{padding:14px}}
-</style>
-</head>
-<body>
-<main>
-<header>
-<p class="eyebrow">QSS chart practice</p>
-<h1>Learn the C2a chart</h1>
-<p class="muted">Read a higher-timeframe setup and follow its possible outcomes one closed candle at a time.</p>
-<p class="notice"><strong>Fictional, order-free practice.</strong> This lesson illustrates the proposed C2a execution reference. It sends no orders or alerts, and it does not establish a profitable strategy. The current TradingView scripts can behave differently.</p>
-</header>
-<section class="card">
-<label for="scenario">Choose a practice case</label><br>
-<select id="scenario">
-<option value="long">Long setup, modeled target</option>
-<option value="volume">Gap found, volume check fails</option>
-<option value="missing">Gap found, current volume unavailable</option>
-<option value="small">Gap below the minimum</option>
-<option value="cancel">Waiting setup is cancelled</option>
-<option value="gap">Open setup gaps beyond its stop</option>
-<option value="short">Short setup, modeled target</option>
-</select>
-<p class="muted"><small>Changing the case restarts the lesson. All prices and volume readings are invented.</small></p>
-</section>
-<section class="card" aria-labelledby="stage-title">
-<p class="eyebrow" id="progress"></p>
-<h2 id="stage-title" tabindex="-1"></h2>
-<div class="layout">
-<div>
-<svg id="chart" class="chart" viewBox="0 0 660 315" role="img" aria-label="Illustrative price candles"></svg>
-<div class="legend"><span><i class="swatch" style="background:var(--up)"></i>Close above open</span><span><i class="swatch" style="background:var(--down)"></i>Close below open</span><span><i class="swatch" style="background:var(--gold)"></i>Gap band when shown</span></div>
-<div class="tablewrap">
-<table><caption id="caption">Visible candle prices</caption><thead><tr><th scope="col">Bar</th><th scope="col">Open</th><th scope="col">High</th><th scope="col">Low</th><th scope="col">Close</th></tr></thead><tbody id="prices"></tbody></table>
-</div>
-</div>
-<div>
-<span class="status" id="status"></span>
-<p id="explain"></p>
-<div class="facts" id="facts"></div>
-<fieldset id="question-box">
-<legend id="question"></legend>
-<div id="choices"></div>
-<button id="check" type="button">Check answer</button>
-<p class="feedback" id="feedback" role="status" aria-live="polite"></p>
-</fieldset>
-</div>
-</div>
-<div class="controls">
-<button id="back" type="button">Previous</button>
-<span class="muted" id="count"></span>
-<button class="primary" id="next" type="button">Next step</button>
-<button id="restart" type="button">Restart</button>
-</div>
-</section>
-<section class="card">
-<h2>Words used in this lesson</h2>
-<details><summary>Price candles and timeframes</summary><p>A candle records the first, highest, lowest and last prices in an interval. A 1-hour candle summarizes one hour. A 5-minute candle summarizes five minutes. A candle does not reveal the complete order of price moves inside it.</p></details>
-<details><summary>Gap, ATR and relative volume</summary><p>This model looks for a three-candle price gap with a direction-matching middle candle. ATR is an average of recent true ranges. Relative volume compares volume with its recent average. The example uses a gap of at least 0.30 ATR and requires the larger of current and previous relative volume to reach 1.50.</p></details>
-<details><summary>Planned entry, stop, target and R</summary><p>The planned entry is a proposed limit price. The stop and target are planned exit levels. One R is the planned entry-to-stop distance. A target of 2.5R is 2.5 times that distance. Real fills and losses can differ, and costs reduce returns.</p></details>
-<details><summary>Model events and real orders</summary><p>A model marker describes an assumption about a historical or simulated price path. It does not confirm a broker order. A stop can execute at a different price, and a limit might never fill. TradingView Bar Replay and live-data Paper Trading are separate workflows.</p></details>
-<p class="muted">More reading on <a href="https://www.tradingview.com/pine-script-docs/concepts/strategies/">TradingView's broker emulator</a> and <a href="https://www.investor.gov/introduction-investing/investing-basics/how-stock-markets-work/types-orders">order types from Investor.gov</a>.</p>
-</section>
-</main>
-<script>
-const el=id=>document.getElementById(id);
-const base=[
- {o:97,h:100,l:96,c:99},
- {o:99,h:105,l:98,c:104},
- {o:105,h:108,l:103,c:107}
-];
-const arm={o:107,h:108,l:104,c:106};
-const wait={o:106,h:107,l:105,c:106};
-const fill={o:106,h:107,l:102,c:104};
-const bridge={o:104,h:112,l:103,c:110};
-const win={o:110,h:119,l:109,c:117};
-const gapExit={o:94,h:96,l:92,c:95};
-const cancel={o:106,h:133,l:105,c:125};
-const mirror=b=>({o:210-b.o,h:210-b.l,l:210-b.h,c:210-b.c});
-const fmt=x=>Number(x.toFixed(2)).toString();
-let stage=0,accepted=false;
-function caseData(){
- const id=el('scenario').value, short=id==='short',side=short?-1:1;
- let source=base.map(b=>({...b}));
- if(id==='small')source[2].l=100.8;
- let chart=id==='cancel'?[arm,wait,cancel]:id==='gap'?[arm,wait,fill,gapExit]:[arm,wait,fill,bridge,win];
- if(short){source=source.map(mirror);chart=chart.map(mirror);}
- const atr=5,usable=id!=='missing',now=usable?1.1:null,prev=id==='volume'?1.2:1.7;
- const gap=side===1?source[2].l-source[0].h:source[0].l-source[2].h;
- const direction=side*(source[1].c-source[1].o)>0;
- const gapPass=gap>=.30*atr&&direction,volPass=usable&&Math.max(now,prev)>=1.5;
- const top=side===1?source[2].l:source[0].l;
- const bottom=side===1?source[0].h:source[2].h;
- const anchor=side===1?source[1].l-.2*atr:source[1].h+.2*atr;
- const entry=side===1?Math.min(top,source[2].c):Math.max(bottom,source[2].c);
- const risk=Math.max(.5*atr,Math.min(2.5*atr,side*(entry-anchor)));
- const stop=entry-side*risk,target=entry+side*2.5*risk;
- const ref=Math.max(.6*atr,Math.min(2.8*atr,side*(source[2].c-anchor)));
- const invalidTarget=source[2].c+side*2.5*ref;
- return {id,short,side,source,chart,atr,now,prev,usable,gap,direction,gapPass,volPass,top,bottom,anchor,entry,risk,stop,target,invalidTarget};
-}
-function lessons(d){
- const side=d.short?'short':'long';
- const s=[
-  {title:'Read one candle',status:'Chart basics',tf:'source',n:1,
-   text:'Time runs left to right and price runs vertically. This is the first of three one-hour candles. Its body runs from the open to the close. The thin lines reach the high and low.',
-   facts:['Open '+fmt(d.source[0].o)+' · Close '+fmt(d.source[0].c),'High '+fmt(d.source[0].h)+' · Low '+fmt(d.source[0].l)],
-   q:'Which number is the first price in this hour?',answers:[fmt(d.source[0].o)+' — open',fmt(d.source[0].h)+' — high',fmt(d.source[0].c)+' — close'],correct:0,why:'The open is the first price in the interval.'},
-  {title:'Check the three-candle gap',status:d.gapPass?'Gap check passes':'No setup',tf:'source',n:3,band:true,
-   text:'The study compares the first and third candles and checks the direction of the middle candle. Here the assumed one-hour ATR is 5. The minimum gap is 0.30 × 5 = 1.5.',
-   facts:['Measured gap '+fmt(d.gap)+' · Minimum 1.5','Middle candle direction '+(d.direction?'matches':'does not match')],
-   q:'Does this example pass the gap and direction check?',answers:['Yes, the gap reaches the minimum and direction matches','No, at least one condition fails'],correct:d.gapPass?0:1,why:d.gapPass?'The gap is at least 1.5 and the middle candle matches.':'The gap is below the required 1.5, so the study does not arm a setup.'}
- ];
- if(!d.gapPass){s.push({title:'Review the no-setup result',status:'No setup',tf:'source',n:3,band:true,text:'A visible price gap can be too small for the study. There is no pending entry in this example. Wait for a new completed source candle.',facts:['No entry, stop or target was armed.'],final:true});return s;}
- s.push({title:'Check relative volume',status:d.volPass?'Source checks pass':'No setup',tf:'source',n:3,band:true,
-  text:'Relative volume compares a candle’s volume with its recent average. This example requires usable current volume and uses the larger of the current and previous readings.',
-  facts:d.usable?['Current '+fmt(d.now)+' · Previous '+fmt(d.prev),'Maximum '+fmt(Math.max(d.now,d.prev))+' · Required 1.50']:['Current unavailable · Previous '+fmt(d.prev),'The default requires usable current volume.'],
-  q:'Does the volume check pass?',answers:['Yes, the required checks pass','No, the required checks do not pass'],correct:d.volPass?0:1,
-  why:d.volPass?'The previous reading is 1.70, so the maximum passes.':d.usable?'The largest reading is 1.20. The source does not qualify.':'The current volume is unusable. The previous reading alone cannot pass the default gate.'});
- if(!d.volPass){s.push({title:'Review the no-setup result',status:'No setup',tf:'source',n:3,band:true,text:'The price pattern passed, but the volume requirement did not. No setup is armed. A quiet chart can be the correct model state.',facts:['Gap passes · Volume fails'],final:true});return s;}
- s.push({title:'Read the first five-minute bar',status:'Setup armed after close',tf:'chart',n:1,levels:true,
-  text:'The completed hourly source passes both checks. The first five-minute bar that sees it closes and arms a '+side+' setup. This arm bar cannot fill the new limit.',
-  facts:['Structural anchor '+fmt(d.anchor)+' · Hourly ATR '+fmt(d.atr),'Planned entry '+fmt(d.entry)+' · Stop '+fmt(d.stop),'Target '+fmt(d.target)+' · Planned distance '+fmt(d.risk)+' = 1R'],
-  q:'Did the arm bar fill the new order?',answers:['Yes, any price on it can fill','No, the order becomes eligible on a later bar'],correct:1,why:'The reference arms at the close. The arm bar’s earlier prices cannot fill it.'});
- s.push({title:'Watch the pending limit',status:'Waiting',tf:'chart',n:2,levels:true,
-  text:'The next candle stays away from the planned entry. A setup can wait without becoming a position. The reference can also cancel or expire an unfilled setup.',
-  facts:['Entry '+fmt(d.entry)+' · Candle range '+fmt(d.chart[1].l)+'–'+fmt(d.chart[1].h),'Cancellation level '+fmt(d.invalidTarget)+' on the favorable side'],
-  q:'What is the current model state?',answers:['A position is open','A limit is still waiting'],correct:1,why:'The candle did not reach the limit, so no fill is modeled.'});
- if(d.id==='cancel'){
-  s.push({title:'The waiting setup ends',status:'Cancelled before fill',tf:'chart',n:3,levels:true,
-   text:'The candle reaches the cancellation level without reaching the entry. At the close, the reference ends the waiting setup.',
-   facts:['Cancellation level '+fmt(d.invalidTarget)+' · Entry '+fmt(d.entry),'No modeled fill or trade return'],
-   q:'What did the model record?',answers:['A cancelled setup with no fill','A winning trade'],correct:0,why:'The entry was never reached. A cancelled setup is not a winning trade.'});
- }else{
-  s.push({title:'A later bar reaches the limit',status:'Modeled fill',tf:'chart',n:3,levels:true,
-   text:'This bar reaches the planned limit. Under the reference’s assumed price path, the limit fills at '+fmt(d.entry)+'. A real limit order may not fill at that price or at all.',
-   facts:['Modeled fill '+fmt(d.entry)+' · Planned stop '+fmt(d.stop),'The stop and target remain at the levels set when armed.'],
-   q:'What does a model fill confirm?',answers:['A broker executed an order','The reference assumed a fill from the candle'],correct:1,why:'The model uses candle prices. It cannot confirm a broker execution.'});
-  if(d.id!=='gap'){
-   s.push({title:'The position remains open in the model',status:'Modeled position open',tf:'chart',n:4,levels:true,
-    text:'The next candle reaches neither the stop nor the target. The model keeps the position open. Its eventual outcome is still unknown.',
-    facts:['Stop '+fmt(d.stop)+' · Target '+fmt(d.target),'The displayed levels are planned prices.'],
-    q:'Has the target been reached yet?',answers:['Yes','No'],correct:1,why:'This candle has not reached the target.'});
-  }
-  const gap=d.id==='gap',end=d.chart[d.chart.length-1];
-  const exit=gap?end.o:d.target,rr=d.side*(exit-d.entry)/d.risk;
-  s.push({title:gap?'A gap crosses the stop':'The modeled target is reached',status:gap?'Modeled stop':'Modeled target',tf:'chart',n:d.chart.length,levels:true,
-   text:gap?'The next candle opens beyond the stop. This reference uses the opening price for that gap. A real execution can differ further.':'The later candle reaches the primary target under the assumed price path. The reference closes the modeled position.',
-   facts:['Modeled exit '+fmt(exit)+' · Gross result '+fmt(rr)+'R','Costs, sizing, spread and slippage are excluded.'],
-   q:gap?'Was the loss limited to exactly 1R?':'What does 2.5R mean here?',
-   answers:gap?['Yes, the line guarantees 1R','No, the modeled gap produced a larger loss']:['The gross price gain is 2.5 times planned risk','The strategy wins 2.5 out of 10 trades'],correct:gap?1:0,
-   why:gap?'A gap can produce a loss greater than the planned distance.':'R measures the price change relative to planned risk. It is not a win rate.'});
- }
- s.push({title:'Review the complete path',status:'Practice recap',tf:'chart',n:d.chart.length,levels:true,
-  text:'You followed a completed hourly source, a five-minute arm bar and the later outcome. The chart illustrates one possible path. It provides no evidence of a trading edge.',
-  facts:['Source checks → armed → waiting → '+(d.id==='cancel'?'cancelled':d.id==='gap'?'modeled stop':'modeled target')],final:true});
- return s;
-}
-function draw(d,s){
- const bars=s.tf==='source'?d.source.slice(0,s.n):d.chart.slice(0,s.n);
- const levels=s.levels?[{v:d.entry,t:'Entry',color:'#95caff'},{v:d.stop,t:'Stop',color:'#ff9da7'},{v:d.target,t:'Target',color:'#6de0b0'}]:[];
- const band=s.band&&d.gap>0;
- const vals=bars.flatMap(b=>[b.h,b.l]).concat(levels.map(x=>x.v));
- if(band)vals.push(d.top,d.bottom);
- let lo=Math.min(...vals),hi=Math.max(...vals);const pad=Math.max((hi-lo)*.12,1);lo-=pad;hi+=pad;
- const left=45,right=530,top=18,bottom=273;
- const y=v=>top+(hi-v)/(hi-lo)*(bottom-top);
- const step=(right-left)/Math.max(5,bars.length),x=i=>left+step*(i+.5);
- let svg='';
- for(let j=0;j<=5;j++){const v=lo+(hi-lo)*j/5,yy=y(v);svg+='<line x1="'+left+'" x2="'+right+'" y1="'+yy+'" y2="'+yy+'" stroke="#34465b"/><text x="39" y="'+(yy+4)+'" text-anchor="end" fill="#bbccdb" font-size="12">'+fmt(v)+'</text>';}
- if(band){svg+='<rect x="'+left+'" y="'+y(d.top)+'" width="'+(right-left)+'" height="'+(y(d.bottom)-y(d.top))+'" fill="#ffd580" opacity=".24"/>';}
- for(const a of levels){svg+='<line x1="'+left+'" x2="'+right+'" y1="'+y(a.v)+'" y2="'+y(a.v)+'" stroke="'+a.color+'" stroke-dasharray="5 4"/><text x="538" y="'+(y(a.v)+4)+'" fill="'+a.color+'" font-size="13">'+a.t+' '+fmt(a.v)+'</text>';}
- bars.forEach((b,i)=>{const xx=x(i),color=b.c>=b.o?'#6de0b0':'#ff9da7';svg+='<line x1="'+xx+'" x2="'+xx+'" y1="'+y(b.h)+'" y2="'+y(b.l)+'" stroke="'+color+'" stroke-width="2"/><rect x="'+(xx-13)+'" y="'+Math.min(y(b.o),y(b.c))+'" width="26" height="'+Math.max(2,Math.abs(y(b.o)-y(b.c)))+'" fill="'+color+'"/><text x="'+xx+'" y="295" text-anchor="middle" fill="#bbccdb" font-size="13">'+(i+1)+'</text>';});
- el('chart').innerHTML=svg;el('chart').setAttribute('aria-label',(s.tf==='source'?'One-hour':'Five-minute')+' fictional candles, '+bars.length+' visible. Prices are in the table below.');
- el('caption').textContent=(s.tf==='source'?'One-hour':'Five-minute')+' candle prices';
- el('prices').innerHTML=bars.map((b,i)=>'<tr><th scope="row">'+(i+1)+'</th><td>'+fmt(b.o)+'</td><td>'+fmt(b.h)+'</td><td>'+fmt(b.l)+'</td><td>'+fmt(b.c)+'</td></tr>').join('');
-}
-function render(){
- const d=caseData(),steps=lessons(d),s=steps[stage];accepted=false;
- el('progress').textContent='Practice step '+(stage+1)+' of '+steps.length;
- el('stage-title').textContent=s.title;el('status').textContent=s.status;el('explain').textContent=s.text;
- el('facts').replaceChildren();
- for(const f of s.facts){const p=document.createElement('p');p.textContent=f;el('facts').appendChild(p);}
- el('question-box').hidden=!!s.final;el('feedback').textContent='';el('check').disabled=false;
- el('question').textContent=s.q||'';el('choices').replaceChildren();
- if(!s.final){s.answers.forEach((answer,i)=>{const label=document.createElement('label');label.className='choice';const input=document.createElement('input');input.type='radio';input.name='answer';input.value=String(i);label.append(input,document.createTextNode(answer));el('choices').appendChild(label);});}
- draw(d,s);el('back').disabled=stage===0;el('next').disabled=!s.final;el('next').textContent=s.final?'Finished':'Next step';el('count').textContent=(stage+1)+' / '+steps.length;
- if(s.final)el('next').disabled=true;
-}
-el('check').addEventListener('click',()=>{
- const chosen=document.querySelector('input[name="answer"]:checked');
- if(!chosen){el('feedback').textContent='Choose an answer first.';return;}
- const s=lessons(caseData())[stage];accepted=Number(chosen.value)===s.correct;
- el('feedback').textContent=(accepted?'Correct. ':'Review this step. ')+s.why;
- el('next').disabled=!accepted;
-});
-el('choices').addEventListener('change',()=>{accepted=false;el('next').disabled=true;el('feedback').textContent='';});
-el('next').addEventListener('click',()=>{const steps=lessons(caseData());if(accepted&&stage<steps.length-1){stage++;render();el('stage-title').focus();}});
-el('back').addEventListener('click',()=>{if(stage>0){stage--;render();}});
-el('restart').addEventListener('click',()=>{stage=0;render();});
-el('scenario').addEventListener('change',()=>{stage=0;render();});
-render();
-</script>
-</body>
-</html>
+<!-- QSS-HISTORY-BLOCK v1 sha256=a3e27486aefbbf2f1605ef7f7f20d5d6269f2adcd079a41606316089b69c70a2 -->
+<details>
+<summary>Archived html block · 20675 bytes</summary>
+
+```text
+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
+H374X6mKUrzDUAAA
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ### README_qss_novice_research.md
 
@@ -6573,106 +3830,85 @@ All five transcripts were English automatic captions retrieved from the channel'
 
 Save the following as `qss_jooviers_zone_learning_demo.html` to open the offline lesson.
 
-```html
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QSS zone boundaries and retest lesson</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#101923;color:#e8eff7;font:16px/1.55 system-ui,sans-serif}main{max-width:950px;margin:auto;padding:28px 18px 45px}h1,h2{line-height:1.2}h1{font-size:clamp(1.9rem,5vw,3rem);margin:6px 0}h2{font-size:1.3rem;margin:0 0 10px}.tag{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:#7cdbcb;font-weight:700}.muted{color:#b6c7d8}.card{background:#1a2836;border:1px solid #36495b;border-radius:14px;padding:18px;margin:16px 0}.controls{display:flex;flex-wrap:wrap;gap:12px}label{font-weight:650;display:block;flex:1;min-width:180px}select,button{font:inherit;color:#e8eff7;background:#101923;border:1px solid #5a7084;border-radius:8px;padding:9px 12px}select{display:block;width:100%;margin-top:5px}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}button:focus-visible,select:focus-visible{outline:3px solid #ffcf78;outline-offset:2px}.steps{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.steps button[aria-current=step]{border-color:#7cdbcb;color:#7cdbcb;background:#233d42}svg{width:100%;display:block;background:#101923;border-radius:10px}.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.9rem;color:#becddd;margin-top:9px}.chip{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px}.callout{border-left:4px solid #7cdbcb;padding:9px 14px;background:#223942;border-radius:5px}.small{font-size:.9rem}a{color:#a4ceff}
-</style>
-</head>
-<body><main>
-<div class="tag">QSS · chart learning</div>
-<h1>From a zone to a retest</h1>
-<p class="muted">Explore how two ways of drawing the same resistance pivot change the band. All prices are invented. This lesson does not generate signals or orders.</p>
-<section class="card">
-<h2>Choose the example</h2>
-<div class="controls">
-<label>Zone boundary<select id="method"><option value="atr">QSS baseline · pivot ± ATR</option><option value="wick">Illustrative wick-to-body</option></select></label>
-<label>Source interval<select id="source"><option value="1 hour">1 hour</option><option value="4 hour" selected>4 hours</option><option value="daily">Daily</option></select></label>
-<label>Later outcome<select id="outcome"><option value="retest">Retest and close above</option><option value="cancel">Close below the band</option><option value="expire">Wait expires</option></select></label>
-</div>
-</section>
-<section class="card">
-<div class="tag">Step through the example</div>
-<div class="steps" id="steps">
-<button data-step="0">1 · Possible pivot</button><button data-step="1">2 · Confirmed</button><button data-step="2">3 · Break</button><button data-step="3">4 · Later bar</button>
-</div>
-<div id="narration" class="callout" aria-live="polite"></div>
-<p id="band" class="muted"></p>
-</section>
-<section class="card">
-<h2 id="chartTitle">Source candles</h2>
-<svg id="chart" viewBox="0 0 720 340" role="img" aria-labelledby="chartLabel chartDesc"><title id="chartLabel">Illustrative candlestick chart</title><desc id="chartDesc">The step explanation and price range describe the displayed candles and zone.</desc></svg>
-<div class="legend"><span><i class="chip" style="background:#56c5ad"></i>Close above open</span><span><i class="chip" style="background:#ef827c"></i>Close below open</span><span><i class="chip" style="background:#b69bfa"></i>Zone range</span></div>
-<p id="values" class="small muted"></p>
-</section>
-<section class="card">
-<h2>What to notice</h2>
-<ul>
-<li>Three source bars to the right are required in this example. The pivot is not available when its own candle first appears.</li>
-<li>The baseline uses a hypothetical source ATR of 4 and a half-width of 0.20 × ATR. The wick-to-body example uses the pivot candle's high and upper body edge. The tutorial's manual selection can involve several candles.</li>
-<li>A break is a close across a stable band edge. A retest is a later candle that touches the frozen band and closes on the breakout side with a directional body. A close beyond the opposite edge cancels the wait.</li>
-<li>The source interval label describes where the example pivot came from. The later break and retest use 5-minute standard-price candles. The label does not predict how strong the zone will be.</li>
-<li>Jooviers also describes Heikin Ashi shapes and, in trade examples, footprint information. Those observations are outside this example. Synthetic chart prices cannot establish a real fill.</li>
-</ul>
-<p class="small muted">The QSS source and proposed wick-to-body variant are different definitions. The variant is untested. Read the <a href="https://www.youtube.com/watch?v=giarA_jcHDY">support and resistance tutorial</a> and the accompanying five-video review for context.</p>
-</section>
-</main>
-<script>
-const $=id=>document.getElementById(id);
-const sourceBars=[
- [100.2,102,99.8,101.1],[101.1,103,100.6,102.2],[102.2,103.5,101.4,102.7],
- [100.8,104,100.2,101.2],[101.2,103.6,100.8,102.5],[102.5,103.2,101.5,102],[102,102.5,100.9,101.6]
-];
-let step=0;
-const fmt=n=>n.toFixed(1);
-function draw(bars,lo,hi,showZone,labels){
- const svg=$('chart'), ns='http://www.w3.org/2000/svg';
- const title=svg.querySelector('title').outerHTML,desc=svg.querySelector('desc').outerHTML;
- svg.innerHTML=title+desc;
- const min=98,max=107, left=54,right=690,top=18,bottom=282;
- const y=p=>bottom-(p-min)/(max-min)*(bottom-top);
- function add(tag,attrs,txt){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(txt!==undefined)n.textContent=txt;svg.appendChild(n);return n;}
- for(let p=min;p<=max;p++){add('line',{x1:left,x2:right,y1:y(p),y2:y(p),stroke:'#304253','stroke-width':1});add('text',{x:43,y:y(p)+4,fill:'#aebfce','text-anchor':'end','font-size':12},p);}
- if(showZone){add('rect',{x:left,y:y(hi),width:right-left,height:y(lo)-y(hi),fill:'#a990ee','fill-opacity':.24,stroke:'#c4aaff','stroke-dasharray':'5 4'});}
- const space=(right-left)/Math.max(bars.length,4);
- bars.forEach(([o,h,l,c],i)=>{
-  const x=left+space*(i+.5),color=c>=o?'#56c5ad':'#ef827c';
-  add('line',{x1:x,x2:x,y1:y(h),y2:y(l),stroke:color,'stroke-width':2});
-  add('rect',{x:x-Math.min(17,space*.23),y:Math.min(y(o),y(c)),width:Math.min(34,space*.46),height:Math.max(2,Math.abs(y(o)-y(c))),rx:2,fill:color});
-  add('text',{x,y:307,fill:'#c2d0de','text-anchor':'middle','font-size':11},labels[i]??'');
- });
-}
-function render(){
- const wick=$('method').value==='wick',lo=wick?101.2:103.2,hi=wick?104:104.8;
- const out=$('outcome').value,src=$('source').value;
- document.querySelectorAll('[data-step]').forEach(b=>{if(Number(b.dataset.step)===step)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
- let title,description,bars,labels,zone=step>0;
- if(step===0){title=src+' source · possible pivot';bars=sourceBars.slice(0,4);labels=['−3','−2','−1','Pivot?'];description='A high of 104 is visible, but the three right-side source bars have not closed. No confirmed zone is available yet.';}
- if(step===1){title=src+' source · confirmed pivot';bars=sourceBars;labels=['−3','−2','−1','Pivot','+1','+2','+3'];description='The third right-side bar has closed. The pivot can now be confirmed. The zone is available to later chart bars.';}
- if(step===2){title='5-minute chart · break';bars=[[102.1,102.8,101.8,102.5],[103.6,105.6,103.4,105.3]];labels=['Prior close','Break close'];description='The prior close was below the upper edge and the break bar closes above it. A long retest wait can start. The break bar cannot also be its retest.';}
- if(step===3){
-  title='5-minute chart · later outcome';
-  if(out==='retest'){bars=[[103.6,105.6,103.4,105.3],[104.9,105.8,103.7,105.2]];labels=['Break','Later retest'];description='The later bar overlaps the frozen band and closes above its top and its own open. This is a retest candidate under the example rule.';}
-  else if(out==='cancel'){bars=[[103.6,105.6,103.4,105.3],[104.6,104.7,100.5,100.9]];labels=['Break','Cancel close'];description='The later close is below the band bottom. The wait ends. This bar does not qualify as a long retest.';}
-  else{bars=[[103.6,105.6,103.4,105.3],[106,106.8,105.2,106.3]];labels=['Break','Age 21'];description='The omitted intervening bars stayed above the band without a retest. At age 21 the example wait exceeds its 20-bar limit and expires.';}
- }
- $('chartTitle').textContent=title;$('narration').textContent=description;
- $('band').textContent=zone?'Frozen resistance band, then potential support · '+fmt(lo)+' to '+fmt(hi):'Zone unavailable until confirmation.';
- $('values').textContent=zone?(wick?'Wick-to-body uses 101.2 to 104.0 on the pivot candle.':'Baseline uses 104.0 ± (0.20 × 4.0), giving 103.2 to 104.8.'):'The candles are standard-price illustrations. A potential pivot can fail to confirm.';
- draw(bars,lo,hi,zone,labels);
-}
-document.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>{step=Number(b.dataset.step);render();}));
-for(const id of ['method','source','outcome'])$(id).addEventListener('change',render);
-render();
-</script>
-</body>
-</html>
+<!-- QSS-HISTORY-BLOCK v1 sha256=065371f432bc97a68d0c5eb3a876d5a5d9e05e6ebd41ce37ec898b17461160f7 -->
+<details>
+<summary>Archived html block · 9249 bytes</summary>
+
+```text
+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
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ## QSS multi-timeframe zone guide draft · 2026-12-18
 
@@ -6764,420 +4000,126 @@ The chart can contain fewer bands than the source history because only the lates
 
 ### qss_zone_multitimeframe_guide_draft.pine
 
-```pine
-//@version=6
-indicator("QSS Zone Retest Guide [Research Draft]", shorttitle="QSS Zone Guide", overlay=true, max_labels_count=12)
+<!-- QSS-HISTORY-BLOCK v1 sha256=5359365dc7d307ccba8841caa14bd35b89c4a48ce91b856f7f093dd511c287ba -->
+<details>
+<summary>Archived pine block · 27138 bytes</summary>
 
-// Local research draft. No orders, position tracking, or performance claims.
-// Standard-price zones from completed higher-timeframe candles only.
-
-string boundary = input.string("Wick to body", "Zone boundaries", options=["Wick to body", "Pivot ± ATR"], tooltip="Wick to body is a proposed single-pivot approximation. Pivot ± ATR follows the original module's band shape.")
-int leftBars = input.int(3, "Pivot bars on each left side", minval=1, maxval=20)
-int rightBars = input.int(3, "Pivot confirmation bars on the right", minval=1, maxval=20)
-int atrLength = input.int(14, "ATR length", minval=1, maxval=100)
-float widthAtr = input.float(0.20, "ATR band half-width", minval=0.01, step=0.01)
-int waitLimit = input.int(20, "Maximum 5-minute bars after break", minval=1, maxval=100)
-int stopBars = input.int(5, "Preview stop lookback", minval=1, maxval=100)
-float stopPad = input.float(0.10, "Preview stop padding in chart ATR", minval=0, step=0.05)
-float targetR = input.float(2.0, "Preview target in R", minval=0.25, step=0.25)
-string panelView = input.string("Guided", "Panel view", options=["Guided", "Detail"])
-bool showMarkers = input.bool(true, "Show candidate markers", tooltip="Display only. Hiding markers does not turn off candidate alert conditions.")
-bool showZoneLabels = input.bool(true, "Label source zones")
-
-// A pivot becomes known only after rightBars source candles close.
-// Each returned value is offset one source bar with lookahead_on.
-f_levels() =>
-    float ph = ta.pivothigh(high, leftBars, rightBars)
-    float pl = ta.pivotlow(low, leftBars, rightBars)
-    float a = ta.atr(atrLength)
-    float rLoAtPivot = boundary == "Wick to body" ? math.max(open[rightBars], close[rightBars]) : ph - a[rightBars] * widthAtr
-    float rHiAtPivot = boundary == "Wick to body" ? high[rightBars] : ph + a[rightBars] * widthAtr
-    float sLoAtPivot = boundary == "Wick to body" ? low[rightBars] : pl - a[rightBars] * widthAtr
-    float sHiAtPivot = boundary == "Wick to body" ? math.min(open[rightBars], close[rightBars]) : pl + a[rightBars] * widthAtr
-    float rLo = ta.valuewhen(not na(ph), rLoAtPivot, 0)
-    float rHi = ta.valuewhen(not na(ph), rHiAtPivot, 0)
-    int rTime = ta.valuewhen(not na(ph), time[rightBars], 0)
-    int rKnown = ta.valuewhen(not na(ph), time_close, 0)
-    float sLo = ta.valuewhen(not na(pl), sLoAtPivot, 0)
-    float sHi = ta.valuewhen(not na(pl), sHiAtPivot, 0)
-    int sTime = ta.valuewhen(not na(pl), time[rightBars], 0)
-    int sKnown = ta.valuewhen(not na(pl), time_close, 0)
-    [rLo[1], rHi[1], rTime[1], rKnown[1], sLo[1], sHi[1], sTime[1], sKnown[1]]
-
-string standardSymbol = ticker.standard(syminfo.tickerid)
-[dRL, dRH, dRT, dRK, dSL, dSH, dST, dSK] = request.security(standardSymbol, "1D", f_levels(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-[hRL, hRH, hRT, hRK, hSL, hSH, hST, hSK] = request.security(standardSymbol, "240", f_levels(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-[mRL, mRH, mRT, mRK, mSL, mSH, mST, mSK] = request.security(standardSymbol, "60", f_levels(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-
-// Regular-price, 5-minute charts are the review configuration.
-// chart.is_standard also accepts some non-candlestick styles. Select candles.
-bool usable = chart.is_standard and timeframe.isminutes and timeframe.multiplier == 5
-
-// Fixed lane order gives daily priority over 4-hour over 1-hour.
-// Within an interval resistance precedes support when bands overlap.
-array<float> lows = array.from(dRL, dSL, hRL, hSL, mRL, mSL)
-array<float> highs = array.from(dRH, dSH, hRH, hSH, mRH, mSH)
-array<int> pivotTimes = array.from(dRT, dST, hRT, hST, mRT, mST)
-array<int> knownTimes = array.from(dRK, dSK, hRK, hSK, mRK, mSK)
-array<string> names = array.from("Daily resistance", "Daily support", "4h resistance", "4h support", "1h resistance", "1h support")
-array<string> tags = array.from("D R", "D S", "4h R", "4h S", "1h R", "1h S")
-
-var array<int> seenPivot = array.new_int(6, na)
-var array<bool> waiting = array.new_bool(6, false)
-var array<int> breakBar = array.new_int(6, na)
-var array<float> frozenLo = array.new_float(6, na)
-var array<float> frozenHi = array.new_float(6, na)
-var array<int> frozenPivot = array.new_int(6, na)
-var array<int> frozenKnown = array.new_int(6, na)
-
-array<bool> visible = array.new_bool(6, false)
-array<bool> fresh = array.new_bool(6, false)
-for i = 0 to 5
-    float lo = array.get(lows, i)
-    float hi = array.get(highs, i)
-    int pt = array.get(pivotTimes, i)
-    int oldPt = array.get(seenPivot, i)
-    array.set(fresh, i, not na(pt) and (na(oldPt) or pt != oldPt))
-    bool eligible = usable and not na(pt) and not na(lo) and not na(hi) and hi - lo >= syminfo.mintick
-    if eligible
-        for j = 0 to 5
-            if j < i and array.get(visible, j)
-                if lo <= array.get(highs, j) and hi >= array.get(lows, j)
-                    eligible := false
-    array.set(visible, i, eligible)
-
-f_price(float p) =>
-    na(p) ? "—" : str.tostring(p, format.mintick)
-
-f_time(int t) =>
-    na(t) ? "unavailable" : str.format_time(t, "yyyy-MM-dd HH:mm", syminfo.timezone)
-
-f_band(float lo, float hi) =>
-    f_price(lo) + "–" + f_price(hi)
-
-// Keep the guide readable without letting long sentences cover the chart.
-f_wrap(string value, int limit) =>
-    string result = ""
-    array<string> paragraphs = str.split(value, "\n")
-    for p = 0 to array.size(paragraphs) - 1
-        if p > 0
-            result += "\n"
-        string line = ""
-        array<string> words = str.split(array.get(paragraphs, p), " ")
-        for w = 0 to array.size(words) - 1
-            string word = array.get(words, w)
-            if line != "" and str.length(line) + 1 + str.length(word) > limit
-                result += line + "\n"
-                line := word
-            else
-                line += (line == "" ? "" : " ") + word
-        result += line
-    result
-
-float chartAtr = ta.atr(atrLength)
-float swingLow = ta.lowest(low, stopBars)
-float swingHigh = ta.highest(high, stopBars)
-
-var string closedText = "Waiting for a closed 5-minute bar"
-var string eventText = "No event recorded"
-var string watchText = "Waiting for confirmed zones"
-var string bandText = "No visible band"
-var string originText = "No source receipt"
-var string previewText = "No candidate on this closed bar"
-var string endedText = "No wait has ended"
-var string sourceNote = ""
-var string allWaitText = "No active waits"
-bool longCandidateNow = false
-bool shortCandidateNow = false
-int candidatePattern = 0
-
-if barstate.isconfirmed and usable
-    closedText := f_time(time_close) + " " + syminfo.timezone
-    int chosenKind = 0
-    int chosenScore = 0
-    int chosenLane = -1
-    int chosenDir = 0
-    int chosenPattern = 0
-    float chosenLo = na
-    float chosenHi = na
-    int chosenPivot = na
-    int chosenKnown = na
-    string chosenText = ""
-    bool endedThisBar = false
-    int eventCount = 0
-
-    for i = 0 to 5
-        bool resistance = i % 2 == 0
-        bool wasWaiting = array.get(waiting, i)
-        float lo = array.get(lows, i)
-        float hi = array.get(highs, i)
-        int pt = array.get(pivotTimes, i)
-        int known = array.get(knownTimes, i)
-        int kind = 0
-        int direction = 0
-        int pattern = 0
-        string reason = ""
-        float eventLo = lo
-        float eventHi = hi
-        int eventPivot = pt
-        int eventKnown = known
-
-        if wasWaiting
-            float wLo = array.get(frozenLo, i)
-            float wHi = array.get(frozenHi, i)
-            int age = bar_index - array.get(breakBar, i)
-            int side = resistance ? 1 : -1
-            eventLo := wLo
-            eventHi := wHi
-            eventPivot := array.get(frozenPivot, i)
-            eventKnown := array.get(frozenKnown, i)
-            bool cancelled = side == 1 ? close < wLo : close > wHi
-            bool touched = low <= wHi and high >= wLo
-            bool confirmed = side == 1 ? close > wHi and close > open : close < wLo and close < open
-            if age > waitLimit
-                kind := 1
-                reason := "Retest wait expired"
-            else if cancelled
-                kind := 1
-                reason := "Retest wait cancelled beyond the band"
-            else if age > 0 and touched and confirmed
-                kind := 3
-                pattern := 2
-                direction := side
-                reason := side == 1 ? "Long break-retest candidate" : "Short break-retest candidate"
-            if kind > 0
-                array.set(waiting, i, false)
-                if not endedThisBar
-                    endedText := array.get(names, i) + " · " + f_band(wLo, wHi) + " · age " + str.tostring(age) + " · " + reason + " · " + f_time(time_close)
-                    endedThisBar := true
-        else if array.get(visible, i) and not array.get(fresh, i)
-            bool broke = resistance ? close > hi and close[1] <= hi : close < lo and close[1] >= lo
-            bool touched = low <= hi and high >= lo
-            bool rejected = resistance ? touched and close < lo and close < open : touched and close > hi and close > open
-            if broke
-                kind := 2
-                direction := resistance ? 1 : -1
-                reason := direction == 1 ? "Break above · waiting for a later retest" : "Break below · waiting for a later retest"
-                array.set(waiting, i, true)
-                array.set(breakBar, i, bar_index)
-                array.set(frozenLo, i, lo)
-                array.set(frozenHi, i, hi)
-                array.set(frozenPivot, i, pt)
-                array.set(frozenKnown, i, known)
-            else if rejected
-                kind := 3
-                pattern := 1
-                direction := resistance ? -1 : 1
-                reason := direction == 1 ? "Long zone-rejection candidate" : "Short zone-rejection candidate"
-
-        if kind > 0
-            eventCount += 1
-            if kind == 3
-                longCandidateNow := longCandidateNow or direction == 1
-                shortCandidateNow := shortCandidateNow or direction == -1
-            // Candidates first, then breaks, then ended waits.
-            // Within a class the higher source interval is displayed first.
-            int score = kind * 10 + 6 - i
-            if score > chosenScore
-                chosenScore := score
-                chosenKind := kind
-                chosenLane := i
-                chosenDir := direction
-                chosenPattern := pattern
-                chosenLo := eventLo
-                chosenHi := eventHi
-                chosenPivot := eventPivot
-                chosenKnown := eventKnown
-                chosenText := reason
-        array.set(seenPivot, i, pt)
-
-    bool conflict = longCandidateNow and shortCandidateNow
-    previewText := "No candidate on this closed bar"
-    if conflict
-        eventText := "Both directions matched · no candidate selected"
-        previewText := "No preview because directions conflict"
-        longCandidateNow := false
-        shortCandidateNow := false
-    else if chosenLane >= 0
-        eventText := array.get(names, chosenLane) + " · " + f_band(chosenLo, chosenHi) + "\n" + chosenText
-        if eventCount > 1
-            eventText += " · " + str.tostring(eventCount) + " events on this bar"
-        if chosenKind == 3
-            candidatePattern := chosenPattern
-            float stop = chosenDir == 1 ? swingLow - chartAtr * stopPad : swingHigh + chartAtr * stopPad
-            float risk = chosenDir == 1 ? close - stop : stop - close
-            if not na(risk) and risk > syminfo.mintick
-                float target = close + chosenDir * risk * targetR
-                previewText := array.get(names, chosenLane) + " · " + f_band(chosenLo, chosenHi) + "\nClose " + f_price(close) + " · stop " + f_price(stop) + " · target " + f_price(target) + "\n1R = " + f_price(risk) + " in price"
-            else
-                previewText := "Pattern matched · preview distance unavailable"
-    else
-        eventText := "No qualifying event on the last closed bar"
-
-    // Show the highest-priority active wait, even if a newer pivot replaced
-    // its original band. The frozen wait remains independent of display bands.
-    int active = -1
-    for i = 0 to 5
-        if active == -1 and array.get(waiting, i)
-            active := i
-    if active >= 0
-        float wLo = array.get(frozenLo, active)
-        float wHi = array.get(frozenHi, active)
-        bool longWait = active % 2 == 0
-        int age = bar_index - array.get(breakBar, active)
-        watchText := (longWait ? "Wait for a later touch and close above " + f_price(wHi) : "Wait for a later touch and close below " + f_price(wLo))
-        watchText += longWait ? " and above the candle open. Cancels below " + f_price(wLo) : " and below the candle open. Cancels above " + f_price(wHi)
-        watchText += " · age " + str.tostring(age) + "/" + str.tostring(waitLimit) + " bars"
-        bandText := "Frozen " + array.get(names, active) + " · " + f_band(wLo, wHi)
-        originText := "Pivot " + f_time(array.get(frozenPivot, active)) + "\nConfirmed " + f_time(array.get(frozenKnown, active))
-        if chosenLane < 0
-            bool touchedWait = low <= wHi and high >= wLo
-            bool closedOnSide = longWait ? close > wHi : close < wLo
-            eventText := not touchedWait ? "No touch of the watched frozen band" : not closedOnSide ? "Touched the watched band · close has not returned to the breakout side" : "Touched the watched band · candle body has not confirmed the direction"
-    else if chosenLane >= 0
-        bandText := array.get(names, chosenLane) + " · " + f_band(chosenLo, chosenHi)
-        originText := "Pivot " + f_time(chosenPivot) + "\nConfirmed " + f_time(chosenKnown)
-        watchText := chosenKind == 3 ? "Review the candidate and its preview. No order was placed." : "Wait for a new confirmed reaction."
-    else
-        int nearest = -1
-        float distance = na
-        for i = 0 to 5
-            if array.get(visible, i)
-                float lo = array.get(lows, i)
-                float hi = array.get(highs, i)
-                float d = close < lo ? lo - close : close > hi ? close - hi : 0.0
-                if na(distance) or d < distance
-                    nearest := i
-                    distance := d
-        if nearest >= 0
-            float lo = array.get(lows, nearest)
-            float hi = array.get(highs, nearest)
-            bandText := array.get(names, nearest) + " · " + f_band(lo, hi)
-            originText := "Pivot " + f_time(array.get(pivotTimes, nearest)) + "\nConfirmed " + f_time(array.get(knownTimes, nearest))
-            bool isR = nearest % 2 == 0
-            watchText := isR ? "For rejection, touch and close below " + f_price(lo) + " and below the open. A close above " + f_price(hi) + " can start a retest wait." : "For rejection, touch and close above " + f_price(hi) + " and above the open. A close below " + f_price(lo) + " can start a retest wait."
-            if array.get(fresh, nearest)
-                watchText := "This band is newly available. Wait for a later closed bar."
-                eventText := "New confirmed band · first chart bar is excluded from candidates"
-            else if low > hi or high < lo
-                eventText := "No touch of the nearest visible band"
-            else if isR
-                eventText := close >= lo ? "Touched the nearest band · no bearish close below it" : "Closed below the band · candle body was not bearish"
-            else
-                eventText := close <= hi ? "Touched the nearest band · no bullish close above it" : "Closed above the band · candle body was not bullish"
-        else
-            bandText := "No eligible confirmed band"
-            originText := "A pivot needs enough source bars and a nonzero band."
-            watchText := "Wait for a confirmed pivot with a usable band."
-    int countVisible = 0
-    int countWait = 0
-    string waits = ""
-    for i = 0 to 5
-        countVisible += array.get(visible, i) and not array.get(fresh, i) ? 1 : 0
-        if array.get(waiting, i)
-            countWait += 1
-            waits += (waits == "" ? "" : "\n") + array.get(names, i) + " · " + f_band(array.get(frozenLo, i), array.get(frozenHi, i)) + " · age " + str.tostring(bar_index - array.get(breakBar, i))
-    sourceNote := str.tostring(countVisible) + " visible bands · " + str.tostring(countWait) + " active waits"
-    allWaitText := countWait == 0 ? "No active waits" : waits
-
-color dailyColor = color.rgb(151, 119, 222)
-color fourColor = color.rgb(71, 151, 218)
-color hourColor = color.rgb(46, 171, 148)
-bool v0 = array.get(visible, 0) and not array.get(fresh, 0)
-bool v1 = array.get(visible, 1) and not array.get(fresh, 1)
-bool v2 = array.get(visible, 2) and not array.get(fresh, 2)
-bool v3 = array.get(visible, 3) and not array.get(fresh, 3)
-bool v4 = array.get(visible, 4) and not array.get(fresh, 4)
-bool v5 = array.get(visible, 5) and not array.get(fresh, 5)
-p0a = plot(v0 ? dRL : na, "Daily resistance lower", color=dailyColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p0b = plot(v0 ? dRH : na, "Daily resistance upper", color=dailyColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p1a = plot(v1 ? dSL : na, "Daily support lower", color=dailyColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p1b = plot(v1 ? dSH : na, "Daily support upper", color=dailyColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p2a = plot(v2 ? hRL : na, "4h resistance lower", color=fourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p2b = plot(v2 ? hRH : na, "4h resistance upper", color=fourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p3a = plot(v3 ? hSL : na, "4h support lower", color=fourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p3b = plot(v3 ? hSH : na, "4h support upper", color=fourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p4a = plot(v4 ? mRL : na, "1h resistance lower", color=hourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p4b = plot(v4 ? mRH : na, "1h resistance upper", color=hourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p5a = plot(v5 ? mSL : na, "1h support lower", color=hourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p5b = plot(v5 ? mSH : na, "1h support upper", color=hourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-fill(p0a, p0b, color=color.new(dailyColor, 86), fillgaps=false)
-fill(p1a, p1b, color=color.new(dailyColor, 86), fillgaps=false)
-fill(p2a, p2b, color=color.new(fourColor, 87), fillgaps=false)
-fill(p3a, p3b, color=color.new(fourColor, 87), fillgaps=false)
-fill(p4a, p4b, color=color.new(hourColor, 88), fillgaps=false)
-fill(p5a, p5b, color=color.new(hourColor, 88), fillgaps=false)
-
-int pendingLane = -1
-for i = 0 to 5
-    if usable and pendingLane == -1 and array.get(waiting, i)
-        pendingLane := i
-
-// Separate plots prevent a line connecting unrelated frozen bands when the
-// highest-priority active wait changes source or direction.
-w0a = plot(pendingLane == 0 ? array.get(frozenLo, 0) : na, "Daily resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w0b = plot(pendingLane == 0 ? array.get(frozenHi, 0) : na, "Daily resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w1a = plot(pendingLane == 1 ? array.get(frozenLo, 1) : na, "Daily support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w1b = plot(pendingLane == 1 ? array.get(frozenHi, 1) : na, "Daily support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w2a = plot(pendingLane == 2 ? array.get(frozenLo, 2) : na, "4h resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w2b = plot(pendingLane == 2 ? array.get(frozenHi, 2) : na, "4h resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w3a = plot(pendingLane == 3 ? array.get(frozenLo, 3) : na, "4h support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w3b = plot(pendingLane == 3 ? array.get(frozenHi, 3) : na, "4h support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w4a = plot(pendingLane == 4 ? array.get(frozenLo, 4) : na, "1h resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w4b = plot(pendingLane == 4 ? array.get(frozenHi, 4) : na, "1h resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w5a = plot(pendingLane == 5 ? array.get(frozenLo, 5) : na, "1h support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w5b = plot(pendingLane == 5 ? array.get(frozenHi, 5) : na, "1h support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-fill(w0a, w0b, color=color.new(color.yellow, 91), fillgaps=false)
-fill(w1a, w1b, color=color.new(color.yellow, 91), fillgaps=false)
-fill(w2a, w2b, color=color.new(color.yellow, 91), fillgaps=false)
-fill(w3a, w3b, color=color.new(color.yellow, 91), fillgaps=false)
-fill(w4a, w4b, color=color.new(color.yellow, 91), fillgaps=false)
-fill(w5a, w5b, color=color.new(color.yellow, 91), fillgaps=false)
-
-plotshape(showMarkers and longCandidateNow and candidatePattern == 1 and barstate.isconfirmed, title="Long rejection candidate", style=shape.triangleup, location=location.belowbar, color=color.lime, size=size.tiny, text="ZR+")
-plotshape(showMarkers and shortCandidateNow and candidatePattern == 1 and barstate.isconfirmed, title="Short rejection candidate", style=shape.triangledown, location=location.abovebar, color=color.red, size=size.tiny, text="ZR−")
-plotshape(showMarkers and longCandidateNow and candidatePattern == 2 and barstate.isconfirmed, title="Long retest candidate", style=shape.circle, location=location.belowbar, color=color.aqua, size=size.tiny, text="RT+")
-plotshape(showMarkers and shortCandidateNow and candidatePattern == 2 and barstate.isconfirmed, title="Short retest candidate", style=shape.circle, location=location.abovebar, color=color.orange, size=size.tiny, text="RT−")
-alertcondition(longCandidateNow and barstate.isconfirmed, "Zone long candidate", "QSS zone study: long candidate on {{ticker}}. No order placed.")
-alertcondition(shortCandidateNow and barstate.isconfirmed, "Zone short candidate", "QSS zone study: short candidate on {{ticker}}. No order placed.")
-
-var array<label> zoneLabels = array.new<label>(6, na)
-var table panel = table.new(position.bottom_right, 2, panelView == "Detail" ? 10 : 6, border_width=1, border_color=color.new(color.gray, 60))
-if barstate.islast
-    for i = 0 to 5
-        label prior = array.get(zoneLabels, i)
-        if not na(prior)
-            label.delete(prior)
-        label newLabel = na
-        if usable and showZoneLabels and array.get(visible, i) and not array.get(fresh, i)
-            color c = i < 2 ? dailyColor : i < 4 ? fourColor : hourColor
-            newLabel := label.new(bar_index + 2, (array.get(lows, i) + array.get(highs, i)) / 2, array.get(tags, i), xloc=xloc.bar_index, style=label.style_label_left, color=c, textcolor=color.white, size=size.tiny)
-        array.set(zoneLabels, i, newLabel)
-    color head = color.rgb(38, 51, 68)
-    color body = color.rgb(20, 29, 40)
-    string status = usable ? eventText : "Paused · use a standard 5-minute chart"
-    table.cell(panel, 0, 0, "QSS Zone Guide", bgcolor=head, text_color=color.white, text_halign=text.align_left)
-    table.cell(panel, 1, 0, panelView == "Detail" ? standardSymbol + " · " + boundary : "Study · no orders", bgcolor=head, text_color=color.white, text_halign=text.align_left)
-    table.cell(panel, 0, 1, "Last closed bar", bgcolor=head, text_color=color.white)
-    table.cell(panel, 1, 1, usable ? f_wrap(closedText, 38) : "Standard 5-minute chart required", bgcolor=body, text_color=color.white, text_halign=text.align_left)
-    table.cell(panel, 0, 2, "What happened", bgcolor=head, text_color=color.white)
-    table.cell(panel, 1, 2, f_wrap(status, 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
-    table.cell(panel, 0, 3, "What to watch", bgcolor=head, text_color=color.white)
-    table.cell(panel, 1, 3, f_wrap(usable ? watchText : "Select regular candles and the 5-minute interval.", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
-    table.cell(panel, 0, 4, "Band", bgcolor=head, text_color=color.white)
-    table.cell(panel, 1, 4, f_wrap(usable ? bandText : "Paused", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
-    table.cell(panel, 0, 5, "Preview only", bgcolor=head, text_color=color.white)
-    table.cell(panel, 1, 5, f_wrap(usable ? previewText : "Paused", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
-    if panelView == "Detail"
-        table.cell(panel, 0, 6, "Source", bgcolor=head, text_color=color.white)
-        table.cell(panel, 1, 6, f_wrap(usable ? originText + "\n" + sourceNote : "Paused", 38), bgcolor=body, text_color=color.silver, text_halign=text.align_left)
-        table.cell(panel, 0, 7, "Active waits", bgcolor=head, text_color=color.white)
-        table.cell(panel, 1, 7, f_wrap(usable ? allWaitText : "Paused", 38), bgcolor=body, text_color=color.silver, text_halign=text.align_left)
-        table.cell(panel, 0, 8, "Last ended wait", bgcolor=head, text_color=color.white)
-        table.cell(panel, 1, 8, f_wrap(usable ? endedText : "Paused", 38), bgcolor=body, text_color=color.silver, text_halign=text.align_left)
-        table.cell(panel, 0, 9, "Study only", bgcolor=head, text_color=color.white)
-        table.cell(panel, 1, 9, "Candidates are not orders or fills.", bgcolor=body, text_color=color.silver, text_halign=text.align_left)
+```text
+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
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ## VWAP, intraday momentum and zone-guide learning labels · 2026-12-18
 
@@ -7288,504 +4230,217 @@ The [Investor.gov day-trading risk overview](https://www.investor.gov/additional
 
 ### qss_zone_multitimeframe_learning_draft.pine
 
-```pine
-//@version=6
-indicator("QSS Zone Retest Guide [Learning Draft]", shorttitle="QSS ZG Learn", overlay=true, max_labels_count=12)
+<!-- QSS-HISTORY-BLOCK v1 sha256=80d58d9e39e8be130ce01b40baf35d03ad40f613e3d935bc87efcdfb35258c10 -->
+<details>
+<summary>Archived pine block · 27554 bytes</summary>
 
-// Local research draft. No orders, position tracking, or performance claims.
-// Standard-price zones from completed higher-timeframe candles only.
-
-string boundary = input.string("Wick to body", "Zone boundaries", options=["Wick to body", "Pivot ± ATR"], tooltip="Wick to body is a proposed single-pivot approximation. Pivot ± ATR follows the original module's band shape.")
-int leftBars = input.int(3, "Pivot bars on each left side", minval=1, maxval=20)
-int rightBars = input.int(3, "Pivot confirmation bars on the right", minval=1, maxval=20)
-int atrLength = input.int(14, "ATR length", minval=1, maxval=100)
-float widthAtr = input.float(0.20, "ATR band half-width", minval=0.01, step=0.01)
-int waitLimit = input.int(20, "Maximum 5-minute bars after break", minval=1, maxval=100)
-int stopBars = input.int(5, "Preview stop lookback", minval=1, maxval=100)
-float stopPad = input.float(0.10, "Preview stop padding in chart ATR", minval=0, step=0.05)
-float targetR = input.float(2.0, "Preview target in R", minval=0.25, step=0.25)
-string panelView = input.string("Guided", "Panel view", options=["Guided", "Detail"])
-bool showMarkers = input.bool(true, "Show candidate markers", tooltip="Display only. Hiding markers does not turn off candidate alert conditions.")
-bool showZoneLabels = input.bool(true, "Label source zones")
-
-// A pivot becomes known only after rightBars source candles close.
-// Each returned value is offset one source bar with lookahead_on.
-f_levels() =>
-    float ph = ta.pivothigh(high, leftBars, rightBars)
-    float pl = ta.pivotlow(low, leftBars, rightBars)
-    float a = ta.atr(atrLength)
-    float rLoAtPivot = boundary == "Wick to body" ? math.max(open[rightBars], close[rightBars]) : ph - a[rightBars] * widthAtr
-    float rHiAtPivot = boundary == "Wick to body" ? high[rightBars] : ph + a[rightBars] * widthAtr
-    float sLoAtPivot = boundary == "Wick to body" ? low[rightBars] : pl - a[rightBars] * widthAtr
-    float sHiAtPivot = boundary == "Wick to body" ? math.min(open[rightBars], close[rightBars]) : pl + a[rightBars] * widthAtr
-    float rLo = ta.valuewhen(not na(ph), rLoAtPivot, 0)
-    float rHi = ta.valuewhen(not na(ph), rHiAtPivot, 0)
-    int rTime = ta.valuewhen(not na(ph), time[rightBars], 0)
-    int rKnown = ta.valuewhen(not na(ph), time_close, 0)
-    float sLo = ta.valuewhen(not na(pl), sLoAtPivot, 0)
-    float sHi = ta.valuewhen(not na(pl), sHiAtPivot, 0)
-    int sTime = ta.valuewhen(not na(pl), time[rightBars], 0)
-    int sKnown = ta.valuewhen(not na(pl), time_close, 0)
-    [rLo[1], rHi[1], rTime[1], rKnown[1], sLo[1], sHi[1], sTime[1], sKnown[1]]
-
-string standardSymbol = ticker.standard(syminfo.tickerid)
-[dRL, dRH, dRT, dRK, dSL, dSH, dST, dSK] = request.security(standardSymbol, "1D", f_levels(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-[hRL, hRH, hRT, hRK, hSL, hSH, hST, hSK] = request.security(standardSymbol, "240", f_levels(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-[mRL, mRH, mRT, mRK, mSL, mSH, mST, mSK] = request.security(standardSymbol, "60", f_levels(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-
-// Regular-price, 5-minute charts are the review configuration.
-// chart.is_standard also accepts some non-candlestick styles. Select candles.
-bool usable = chart.is_standard and timeframe.isminutes and timeframe.multiplier == 5
-
-// Fixed lane order gives daily priority over 4-hour over 1-hour.
-// Within an interval resistance precedes support when bands overlap.
-array<float> lows = array.from(dRL, dSL, hRL, hSL, mRL, mSL)
-array<float> highs = array.from(dRH, dSH, hRH, hSH, mRH, mSH)
-array<int> pivotTimes = array.from(dRT, dST, hRT, hST, mRT, mST)
-array<int> knownTimes = array.from(dRK, dSK, hRK, hSK, mRK, mSK)
-array<string> names = array.from("Daily resistance", "Daily support", "4h resistance", "4h support", "1h resistance", "1h support")
-array<string> tags = array.from("D res", "D sup", "4h res", "4h sup", "1h res", "1h sup")
-
-var array<int> seenPivot = array.new_int(6, na)
-var array<bool> waiting = array.new_bool(6, false)
-var array<int> breakBar = array.new_int(6, na)
-var array<float> frozenLo = array.new_float(6, na)
-var array<float> frozenHi = array.new_float(6, na)
-var array<int> frozenPivot = array.new_int(6, na)
-var array<int> frozenKnown = array.new_int(6, na)
-
-array<bool> visible = array.new_bool(6, false)
-array<bool> fresh = array.new_bool(6, false)
-for i = 0 to 5
-    float lo = array.get(lows, i)
-    float hi = array.get(highs, i)
-    int pt = array.get(pivotTimes, i)
-    int oldPt = array.get(seenPivot, i)
-    array.set(fresh, i, not na(pt) and (na(oldPt) or pt != oldPt))
-    bool eligible = usable and not na(pt) and not na(lo) and not na(hi) and hi - lo >= syminfo.mintick
-    if eligible
-        for j = 0 to 5
-            if j < i and array.get(visible, j)
-                if lo <= array.get(highs, j) and hi >= array.get(lows, j)
-                    eligible := false
-    array.set(visible, i, eligible)
-
-f_price(float p) =>
-    na(p) ? "—" : str.tostring(p, format.mintick)
-
-f_time(int t) =>
-    na(t) ? "unavailable" : str.format_time(t, "yyyy-MM-dd HH:mm", syminfo.timezone)
-
-f_band(float lo, float hi) =>
-    f_price(lo) + "–" + f_price(hi)
-
-// Keep the guide readable without letting long sentences cover the chart.
-f_wrap(string value, int limit) =>
-    string result = ""
-    array<string> paragraphs = str.split(value, "\n")
-    for p = 0 to array.size(paragraphs) - 1
-        if p > 0
-            result += "\n"
-        string line = ""
-        array<string> words = str.split(array.get(paragraphs, p), " ")
-        for w = 0 to array.size(words) - 1
-            string word = array.get(words, w)
-            if line != "" and str.length(line) + 1 + str.length(word) > limit
-                result += line + "\n"
-                line := word
-            else
-                line += (line == "" ? "" : " ") + word
-        result += line
-    result
-
-float chartAtr = ta.atr(atrLength)
-float swingLow = ta.lowest(low, stopBars)
-float swingHigh = ta.highest(high, stopBars)
-
-var string closedText = "Waiting for a closed 5-minute bar"
-var string eventText = "No event recorded"
-var string watchText = "Waiting for confirmed zones"
-var string bandText = "No visible band"
-var string originText = "No source receipt"
-var string previewText = "No candidate on this closed bar"
-var string endedText = "No wait has ended"
-var string sourceNote = ""
-var string allWaitText = "No active waits"
-bool longCandidateNow = false
-bool shortCandidateNow = false
-int candidatePattern = 0
-
-if barstate.isconfirmed and usable
-    closedText := f_time(time_close) + " " + syminfo.timezone
-    int chosenKind = 0
-    int chosenScore = 0
-    int chosenLane = -1
-    int chosenDir = 0
-    int chosenPattern = 0
-    float chosenLo = na
-    float chosenHi = na
-    int chosenPivot = na
-    int chosenKnown = na
-    string chosenText = ""
-    bool endedThisBar = false
-    int eventCount = 0
-
-    for i = 0 to 5
-        bool resistance = i % 2 == 0
-        bool wasWaiting = array.get(waiting, i)
-        float lo = array.get(lows, i)
-        float hi = array.get(highs, i)
-        int pt = array.get(pivotTimes, i)
-        int known = array.get(knownTimes, i)
-        int kind = 0
-        int direction = 0
-        int pattern = 0
-        string reason = ""
-        float eventLo = lo
-        float eventHi = hi
-        int eventPivot = pt
-        int eventKnown = known
-
-        if wasWaiting
-            float wLo = array.get(frozenLo, i)
-            float wHi = array.get(frozenHi, i)
-            int age = bar_index - array.get(breakBar, i)
-            int side = resistance ? 1 : -1
-            eventLo := wLo
-            eventHi := wHi
-            eventPivot := array.get(frozenPivot, i)
-            eventKnown := array.get(frozenKnown, i)
-            bool cancelled = side == 1 ? close < wLo : close > wHi
-            bool touched = low <= wHi and high >= wLo
-            bool confirmed = side == 1 ? close > wHi and close > open : close < wLo and close < open
-            if age > waitLimit
-                kind := 1
-                reason := "Retest wait expired"
-            else if cancelled
-                kind := 1
-                reason := "Retest wait cancelled beyond the band"
-            else if age > 0 and touched and confirmed
-                kind := 3
-                pattern := 2
-                direction := side
-                reason := side == 1 ? "Long break-retest candidate" : "Short break-retest candidate"
-            if kind > 0
-                array.set(waiting, i, false)
-                if not endedThisBar
-                    endedText := array.get(names, i) + " · " + f_band(wLo, wHi) + " · age " + str.tostring(age) + " · " + reason + " · " + f_time(time_close)
-                    endedThisBar := true
-        else if array.get(visible, i) and not array.get(fresh, i)
-            bool broke = resistance ? close > hi and close[1] <= hi : close < lo and close[1] >= lo
-            bool touched = low <= hi and high >= lo
-            bool rejected = resistance ? touched and close < lo and close < open : touched and close > hi and close > open
-            if broke
-                kind := 2
-                direction := resistance ? 1 : -1
-                reason := direction == 1 ? "Break above · waiting for a later retest" : "Break below · waiting for a later retest"
-                array.set(waiting, i, true)
-                array.set(breakBar, i, bar_index)
-                array.set(frozenLo, i, lo)
-                array.set(frozenHi, i, hi)
-                array.set(frozenPivot, i, pt)
-                array.set(frozenKnown, i, known)
-            else if rejected
-                kind := 3
-                pattern := 1
-                direction := resistance ? -1 : 1
-                reason := direction == 1 ? "Long zone-rejection candidate" : "Short zone-rejection candidate"
-
-        if kind > 0
-            eventCount += 1
-            if kind == 3
-                longCandidateNow := longCandidateNow or direction == 1
-                shortCandidateNow := shortCandidateNow or direction == -1
-            // Candidates first, then breaks, then ended waits.
-            // Within a class the higher source interval is displayed first.
-            int score = kind * 10 + 6 - i
-            if score > chosenScore
-                chosenScore := score
-                chosenKind := kind
-                chosenLane := i
-                chosenDir := direction
-                chosenPattern := pattern
-                chosenLo := eventLo
-                chosenHi := eventHi
-                chosenPivot := eventPivot
-                chosenKnown := eventKnown
-                chosenText := reason
-        array.set(seenPivot, i, pt)
-
-    bool conflict = longCandidateNow and shortCandidateNow
-    previewText := "No candidate on this closed bar"
-    if conflict
-        eventText := "Both directions matched · no candidate selected"
-        previewText := "No preview because directions conflict"
-        longCandidateNow := false
-        shortCandidateNow := false
-    else if chosenLane >= 0
-        eventText := array.get(names, chosenLane) + " · " + f_band(chosenLo, chosenHi) + "\n" + chosenText
-        if eventCount > 1
-            eventText += " · " + str.tostring(eventCount) + " events on this bar"
-        if chosenKind == 3
-            candidatePattern := chosenPattern
-            float stop = chosenDir == 1 ? swingLow - chartAtr * stopPad : swingHigh + chartAtr * stopPad
-            float risk = chosenDir == 1 ? close - stop : stop - close
-            if not na(risk) and risk > syminfo.mintick
-                float target = close + chosenDir * risk * targetR
-                previewText := array.get(names, chosenLane) + " · " + f_band(chosenLo, chosenHi) + "\nClose " + f_price(close) + " · stop " + f_price(stop) + " · target " + f_price(target) + "\n1R = " + f_price(risk) + " in price"
-            else
-                previewText := "Pattern matched · preview distance unavailable"
-    else
-        eventText := "No qualifying event on the last closed bar"
-
-    // Show the highest-priority active wait, even if a newer pivot replaced
-    // its original band. The frozen wait remains independent of display bands.
-    int active = -1
-    for i = 0 to 5
-        if active == -1 and array.get(waiting, i)
-            active := i
-    if active >= 0
-        float wLo = array.get(frozenLo, active)
-        float wHi = array.get(frozenHi, active)
-        bool longWait = active % 2 == 0
-        int age = bar_index - array.get(breakBar, active)
-        watchText := (longWait ? "Wait for a later touch and close above " + f_price(wHi) : "Wait for a later touch and close below " + f_price(wLo))
-        watchText += longWait ? " and above the candle open. Cancels below " + f_price(wLo) : " and below the candle open. Cancels above " + f_price(wHi)
-        watchText += " · age " + str.tostring(age) + "/" + str.tostring(waitLimit) + " bars"
-        bandText := "Frozen " + array.get(names, active) + " · " + f_band(wLo, wHi)
-        originText := "Pivot " + f_time(array.get(frozenPivot, active)) + "\nConfirmed " + f_time(array.get(frozenKnown, active))
-        if chosenLane < 0
-            bool touchedWait = low <= wHi and high >= wLo
-            bool closedOnSide = longWait ? close > wHi : close < wLo
-            eventText := not touchedWait ? "No touch of the watched frozen band" : not closedOnSide ? "Touched the watched band · close has not returned to the breakout side" : "Touched the watched band · candle body has not confirmed the direction"
-    else if chosenLane >= 0
-        bandText := array.get(names, chosenLane) + " · " + f_band(chosenLo, chosenHi)
-        originText := "Pivot " + f_time(chosenPivot) + "\nConfirmed " + f_time(chosenKnown)
-        watchText := chosenKind == 3 ? "Review the candidate and its preview. No order was placed." : "Wait for a new confirmed reaction."
-    else
-        int nearest = -1
-        float distance = na
-        for i = 0 to 5
-            if array.get(visible, i)
-                float lo = array.get(lows, i)
-                float hi = array.get(highs, i)
-                float d = close < lo ? lo - close : close > hi ? close - hi : 0.0
-                if na(distance) or d < distance
-                    nearest := i
-                    distance := d
-        if nearest >= 0
-            float lo = array.get(lows, nearest)
-            float hi = array.get(highs, nearest)
-            bandText := array.get(names, nearest) + " · " + f_band(lo, hi)
-            originText := "Pivot " + f_time(array.get(pivotTimes, nearest)) + "\nConfirmed " + f_time(array.get(knownTimes, nearest))
-            bool isR = nearest % 2 == 0
-            watchText := isR ? "For rejection, touch and close below " + f_price(lo) + " and below the open. A close above " + f_price(hi) + " can start a retest wait." : "For rejection, touch and close above " + f_price(hi) + " and above the open. A close below " + f_price(lo) + " can start a retest wait."
-            if array.get(fresh, nearest)
-                watchText := "This band is newly available. Wait for a later closed bar."
-                eventText := "New confirmed band · first chart bar is excluded from candidates"
-            else if low > hi or high < lo
-                eventText := "No touch of the nearest visible band"
-            else if isR
-                eventText := close >= lo ? "Touched the nearest band · no bearish close below it" : "Closed below the band · candle body was not bearish"
-            else
-                eventText := close <= hi ? "Touched the nearest band · no bullish close above it" : "Closed above the band · candle body was not bullish"
-        else
-            bandText := "No eligible confirmed band"
-            originText := "A pivot needs enough source bars and a nonzero band."
-            watchText := "Wait for a confirmed pivot with a usable band."
-    int countVisible = 0
-    int countWait = 0
-    string waits = ""
-    for i = 0 to 5
-        countVisible += array.get(visible, i) and not array.get(fresh, i) ? 1 : 0
-        if array.get(waiting, i)
-            countWait += 1
-            waits += (waits == "" ? "" : "\n") + array.get(names, i) + " · " + f_band(array.get(frozenLo, i), array.get(frozenHi, i)) + " · age " + str.tostring(bar_index - array.get(breakBar, i))
-    sourceNote := str.tostring(countVisible) + " visible bands · " + str.tostring(countWait) + " active waits"
-    allWaitText := countWait == 0 ? "No active waits" : waits
-
-color dailyColor = color.rgb(151, 119, 222)
-color fourColor = color.rgb(71, 151, 218)
-color hourColor = color.rgb(46, 171, 148)
-bool v0 = array.get(visible, 0) and not array.get(fresh, 0)
-bool v1 = array.get(visible, 1) and not array.get(fresh, 1)
-bool v2 = array.get(visible, 2) and not array.get(fresh, 2)
-bool v3 = array.get(visible, 3) and not array.get(fresh, 3)
-bool v4 = array.get(visible, 4) and not array.get(fresh, 4)
-bool v5 = array.get(visible, 5) and not array.get(fresh, 5)
-p0a = plot(v0 ? dRL : na, "Daily resistance lower", color=dailyColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p0b = plot(v0 ? dRH : na, "Daily resistance upper", color=dailyColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p1a = plot(v1 ? dSL : na, "Daily support lower", color=dailyColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p1b = plot(v1 ? dSH : na, "Daily support upper", color=dailyColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p2a = plot(v2 ? hRL : na, "4h resistance lower", color=fourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p2b = plot(v2 ? hRH : na, "4h resistance upper", color=fourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p3a = plot(v3 ? hSL : na, "4h support lower", color=fourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p3b = plot(v3 ? hSH : na, "4h support upper", color=fourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p4a = plot(v4 ? mRL : na, "1h resistance lower", color=hourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p4b = plot(v4 ? mRH : na, "1h resistance upper", color=hourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p5a = plot(v5 ? mSL : na, "1h support lower", color=hourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p5b = plot(v5 ? mSH : na, "1h support upper", color=hourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-fill(p0a, p0b, color=color.new(dailyColor, 86), fillgaps=false)
-fill(p1a, p1b, color=color.new(dailyColor, 86), fillgaps=false)
-fill(p2a, p2b, color=color.new(fourColor, 87), fillgaps=false)
-fill(p3a, p3b, color=color.new(fourColor, 87), fillgaps=false)
-fill(p4a, p4b, color=color.new(hourColor, 88), fillgaps=false)
-fill(p5a, p5b, color=color.new(hourColor, 88), fillgaps=false)
-
-int pendingLane = -1
-for i = 0 to 5
-    if usable and pendingLane == -1 and array.get(waiting, i)
-        pendingLane := i
-
-// Separate plots prevent a line connecting unrelated frozen bands when the
-// highest-priority active wait changes source or direction.
-w0a = plot(pendingLane == 0 ? array.get(frozenLo, 0) : na, "Daily resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w0b = plot(pendingLane == 0 ? array.get(frozenHi, 0) : na, "Daily resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w1a = plot(pendingLane == 1 ? array.get(frozenLo, 1) : na, "Daily support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w1b = plot(pendingLane == 1 ? array.get(frozenHi, 1) : na, "Daily support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w2a = plot(pendingLane == 2 ? array.get(frozenLo, 2) : na, "4h resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w2b = plot(pendingLane == 2 ? array.get(frozenHi, 2) : na, "4h resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w3a = plot(pendingLane == 3 ? array.get(frozenLo, 3) : na, "4h support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w3b = plot(pendingLane == 3 ? array.get(frozenHi, 3) : na, "4h support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w4a = plot(pendingLane == 4 ? array.get(frozenLo, 4) : na, "1h resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w4b = plot(pendingLane == 4 ? array.get(frozenHi, 4) : na, "1h resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w5a = plot(pendingLane == 5 ? array.get(frozenLo, 5) : na, "1h support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w5b = plot(pendingLane == 5 ? array.get(frozenHi, 5) : na, "1h support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-fill(w0a, w0b, color=color.new(color.yellow, 91), fillgaps=false)
-fill(w1a, w1b, color=color.new(color.yellow, 91), fillgaps=false)
-fill(w2a, w2b, color=color.new(color.yellow, 91), fillgaps=false)
-fill(w3a, w3b, color=color.new(color.yellow, 91), fillgaps=false)
-fill(w4a, w4b, color=color.new(color.yellow, 91), fillgaps=false)
-fill(w5a, w5b, color=color.new(color.yellow, 91), fillgaps=false)
-
-plotshape(showMarkers and longCandidateNow and candidatePattern == 1 and barstate.isconfirmed, title="Long rejection candidate", style=shape.triangleup, location=location.belowbar, color=color.lime, size=size.tiny, text="Reject ↑", textcolor=chart.fg_color)
-plotshape(showMarkers and shortCandidateNow and candidatePattern == 1 and barstate.isconfirmed, title="Short rejection candidate", style=shape.triangledown, location=location.abovebar, color=color.red, size=size.tiny, text="Reject ↓", textcolor=chart.fg_color)
-plotshape(showMarkers and longCandidateNow and candidatePattern == 2 and barstate.isconfirmed, title="Long retest candidate", style=shape.circle, location=location.belowbar, color=color.aqua, size=size.tiny, text="Retest ↑", textcolor=chart.fg_color)
-plotshape(showMarkers and shortCandidateNow and candidatePattern == 2 and barstate.isconfirmed, title="Short retest candidate", style=shape.circle, location=location.abovebar, color=color.orange, size=size.tiny, text="Retest ↓", textcolor=chart.fg_color)
-alertcondition(longCandidateNow and barstate.isconfirmed, "Zone long candidate", "QSS zone study: long candidate on {{ticker}}. No order placed.")
-alertcondition(shortCandidateNow and barstate.isconfirmed, "Zone short candidate", "QSS zone study: short candidate on {{ticker}}. No order placed.")
-
-var array<label> zoneLabels = array.new<label>(6, na)
-var table panel = table.new(position.bottom_right, 2, panelView == "Detail" ? 11 : 7, border_width=1, border_color=color.new(color.gray, 60))
-if barstate.islast
-    for i = 0 to 5
-        label prior = array.get(zoneLabels, i)
-        if not na(prior)
-            label.delete(prior)
-        label newLabel = na
-        if usable and showZoneLabels and array.get(visible, i) and not array.get(fresh, i)
-            color c = i < 2 ? dailyColor : i < 4 ? fourColor : hourColor
-            newLabel := label.new(bar_index + 2, (array.get(lows, i) + array.get(highs, i)) / 2, array.get(tags, i), xloc=xloc.bar_index, style=label.style_label_left, color=c, textcolor=color.white, size=size.tiny)
-        array.set(zoneLabels, i, newLabel)
-    color head = color.rgb(38, 51, 68)
-    color body = color.rgb(20, 29, 40)
-    string status = usable ? eventText : "Paused · use a standard 5-minute chart"
-    table.cell(panel, 0, 0, "QSS Zone Guide", bgcolor=head, text_color=color.white, text_halign=text.align_left)
-    table.cell(panel, 1, 0, panelView == "Detail" ? standardSymbol + " · " + boundary : "Study · no orders", bgcolor=head, text_color=color.white, text_halign=text.align_left)
-    table.cell(panel, 0, 1, "Last closed bar", bgcolor=head, text_color=color.white)
-    table.cell(panel, 1, 1, usable ? f_wrap(closedText, 38) : "Standard 5-minute chart required", bgcolor=body, text_color=color.white, text_halign=text.align_left)
-    table.cell(panel, 0, 2, "What happened", bgcolor=head, text_color=color.white)
-    table.cell(panel, 1, 2, f_wrap(status, 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
-    table.cell(panel, 0, 3, "What to watch", bgcolor=head, text_color=color.white)
-    table.cell(panel, 1, 3, f_wrap(usable ? watchText : "Select regular candles and the 5-minute interval.", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
-    table.cell(panel, 0, 4, "Band", bgcolor=head, text_color=color.white)
-    table.cell(panel, 1, 4, f_wrap(usable ? bandText : "Paused", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
-    table.cell(panel, 0, 5, "Preview only", bgcolor=head, text_color=color.white)
-    table.cell(panel, 1, 5, f_wrap(usable ? previewText : "Paused", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
-    table.cell(panel, 0, 6, "Chart key", bgcolor=head, text_color=color.white)
-    table.cell(panel, 1, 6, "D / 4h / 1h = source interval\nres = resistance · sup = support\n↑ / ↓ = candidate direction", bgcolor=body, text_color=color.silver, text_halign=text.align_left)
-    if panelView == "Detail"
-        table.cell(panel, 0, 7, "Source", bgcolor=head, text_color=color.white)
-        table.cell(panel, 1, 7, f_wrap(usable ? originText + "\n" + sourceNote : "Paused", 38), bgcolor=body, text_color=color.silver, text_halign=text.align_left)
-        table.cell(panel, 0, 8, "Active waits", bgcolor=head, text_color=color.white)
-        table.cell(panel, 1, 8, f_wrap(usable ? allWaitText : "Paused", 38), bgcolor=body, text_color=color.silver, text_halign=text.align_left)
-        table.cell(panel, 0, 9, "Last ended wait", bgcolor=head, text_color=color.white)
-        table.cell(panel, 1, 9, f_wrap(usable ? endedText : "Paused", 38), bgcolor=body, text_color=color.silver, text_halign=text.align_left)
-        table.cell(panel, 0, 10, "Study only", bgcolor=head, text_color=color.white)
-        table.cell(panel, 1, 10, "Candidates are not orders or fills.", bgcolor=body, text_color=color.silver, text_halign=text.align_left)
+```text
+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
+QIRQuO2M1bEq+EIL+M2bN/8PGszt0aJrAAA=
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ### qss_zone_guide_reading_practice.html
 
-```html
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QSS Zone Guide reading practice</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#101923;color:#eef4fa;font:16px/1.55 system-ui,sans-serif}main{max-width:900px;margin:auto;padding:26px 16px 48px}h1,h2{line-height:1.2}h1{font-size:clamp(2rem,5vw,3rem);margin:.2em 0}h2{font-size:1.35rem;margin:0 0 10px}.tag{color:#8de0d0;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700}.muted{color:#c0d0df}.card{background:#1a2836;border:1px solid #405568;border-radius:14px;padding:18px;margin:16px 0}.steps{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}button,select{font:inherit;color:#eef4fa;background:#101923;border:1px solid #657b90;border-radius:8px;padding:8px 12px}button{cursor:pointer}button[aria-current=step]{border-color:#8de0d0;color:#8de0d0;background:#233d42}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #ffcf78;outline-offset:3px}button:disabled{opacity:.5;cursor:default}select{display:block;width:100%;margin:7px 0 12px}svg{display:block;width:100%;background:#101923;border-radius:9px}.callout{border-left:4px solid #8de0d0;background:#223942;padding:12px 14px;border-radius:5px;margin-top:12px}.legend{display:flex;gap:12px;flex-wrap:wrap;color:#c0d0df;font-size:.9rem;margin:10px 0}.swatch{display:inline-block;width:12px;height:12px;margin-right:5px;border:1px solid #fff}table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{text-align:left;padding:6px;border-bottom:1px solid #405568}a{color:#a8d0ff}summary{cursor:pointer}.small{font-size:.9rem}
-</style>
-</head>
-<body><main>
-<div class="tag">QSS · chart practice</div>
-<h1>Read a zone guide</h1>
-<p class="muted">Walk through seven fictional chart moments. Read the candle and choose what the guide can know before opening the explanation. This lesson sends no orders and gives no trade recommendations.</p>
-<section class="card">
-<h2>Start with the chart</h2>
-<p>The vertical axis shows price. The horizontal axis shows time. A candle’s body connects its open and close. Its thin line reaches the high and low. The line can show that price touched a level, but it cannot reveal every move within the candle.</p>
-<p class="muted small">A source interval such as 1h tells you where a zone came from. The guide’s later decisions use closed 5-minute candles.</p>
-</section>
-<section class="card">
-<div class="tag">Practice moments</div>
-<div id="steps" class="steps" aria-label="Choose a practice moment"></div>
-<h2 id="sceneTitle"></h2>
-<p id="context" class="muted"></p>
-<svg id="chart" viewBox="0 0 680 310" role="img" aria-labelledby="chartTitle chartDescription"><title id="chartTitle">Fictional candle chart</title><desc id="chartDescription"></desc></svg>
-<div class="legend"><span><i class="swatch" style="background:#56c5ad"></i>Close above open</span><span><i class="swatch" style="background:#ef827c"></i>Close below open</span><span><i class="swatch" style="background:#b69bfa"></i>Confirmed example band</span></div>
-<details><summary>Read candle prices as a table</summary><table><thead><tr><th scope="col">Candle</th><th scope="col">Open</th><th scope="col">High</th><th scope="col">Low</th><th scope="col">Close</th></tr></thead><tbody id="prices"></tbody></table></details>
-</section>
-<section class="card">
-<h2>What does the guide know?</h2>
-<label for="choice">Choose an observation</label>
-<select id="choice"><option value="">Select an observation</option></select>
-<button id="reveal" disabled>Show explanation</button>
-<div id="feedback" class="callout" aria-live="polite" hidden></div>
-<div class="steps"><button id="previous">Previous moment</button><button id="next">Next moment</button></div>
-</section>
-<section class="card">
-<h2>Read the actual panel</h2>
-<p>Read <strong>Last closed bar</strong>, <strong>What happened</strong>, <strong>What to watch</strong>, <strong>Band</strong> and <strong>Preview only</strong> in that order. The panel describes the latest completed bar. Moving the chart cursor does not change its decision.</p>
-<p class="muted">The examples assume no competing zones or other active waits. The guide can suppress overlapping bands and can display a conflict. An upward or downward candidate is an observation under the draft’s rules. A preview is a planned price calculation. A real fill can differ or never occur.</p>
-</section>
-</main>
-<script>
-const scenes=[
- {name:'Possible pivot',context:'A possible 1-hour resistance pivot has formed. Its three right-side source candles have not closed.',labels:['−3','−2','−1','Pivot?'],bars:[[100.2,102,99.8,101.1],[101.1,103,100.6,102.2],[102.2,103.5,101.4,102.7],[100.8,104,100.2,101.2]],band:false,choices:['A confirmed band is available','The pivot is still unconfirmed','A retest candidate occurred'],answer:1,why:'The high alone does not confirm the pivot. With the default three right-side source bars, the guide must wait for those bars to close. The first chart bar receiving a new pivot is excluded from new events.'},
- {name:'Touch only',context:'A confirmed 1-hour resistance band runs from 101.2 to 104.0. There is no active wait.',labels:['Prior','Closed'],bars:[[101.7,102.9,101.5,102.5],[102.5,103.8,102.0,102.8]],band:true,choices:['A short rejection candidate','A long break has started','The band was touched without a rejection'],answer:2,why:'The last candle overlaps the band, but its close is still inside. A resistance rejection needs a close below 101.2 and below the candle open. Touching alone is insufficient.'},
- {name:'Rejection',context:'The same confirmed resistance band is available. The last candle is closed and no wait is active.',labels:['Prior','Closed'],bars:[[101.7,102.9,101.5,102.5],[102.5,103.8,100.7,100.9]],band:true,choices:['A short rejection candidate','A long retest candidate','A new band is still forming'],answer:0,why:'The candle overlaps the band and closes at 100.9, below 101.2 and below its 102.5 open. The draft marks a short rejection candidate. A candidate is not a fill.'},
- {name:'Break',context:'The confirmed resistance band is stable. The previous close was 102.5 and the next candle closes above the band.',labels:['Prior','Break'],bars:[[102.1,102.8,101.8,102.5],[103.6,105.6,103.4,105.3]],band:true,choices:['A long retest has already happened','A long retest wait can begin','The band was never crossed'],answer:1,why:'The close crosses above 104.0 from at or below it. The guide freezes the band and starts a wait. The break candle cannot also be the later retest.'},
- {name:'Later retest',context:'A prior break started a long wait on the frozen 101.2–104.0 band. This later candle is within the wait limit.',labels:['Break','Later'],bars:[[103.6,105.6,103.4,105.3],[104.9,105.8,103.7,105.2]],band:true,choices:['The wait must cancel','Only the original break is known','A long retest candidate'],answer:2,why:'The later low reaches 103.7 inside the band. The close at 105.2 is above 104.0 and above the 104.9 open. These conditions match the draft’s long retest rule.'},
- {name:'Cancellation',context:'A long wait exists after the break. The later closed candle falls below the frozen band.',labels:['Break','Later'],bars:[[103.6,105.6,103.4,105.3],[104.6,104.7,100.5,100.9]],band:true,choices:['The long wait cancels','A long retest candidate','The wait remains active'],answer:0,why:'The close at 100.9 is below the lower edge of 101.2. The long wait cancels. The guide does not count this candle as a long retest.'},
- {name:'Expiry',context:'The default wait limit is 20 chart bars. The omitted bars did not touch the band. The latest bar is age 21.',labels:['Break','Age 21'],bars:[[103.6,105.6,103.4,105.3],[106,106.8,105.2,106.3]],band:true,choices:['The old wait remains active','The wait expires','A long retest candidate'],answer:1,why:'Age 20 can still qualify. At age 21 the wait expires before checking for a retest. No candidate is created from this expired wait.'}
-];
-const $=id=>document.getElementById(id),ns='http://www.w3.org/2000/svg';let current=0;
-function draw(scene){
- const svg=$('chart');while(svg.children.length>2)svg.lastChild.remove();
- const y=p=>265-(p-99)/8*238;
- function add(tag,attrs,text){const node=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);if(text!==undefined)node.textContent=text;svg.appendChild(node);}
- for(let p=99;p<=107;p++){add('line',{x1:54,x2:657,y1:y(p),y2:y(p),stroke:'#344656'});add('text',{x:45,y:y(p)+4,fill:'#c0d0df','text-anchor':'end','font-size':12},p);}
- if(scene.band){add('rect',{x:54,y:y(104),width:603,height:y(101.2)-y(104),fill:'#b69bfa','fill-opacity':.25,stroke:'#c8b7ff','stroke-dasharray':'5 4'});add('text',{x:650,y:y(104)-5,fill:'#dfd3ff','text-anchor':'end','font-size':12},'Band 101.2–104.0');}
- const spacing=600/Math.max(scene.bars.length,3);
- scene.bars.forEach(([o,h,l,c],i)=>{const x=55+spacing*(i+.5),color=c>=o?'#56c5ad':'#ef827c';add('line',{x1:x,x2:x,y1:y(h),y2:y(l),stroke:color,'stroke-width':2});add('rect',{x:x-15,y:Math.min(y(o),y(c)),width:30,height:Math.max(2,Math.abs(y(o)-y(c))),fill:color,rx:2});add('text',{x,y:290,fill:'#c0d0df','text-anchor':'middle','font-size':13},scene.labels[i]);});
- $('chartDescription').textContent=scene.band?'Fictional candles with a confirmed band from 101.2 to 104.0. Candle prices are available in the table.':'Fictional source candles. The possible pivot has no confirmed band. Candle prices are available in the table.';
-}
-function render(){
- const s=scenes[current];$('sceneTitle').textContent=(current+1)+' · '+s.name;$('context').textContent=s.context;
- document.querySelectorAll('#steps button').forEach((b,i)=>{if(i===current)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
- $('prices').replaceChildren();s.bars.forEach((bar,i)=>{const row=document.createElement('tr');[s.labels[i],...bar.map(n=>n.toFixed(1))].forEach(v=>{const cell=document.createElement('td');cell.textContent=v;row.appendChild(cell);});$('prices').appendChild(row);});
- $('choice').replaceChildren(new Option('Select an observation',''));s.choices.forEach((v,i)=>$('choice').add(new Option(v,String(i))));
- $('feedback').hidden=true;$('feedback').textContent='';$('reveal').disabled=true;$('previous').disabled=current===0;$('next').disabled=current===scenes.length-1;draw(s);
-}
-scenes.forEach((s,i)=>{const b=document.createElement('button');b.textContent=(i+1)+' · '+s.name;b.addEventListener('click',()=>{current=i;render();});$('steps').appendChild(b);});
-$('choice').addEventListener('change',()=>{$('reveal').disabled=$('choice').value==='';$('feedback').hidden=true;});
-$('reveal').addEventListener('click',()=>{const s=scenes[current];$('feedback').textContent=($('choice').value===String(s.answer)?'That matches the rule. ':'The rule points to “'+s.choices[s.answer]+'”. ')+s.why;$('feedback').hidden=false;});
-$('previous').addEventListener('click',()=>{if(current>0){current--;render();}});$('next').addEventListener('click',()=>{if(current<scenes.length-1){current++;render();}});render();
-</script>
-</body>
-</html>
+<!-- QSS-HISTORY-BLOCK v1 sha256=15e9962994acef01ed10f5d41e431f03292ad22fcf67545bf494825ed1248fe5 -->
+<details>
+<summary>Archived html block · 11220 bytes</summary>
+
+```text
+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
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ## QSS C2a source receipt and FVG tutorial review · 2026-12-18
 
@@ -7799,670 +4454,195 @@ The user authorized the separate zone-learning draft for an unsaved chart inspec
 
 ### qss_fvg_source_receipt_draft.pine
 
-```pine
-//@version=6
-indicator("QSS FVG C2a [Source Receipt Draft]", shorttitle="C2a Guide", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
+<!-- QSS-HISTORY-BLOCK v1 sha256=d41c624bd8765e286a073ddd4812d2d1242651300abb334a8c8762d9e1c2f703 -->
+<details>
+<summary>Archived pine block · 39608 bytes</summary>
 
-// ==========================================
-// --- A. INPUTS
-// ==========================================
-
-// Core Signal (C2a research defaults: 1h FVG + RVOL >= 1.5; standard OHLC calculations)
-grp_sig = "1. Signal Engine (C2a defaults)"
-signal_tf       = input.timeframe("60", "Signal Timeframe (C2a default=1h)", group=grp_sig, tooltip="The larger chart interval used to find the setup. The C2a default is 1 hour; use a 5-minute chart for its intended entry tracking.")
-fvg_min_atr     = input.float(0.30, "Min FVG Gap (Signal ATR)", minval=0.05, step=0.05, group=grp_sig, tooltip="A gap must be at least this fraction of the signal-timeframe ATR. FVG means the three-candle price-gap pattern used by this script.")
-atr_len         = input.int(14, "ATR Length (RMA)", minval=1, group=grp_sig, tooltip="Bars used to estimate recent price movement. Changing it changes gap and stop calculations.")
-use_rvol        = input.bool(true, "Require Volume Spike (RVOL >= Threshold)?", group=grp_sig, tooltip="When on, a setup needs enough volume compared with its recent average. Some feeds provide tick volume or no usable volume.")
-vol_len         = input.int(20, "Volume SMA Length", minval=1, group=grp_sig, tooltip="Number of signal-timeframe bars used for the volume average. The C2a default is 20.")
-rvol_thresh     = input.float(1.50, "RVOL Threshold", minval=1.0, step=0.1, group=grp_sig, tooltip="Minimum volume-to-average multiple. 1.5 means volume must be at least one and a half times its recent average.")
-rvol_lookback2  = input.bool(true, "Use max(RVOL[0], RVOL[1]) (C2a Spec)?", group=grp_sig, tooltip="When on, the current or immediately previous signal bar can satisfy the volume condition. This is part of the researched C2a default.")
-fail_closed_vol = input.bool(true, "Fail-Closed When Volume Unavailable?", group=grp_sig, tooltip="When on, the script will not arm new setups if the feed has no usable volume data.")
-
-// Entry & Trade Management
-grp_trade = "2. 5m Execution, Stop & Targets"
-entry_mode      = input.string("Passive Limit (Recommended)", "Entry Trigger Mode", options=["Passive Limit (Recommended)", "5m Reclaim Confirm"], group=grp_trade, tooltip="Passive Limit waits for price to touch or cross the entry level. Reclaim Confirm waits for a touch, a close back to the trade side, then a qualifying next-bar open.")
-entry_depth_pct = input.float(0.0, "Limit Depth % Inside FVG (0=Front Edge)", minval=0.0, maxval=80.0, step=5.0, group=grp_trade, tooltip="Moves the planned entry farther inside the marked gap. Zero uses its front edge. Changing this creates a custom setup.")
-reclaim_band    = input.float(0.25, "Reclaim Max Open Dist (Signal ATR)", minval=0.05, step=0.05, group=grp_trade, tooltip="Maximum distance from the entry level for the next chart bar's open in Reclaim Confirm mode.")
-mit_bars        = input.int(16, "Max Signal-TF Bars Waiting For Fill", minval=1, maxval=100, group=grp_trade, tooltip="How many signal-timeframe bars a pending setup may wait. With the default 1-hour signal timeframe, 16 bars is up to 16 hours, not 16 five-minute bars.")
-sl_buffer_atr   = input.float(0.20, "Structural SL Buffer (Signal ATR)", minval=0.0, step=0.05, group=grp_trade, tooltip="Extra distance beyond the setup's structural stop anchor, measured in signal-timeframe ATR. Changes the planned stop.")
-min_risk_atr    = input.float(0.50, "Min Stop Distance (Signal ATR)", minval=0.1, step=0.05, group=grp_trade, tooltip="Minimum entry-to-stop distance. If the structural stop would be closer, the model moves the stop farther away to meet this minimum. This changes stop, target, and size estimates.")
-max_risk_atr    = input.float(2.50, "Max Stop Distance (Signal ATR)", minval=0.5, step=0.1, group=grp_trade, tooltip="Maximum entry-to-stop distance. If the structural stop would be farther, the model caps the distance, which can place the stop closer than the structural anchor. This changes stop, target, and size estimates.")
-tp1_rr          = input.float(1.50, "TP1 Reference R-Multiple (Visual)", minval=0.5, step=0.25, group=grp_trade, tooltip="TP1 is a visual reference only. R is the distance from modeled entry to stop; this indicator tracks TP2 as its main target.")
-tp2_rr          = input.float(2.50, "TP2 Primary Target R-Multiple (C2a=2.5)", minval=0.5, step=0.25, group=grp_trade, tooltip="Main target measured in multiples of the modeled entry-to-stop distance. The C2a default is 2.5R; it is not a win probability or return guarantee.")
-overlap_mode    = input.string("Ignore While Active", "New Signal While Setup Active", options=["Ignore While Active", "Replace Pending"], group=grp_trade, tooltip="When another setup appears while one is pending, either ignore it or cancel and replace the pending setup. It does not replace an open modeled trade.")
-keep_history    = input.bool(true, "Keep Historical Golden Zones on Chart?", group=grp_trade, tooltip="Display only: keep or remove completed setup drawings. This does not change signal, fill, stop, or target calculations.")
-
-// Example risk-sizing inputs. Verify all contract settings with the broker.
-grp_risk = "3. Risk Sizing (Example Account)"
-acct_size       = input.float(10000.0, "Account Size (USD)", minval=100.0, step=500.0, group=grp_risk, tooltip="Example account value in USD. The script converts symbol-currency point value to USD with TradingView's daily currency rate when available. Verify the broker contract details.")
-risk_pct        = input.float(0.50, "Risk Per Trade (%)", minval=0.05, maxval=5.0, step=0.05, group=grp_risk, tooltip="Sets the intended risk budget for the size estimate. It does not cap actual loss; gaps, costs, and broker rules can change the result.")
-contract_mult   = input.float(1.0, "Contract/Lot Multiplier Override", minval=0.0001, step=0.1, group=grp_risk, tooltip="Broker-specific multiplier for the contract/lot unit relative to TradingView's point value. Currency conversion to USD is automatic where available; do not use this input as an FX rate. Verify it with the broker.")
-min_lot         = input.float(0.01, "Broker Min Lot / Unit", minval=0.0001, step=0.01, group=grp_risk, tooltip="Smallest size your broker accepts for this exact symbol. Verify before using the estimate.")
-lot_step        = input.float(0.01, "Broker Lot / Unit Step", minval=0.0001, step=0.01, group=grp_risk, tooltip="Increment your broker accepts when changing size. Verify this symbol's contract specification.")
-
-// Visual UX (Preserved Golden Zone + TP1/TP2 Style)
-grp_ux = "4. Golden Zone & Dashboard UX"
-golden_color_long  = input.color(color.new(color.green, 85), "Golden Zone Long", group=grp_ux, tooltip="Changes the long setup zone's chart color only. It does not change the model.")
-golden_color_short = input.color(color.new(color.red, 85), "Golden Zone Short", group=grp_ux, tooltip="Changes the short setup zone's chart color only. It does not change the model.")
-line_extend_bars   = input.int(12, "TP/SL Line Extend Bars", minval=0, maxval=60, group=grp_ux, tooltip="How far the stop/target drawings extend to the right. Display only; it does not extend an order or change its validity.")
-show_tp1_line      = input.bool(true, "Show TP1 Reference Line (Dotted)", group=grp_ux, tooltip="Shows or hides the TP1 reference drawing. In this indicator TP1 is visual only; the model's main exit is TP2.")
-show_dashboard     = input.bool(true, "Show Dashboard?", group=grp_ux, tooltip="Show or hide the explanation and risk-estimate panel. This does not change signals or calculations.")
-dashboard_view     = input.string("Guided", "Dashboard View", options=["Guided", "Detail"], group=grp_ux, tooltip="Guided explains the latest closed source and model state. Detail adds calculation and evidence notes.")
-
-// ==========================================
-// --- B. STANDARD OHLC & HTF C2a ENGINE
-// ==========================================
-// Strips Heikin Ashi / non-standard modifiers so FVGs, RVOL, fills, SL & TP use true OHLC prices.
-
-string std_sym = ticker.standard(syminfo.tickerid)
-
-[std_o, std_h, std_l, std_c] = request.security(std_sym, timeframe.period, [open, high, low, close])
-
-f_htf_fvg(float _min_atr, int _atr_n, int _vol_n, float _rv_thr, bool _rv2, bool _use_rv, bool _fc_vol, float _sl_buf) =>
-    float _eps = math.max(nz(close, 1.0) * 1e-7, 1e-9)
-    float _atr = math.max(ta.rma(ta.tr(true), _atr_n), _eps)
-    float _avg_v = ta.sma(volume, _vol_n)
-    bool _v_ok = not na(volume) and volume > 0 and not na(_avg_v) and _avg_v > 0
-    float _rv_now = _v_ok ? (volume / _avg_v) : 0.0
-    float _rv_prev = nz(_rv_now[1], 0.0)
-    float _rv_eff = _rv2 ? math.max(_rv_now, _rv_prev) : _rv_now
-    bool _v_gate = not _use_rv ? true : (_v_ok ? (_rv_eff >= _rv_thr) : (not _fc_vol))
-    float _bgap = bar_index >= 2 ? (low - high[2]) : 0.0
-    float _sgap = bar_index >= 2 ? (low[2] - high) : 0.0
-    bool _bull = bar_index >= 2 and (_bgap >= _min_atr * _atr) and (close[1] > open[1]) and _v_gate
-    bool _bear = bar_index >= 2 and (_sgap >= _min_atr * _atr) and (close[1] < open[1]) and _v_gate
-    float _zt = _bull ? low : (_bear ? low[2] : na)
-    float _zb = _bull ? high[2] : (_bear ? high : na)
-    float _anc = _bull ? (low[1] - _sl_buf * _atr) : (_bear ? (high[1] + _sl_buf * _atr) : na)
-    // Return only completed signal-timeframe values; paired with lookahead_on below.
-    float _bull_gap_atr = math.max(_bgap, 0.0) / _atr
-    float _bear_gap_atr = math.max(_sgap, 0.0) / _atr
-    bool _bull_middle_dir = close[1] > open[1]
-    bool _bear_middle_dir = close[1] < open[1]
-    [time[1], _bull[1], _bear[1], _zt[1], _zb[1], _anc[1], _atr[1], _rv_eff[1], _v_ok[1], close[1], _bull_gap_atr[1], _bear_gap_atr[1], _bull_middle_dir[1], _bear_middle_dir[1], _rv_now[1], _rv_prev[1], _v_ok[2], time_close[1]]
-
-[htf_t, htf_bull, htf_bear, htf_zt, htf_zb, htf_anc, htf_atr, htf_rvol, htf_vol_ok, htf_close, htf_bull_gap_atr, htf_bear_gap_atr, htf_bull_middle_dir, htf_bear_middle_dir, htf_rv_now, htf_rv_prev, htf_prev_vol_ok, htf_close_time] = request.security(std_sym, signal_tf, f_htf_fvg(fvg_min_atr, atr_len, vol_len, rvol_thresh, rvol_lookback2, use_rvol, fail_closed_vol, sl_buffer_atr), lookahead=barmerge.lookahead_on)
-
-if timeframe.in_seconds(timeframe.period) >= timeframe.in_seconds(signal_tf)
-    runtime.error("Chart timeframe must be lower than the signal timeframe. Default: 5m chart with 1h signal.")
-
-bool is_new_htf = ta.change(htf_t) != 0
-bool raw_sig_bull = barstate.isconfirmed and is_new_htf and htf_bull
-bool raw_sig_bear = barstate.isconfirmed and is_new_htf and htf_bear
-
-int sig_sec = timeframe.in_seconds(signal_tf)
-int cht_sec = math.max(1, timeframe.in_seconds(timeframe.period))
-int tf_ratio = math.max(1, int(math.round(sig_sec / cht_sec)))
-int box_bars_fwd = math.min(450, mit_bars * tf_ratio)
-
-// ==========================================
-// --- C. STATE MACHINE (IDLE -> PENDING -> OPEN)
-// ==========================================
-
-var int state = 0                 // 0=IDLE, 1=PENDING, 2=OPEN
-var int active_side = 0
-var int armed_bar = na
-var int htf_bars_waiting = 0
-var bool reclaim_armed = false
-var float sig_atr = na
-var float fvg_top = na
-var float fvg_bot = na
-var float struct_sl_anchor = na
-var float limit_px = na
-var float inv_sl_px = na
-var float inv_tp_px = na
-var float fill_px = na
-var float sl_px = na
-var float tp1_px = na
-var float tp2_px = na
-var float trade_risk_pts = na
-var float trade_risk_atr = na
-var string last_event = "NONE"
-var int last_event_time = na
-var int setup_source_close_time = na
-var int hist_armed = 0
-var int hist_filled = 0
-var int hist_wins = 0
-var int hist_losses = 0
-
-var box golden_box = na
-var box entry_box = na
-var line sl_line = na
-var line tp1_line = na
-var line tp2_line = na
-var label sl_lbl = na
-var label tp1_lbl = na
-var label tp2_lbl = na
-
-f_clear_drawings() =>
-    if not na(golden_box)
-        box.delete(golden_box)
-    if not na(entry_box)
-        box.delete(entry_box)
-    if not na(sl_line)
-        line.delete(sl_line)
-    if not na(tp1_line)
-        line.delete(tp1_line)
-    if not na(tp2_line)
-        line.delete(tp2_line)
-    if not na(sl_lbl)
-        label.delete(sl_lbl)
-    if not na(tp1_lbl)
-        label.delete(tp1_lbl)
-    if not na(tp2_lbl)
-        label.delete(tp2_lbl)
-
-f_close_drawings(bool _keep_boxes, int _end_bar) =>
-    if not _keep_boxes
-        f_clear_drawings()
-    else
-        if not na(golden_box)
-            box.set_right(golden_box, _end_bar)
-        if not na(entry_box)
-            box.set_right(entry_box, _end_bar)
-        if not na(sl_line)
-            line.set_x2(sl_line, _end_bar)
-        if not na(tp1_line)
-            line.set_x2(tp1_line, _end_bar)
-        if not na(tp2_line)
-            line.set_x2(tp2_line, _end_bar)
-        if not na(sl_lbl)
-            label.delete(sl_lbl)
-        if not na(tp1_lbl)
-            label.delete(tp1_lbl)
-        if not na(tp2_lbl)
-            label.delete(tp2_lbl)
-
-f_draw_setup(int _side, float _ztop, float _zbot, float _lim, float _sl, float _tp1, float _tp2, int _start_bar, int _end_box_bar) =>
-    float _risk = math.abs(_lim - _sl)
-    float _inner_h = math.max((_ztop - _zbot) * 0.25, _risk * 0.15)
-    float _in_top = math.min(_ztop, _lim + _inner_h * 0.5)
-    float _in_bot = math.max(_zbot, _lim - _inner_h * 0.5)
-    int _line_end = _end_box_bar + line_extend_bars
-    color _bg = _side == 1 ? golden_color_long : golden_color_short
-    color _bd = _side == 1 ? color.new(color.green, 35) : color.new(color.red, 35)
-    color _in_bd = _side == 1 ? color.new(color.lime, 0) : color.new(color.maroon, 0)
-    color _in_bg = _side == 1 ? color.new(color.lime, 88) : color.new(color.maroon, 88)
-    box _gbox = box.new(_start_bar, _ztop, _end_box_bar, _zbot, border_color=_bd, bgcolor=_bg)
-    box _ebox = box.new(_start_bar, _in_top, _end_box_bar, _in_bot, border_color=_in_bd, bgcolor=_in_bg)
-    line _sll = line.new(_start_bar, _sl, _line_end, _sl, color=color.red, width=2)
-    line _t1l = show_tp1_line ? line.new(_start_bar, _tp1, _line_end, _tp1, color=color.orange, width=1, style=line.style_dotted) : line(na)
-    line _t2l = line.new(_start_bar, _tp2, _line_end, _tp2, color=color.teal, width=2)
-    label _slb = label.new(_line_end, _sl, "SL", style=label.style_label_left, color=color.red, textcolor=color.white, size=size.tiny)
-    label _t1b = show_tp1_line ? label.new(_line_end, _tp1, "TP1 (Ref)", style=label.style_label_left, color=color.orange, textcolor=color.white, size=size.tiny) : label(na)
-    label _t2b = label.new(_line_end, _tp2, "TP2 (" + str.tostring(tp2_rr, "#.##") + "R)", style=label.style_label_left, color=color.teal, textcolor=color.white, size=size.tiny)
-    [_gbox, _ebox, _sll, _t1l, _t2l, _slb, _t1b, _t2b]
-
-bool ev_arm_long = false
-bool ev_arm_short = false
-bool ev_fill_long = false
-bool ev_fill_short = false
-bool ev_win_tp2 = false
-bool ev_loss_sl = false
-bool ev_expired = false
-bool trade_closed_this_bar = false
-
-if barstate.isconfirmed
-    // 1. Pending state on standard OHLC
-    if state == 1 and bar_index > armed_bar
-        if is_new_htf
-            htf_bars_waiting += 1
-
-        bool filled_now = false
-        bool invalidated_now = false
-        float px_fill = na
-
-        if entry_mode == "Passive Limit (Recommended)"
-            if active_side == 1
-                if std_o <= inv_sl_px or std_o >= inv_tp_px
-                    invalidated_now := true
-                else if std_o <= limit_px
-                    filled_now := true
-                    px_fill := std_o
-                else if std_l <= limit_px
-                    filled_now := true
-                    px_fill := limit_px
-                else if std_l <= inv_sl_px or std_h >= inv_tp_px
-                    invalidated_now := true
-            else
-                if std_o >= inv_sl_px or std_o <= inv_tp_px
-                    invalidated_now := true
-                else if std_o >= limit_px
-                    filled_now := true
-                    px_fill := std_o
-                else if std_h >= limit_px
-                    filled_now := true
-                    px_fill := limit_px
-                else if std_h >= inv_sl_px or std_l <= inv_tp_px
-                    invalidated_now := true
-        else
-            // 5m Reclaim Confirm (GPT Spec A):
-            // Previous bar closed after reclaiming edge -> enter at this bar's standard open if inside band
-            if reclaim_armed
-                bool in_band = active_side == 1 ? (std_o >= limit_px and std_o <= limit_px + reclaim_band * sig_atr) : (std_o <= limit_px and std_o >= limit_px - reclaim_band * sig_atr)
-                bool sl_broken = active_side == 1 ? (std_o <= struct_sl_anchor) : (std_o >= struct_sl_anchor)
-                if in_band and not sl_broken
-                    filled_now := true
-                    px_fill := std_o
-                else
-                    invalidated_now := true
-            else
-                // Check if parent SL or TP broken before first touch, or first touch fails reclaim
-                bool pre_inv = active_side == 1 ? (std_l <= struct_sl_anchor or std_h >= inv_tp_px) : (std_h >= struct_sl_anchor or std_l <= inv_tp_px)
-                bool touched = active_side == 1 ? (std_l <= limit_px) : (std_h >= limit_px)
-                if pre_inv
-                    invalidated_now := true
-                else if touched
-                    bool reclaimed = active_side == 1 ? (std_c > limit_px) : (std_c < limit_px)
-                    if reclaimed
-                        reclaim_armed := true
-                    else
-                        invalidated_now := true
-
-        if invalidated_now
-            f_close_drawings(keep_history, bar_index)
-            ev_expired := true
-            last_event := "INVALIDATED"
-            last_event_time := time_close
-            state := 0
-            active_side := 0
-            armed_bar := na
-            htf_bars_waiting := 0
-            reclaim_armed := false
-            limit_px := na
-            inv_sl_px := na
-            inv_tp_px := na
-            fill_px := na
-            sl_px := na
-            tp1_px := na
-            tp2_px := na
-            trade_risk_pts := na
-            trade_risk_atr := na
-        else if filled_now
-            float raw_d = active_side == 1 ? (px_fill - struct_sl_anchor) : (struct_sl_anchor - px_fill)
-            float clamped_d = math.max(min_risk_atr * sig_atr, math.min(max_risk_atr * sig_atr, raw_d))
-            float live_sl = px_fill - active_side * clamped_d
-            float live_tp1 = px_fill + active_side * clamped_d * tp1_rr
-            float live_tp2 = px_fill + active_side * clamped_d * tp2_rr
-
-            bool same_bar_sl = active_side == 1 ? (std_l <= live_sl) : (std_h >= live_sl)
-            hist_filled += 1
-            if same_bar_sl
-                f_close_drawings(keep_history, bar_index)
-                hist_losses += 1
-                ev_loss_sl := true
-                trade_closed_this_bar := true
-                last_event := active_side == 1 ? "FILL+SL LONG" : "FILL+SL SHORT"
-                last_event_time := time_close
-                state := 0
-                active_side := 0
-                armed_bar := na
-                htf_bars_waiting := 0
-                reclaim_armed := false
-                limit_px := na
-                inv_sl_px := na
-                inv_tp_px := na
-                fill_px := na
-                sl_px := na
-                tp1_px := na
-                tp2_px := na
-                trade_risk_pts := na
-                trade_risk_atr := na
-            else
-                state := 2
-                reclaim_armed := false
-                fill_px := px_fill
-                sl_px := live_sl
-                tp1_px := live_tp1
-                tp2_px := live_tp2
-                trade_risk_pts := clamped_d
-                trade_risk_atr := clamped_d / sig_atr
-                if active_side == 1
-                    ev_fill_long := true
-                    last_event := "OPEN LONG"
-                    last_event_time := time_close
-                else
-                    ev_fill_short := true
-                    last_event := "OPEN SHORT"
-                    last_event_time := time_close
-                int x_end = math.max(bar_index + line_extend_bars, armed_bar + box_bars_fwd)
-                if not na(sl_line)
-                    line.set_xy1(sl_line, armed_bar, sl_px)
-                    line.set_xy2(sl_line, x_end, sl_px)
-                if not na(sl_lbl)
-                    label.set_xy(sl_lbl, x_end, sl_px)
-                if not na(tp1_line)
-                    line.set_xy1(tp1_line, armed_bar, tp1_px)
-                    line.set_xy2(tp1_line, x_end, tp1_px)
-                if not na(tp1_lbl)
-                    label.set_xy(tp1_lbl, x_end, tp1_px)
-                if not na(tp2_line)
-                    line.set_xy1(tp2_line, armed_bar, tp2_px)
-                    line.set_xy2(tp2_line, x_end, tp2_px)
-                if not na(tp2_lbl)
-                    label.set_xy(tp2_lbl, x_end, tp2_px)
-        else if htf_bars_waiting >= mit_bars and not reclaim_armed
-            f_close_drawings(keep_history, bar_index)
-            ev_expired := true
-            last_event := "EXPIRED"
-            last_event_time := time_close
-            state := 0
-            active_side := 0
-            armed_bar := na
-            htf_bars_waiting := 0
-            reclaim_armed := false
-            limit_px := na
-            inv_sl_px := na
-            inv_tp_px := na
-            fill_px := na
-            sl_px := na
-            tp1_px := na
-            tp2_px := na
-            trade_risk_pts := na
-            trade_risk_atr := na
-
-    // 2. Open trade state on standard OHLC
-    else if state == 2
-        int live_end = bar_index + line_extend_bars
-        if not na(sl_line)
-            line.set_x2(sl_line, live_end)
-        if not na(sl_lbl)
-            label.set_x(sl_lbl, live_end)
-        if not na(tp1_line)
-            line.set_x2(tp1_line, live_end)
-        if not na(tp1_lbl)
-            label.set_x(tp1_lbl, live_end)
-        if not na(tp2_line)
-            line.set_x2(tp2_line, live_end)
-        if not na(tp2_lbl)
-            label.set_x(tp2_lbl, live_end)
-
-        bool sl_hit = active_side == 1 ? (std_l <= sl_px) : (std_h >= sl_px)
-        bool tp2_hit = active_side == 1 ? (std_h >= tp2_px) : (std_l <= tp2_px)
-
-        if sl_hit
-            f_close_drawings(keep_history, bar_index)
-            hist_losses += 1
-            ev_loss_sl := true
-            trade_closed_this_bar := true
-            last_event := active_side == 1 ? "SL LONG" : "SL SHORT"
-            last_event_time := time_close
-            state := 0
-            active_side := 0
-            armed_bar := na
-            htf_bars_waiting := 0
-            limit_px := na
-            inv_sl_px := na
-            inv_tp_px := na
-            fill_px := na
-            sl_px := na
-            tp1_px := na
-            tp2_px := na
-            trade_risk_pts := na
-            trade_risk_atr := na
-        else if tp2_hit
-            f_close_drawings(keep_history, bar_index)
-            hist_wins += 1
-            ev_win_tp2 := true
-            trade_closed_this_bar := true
-            last_event := active_side == 1 ? "TP2 LONG" : "TP2 SHORT"
-            last_event_time := time_close
-            state := 0
-            active_side := 0
-            armed_bar := na
-            htf_bars_waiting := 0
-            limit_px := na
-            inv_sl_px := na
-            inv_tp_px := na
-            fill_px := na
-            sl_px := na
-            tp1_px := na
-            tp2_px := na
-            trade_risk_pts := na
-            trade_risk_atr := na
-
-    // 3. Arm new 1h C2a setup on standard OHLC
-    bool can_arm = (not trade_closed_this_bar) and ((state == 0) or (state == 1 and overlap_mode == "Replace Pending"))
-    if can_arm and (raw_sig_bull or raw_sig_bear)
-        if state == 1
-            f_close_drawings(keep_history, bar_index)
-
-        int new_side = raw_sig_bull ? 1 : -1
-        float zt = htf_zt
-        float zb = htf_zb
-        float anchor = htf_anc
-        float s_atr = htf_atr
-        float s_close = htf_close
-
-        float gap_h = math.max(zt - zb, 1e-9)
-        float frac = entry_depth_pct / 100.0
-        float raw_lim = new_side == 1 ? (zt - frac * gap_h) : (zb + frac * gap_h)
-        float eff_lim = new_side == 1 ? math.min(raw_lim, s_close) : math.max(raw_lim, s_close)
-
-        float raw_risk = new_side == 1 ? (eff_lim - anchor) : (anchor - eff_lim)
-        float eff_risk = math.max(min_risk_atr * s_atr, math.min(max_risk_atr * s_atr, raw_risk))
-        float eff_sl = eff_lim - new_side * eff_risk
-        float eff_tp1 = eff_lim + new_side * eff_risk * tp1_rr
-        float eff_tp2 = eff_lim + new_side * eff_risk * tp2_rr
-
-        float r_ref = new_side == 1 ? math.max(0.60 * s_atr, math.min(2.80 * s_atr, s_close - anchor)) : math.max(0.60 * s_atr, math.min(2.80 * s_atr, anchor - s_close))
-        float eff_inv_sl = new_side == 1 ? zb : zt
-        float eff_inv_tp = s_close + new_side * 2.50 * r_ref
-
-        state := 1
-        setup_source_close_time := htf_close_time
-        hist_armed += 1
-        active_side := new_side
-        armed_bar := bar_index
-        htf_bars_waiting := 0
-        reclaim_armed := false
-        sig_atr := s_atr
-        fvg_top := zt
-        fvg_bot := zb
-        struct_sl_anchor := anchor
-        limit_px := eff_lim
-        inv_sl_px := eff_inv_sl
-        inv_tp_px := eff_inv_tp
-        fill_px := na
-        sl_px := eff_sl
-        tp1_px := eff_tp1
-        tp2_px := eff_tp2
-        trade_risk_pts := eff_risk
-        trade_risk_atr := eff_risk / s_atr
-
-        [gb, eb, sll, t1l, t2l, slb, t1b, t2b] = f_draw_setup(new_side, zt, zb, eff_lim, eff_sl, eff_tp1, eff_tp2, bar_index, bar_index + box_bars_fwd)
-        golden_box := gb
-        entry_box := eb
-        sl_line := sll
-        tp1_line := t1l
-        tp2_line := t2l
-        sl_lbl := slb
-        tp1_lbl := t1b
-        tp2_lbl := t2b
-
-        if new_side == 1
-            ev_arm_long := true
-            last_event := "ARM LONG"
-            last_event_time := time_close
-        else
-            ev_arm_short := true
-            last_event := "ARM SHORT"
-            last_event_time := time_close
-
-// ==========================================
-// --- D. PLOTS & POSITION SIZING CALC
-// ==========================================
-
-plotshape(ev_arm_long, title="Arm Long FVG", style=shape.triangleup, location=location.belowbar, color=color.new(color.green, 0), size=size.small, text="FVG L")
-plotshape(ev_arm_short, title="Arm Short FVG", style=shape.triangledown, location=location.abovebar, color=color.new(color.red, 0), size=size.small, text="FVG S")
-plotshape(ev_fill_long, title="Filled Long", style=shape.circle, location=location.belowbar, color=color.lime, size=size.tiny)
-plotshape(ev_fill_short, title="Filled Short", style=shape.circle, location=location.abovebar, color=color.fuchsia, size=size.tiny)
-
-risk_budget_usd = acct_size * (risk_pct / 100.0)
-quote_to_usd_rate = syminfo.currency == "USD" ? 1.0 : request.currency_rate(syminfo.currency, currency.USD, true)
-loss_per_unit = not na(trade_risk_pts) and not na(quote_to_usd_rate) ? (trade_risk_pts * syminfo.pointvalue * contract_mult * quote_to_usd_rate) : na
-raw_units = (not na(loss_per_unit) and loss_per_unit > 0) ? (risk_budget_usd / loss_per_unit) : na
-rounded_units = not na(raw_units) ? (math.floor(raw_units / lot_step) * lot_step) : na
-estimated_cash_risk = not na(rounded_units) and not na(loss_per_unit) ? rounded_units * loss_per_unit : na
-size_str = na(rounded_units) ? "Unavailable" : (rounded_units < min_lot ? "Below broker minimum" : str.tostring(rounded_units, "#.##") + " units (estimate)")
-cash_risk_str = na(estimated_cash_risk) ? "—" : (rounded_units < min_lot ? "Below minimum; check broker rules" : "$" + str.tostring(estimated_cash_risk, "#.##") + " before costs")
-
-f_timeframe_label(string _tf) =>
-    int tf_sec = timeframe.in_seconds(_tf)
-    string tf_label = _tf
-    if not na(tf_sec)
-        if tf_sec >= 86400 and tf_sec % 86400 == 0
-            tf_label := str.tostring(int(tf_sec / 86400)) + "d"
-        else if tf_sec >= 3600 and tf_sec % 3600 == 0
-            tf_label := str.tostring(int(tf_sec / 3600)) + "h"
-        else if tf_sec >= 60 and tf_sec % 60 == 0
-            tf_label := str.tostring(int(tf_sec / 60)) + "m"
-    tf_label
-
-// ==========================================
-// --- E. SOURCE RECEIPT DASHBOARD
-// ==========================================
-
-// Display-only helpers. The source values come from the completed signal bar.
-f_receipt_stamp(int stamp) =>
-    na(stamp) ? "Unavailable" : str.format_time(stamp, "yyyy-MM-dd HH:mm", syminfo.timezone)
-
-f_receipt_wrap(string value, int limit) =>
-    string result = ""
-    array<string> paragraphs = str.split(value, "\n")
-    for p = 0 to array.size(paragraphs) - 1
-        if p > 0
-            result += "\n"
-        string line = ""
-        array<string> words = str.split(array.get(paragraphs, p), " ")
-        for w = 0 to array.size(words) - 1
-            string word = array.get(words, w)
-            if line != "" and str.length(line) + 1 + str.length(word) > limit
-                result += line + "\n"
-                line := word
-            else
-                line += (line == "" ? "" : " ") + word
-        result += line
-    result
-
-f_receipt_event(string event_code) =>
-    switch event_code
-        "ARM LONG" => "Long setup armed"
-        "ARM SHORT" => "Short setup armed"
-        "OPEN LONG" => "Long modeled fill"
-        "OPEN SHORT" => "Short modeled fill"
-        "FILL+SL LONG" => "Long modeled fill and stop on one bar"
-        "FILL+SL SHORT" => "Short modeled fill and stop on one bar"
-        "SL LONG" => "Long model stop"
-        "SL SHORT" => "Short model stop"
-        "TP2 LONG" => "Long model main target"
-        "TP2 SHORT" => "Short model main target"
-        "EXPIRED" => "Setup expired before fill"
-        "INVALIDATED" => "Setup invalidated before fill"
-        => "No recorded event"
-
-f_receipt_row(table panel, int row, string label_text, string value_text) =>
-    table.cell(panel, 0, row, label_text, bgcolor=color.rgb(38, 51, 68), text_color=color.white, text_size=size.small, text_halign=text.align_left)
-    table.cell(panel, 1, row, f_receipt_wrap(value_text, 38), bgcolor=color.rgb(20, 29, 40), text_color=color.white, text_size=size.small, text_halign=text.align_left)
-
-var table receipt_panel = table.new(position.bottom_right, 2, dashboard_view == "Detail" ? 14 : 7, border_width=1, border_color=color.new(color.gray, 60))
-if barstate.islast and show_dashboard
-    bool example_rules = (
-        signal_tf == "60" and fvg_min_atr == 0.30 and atr_len == 14 and
-        use_rvol and vol_len == 20 and rvol_thresh == 1.50 and rvol_lookback2 and fail_closed_vol and
-        entry_mode == "Passive Limit (Recommended)" and entry_depth_pct == 0.0 and reclaim_band == 0.25 and mit_bars == 16 and
-        sl_buffer_atr == 0.20 and min_risk_atr == 0.50 and max_risk_atr == 2.50 and
-        tp1_rr == 1.50 and tp2_rr == 2.50 and overlap_mode == "Ignore While Active"
-    )
-    string chart_note = not chart.is_standard ? "Nonstandard chart; timing may differ" : timeframe.period == "5" ? "5m interval; confirm candle style" : "Outside the 5m example"
-    string profile_note = example_rules ? "Example model settings" : "Custom model settings"
-    string chart_text = f_timeframe_label(timeframe.period) + " chart / " + f_timeframe_label(signal_tf) + " source\n" + chart_note + " · " + profile_note
-    string state_text = state == 0 ? "No active setup" : state == 1 ? (active_side == 1 ? "Long setup waiting" : "Short setup waiting") : (active_side == 1 ? "Long modeled fill active" : "Short modeled fill active")
-    string next_text = "Wait for a new completed source candle."
-    if state == 1
-        if entry_mode == "Passive Limit (Recommended)"
-            next_text := "Wait for the entry level. The setup can cancel before a modeled fill."
-        else if reclaim_armed
-            next_text := "The next chart bar must open in the allowed band."
-        else
-            next_text := "Wait for a touch and a close back to the trade side."
-        next_text += " " + str.tostring(math.max(0, mit_bars - htf_bars_waiting)) + " source bars left."
-    else if state == 2
-        next_text := "The model tracks the stop or main target. No broker order is placed."
-    string source_text = "Latest source close " + f_receipt_stamp(htf_close_time) + " " + syminfo.timezone
-    if state != 0
-        source_text += "\nSetup source close " + f_receipt_stamp(setup_source_close_time)
-    string now_vol = htf_vol_ok ? str.tostring(htf_rv_now, "#.##") + "×" : "unavailable"
-    string prev_vol = htf_prev_vol_ok ? str.tostring(htf_rv_prev, "#.##") + "×" : "unavailable"
-    string vol_result = not use_rvol ? "Filter off" : not htf_vol_ok ? (fail_closed_vol ? "Unavailable; blocks setup" : "Unavailable; allowed by setting") : htf_rvol >= rvol_thresh ? "Pass" : "Below threshold"
-    string volume_text = "Latest " + now_vol
-    if rvol_lookback2
-        volume_text += " · previous " + prev_vol
-    volume_text += "\n" + vol_result + (use_rvol ? " · needs " + str.tostring(rvol_thresh, "#.##") + "×" : "")
-    string selected_ratio = not use_rvol ? "Filter disabled" : not htf_vol_ok ? "No current ratio" : rvol_lookback2 and htf_prev_vol_ok and htf_rv_prev > htf_rv_now ? "Previous ratio selected" : "Latest ratio selected"
-    volume_text += "\n" + selected_ratio + " · " + str.tostring(vol_len) + "-bar average"
-    string checks_text = "Source history unavailable"
-    if not na(htf_bull_gap_atr) and not na(htf_bear_gap_atr)
-        string up_gap = htf_bull_gap_atr <= 0 ? "no gap" : htf_bull_gap_atr >= fvg_min_atr ? "pass" : "below min"
-        string down_gap = htf_bear_gap_atr <= 0 ? "no gap" : htf_bear_gap_atr >= fvg_min_atr ? "pass" : "below min"
-        checks_text := "Up gap " + str.tostring(htf_bull_gap_atr, "#.##") + " ATR · " + up_gap + " · middle up " + (htf_bull_middle_dir ? "yes" : "no")
-        checks_text += "\nDown gap " + str.tostring(htf_bear_gap_atr, "#.##") + " ATR · " + down_gap + " · middle down " + (htf_bear_middle_dir ? "yes" : "no")
-        checks_text += "\nMinimum gap " + str.tostring(fvg_min_atr, "#.##") + " ATR"
-    string plan_text = state == 0 ? "No active plan" : (state == 1 ? "Planned entry " + str.tostring(limit_px, format.mintick) : "Modeled fill " + str.tostring(fill_px, format.mintick))
-    if state != 0
-        plan_text += "\nStop " + str.tostring(sl_px, format.mintick) + " · main target " + str.tostring(tp2_px, format.mintick)
-    string risk_text = "No active size estimate"
-    if state != 0
-        risk_text := "$" + str.tostring(risk_budget_usd, "#.##") + " intended budget\n"
-        risk_text += na(rounded_units) ? "Size unavailable; check currency and contract inputs" : rounded_units < min_lot ? "Below configured broker minimum" : size_str + "\nEstimated stop loss " + cash_risk_str
-        risk_text += "\nVerify broker units and costs."
-    string event_text = f_receipt_event(last_event)
-    if not na(last_event_time)
-        event_text += "\n" + f_receipt_stamp(last_event_time) + " " + syminfo.timezone
-    f_receipt_row(receipt_panel, 0, "QSS C2a", std_sym)
-    f_receipt_row(receipt_panel, 1, "Chart / source", chart_text)
-    f_receipt_row(receipt_panel, 2, "Model state", state_text + "\n" + next_text)
-    f_receipt_row(receipt_panel, 3, "Source close", source_text)
-    f_receipt_row(receipt_panel, 4, "Volume", volume_text)
-    if dashboard_view == "Detail"
-        f_receipt_row(receipt_panel, 5, "Latest checks", checks_text)
-        f_receipt_row(receipt_panel, 6, "Plan only", plan_text)
-        f_receipt_row(receipt_panel, 7, "Risk estimate", risk_text)
-        f_receipt_row(receipt_panel, 8, "Last event", event_text)
-        f_receipt_row(receipt_panel, 9, "Volume basis", "Each ratio uses its own " + str.tostring(vol_len) + "-bar average, including that source bar. A missing current volume can block setup even when the previous ratio is available.")
-        f_receipt_row(receipt_panel, 10, "Other levels", state == 0 ? "No active plan" : "Reference target " + str.tostring(tp1_px, format.mintick) + "\nStop distance " + str.tostring(trade_risk_atr, "#.##") + " source ATR")
-        f_receipt_row(receipt_panel, 11, "Before fill", state == 1 ? "Invalidation edge " + str.tostring(inv_sl_px, format.mintick) + " · extension " + str.tostring(inv_tp_px, format.mintick) : "No pending setup")
-        f_receipt_row(receipt_panel, 12, "Price basis", "Standard OHLC used for model prices. A modeled fill is an inference from bars. Real execution can differ or never occur.")
-        f_receipt_row(receipt_panel, 13, "Evidence", "Historical simulation. Pine/Python parity and live results remain unverified. Alerts are messages.")
-    else
-        f_receipt_row(receipt_panel, 5, state == 0 ? "Latest checks" : "Plan / risk", state == 0 ? checks_text : plan_text + "\n" + risk_text)
-        f_receipt_row(receipt_panel, 6, "Last event", event_text)
-
-// ==========================================
-// --- F. BAR-CONFIRMED ALERTS
-// ==========================================
-
-alertcondition(ev_arm_long, title="C2a Model Setup Armed Long", message="QSS FVG C2a MODEL SETUP ARMED LONG on {{exchange}}:{{ticker}} ({{interval}})")
-alertcondition(ev_arm_short, title="C2a Model Setup Armed Short", message="QSS FVG C2a MODEL SETUP ARMED SHORT on {{exchange}}:{{ticker}} ({{interval}})")
-alertcondition(ev_fill_long or ev_fill_short, title="C2a Modeled Fill (Not Broker)", message="QSS FVG C2a MODELED FILL (NOT BROKER) on {{exchange}}:{{ticker}} ({{interval}})")
-alertcondition(ev_win_tp2, title="C2a Model Main Target Detected", message="QSS FVG C2a MODEL MAIN TARGET DETECTED on {{exchange}}:{{ticker}} ({{interval}})")
-alertcondition(ev_loss_sl, title="C2a Model Stop Detected", message="QSS FVG C2a MODEL STOP DETECTED on {{exchange}}:{{ticker}} ({{interval}})")
-
-if ev_arm_long
-    alert("QSS FVG MODEL SETUP ARMED LONG | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Size " + size_str, alert.freq_once_per_bar_close)
-
-if ev_arm_short
-    alert("QSS FVG MODEL SETUP ARMED SHORT | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Size " + size_str, alert.freq_once_per_bar_close)
-
-if ev_fill_long
-    alert("QSS FVG MODELED FILL LONG (NOT BROKER ORDER) | " + syminfo.tickerid + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick), alert.freq_once_per_bar_close)
-
-if ev_fill_short
-    alert("QSS FVG MODELED FILL SHORT (NOT BROKER ORDER) | " + syminfo.tickerid + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick), alert.freq_once_per_bar_close)
-
-if ev_win_tp2 or ev_loss_sl or ev_expired
-    alert("QSS FVG MODEL EVENT: " + last_event + " | " + syminfo.tickerid + " | not a broker event", alert.freq_once_per_bar_close)
+```text
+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
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ### README_qss_c2a_source_receipt.md
 
@@ -8534,73 +4714,68 @@ Later, with separate authorization, compare timestamped Pine and Python events u
 
 ### qss_c2a_source_receipt_practice.html
 
-```html
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QSS C2a source receipt practice</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#101923;color:#eef4fa;font:16px/1.55 system-ui,sans-serif}main{max-width:790px;margin:auto;padding:26px 16px 50px}h1,h2{line-height:1.2}h1{font-size:clamp(2rem,5vw,3rem);margin:.2em 0}h2{font-size:1.35rem;margin:0 0 10px}.tag{color:#8de0d0;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700}.muted{color:#c0d0df}.card{background:#1a2836;border:1px solid #405568;border-radius:14px;padding:18px;margin:16px 0}.steps{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}button,select{font:inherit;color:#eef4fa;background:#101923;border:1px solid #657b90;border-radius:8px;padding:8px 12px}button{cursor:pointer}button[aria-current=step]{border-color:#8de0d0;color:#8de0d0;background:#233d42}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #ffcf78;outline-offset:3px}button:disabled{opacity:.5;cursor:default}select{display:block;width:100%;margin:7px 0 12px}.panel{border:1px solid #657b90;border-radius:8px;overflow:hidden}.row{display:grid;grid-template-columns:minmax(95px,1fr) 3fr;border-bottom:1px solid #405568}.row:last-child{border:0}.row strong,.row span{padding:9px;white-space:pre-line;overflow-wrap:anywhere}.row strong{background:#26384a}.row span{background:#14202d}.callout{border-left:4px solid #8de0d0;background:#223942;padding:12px 14px;border-radius:5px;margin-top:12px}.small{font-size:.9rem}
-</style>
-</head>
-<body><main>
-<div class="tag">QSS · fictional chart practice</div>
-<h1>Read a source receipt</h1>
-<p class="muted">Practice separating the latest source candle, an active setup and the last model event. These examples use invented values and send no orders.</p>
-<section class="card">
-<h2>Two clocks and a volume check</h2>
-<p>A 5-minute chart shows short candles. The example model examines completed 1-hour source candles. A source close can be newer than the last event. An active setup keeps the source time that created it.</p>
-<p class="muted small">Relative volume compares a source candle's volume with its own 20-candle average. With the example two-bar rule, either the latest or preceding ratio can meet 1.50×. The latest volume must still be usable when the missing-volume guard is on.</p>
-</section>
-<section class="card">
-<div class="tag">Choose a moment</div>
-<div id="steps" class="steps" aria-label="Practice moments"></div>
-<h2 id="title"></h2>
-<p id="context" class="muted"></p>
-<div id="panel" class="panel" aria-label="Fictional source receipt"></div>
-</section>
-<section class="card">
-<h2>What does the panel establish?</h2>
-<label for="choice">Choose an observation</label>
-<select id="choice"><option value="">Select an observation</option></select>
-<button id="reveal" disabled>Show explanation</button>
-<div id="feedback" class="callout" aria-live="polite" hidden></div>
-<div class="steps"><button id="previous">Previous</button><button id="next">Next</button></div>
-</section>
-<section class="card">
-<h2>Read the actual indicator</h2>
-<p>Read the model state first, then compare the source and event timestamps. Check which volume ratio was selected. A passing volume check alone does not create a setup. Other pattern and state conditions also apply.</p>
-<p class="muted small">A modeled fill is inferred from price bars. Actual execution, costs and risk can differ. The indicator does not place broker orders.</p>
-</section>
-</main>
-<script>
-const scenes=[
- {name:'Older event',context:'The panel has a recent source candle and an older modeled stop.',state:'No active setup',source:'Latest source close 14:00',volume:'Latest 1.10× · previous 1.70×\nPass · previous selected',event:'Long model stop · 10:05',choices:['The stop happened at 14:00','The stop was recorded at 10:05','A new setup is confirmed'],answer:1,why:'The event timestamp belongs to the modeled stop. The source and volume checks describe a later candle. Passing volume does not establish a new setup.'},
- {name:'Latest volume',context:'The latest source candle has the higher ratio.',state:'No active setup',source:'Latest source close 15:00',volume:'Latest 1.80× · previous 1.20×\nPass · latest selected',event:'Setup expired · 12:15',choices:['The latest ratio passes the volume check','The previous ratio passes','A broker order was filled'],answer:0,why:'The latest ratio exceeds 1.50×. The model still needs its gap, middle-candle and state conditions before it can arm a setup.'},
- {name:'Missing data',context:'The latest volume is unavailable. The example guard blocks new setups when current volume is unavailable.',state:'No active setup',source:'Latest source close 16:00',volume:'Latest unavailable · previous 1.75×\nUnavailable · blocks setup',event:'Setup expired · 12:15',choices:['The prior ratio overrides the guard','The model must enter','The volume guard blocks a new setup'],answer:2,why:'The default gate requires usable current volume. A high preceding ratio alone cannot override that requirement. The result can differ if the user changes the guard setting.'},
- {name:'Waiting setup',context:'A setup armed from the 13:00 source close is still waiting while the latest source candle has advanced.',state:'Long setup waiting',source:'Latest source close 14:00\nSetup source close 13:00',volume:'Latest 1.20× · previous 1.15×\nBelow threshold',event:'Long setup armed · 13:05',choices:['The waiting setup came from the 13:00 source','The latest volume cancels the old setup automatically','A broker fill is confirmed'],answer:0,why:'The setup retains its original source close. The current volume reading describes a later source candle. Waiting, cancellation and modeled fill follow the existing state rules.'}
-];
-const $=id=>document.getElementById(id);let current=0;
-function render(){
- const s=scenes[current];$('title').textContent=(current+1)+' · '+s.name;$('context').textContent=s.context;
- $('panel').replaceChildren();
- for(const [label,value] of [['Model state',s.state],['Source close',s.source],['Volume',s.volume],['Last event',s.event]]){
-  const row=document.createElement('div');row.className='row';const a=document.createElement('strong'),b=document.createElement('span');a.textContent=label;b.textContent=value;row.append(a,b);$('panel').appendChild(row);
- }
- document.querySelectorAll('#steps button').forEach((b,i)=>i===current?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
- $('choice').replaceChildren(new Option('Select an observation',''));s.choices.forEach((v,i)=>$('choice').add(new Option(v,String(i))));
- $('feedback').hidden=true;$('reveal').disabled=true;$('previous').disabled=current===0;$('next').disabled=current===scenes.length-1;
-}
-scenes.forEach((s,i)=>{const b=document.createElement('button');b.textContent=(i+1)+' · '+s.name;b.addEventListener('click',()=>{current=i;render();});$('steps').appendChild(b);});
-$('choice').addEventListener('change',()=>{$('reveal').disabled=$('choice').value==='';$('feedback').hidden=true;});
-$('reveal').addEventListener('click',()=>{const s=scenes[current];$('feedback').textContent=($('choice').value===String(s.answer)?'That matches the example. ':'The example points to “'+s.choices[s.answer]+'”. ')+s.why;$('feedback').hidden=false;});
-$('previous').addEventListener('click',()=>{if(current>0){current--;render();}});$('next').addEventListener('click',()=>{if(current<scenes.length-1){current++;render();}});render();
-</script>
-</body>
-</html>
+<!-- QSS-HISTORY-BLOCK v1 sha256=38490ff84e7b7f4b64c539d9103cfdb51ae40afb954c385d1425b7e12781c0cc -->
+<details>
+<summary>Archived html block · 7635 bytes</summary>
+
+```text
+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
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ## Zone-learning chart inspection status correction · 2026-12-18
 
@@ -8626,171 +4801,96 @@ The base files already appear in earlier sections of this handoff. Copy each bas
 
 ### qss_fvg_guided_decision.patch
 
-```diff
---- qss_fvg_source_receipt_draft.pine
-+++ qss_fvg_guided_decision_draft.pine
-@@ -1,5 +1,5 @@
- //@version=6
--indicator("QSS FVG C2a [Source Receipt Draft]", shorttitle="C2a Guide", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
-+indicator("QSS FVG C2a [Guided Decision Draft]", shorttitle="C2a Guide", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
- 
- // ==========================================
- // --- A. INPUTS
-@@ -487,6 +487,29 @@
-             last_event := "ARM SHORT"
-             last_event_time := time_close
- 
-+// Display-only record of the most recent source review. The state machine
-+// above remains the authority for whether a setup was actually armed.
-+var string source_decision = "No completed source candle reviewed yet"
-+var int source_decision_time = na
-+if barstate.isconfirmed and is_new_htf
-+    source_decision_time := htf_close_time
-+    if ev_arm_long or ev_arm_short
-+        source_decision := "Setup armed. The model now waits for its entry conditions."
-+    else if raw_sig_bull or raw_sig_bear
-+        source_decision := trade_closed_this_bar ? "Pattern matched. The model closed on this chart bar, so no new setup armed." : "Pattern matched. An existing setup or modeled fill prevented a new setup."
-+    else if na(htf_atr) or na(htf_close_time) or na(htf_bull_gap_atr) or na(htf_bear_gap_atr)
-+        source_decision := "More source history is needed to read the pattern."
-+    else if use_rvol and not htf_vol_ok and fail_closed_vol
-+        source_decision := "Volume is unavailable. The volume rule blocks new setups."
-+    else if use_rvol and htf_vol_ok and htf_rvol < rvol_thresh
-+        source_decision := "Volume was below the required level. No new setup armed."
-+    else if htf_bull_gap_atr >= fvg_min_atr and not htf_bull_middle_dir
-+        source_decision := "An upward gap was large enough. The middle candle did not close above its open."
-+    else if htf_bear_gap_atr >= fvg_min_atr and not htf_bear_middle_dir
-+        source_decision := "A downward gap was large enough. The middle candle did not close below its open."
-+    else
-+        source_decision := "No gap met the required size on this source candle."
-+
- // ==========================================
- // --- D. PLOTS & POSITION SIZING CALC
- // ==========================================
-@@ -563,7 +586,7 @@
-     table.cell(panel, 0, row, label_text, bgcolor=color.rgb(38, 51, 68), text_color=color.white, text_size=size.small, text_halign=text.align_left)
-     table.cell(panel, 1, row, f_receipt_wrap(value_text, 38), bgcolor=color.rgb(20, 29, 40), text_color=color.white, text_size=size.small, text_halign=text.align_left)
- 
--var table receipt_panel = table.new(position.bottom_right, 2, dashboard_view == "Detail" ? 14 : 7, border_width=1, border_color=color.new(color.gray, 60))
-+var table receipt_panel = table.new(position.bottom_right, 2, dashboard_view == "Detail" ? 15 : 8, border_width=1, border_color=color.new(color.gray, 60))
- if barstate.islast and show_dashboard
-     bool example_rules = (
-         signal_tf == "60" and fvg_min_atr == 0.30 and atr_len == 14 and
-@@ -617,24 +640,28 @@
-     string event_text = f_receipt_event(last_event)
-     if not na(last_event_time)
-         event_text += "\n" + f_receipt_stamp(last_event_time) + " " + syminfo.timezone
-+    string decision_text = source_decision
-+    if not na(source_decision_time)
-+        decision_text += "\nSource closed " + f_receipt_stamp(source_decision_time) + " " + syminfo.timezone
-     f_receipt_row(receipt_panel, 0, "QSS C2a", std_sym)
-     f_receipt_row(receipt_panel, 1, "Chart / source", chart_text)
-     f_receipt_row(receipt_panel, 2, "Model state", state_text + "\n" + next_text)
-     f_receipt_row(receipt_panel, 3, "Source close", source_text)
-     f_receipt_row(receipt_panel, 4, "Volume", volume_text)
-+    f_receipt_row(receipt_panel, 5, "Source result", decision_text)
-     if dashboard_view == "Detail"
--        f_receipt_row(receipt_panel, 5, "Latest checks", checks_text)
--        f_receipt_row(receipt_panel, 6, "Plan only", plan_text)
--        f_receipt_row(receipt_panel, 7, "Risk estimate", risk_text)
--        f_receipt_row(receipt_panel, 8, "Last event", event_text)
--        f_receipt_row(receipt_panel, 9, "Volume basis", "Each ratio uses its own " + str.tostring(vol_len) + "-bar average, including that source bar. A missing current volume can block setup even when the previous ratio is available.")
--        f_receipt_row(receipt_panel, 10, "Other levels", state == 0 ? "No active plan" : "Reference target " + str.tostring(tp1_px, format.mintick) + "\nStop distance " + str.tostring(trade_risk_atr, "#.##") + " source ATR")
--        f_receipt_row(receipt_panel, 11, "Before fill", state == 1 ? "Invalidation edge " + str.tostring(inv_sl_px, format.mintick) + " · extension " + str.tostring(inv_tp_px, format.mintick) : "No pending setup")
--        f_receipt_row(receipt_panel, 12, "Price basis", "Standard OHLC used for model prices. A modeled fill is an inference from bars. Real execution can differ or never occur.")
--        f_receipt_row(receipt_panel, 13, "Evidence", "Historical simulation. Pine/Python parity and live results remain unverified. Alerts are messages.")
-+        f_receipt_row(receipt_panel, 6, "Latest checks", checks_text)
-+        f_receipt_row(receipt_panel, 7, "Plan only", plan_text)
-+        f_receipt_row(receipt_panel, 8, "Risk estimate", risk_text)
-+        f_receipt_row(receipt_panel, 9, "Last event", event_text)
-+        f_receipt_row(receipt_panel, 10, "Volume basis", "Each ratio uses its own " + str.tostring(vol_len) + "-bar average, including that source bar. A missing current volume can block setup even when the previous ratio is available.")
-+        f_receipt_row(receipt_panel, 11, "Other levels", state == 0 ? "No active plan" : "Reference target " + str.tostring(tp1_px, format.mintick) + "\nStop distance " + str.tostring(trade_risk_atr, "#.##") + " source ATR")
-+        f_receipt_row(receipt_panel, 12, "Before fill", state == 1 ? "Invalidation edge " + str.tostring(inv_sl_px, format.mintick) + " · extension " + str.tostring(inv_tp_px, format.mintick) : "No pending setup")
-+        f_receipt_row(receipt_panel, 13, "Price basis", "Standard OHLC used for model prices. A modeled fill is an inference from bars. Real execution can differ or never occur.")
-+        f_receipt_row(receipt_panel, 14, "Evidence", "Historical simulation. Pine/Python parity and live results remain unverified. Alerts are messages.")
-     else
--        f_receipt_row(receipt_panel, 5, state == 0 ? "Latest checks" : "Plan / risk", state == 0 ? checks_text : plan_text + "\n" + risk_text)
--        f_receipt_row(receipt_panel, 6, "Last event", event_text)
-+        f_receipt_row(receipt_panel, 6, state == 0 ? "Chart key" : "Plan / risk", state == 0 ? "A gap separates the outer candles of a three-candle pattern. Volume compares the source candle with its recent average." : plan_text + "\n" + risk_text)
-+        f_receipt_row(receipt_panel, 7, "Last event", event_text)
- 
- // ==========================================
- // --- F. BAR-CONFIRMED ALERTS
+<!-- QSS-HISTORY-BLOCK v1 sha256=750acc11e465f03605db7f33430a0dc770a1083fbf69a4d89bfbf75f84ac6b38 -->
+<details>
+<summary>Archived diff block · 7191 bytes</summary>
+
+```text
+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
+iPOrj927XuX+/v5XoenHqBccAAA=
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ### qss_zone_focused_receipt.patch
 
-```diff
---- qss_zone_multitimeframe_learning_draft.pine
-+++ qss_zone_focused_receipt_draft.pine
-@@ -1,5 +1,5 @@
- //@version=6
--indicator("QSS Zone Retest Guide [Learning Draft]", shorttitle="QSS ZG Learn", overlay=true, max_labels_count=12)
-+indicator("QSS Zone Retest Guide [Focused Receipt Draft]", shorttitle="Zone Focus", overlay=true, max_labels_count=12)
- 
- // Local research draft. No orders, position tracking, or performance claims.
- // Standard-price zones from completed higher-timeframe candles only.
-@@ -302,6 +302,22 @@
-             bandText := "No eligible confirmed band"
-             originText := "A pivot needs enough source bars and a nonzero band."
-             watchText := "Wait for a confirmed pivot with a usable band."
-+    // Keep the explanation, band, source receipt and preview on the same
-+    // selected event when another lane also has an active wait.
-+    if conflict
-+        bandText := "Multiple bands · no candidate selected"
-+        originText := "No single source band selected"
-+        watchText := "Both directions matched. Wait for a later closed bar."
-+    else if chosenLane >= 0
-+        bandText := array.get(names, chosenLane) + " · " + f_band(chosenLo, chosenHi)
-+        originText := "Pivot " + f_time(chosenPivot) + "\nConfirmed " + f_time(chosenKnown)
-+        if chosenKind == 3
-+            watchText := "Review this candidate and its preview. No order was placed."
-+        else if chosenKind == 2
-+            watchText := chosenDir == 1 ? "Wait for a later touch and close above " + f_price(chosenHi) + " and above the candle open. Cancels below " + f_price(chosenLo) : "Wait for a later touch and close below " + f_price(chosenLo) + " and below the candle open. Cancels above " + f_price(chosenHi)
-+        else
-+            watchText := "This wait ended. A new break is needed before another retest."
-+
-     int countVisible = 0
-     int countWait = 0
-     string waits = ""
-@@ -310,6 +326,10 @@
-         if array.get(waiting, i)
-             countWait += 1
-             waits += (waits == "" ? "" : "\n") + array.get(names, i) + " · " + f_band(array.get(frozenLo, i), array.get(frozenHi, i)) + " · age " + str.tostring(bar_index - array.get(breakBar, i))
-+    if chosenLane >= 0 and countWait > 0
-+        int otherWaits = not conflict and chosenKind == 2 ? countWait - 1 : countWait
-+        if otherWaits > 0
-+            watchText += " · " + str.tostring(otherWaits) + " additional wait(s) listed in Detail."
-     sourceNote := str.tostring(countVisible) + " visible bands · " + str.tostring(countWait) + " active waits"
-     allWaitText := countWait == 0 ? "No active waits" : waits
- 
-@@ -389,8 +409,16 @@
-     color head = color.rgb(38, 51, 68)
-     color body = color.rgb(20, 29, 40)
-     string status = usable ? eventText : "Paused · use a standard 5-minute chart"
-+    bool exampleInputs = boundary == "Wick to body" and leftBars == 3 and rightBars == 3 and atrLength == 14 and widthAtr == 0.20 and waitLimit == 20 and stopBars == 5 and stopPad == 0.10 and targetR == 2.0
-+    string headerNote = usable ? "Study · no orders\n" + (exampleInputs ? "Example inputs" : "Custom inputs") + " · confirm candles" : "Paused · select 5m candles"
-+    if usable and not showMarkers
-+        headerNote += "\nCandidate markers hidden"
-+    if usable and not showZoneLabels
-+        headerNote += "\nSource labels hidden"
-+    if panelView == "Detail"
-+        headerNote := standardSymbol + " · " + boundary + "\n" + headerNote
-     table.cell(panel, 0, 0, "QSS Zone Guide", bgcolor=head, text_color=color.white, text_halign=text.align_left)
--    table.cell(panel, 1, 0, panelView == "Detail" ? standardSymbol + " · " + boundary : "Study · no orders", bgcolor=head, text_color=color.white, text_halign=text.align_left)
-+    table.cell(panel, 1, 0, headerNote, bgcolor=head, text_color=color.white, text_halign=text.align_left)
-     table.cell(panel, 0, 1, "Last closed bar", bgcolor=head, text_color=color.white)
-     table.cell(panel, 1, 1, usable ? f_wrap(closedText, 38) : "Standard 5-minute chart required", bgcolor=body, text_color=color.white, text_halign=text.align_left)
-     table.cell(panel, 0, 2, "What happened", bgcolor=head, text_color=color.white)
-@@ -402,7 +430,7 @@
-     table.cell(panel, 0, 5, "Preview only", bgcolor=head, text_color=color.white)
-     table.cell(panel, 1, 5, f_wrap(usable ? previewText : "Paused", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
-     table.cell(panel, 0, 6, "Chart key", bgcolor=head, text_color=color.white)
--    table.cell(panel, 1, 6, "D / 4h / 1h = source interval\nres = resistance · sup = support\n↑ / ↓ = candidate direction", bgcolor=body, text_color=color.silver, text_halign=text.align_left)
-+    table.cell(panel, 1, 6, "D = daily (purple) · 4h = blue\n1h = teal · source interval\nres = resistance · sup = support\nYellow = highest-priority wait\nBand = event, wait or nearest zone\n↑ / ↓ = candidate direction", bgcolor=body, text_color=color.silver, text_halign=text.align_left)
-     if panelView == "Detail"
-         table.cell(panel, 0, 7, "Source", bgcolor=head, text_color=color.white)
-         table.cell(panel, 1, 7, f_wrap(usable ? originText + "\n" + sourceNote : "Paused", 38), bgcolor=body, text_color=color.silver, text_halign=text.align_left)
+<!-- QSS-HISTORY-BLOCK v1 sha256=5cfc9e12f503c664445d2e2588b19dc01d611949a01f2a162b7c9c26b9403221 -->
+<details>
+<summary>Archived diff block · 5337 bytes</summary>
+
+```text
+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
+M213f/2LJfUoTK6urv4LXiZcG9kUAAA=
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ### README_qss_guided_decision.md
 
@@ -8915,172 +5015,163 @@ These passages support teaching the meaning of a band, the source interval and t
 
 ### qss_guided_decision_walkthrough.html
 
-```html
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QSS guided decision practice</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#101923;color:#eef4fa;font:16px/1.55 system-ui,sans-serif}main{max-width:900px;margin:auto;padding:26px 16px 50px}h1,h2{line-height:1.2}h1{font-size:clamp(2rem,5vw,3rem);margin:.2em 0}h2{font-size:1.35rem;margin:0 0 10px}.tag{color:#8de0d0;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700}.muted{color:#c0d0df}.card{background:#1a2836;border:1px solid #405568;border-radius:14px;padding:18px;margin:16px 0}.steps{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}button,select{font:inherit;color:#eef4fa;background:#101923;border:1px solid #657b90;border-radius:8px;padding:8px 12px}button{cursor:pointer}button[aria-current=step]{border-color:#8de0d0;color:#8de0d0;background:#233d42}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #ffcf78;outline-offset:3px}button:disabled{opacity:.5;cursor:default}select{display:block;width:100%;margin:7px 0 12px}svg{display:block;width:100%;background:#101923;border-radius:9px}.row{display:grid;grid-template-columns:minmax(100px,1fr) 3fr;border-bottom:1px solid #405568}.row:last-child{border:0}.row strong,.row span{padding:9px;white-space:pre-line;overflow-wrap:anywhere}.row strong{background:#26384a}.row span{background:#14202d}.callout{border-left:4px solid #8de0d0;background:#223942;padding:12px 14px;border-radius:5px;margin-top:12px}table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{text-align:left;padding:6px;border-bottom:1px solid #405568}summary{cursor:pointer}.small{font-size:.9rem}
-</style>
-</head>
-<body><main>
-<div class="tag">QSS · fictional practice</div>
-<h1>Why did the model wait?</h1>
-<p class="muted">Read six fictional scenarios, each with three source candles. Decide what the guided panel can explain. This lesson sends no orders.</p>
-<section class="card">
-<h2>Start with three candles</h2>
-<p>Time moves from left to right. The body joins a candle's opening and closing prices. The thin line reaches its high and low. An upward gap exists when the third candle's low is above the first candle's high.</p>
-<p class="muted small">For these examples the source is 1 hour, the chart is 5 minutes, the average movement measure is 2.00 price units, and the minimum gap is 0.30 of that measure. The volume threshold is 1.50 times the average.</p>
-</section>
-<section class="card">
-<div class="tag">Practice moments</div>
-<div id="steps" class="steps" aria-label="Choose a practice moment"></div>
-<h2 id="title"></h2>
-<p id="context" class="muted"></p>
-<svg id="chart" viewBox="0 0 650 290" role="img" aria-labelledby="chartTitle chartDesc"><title id="chartTitle">Three fictional source candles</title><desc id="chartDesc"></desc></svg>
-<p id="gapText" class="small"></p>
-<details><summary>Read exact candle prices</summary><table><thead><tr><th scope="col">Candle</th><th scope="col">Open</th><th scope="col">High</th><th scope="col">Low</th><th scope="col">Close</th></tr></thead><tbody id="prices"></tbody></table></details>
-</section>
-<section class="card">
-<h2>Read the panel</h2>
-<div id="panel"></div>
-<p class="muted small">The source result refers to the completed 1-hour candle. The model state describes what is currently being tracked. A setup can remain active after a later source candle fails.</p>
-</section>
-<section class="card">
-<h2>Choose the explanation</h2>
-<label for="choice">Which statement matches this example?</label>
-<select id="choice"><option value="">Select an observation</option></select>
-<button id="reveal" disabled>Show explanation</button>
-<div id="feedback" class="callout" aria-live="polite" hidden></div>
-<div class="steps"><button id="previous">Previous</button><button id="next">Next</button></div>
-</section>
-<p class="muted small">The examples simplify the model to an upward pattern. A real chart can have different sessions and data. A modeled setup or fill is not a broker order.</p>
-</main>
-<script>
-const base=[[99.6,100,99.4,99.8],[100.1,101.4,99.9,101.2],[101.2,101.5,100.8,101.1]];
-const scenes=[
- {name:'Setup armed',context:'The model was idle when the source was reviewed.',latest:'1.10×',previous:'1.70×',state:'Long setup waiting',result:'Setup armed',choices:['The previous volume ratio passed and the pattern qualified','A broker order was filled','The latest ratio alone passed'],answer:0,why:'The gap is 0.80 ÷ 2.00 = 0.40, above the 0.30 minimum. The middle candle closed above its open. The previous ratio of 1.70× meets the 1.50× threshold. An idle model can arm a waiting setup.'},
- {name:'Small gap',context:'The third candle has a higher low than the first candle’s high, but the separation is smaller.',third:[101.2,101.5,100.3,101.1],latest:'1.80×',previous:'1.20×',state:'No active setup',result:'No gap met the required size',choices:['The gap is large enough','The gap is 0.30 ÷ 2.00 = 0.15, below the minimum','Volume blocked the setup'],answer:1,why:'The 0.30 price-unit separation is only 0.15 of the example movement measure. Volume passes, but the gap is below 0.30 of that measure.'},
- {name:'Middle candle',context:'The middle candle closes below its opening price.',middle:[101.2,101.4,99.9,100.1],latest:'1.80×',previous:'1.20×',state:'No active setup',result:'Middle candle did not close above its open',choices:['The upward gap alone is enough','The volume ratio failed','The middle candle points down'],answer:2,why:'The gap and volume qualify in this example. The middle candle closed at 100.10 after opening at 101.20. The upward pattern also requires the middle candle to close above its open.'},
- {name:'Low volume',context:'The price pattern is the same as in the first example.',latest:'1.20×',previous:'1.30×',state:'No active setup',result:'Volume below required level',choices:['Both ratios are below 1.50×','The previous ratio passes','The model already filled'],answer:0,why:'The higher ratio is 1.30×. With the example threshold at 1.50×, the volume rule blocks a new setup.'},
- {name:'Missing volume',context:'The latest source candle has no usable volume and the missing-volume guard is on.',latest:'Unavailable',previous:'1.70×',state:'No active setup',result:'Volume unavailable',choices:['The previous ratio overrides the guard','The guard blocks a new setup','The price gap has disappeared'],answer:1,why:'The previous ratio is high, but the default rule also requires usable current volume. The guard blocks a new setup. The price gap can still exist.'},
- {name:'Already waiting',context:'An earlier setup is still pending and the overlap setting ignores new patterns while it waits.',latest:'1.10×',previous:'1.70×',state:'Long setup waiting from an earlier source',result:'Pattern matched; existing setup prevented a new setup',choices:['The new pattern replaces the old setup','A new broker order was placed','The existing wait continues under this setting'],answer:2,why:'The source pattern qualifies, but the example overlap setting keeps the existing pending setup. Compare the active setup’s source time with the latest source close.'}
-];
-const $=id=>document.getElementById(id),ns='http://www.w3.org/2000/svg';let current=0;
-function draw(bars){
- const svg=$('chart');while(svg.children.length>2)svg.lastChild.remove();
- const y=p=>254-(p-99.2)/2.6*225;
- function add(tag,attrs,text){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(text!==undefined)n.textContent=text;svg.appendChild(n);}
- for(const p of [99.5,100,100.5,101,101.5]){add('line',{x1:55,x2:630,y1:y(p),y2:y(p),stroke:'#344656'});add('text',{x:47,y:y(p)+4,fill:'#c0d0df','text-anchor':'end','font-size':12},p.toFixed(1));}
- const low=bars[2][2],high=bars[0][1];
- if(low>high){add('rect',{x:55,y:y(low),width:575,height:y(high)-y(low),fill:'#b69bfa','fill-opacity':.23});}
- bars.forEach(([o,h,l,c],i)=>{const x=150+i*200,col=c>=o?'#56c5ad':'#ef827c';add('line',{x1:x,x2:x,y1:y(h),y2:y(l),stroke:col,'stroke-width':3});add('rect',{x:x-18,y:Math.min(y(o),y(c)),width:36,height:Math.max(2,Math.abs(y(o)-y(c))),fill:col,rx:2});add('text',{x,y:278,fill:'#c0d0df','text-anchor':'middle','font-size':14},'Candle '+(i+1));});
- $('chartDesc').textContent='Three fictional candles. The shaded band shows the separation between the first high and third low. Exact prices are in the table.';
-}
-function render(){
- const s=scenes[current],bars=[base[0],s.middle||base[1],s.third||base[2]],gap=bars[2][2]-bars[0][1];
- $('title').textContent=(current+1)+' · '+s.name;$('context').textContent=s.context;draw(bars);
- $('gapText').textContent='Gap '+gap.toFixed(2)+' price units ÷ 2.00 = '+(gap/2).toFixed(2)+' · minimum 0.30';
- $('prices').replaceChildren();bars.forEach((bar,i)=>{const tr=document.createElement('tr');['Candle '+(i+1),...bar.map(v=>v.toFixed(2))].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td);});$('prices').appendChild(tr);});
- $('panel').replaceChildren();
- for(const [label,value] of [['Source close','14:00'],['Model state',s.state],['Volume','Latest '+s.latest+' · previous '+s.previous],['Source result',s.result+'\nSource closed 14:00']]){
-  const row=document.createElement('div');row.className='row';const a=document.createElement('strong'),b=document.createElement('span');a.textContent=label;b.textContent=value;row.append(a,b);$('panel').appendChild(row);
- }
- document.querySelectorAll('#steps button').forEach((b,i)=>i===current?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
- $('choice').replaceChildren(new Option('Select an observation',''));s.choices.forEach((v,i)=>$('choice').add(new Option(v,String(i))));
- $('feedback').hidden=true;$('reveal').disabled=true;$('previous').disabled=current===0;$('next').disabled=current===scenes.length-1;
-}
-scenes.forEach((s,i)=>{const b=document.createElement('button');b.textContent=(i+1)+' · '+s.name;b.addEventListener('click',()=>{current=i;render();});$('steps').appendChild(b);});
-$('choice').addEventListener('change',()=>{$('reveal').disabled=$('choice').value==='';$('feedback').hidden=true;});
-$('reveal').addEventListener('click',()=>{const s=scenes[current];$('feedback').textContent=($('choice').value===String(s.answer)?'That matches the example. ':'The example points to “'+s.choices[s.answer]+'”. ')+s.why;$('feedback').hidden=false;});
-$('previous').addEventListener('click',()=>{if(current>0){current--;render();}});
-$('next').addEventListener('click',()=>{if(current<scenes.length-1){current++;render();}});
-render();
-</script>
-</body>
-</html>
+<!-- QSS-HISTORY-BLOCK v1 sha256=43fb4476d48f9cf0865074a58c0fe1b7a775536060253fe00e5b01d752e3e93c -->
+<details>
+<summary>Archived html block · 10736 bytes</summary>
+
+```text
+H4sIAAAAAAAA/61a627jSHb+76eoVW9AaUzRFGX5Qlka9PTObgLMZRN3dn84BrokliRuUySHRd2i
+NTBvEQRInmP/Z99kniTfOVWkKFmeGSABGhZZl3P9zqWK/enTp0W5TC4efhNl03KXK0Gv44sH+hGJ
+TOejlkpbNKBkhJ+lKqWYLmShVTlqrcpZ965VDadyqUatdaw2eVaULTHN0lKlWLaJo3IxitQ6nqou
+v7giTuMylklXT2WiRj0iUsZlosb//Pgo5qs4UpGI1DTWcZaKvJDTEpsfrsyaiwdd7uj3i/0k23Z1
+/O9xOg8nWRGpoouRl0kW7fZLWczjNPSHEzn9PC+yVRqF73p+7z7oD6dZkhXhO6Vm1zM5nEHSsHeT
+b6963mAg9E6Xatldxa6Wqe5qVcSzl6WMU5DcGgXCe9/Pt0PLQq7KbJjLKCIxAtARREwMsORl0XMX
+wT6JU9VdqHi+ACMvwOiemJLoKpwmcpm3g0It3cF64/bx0KlIe4FaCv8FJA7re15/gDXVEl/4okes
+vFLO91azu0j5kT88bPLuaEuiyhI20rmckqyef4fBUm3LbllA11lWLMNVnqtiKrUyuzdG6lvff/GW
+q1JFFYspGESzF28qi2h/ZGMZ3PVvhsYfYQ+W0FkSR+LdtT8Y3NzZiW4ho3ilw941DFkZr3d3sCrb
+EEzhjFzvo1jnidyFs0Rth/SnuylkHtKf4RwPt42NAW+crMoyS12tEjUt2XxhnC7gzPLE/Wfw8Vr2
+m8Ht5N4/kf2uIfoduR2cLd/9dFVoMMmzGGFQ2NEnWcSyi6mCIoM0e95bkseOO35rShj0+9F1YOmF
+s2y60t014mSSKKvr6eBqCcPsjkf32aokUIb9g4qz2XR2eze0M91sNkOU04KKGXwgsTfaZ4Sfchd6
+g6FVM1IzuUrKF2vtyluTJJt+HpqQ6fn+P1QuuiUPGXPp9fzt5W+6pvLAPeG+yDY1iXkRR0P600UM
+Y6RUZNnVMtXhMk4RwO0eha7bmxUd0Z8VwzptQMXla7Qy9TCRuuxOF3ESWXeFPk8IXRZZOnfNcy7T
+fQUHCDbcLGKwp2BTYV6oLpl1mK1VMUuyjcGvTHcbYFI1qR0FU3DTv7uWLwcGRya5DvwgohBMErit
+glKiZmV4fdDkHIqC/v11cIg7ChmOxGPzDuqo6pZZzsteSsJAA7WJzDWSmH1oeq+Rfe6RfV6Q+Mto
+z+lGJvE8DUnQWoabA/c3nWGxfBpcnl7CAvtTfhcPV7ZQPFzZAkaVYfxAyRwvUbwWSL5aj1pInS2u
+Pf/zNzGLUW2yVCaNwoOlVAV74z8vdiKCROVCiWUWqURsZFx+CQY9LMgrepwpW+N/AVeh422Dpp6q
+FFkg065QcroQm7hcgFqhFHRdFVMlpjKNEqU98TsUwEiJzUKWzM/WRaAAbLFKqC0QHqee+LiItcAe
+jWqpVRppkWaCbam9h6ucKqZiASr5KGlzXQ/Gj6UsyqYYlj9UCkil8cd4SbqulRazIlsK8pooM1FQ
+YSDeSpBZxV/gDS2k3e9okeUqhWcF3sE30/ScF7CnNrvKRZwKCgpRkClAPy61WIAsb0GQeOJ9Klb5
+BtIKZHkoHGssQcikbBFQwEzNEDsEDCEnEJbnZ3Ghy8M8kbb2OPaUYAC1xr/PCtqnFTihKMMKTMY6
+BqR7YoFnl0epDyppcCCQWkBGm3GJCJdzY7Il8rxYKqlXBe8PPN83NhArtEDYQZoymNASLVdLVhML
+fa/vi2yGKVkTMFZbUzpT7Cu9yJKIxfIGvijhJ92UwKp6ZX3/NgpOA+GPFvdQgRTQFf5pXRyNWlyS
+W9UW+8alLZETlYxaHxZZBiPKOoIspda4DqWAKXFDR6MGazzGjeO2bJ3EksXxem4WkfFbgtrNr7Lt
+qEVd0A2MENz7LVFkaCpb8XLelAqFa7KzGz8SW+PA3yk9BXEW5ED5o5HrIwdEI3iPIrTqRx8i0Djs
+tRSvaBQ/kLhWDc792FTNws6oFqGLjhM9frBZzmQPAHFaQdhGD2jaFQ+cjPHD6e2hLOgRKQaRR3YE
+6Q+8EZIuXk19j/A8O/GPCJOzE99km7PjHxDclscVyXBVycN5gRQ3gpOmpUnBV1byq0rrX4NTgIRt
+QhjnLGhxU+GSxw4YOx/jHw8BjQhC04KfGRIlpTQO64wCnzb0uhTs1vYm+EzK1yX6CkH+LeKJ0iZD
+IwxtY5fsxERRskNTPf2sImQxZOVylXPSRmVCzhYUF8hScoYChkChTqU4xpeYkWF+dRDDEjbsSAsu
+DamkhdZIHAQCLT7BNIM7WihmMSoQa2MSlSw5DZdUTmwGRGnjncyYmjsLdEPhIctZlrVMVkBDa/xo
+1kDPbIKT09pKYJZRNPA8VWLuKZlYodZKJi1R9ZfjxwUS+ZEGZnXD1TOFcIZ1WwczcA9URTxsCzyg
+eShVC3k/ilQ6bqaxo9w1bkqDTm0dZytNadA81eyby1KK4/F3+HuYtvQbvnobgnWB0TF+49mu0VIA
+ibKue7mkM1tKIEKZTGzZISQtkOdhtBnQS97TqP/gqrmkRLKUtIUJEmfGH8rbLE4SwmqawUtiUmSf
+gTtuFSqk2e6IwJ3DU0jHqKETHAhHT0/3996Ni+bOxcM1/bl7dp/w7vUw2jND9/wY8AR++W1Am7w7
+fu49Pw8tVWqGlB49XYg9XR+EziOLKYulihzXFoLQ+dhottAkUGzULYANGZogd6kN4s1xKZw0doKb
+//f/cNzKqTRyyyOM+tD5Bg23NQ41cohaxzVp4VQYRrwOn1iail5VjQvCKVylNWxdlXTrOfHDCu3u
+LCYqzvsjk7PY5BGeI8JGcEtPJlmqLFXn2cUJfUNHD3ez2Bmj1M3CnS/+/jfTXYzweu27jS6Iewnb
+X9g0hoBI6jxDvRmJzRuoBaPGzSys9TQCoSEx9kNLokrTbFDvgYG6H+GejX1kXEZIhQ0BNmtgY27P
+eXEPbqe4IG1OnN7s7wB36i6ph4PhqNVDb5S+avN++vE/TaPnCoSlgYjKJcufkrE4BoF2x2Xq4SuU
+9i1KGyC6ewWioAmi77IqnbNqBwRhgly0VEaQQv2wiguKRhxSTiFlfZnguIXskGar+cJiotkSNr3c
+G0BHZSxRN5DY8yeDST5Nq8iagOSqIdQ7QIipcnnuUkd6YqwsRTEjTqYXrdPWq+bWE5Yro1UfjG+F
+N3Ke7WqbQPi2CczTDPAatBXdCrT1CQPeNcub7q2zk///490jYflUSEmVBTsJplNfN440Jsap3jZd
+fpRWqA+oE8SxFfgErEWUbdKDd4PjBEHpyNIzmQgtWXpU438uKZSC7eXbTqU+09E4GcrsPa5VUEpn
+Fdq1RWeTOArcOTMdQQHNphX7BAfm+FSxiu0RDXsEFYdmRqjUa9aD4JWz+7/K2VVQMd7qQE7QuiRN
+736VoTdmtyFZFdV6kyOtB09yqgmYyrucMmWCSo/O2VaGc5nfpkFDgk+ApIYn/mzO8YdAPZwTyWUs
+hzmmVhBbJTZVUHZN1eZMev421nx4P+sOW7GOW1fK1WkmVtzQVawOR10m17XD8xVBh5NNw1P/mso1
+cE/7f6Z8/5K7Vk0qb5RwW9pwZi7iyMKVZarSL8v32kS1OwmOFGikNPWwea7g+uhsuj3hGp/WKnuR
+atxyHEbWmPaQYY1qwu8tEasiXklItViX1AHyTcqRk99b0NVtUO1l1HMolMR0QOGWiKooU0HMRtUN
+D0lPRkzAB8u40sfzNCPRSSAbsHRaiumoXTIn/X9r1syNlGwIyDA84OCPNk2Yo000NIrXXQj7A9ak
+TNf07DFUGuLDHTiWTC1MKKwqLLznZa+6O15dQalmTuLzF7I4XZFrU1rOKdma7mw2tzF22lc2qm0V
+9aeO+KxwzrErrAiV7yxQPuDYSwmL748aIcX9lGVMN0zVTeGrwKd8DkBd1M39b0c4J42jbLqiRsGb
+q/LrhHuGr3b/FLXjqOOmeuQsyjIPr642m4236XtZMb8KfN+nWxOHPldVcB/5w4vZKjUn36iQm/ZE
+FrqzvxD2JLGej37bdvhw5HSGjLE2Bj2+tQcFL1HpvFyMgw6N0oX+B5rxcByHsdqdYUVpN8pH42Bw
+3W3nXfQLQecq8G6+CIIBVtQSyChql3LuwhOFdilMOnuzPR3VGk8RUKWySn/32E6xUs47Q5zB22bx
+02d3/UwN0feTv+DM6GFdAX+2mWynk3pwwXs8x/CvamNxZxjP2sTuN6MRgWYWpyrCOhr6YD+40vOQ
+lKRElEasZjvtDF8uxIFzTlzpOMc9L/dE9GSOcYPnzp40dOhy1nH32144GLjbILzp++6uF+7aecfd
+BeaXPlp8RnC+619f3wxunJfOkPeSGLQ3vL51d7z08tqlioal5tshgsJ8DEgRboUTOpAWY/U1vhP2
+ghc398rs9/FWRe1eh5UwCqCsjggCT8Ez/rmURc27//zUAwYFDIU1Y5qw2hQwMUsEZUgiTHdc871i
+cDtw7ffZXZu3dO28lXhycz+ZSZIO7137AcwJvaD/wkIRaw/m/VpOF+32U+Yu3MSdPrtxZzS2yNiO
+egP/Mv4C+EZuTUbT8Sj70nk3uJkOZATt36nZXXA7dYYnpt+S5bfG7gtr96S2Oyi5jnk236adsF+5
+oFZ42+3dQeVvZbnwcE5o79oZCLWnnUr//k2lvlkjt+3A5Uc50by8y8utPYhpsQ2DU1+DR3B79wte
+Nq3giaOvX1zH3FUK57IdX7KvKSiroKZbVadzBHTn9Hq2/nLCyXIh6WvJhGoTGqCNPj0LTlS5UarZ
+L9afHsy5kz9AfM33r+b+kjs622Hy/aXnDC9eDnkJaQZ5vN3ISiNzw/Fks9izSzgZPdFtCoDqas8Y
+469/5ZEejTBvOxA8P7uo2w2gd48wDuPwFfSJYdqWHax46dAnLedSe1Tlh2RNU9ZPtmjPjg8PydUw
+sHfWp7b/A6qLc4nJOjwDYtb4ttE4q8KlWHkVdI4XQ7LqswedDB3D0Nga/Gyp/WAzOHL0cZThrRlf
+ZfFG6oWRCtSEpxOAuZ7ngQTAnrfXo/G6IVvnueayPtCP3qYfgX4ZHVloPSyLoxRcRgzppoZH08UB
+8XyRfdYCzRz+xBezLt+9chV5enIeG9UYIda7Dn0fvcST8+3h5hr9lMcPNP4n29M735hyTlAxld04
+qG5YaaJ6oY2PzTt0ImmeLp1/S5tCRMLK8ExhYeOiQPJ+y5ZRvIYxscLjq9Pv6L8VOXh1hmavfHOn
++XzudNzJ20tgWVCXR55iMw4nx94jo7IUxkdt6U6M76xrmq7DMvIMykDN94eVKnbmMjwr3idJ23nH
+d83C3BWDwAHGDOJ4NBrZsP1yclz3neb/GnEo26vc6YQT27u8tbBTp0/qZc+gifrV7/livu2cvbcH
+L6KC3GDa4YPMa5a5SZzqQIPg2n2EVOm8HaNoWEGqO3usNjfyo7JYcU4yXwAwXn0CqGcqxDXnqpZw
+hKYQS1KTnc5Mm+RrO79uj3K1HaoV0c0M8jZuKq+doITzyEmKnZApvqZDxTfotMGtgJWSGGq7bWZl
+xYuHVbmwWYHxcYKsickJJ4Y+pb6Q6VxZ8met2dxvPtWMRo4zfNsnlmlN6RdUOl/sTugfGe6cRBYx
+2jMnn86XKPCy+VVKHS6snNBpfEWp7sHKTPz043+RKyxinypiz5fOTz/+N/Z1MIkD1XndZzhx18o3
+oPfz6qPTtCqP/U7l32634V9L0SL111J7OMFvTfvy8oR2/UYfn+x3m4cr/tJK//eF/1Pnp0+f/hft
+Dnop8CkAAA==
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ### qss_zone_focus_practice.html
 
-```html
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QSS zone focus practice</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#101923;color:#eef4fa;font:16px/1.55 system-ui,sans-serif}main{max-width:850px;margin:auto;padding:26px 16px 48px}h1,h2{line-height:1.2}h1{font-size:clamp(2rem,5vw,3rem);margin:.2em 0}h2{font-size:1.3rem;margin:0 0 10px}.tag{color:#8de0d0;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700}.muted{color:#c0d0df}.card{background:#1a2836;border:1px solid #405568;border-radius:14px;padding:18px;margin:16px 0}.steps{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}button,select{font:inherit;color:#eef4fa;background:#101923;border:1px solid #657b90;border-radius:8px;padding:8px 12px}button{cursor:pointer}button[aria-current=step]{border-color:#8de0d0;color:#8de0d0;background:#233d42}button:focus-visible,select:focus-visible{outline:3px solid #ffcf78;outline-offset:3px}button:disabled{opacity:.5;cursor:default}select{display:block;width:100%;margin:7px 0 12px}svg{display:block;width:100%;background:#101923;border-radius:9px}.legend{display:flex;gap:16px;flex-wrap:wrap;color:#c0d0df;font-size:.9rem;margin:10px 0}.swatch{display:inline-block;width:13px;height:13px;margin-right:5px;border:1px solid white}.row{display:grid;grid-template-columns:minmax(95px,1fr) 3fr;border-bottom:1px solid #405568}.row:last-child{border:0}.row strong,.row span{padding:9px;overflow-wrap:anywhere}.row strong{background:#26384a}.row span{background:#14202d;white-space:pre-line}.callout{border-left:4px solid #8de0d0;background:#223942;padding:12px 14px;border-radius:5px;margin-top:12px}.small{font-size:.9rem}
-</style>
-</head>
-<body><main>
-<div class="tag">QSS · fictional chart practice</div>
-<h1>Which band does the panel mean?</h1>
-<p class="muted">A chart can contain a waiting band and a different band with a new event. Practice matching the explanation to the correct band.</p>
-<section class="card">
-<h2>Set the scene</h2>
-<p>A 4-hour support band at 104.00–105.00 broke downward earlier. The model is waiting for a later retest. A separate 1-hour resistance band sits at 101.20–102.00. Each example starts from this situation. The preceding close is above 102.00, and no other band produces an event.</p>
-<div class="steps" id="steps" aria-label="Choose a fictional moment"></div>
-<h2 id="title"></h2>
-<svg id="chart" viewBox="0 0 620 300" role="img" aria-labelledby="chartTitle chartDesc"><title id="chartTitle">Fictional chart candle and bands</title><desc id="chartDesc"></desc></svg>
-<div class="legend"><span><i class="swatch" style="background:#e6c65c"></i>4h frozen wait</span><span><i class="swatch" style="background:#2eab94"></i>1h resistance</span></div>
-<p id="prices" class="muted small"></p>
-</section>
-<section class="card">
-<h2>Read the focused panel</h2>
-<div id="panel"></div>
-<p class="muted small">The yellow chart band can remain visible when a different band produces a candidate. Detail lists active waits. A candidate is a rule match, and a preview is a hypothetical price calculation.</p>
-</section>
-<section class="card">
-<h2>Choose the matching band</h2>
-<label for="choice">Which band belongs to the event in “What happened”?</label>
-<select id="choice"><option value="">Choose a band</option><option value="0">1h resistance, 101.20–102.00</option><option value="1">4h frozen wait, 104.00–105.00</option><option value="2">No single band is selected</option></select>
-<button id="reveal" disabled>Show explanation</button>
-<div id="feedback" class="callout" aria-live="polite" hidden></div>
-</section>
-<p class="muted small">These invented examples illustrate the draft's display rules. They do not establish a profitable strategy. The study does not place orders.</p>
-</main>
-<script>
-const scenes=[
- {name:'Rejection beside a wait',bar:[102.5,103.8,100.7,100.9],event:'1h resistance · short rejection candidate',band:'1h resistance · 101.20–102.00',watch:'Review this candidate and its preview. No order was placed.',preview:'Hypothetical levels for the 1h candidate, if distance is usable',answer:0,why:'The candle touched the 1h band and closed below it and below its open. The 4h wait remains active because the high did not reach 104.00. The focused band and preview belong to the 1h candidate.'},
- {name:'Retest of the wait',bar:[104.3,104.7,103.2,103.6],event:'4h support · short break-retest candidate',band:'4h support · 104.00–105.00',watch:'Review this candidate and its preview. No order was placed.',preview:'Hypothetical levels for the 4h candidate, if distance is usable',answer:1,why:'The candle overlaps the frozen band and closes below its lower edge and below the open. This ends the wait with a short retest candidate.'},
- {name:'Wait cancelled',bar:[104.4,105.4,104.2,105.2],event:'4h support · retest wait cancelled beyond the band',band:'4h support · 104.00–105.00',watch:'This wait ended. A new break is needed before another retest.',preview:'No candidate on this closed bar',answer:1,why:'The close is above 105.00, so the short wait cancels. The band identifies the ended wait. A cancellation has no candidate preview.'}
-];
-const $=id=>document.getElementById(id),ns='http://www.w3.org/2000/svg';let current=0;
-function draw(bar){
- const svg=$('chart');while(svg.children.length>2)svg.lastChild.remove();
- const y=p=>261-(p-100.4)/5.5*235;
- function add(tag,attrs,text){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(text!==undefined)n.textContent=text;svg.appendChild(n);}
- for(const p of [101,102,103,104,105]){add('line',{x1:57,x2:605,y1:y(p),y2:y(p),stroke:'#344656'});add('text',{x:49,y:y(p)+4,fill:'#c0d0df','text-anchor':'end','font-size':13},p.toFixed(1));}
- for(const [lo,hi,col] of [[104,105,'#e6c65c'],[101.2,102,'#2eab94']]){add('rect',{x:57,y:y(hi),width:548,height:y(lo)-y(hi),fill:col,'fill-opacity':.23,stroke:col,'stroke-dasharray':'5 4'});}
- const [o,h,l,c]=bar,col=c>=o?'#56c5ad':'#ef827c';
- add('line',{x1:320,x2:320,y1:y(h),y2:y(l),stroke:col,'stroke-width':3});
- add('rect',{x:299,y:Math.min(y(o),y(c)),width:42,height:Math.max(2,Math.abs(y(o)-y(c))),fill:col,rx:2});
- add('text',{x:320,y:286,fill:'#c0d0df','text-anchor':'middle','font-size':14},'Last closed 5m candle');
- $('chartDesc').textContent='A candle shown against a yellow 4-hour frozen band and teal 1-hour resistance band. Exact prices follow the chart.';
-}
-function render(){
- const s=scenes[current];$('title').textContent=(current+1)+' · '+s.name;draw(s.bar);
- $('prices').textContent=['Open','High','Low','Close'].map((v,i)=>v+' '+s.bar[i].toFixed(2)).join(' · ');
- $('panel').replaceChildren();
- for(const [label,value] of [['What happened',s.event],['Band',s.band],['What to watch',s.watch],['Preview only',s.preview]]){
-  const row=document.createElement('div');row.className='row';const a=document.createElement('strong'),b=document.createElement('span');a.textContent=label;b.textContent=value;row.append(a,b);$('panel').appendChild(row);
- }
- document.querySelectorAll('#steps button').forEach((b,i)=>i===current?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
- $('choice').value='';$('reveal').disabled=true;$('feedback').hidden=true;
-}
-scenes.forEach((s,i)=>{const b=document.createElement('button');b.textContent=(i+1)+' · '+s.name;b.addEventListener('click',()=>{current=i;render();});$('steps').appendChild(b);});
-$('choice').addEventListener('change',()=>{$('reveal').disabled=$('choice').value==='';$('feedback').hidden=true;});
-$('reveal').addEventListener('click',()=>{const s=scenes[current];$('feedback').textContent=($('choice').value===String(s.answer)?'That matches the example. ':'Look at the band named in What happened. ')+s.why;$('feedback').hidden=false;});
-render();
-</script>
-</body>
-</html>
+<!-- QSS-HISTORY-BLOCK v1 sha256=a155a648f88fd4ccdf3d8835d59af00fb59179af1c3ef717f6c596d3acacc4c4 -->
+<details>
+<summary>Archived html block · 7941 bytes</summary>
+
+```text
+H4sIAAAAAAAA/71Z3W7r1rG+91Osarcg2VC0REm2TFkKdnZStECa/uwAuTAM7CVyUWQ3RbIkZVkR
+BOQdzu3pc5z78yh5kn4za1GiZLttbnphiVo/8z/fzNCfPn1KmnV2df+rqAibXakE/Vxc3dOXyGS+
+mvdU3qMFJSN8rVUjRZjIqlbNvLdp4v601y7ncq3mvadUbcuianoiLPJG5Ti2TaMmmUfqKQ1Vn3+4
+Is3TJpVZvw5lpuZDItKkTaYWf/n4UfxY5ErERbipRVnJsMG9+2u9fXVfNzv6/u1+WTz36/THNF8F
+y6KKVNXHymFZRLv9WlarNA8Gs6UMP6+qYpNHwbvhYHjnj2ZhkRVV8E6peBzLWQwhg+FN+Xw99CYT
+Ue/qRq37m9StZV73a1Wl8WEt0xwkn7XswXQyKJ9nhoXcNMWslFFEYvigI4iYGE/L50MydBN/n6W5
+6icqXSVg5PlY3RNTEl0FYSbXpe1Xau1OnrbuCA9OS9rz1VoMDiBxOj/06Eh7YiAGYghhDl4jV3uj
+2DRSg2gwO93xpnQlU00DE9WlDElUbzDFYqOem35TQdW4qNbBpixVFcpa6dtbLfTtYHDw1ptGRS2L
+EAyi+OCFsor2ZyaW/nR0M9PuCIYwRF1kaSTejQeTyc3UbPQrGaWbOhiOYcfWdsPpyahsQjCFL8p6
+H6V1mcldEGfqeUYf/W0ly4A+Zis83HYu+nxxuWmaIndrlamwYesFaZ7Al82F918Jj5ey30xul3eD
+C9mnHdGn5HVwNnz34aaqwaQsUiRAZVYfZJXKPrYqygnS7HFvSJ477vxXV0J/NIrGvqEXcH70n9I6
+XWbK6Hq+uC82DUVfMDopE8dhfDudmZ1+EcfIZDrQkoW1Je5G+4IipdkF3mRmFIpULDdZczB2bf2y
+zIrw80znxnAw+E3rjFvyhTZM/bR6+/ibTmhtfUcRnqmVyqPzYCDvU6xcRsVZmHYz4a6TPJQ4HGRb
+2YTJkXCas2HOpIR5Zm0Gj47R1q94ZYKFF0GzTdJGHbyq2B4Jr6o0mtFHHwiDlUaR4zfrvA7WaQ54
+se9Ayh3GlSNGcTU7Yhrcsn6ZS0w8yGTd9MMkzSITTMGAN0TdVEW+cvVzKfN9G6ww5qx4UlWcFVtt
+MpnvtkgO1b14ltX+zWg6locTrTOPjf2BH81YYUYXFZSV6pMRCSCyDKHWBnqm4iYYnzR5Lcb90d3Y
+P6ECJTTjxHlITE5eaIqSj8GTa7DbX7j7cHV/bUrG/bWpYlQjFvcE6/gRpU8CMFzX8x5QtMcF6P//
+T8Qp6k6Ry4zLXdMpRLhABXG4+CFJw0QsZR6JqFC1aBIlYB6VibWS+ZdgN8TBsqXOENpbvDcEQ5lz
+iYQUQoqtRD3MV5oa/4kojWNFaKEXt2mTYDVXW6GesOqJPxuRxJoimG6TBOoZwZVLEl40BS+FBVAn
+1HS8++uSqqhi9VrZCMm5zPuLj6rhS3WocmiLFegAqcf9pNhUokaRQHk3gjaoP2NvMPj5p/8ZDiZ4
+EMuq+Kxgj22+BU2hZJWlqvLE9yC5LiIYJ62P2qLqQCXKhUpUqlE1tHovalXKCmtiqFlWqk7rRubQ
+lLnWaVNr1qinmrUP1p74RsIf6hklNYP8Daxci7gq1tAHTHFtw2bRwiBKQ0VBBhsUtSKx5BKZITQ1
+l72QF6KAMSrNuKyKaBPC03Cd9oE2ZieEuGT1RBodHxn3M7lU2bz3ISmIlexE17pYg1BvcYwrny9z
+t0OrbH/gJ69y5PQE9VhfFc/zHjUAN/5AjAaDnqgKdFK9dL3q8gSSL3fm4vdEU0ff16oOQZ25nCh/
+r5n+7iL0EakRjpEFyAx124vdR6Byum1oXtMqviDzuWk0guMEYcjiPj2ajAG4JzhL570uGqib8GbC
+RNPFOCFf/qhyjh7QZyr/OS1fyeXdWNMaJp2gakkZB5SsUVkhseC9bu4KBhiiQE6/Nin0L5PprwAc
+ziYuzCDB+GC8SrZhXrTW6wjwGlMK2R38CQzWXuGIJBAByBGGmKKP0qPyl+hxCl12ZxohvzzxNfr2
+FI0+LIEdKIHwJ+vWlIbHc5waotpkBmlcA1DIIIpEvZ3sSsoU4BHihq0HAlm4yXTK/QKbmSQhqx2B
+jXQwVuOwJuSgsCvAp9cFYuyhfNUt8nGWYtgQP//0vz8kwIxEosfNVfTzT/8AQDMtFoY6GhPKmuZ9
+UbJ8TzLbIJJ6i2Pualn09uWxQe88ttxLkHrrIiag8wB3L5H1rZt+b/FdAXDLV5nBR8I6Vkh15LzW
+S1T9uNFjZeFAJbOeaJu+xccE8dWpIPfX+nQnWmMFSEFe9U6u4yLfog5iCCGNAt+onkjSKFKn3Or4
+/80oJyjOyW1YNVheizTLNuhMKBjJrVEl48aqhemtODZrhvUdSg9QuxGoJVAprRMO1CJO6SdVBSKy
+2ukaUDebaKeLN90BLYQtNxp1G7GmS6jDKi1hPVTsutG1sZ4/XIk9Tb2B9Vf1NxPPS/g+UqaiW+5S
+VsEDuX7iDgcjb4rPgXfLn3ePLodnYJ2FDDUfdUIltjoSPaYiEQSYvbxxEWaWy0BIgnGKcgE8JTRH
+SVO3GewJRBCrDalrbYbIs1yzHVi/7yZ3Bqmzmms3+QKiHAljro/JKVossNxwXFkuJswtNafuNtkF
+FpneFJWm2ISJilpKx/aHa7JOZwBMI9rc3rLcBXJYexBJQ4Y2IHgEsaUK5caASII2HUJF7OJKUY+g
+U0tTaJH5yLqFNQ0lLZJ01fSsg9txPfUtooj52JnXx97Ipc9b9r3PnzdHr0P0tpk6unwJ+T73dSv0
+0uvnNy7w4b/o8vEvcPnwhctp+shkqftlg3jnfq87rsY3ZFTRSnVigG62MQCWaCvqo/XbRrnNoXNT
+nrnuBzoekuDUJ3XcNnbJpmN2ns/P/htuM/S3Z5Qg5a7IdVCTZr/Mf6wSE4RecApKMTX9HBpk4BwA
+zDzgDjKKblBN+9zxIBx8cj8NAxwQJq9k9aqHLjvhCXfCtU4BbdGOqhpyTdEBzjdpnJo5iEXns6aV
+IMvooSSRhLYd2dqQtA5XjzODsL+eo9YsIuQmtcfeSjXfZIoev9r9IbLTyHHzem4lTVMG19fb7dbb
+jryiWl37g8GAWk+LXniJ9nXLYHYVb3KNpagdWxv6O/srYdD8aTX/tW1xW2U5NMpmysaix4M1CHiZ
+yldNsvAdWqWZ+wPteAAdmMl2Zi2l3bycL/ybYd8u+wTxY+d64k1+648mOHKUALOtjVHTlU1T1S69
+g3P2+n4+P2ocwt2NMkp/99HOcVKunBmcbuvDD5/dp0fCnT8tqU54OFfB/DaTdZzcq1XzHs8pSriy
+cdiZpbFN7H41n6MlVjFm9AjnaOmDeVlLzzPSkvukiPW0c2d2uBInziVxRaIMkRqMapQolCaPzp6U
+s2j6t9z98zCY3LrPfnAzmLi7YbCzS8fd+fqbXjR8RhK+G43HN5Mb6+DM+C5JQHeD8Z2746NfjN0Y
+DQCO6jc6lsuH+ggqRKQVWIpSzDoO/lYwHB3c0muK36XPKrKHzoX8D1nhJqkbFhnb7+HBiO9aZuKw
+Ht0HrqisoGVmB+ux1Y+maZYR6pGMSeq4+l3RZDx1zauinZ0VTl9vsvzgBynx1Dfv1qzA80etIXhX
+P/cjWSMYK4kT1kSMyTaHNsYeILubueHjHEFMOszDxbz40no3uQknMsKNdyqe+rehhZi78MbIH5A7
+6IvdkRh3ZM5rUrBGVjA6OC2lo97+HTnnj7JJvHWa2zu7ACU7dFozjP3WCvqMfLZ9lx/lsubjfT7e
+sUwFqidOxyhgWQN/evNvYmCNTpPKzlkYjA+u9a0k/NewN1mbImQRozbnaXC1nLM0sN631Qqgt0XK
+rqi7QBvSzmDmbchl+WrQTr/x2sIT3zyjO9GzEdXSrK1kLIQHdx1OKFURgFZ2B6Tmuul8MJj2OIP4
+PIdfiG6bA18MnS8sqjPWF7VH9W7GyFd7hH1aey3Kxf0H60/IfBjy9/Afvr4ttvj8QAa0HuHJ0raf
+3NSZL55AnmiD3kP6eMw233G8vxUICs28ZUUzLjhViluNDwZZGTu7iUkDmcuTjUlN62xss9za4zqM
+BLW+4tJKAuQR/eaTaNe4jtIGP9DOn01LV+TZjjZMxaF8vhLGwFWxfQN9bQvTCxTBCY+Hlu/oP10W
+flozfVe+eVO/TrUcd/n2EdgG1OWZF9gQs+XZGpuFpdDgbEt36cw6xu1iNo6RbQEbR75/36hq95HH
+wKJ6n2W29Y7fUQk944EAPEHv0Gx7yR5O5/O5iaYvl+flxOr+O8MiyFCl5QRLUxPfOugc846mbHDU
+Q6xlkRp6GsViO47OmwoKY6edObGnJ0q9g4TRSXESvGbBTTl92+atxhcWttOXWbP0AEjfUMx9i3QG
+twriZymEcW1mZXqMdNbm7OzAXmHbXnhlyZtXXQu8Qj2R+UoZ8q/a5aUF58aGb1jKMD1S+jcqvY04
+HfpnhntNoo+IgXwFxNGNpvMlekxkKL/UadtEPeB7Agj+bVF8pte6bdfM/1CO6OXNGQTgrAPfoGd9
+Xd9YZrVW+OgPevFg5vf7a375T/8L4P90f/r06Z/EtzJxBR8AAA==
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ## Regular-candle visual follow-up · 2026-12-18
 
@@ -9096,216 +5187,88 @@ Base blob `5bcf9dbc2926b2d9f6dd4904d6fc08cbfdb5f848`. Target blob `76f78faeebc1f
 
 ### Patch from Zone Focus to Zone Readable
 
-```diff
---- qss_zone_focused_receipt_draft.pine
-+++ qss_zone_readable_chart_draft.pine
-@@ -1,5 +1,5 @@
- //@version=6
--indicator("QSS Zone Retest Guide [Focused Receipt Draft]", shorttitle="Zone Focus", overlay=true, max_labels_count=12)
-+indicator("QSS Zone Retest Guide [Readable Chart Draft]", shorttitle="Zone View", overlay=true, max_labels_count=12)
- 
- // Local research draft. No orders, position tracking, or performance claims.
- // Standard-price zones from completed higher-timeframe candles only.
-@@ -16,6 +16,9 @@
- string panelView = input.string("Guided", "Panel view", options=["Guided", "Detail"])
- bool showMarkers = input.bool(true, "Show candidate markers", tooltip="Display only. Hiding markers does not turn off candidate alert conditions.")
- bool showZoneLabels = input.bool(true, "Label source zones")
-+bool showAllBands = input.bool(false, "Show all eligible bands", tooltip="Display only. Nearby mode hides bands farther than the selected chart ATR distance.")
-+float bandDistanceAtr = input.float(6.0, "Nearby band distance in chart ATR", minval=0.5, step=0.5, tooltip="Distance from the last closed price to the nearest band edge. Applies to source bands and the yellow waiting band.")
-+bool showMarkerWords = input.bool(false, "Add words to candidate markers", tooltip="Display only. Triangles show rejection and circles show retest. The panel explains the selected event.")
- 
- // A pivot becomes known only after rightBars source candles close.
- // Each returned value is offset one source bar with lookahead_on.
-@@ -87,6 +90,12 @@
- 
- f_band(float lo, float hi) =>
-     f_price(lo) + "–" + f_price(hi)
-+
-+// Display filter only. The decision engine continues to use all eligible bands.
-+f_near(float lo, float hi, float price, float atr) =>
-+    bool valid = not na(lo) and not na(hi)
-+    float gap = valid ? math.max(math.max(lo - price, price - hi), 0.0) : na
-+    valid and (showAllBands or (not na(price) and not na(atr) and atr > 0 and gap <= atr * bandDistanceAtr))
- 
- // Keep the guide readable without letting long sentences cover the chart.
- f_wrap(string value, int limit) =>
-@@ -108,24 +117,31 @@
-     result
- 
- float chartAtr = ta.atr(atrLength)
-+// Keep the display filter steady while the current candle is open.
-+float displayPrice = barstate.isconfirmed ? close : close[1]
-+float displayAtr = barstate.isconfirmed ? chartAtr : chartAtr[1]
- float swingLow = ta.lowest(low, stopBars)
- float swingHigh = ta.highest(high, stopBars)
- 
- var string closedText = "Waiting for a closed 5-minute bar"
- var string eventText = "No event recorded"
- var string watchText = "Waiting for confirmed zones"
--var string bandText = "No visible band"
-+var string bandText = "No eligible band"
- var string originText = "No source receipt"
- var string previewText = "No candidate on this closed bar"
- var string endedText = "No wait has ended"
- var string sourceNote = ""
- var string allWaitText = "No active waits"
-+var float focusLo = na
-+var float focusHi = na
- bool longCandidateNow = false
- bool shortCandidateNow = false
- int candidatePattern = 0
- 
- if barstate.isconfirmed and usable
-     closedText := f_time(time_close) + " " + syminfo.timezone
-+    focusLo := na
-+    focusHi := na
-     int chosenKind = 0
-     int chosenScore = 0
-     int chosenLane = -1
-@@ -261,6 +277,8 @@
-         watchText := (longWait ? "Wait for a later touch and close above " + f_price(wHi) : "Wait for a later touch and close below " + f_price(wLo))
-         watchText += longWait ? " and above the candle open. Cancels below " + f_price(wLo) : " and below the candle open. Cancels above " + f_price(wHi)
-         watchText += " · age " + str.tostring(age) + "/" + str.tostring(waitLimit) + " bars"
-+        focusLo := wLo
-+        focusHi := wHi
-         bandText := "Frozen " + array.get(names, active) + " · " + f_band(wLo, wHi)
-         originText := "Pivot " + f_time(array.get(frozenPivot, active)) + "\nConfirmed " + f_time(array.get(frozenKnown, active))
-         if chosenLane < 0
-@@ -285,6 +303,8 @@
-         if nearest >= 0
-             float lo = array.get(lows, nearest)
-             float hi = array.get(highs, nearest)
-+            focusLo := lo
-+            focusHi := hi
-             bandText := array.get(names, nearest) + " · " + f_band(lo, hi)
-             originText := "Pivot " + f_time(array.get(pivotTimes, nearest)) + "\nConfirmed " + f_time(array.get(knownTimes, nearest))
-             bool isR = nearest % 2 == 0
-@@ -293,7 +313,7 @@
-                 watchText := "This band is newly available. Wait for a later closed bar."
-                 eventText := "New confirmed band · first chart bar is excluded from candidates"
-             else if low > hi or high < lo
--                eventText := "No touch of the nearest visible band"
-+                eventText := "No touch of the nearest eligible band"
-             else if isR
-                 eventText := close >= lo ? "Touched the nearest band · no bearish close below it" : "Closed below the band · candle body was not bearish"
-             else
-@@ -305,10 +325,14 @@
-     // Keep the explanation, band, source receipt and preview on the same
-     // selected event when another lane also has an active wait.
-     if conflict
-+        focusLo := na
-+        focusHi := na
-         bandText := "Multiple bands · no candidate selected"
-         originText := "No single source band selected"
-         watchText := "Both directions matched. Wait for a later closed bar."
-     else if chosenLane >= 0
-+        focusLo := chosenLo
-+        focusHi := chosenHi
-         bandText := array.get(names, chosenLane) + " · " + f_band(chosenLo, chosenHi)
-         originText := "Pivot " + f_time(chosenPivot) + "\nConfirmed " + f_time(chosenKnown)
-         if chosenKind == 3
-@@ -330,18 +354,18 @@
-         int otherWaits = not conflict and chosenKind == 2 ? countWait - 1 : countWait
-         if otherWaits > 0
-             watchText += " · " + str.tostring(otherWaits) + " additional wait(s) listed in Detail."
--    sourceNote := str.tostring(countVisible) + " visible bands · " + str.tostring(countWait) + " active waits"
-+    sourceNote := str.tostring(countVisible) + " eligible bands · " + str.tostring(countWait) + " active waits"
-     allWaitText := countWait == 0 ? "No active waits" : waits
- 
- color dailyColor = color.rgb(151, 119, 222)
- color fourColor = color.rgb(71, 151, 218)
- color hourColor = color.rgb(46, 171, 148)
--bool v0 = array.get(visible, 0) and not array.get(fresh, 0)
--bool v1 = array.get(visible, 1) and not array.get(fresh, 1)
--bool v2 = array.get(visible, 2) and not array.get(fresh, 2)
--bool v3 = array.get(visible, 3) and not array.get(fresh, 3)
--bool v4 = array.get(visible, 4) and not array.get(fresh, 4)
--bool v5 = array.get(visible, 5) and not array.get(fresh, 5)
-+bool v0 = array.get(visible, 0) and not array.get(fresh, 0) and f_near(array.get(lows, 0), array.get(highs, 0), displayPrice, displayAtr)
-+bool v1 = array.get(visible, 1) and not array.get(fresh, 1) and f_near(array.get(lows, 1), array.get(highs, 1), displayPrice, displayAtr)
-+bool v2 = array.get(visible, 2) and not array.get(fresh, 2) and f_near(array.get(lows, 2), array.get(highs, 2), displayPrice, displayAtr)
-+bool v3 = array.get(visible, 3) and not array.get(fresh, 3) and f_near(array.get(lows, 3), array.get(highs, 3), displayPrice, displayAtr)
-+bool v4 = array.get(visible, 4) and not array.get(fresh, 4) and f_near(array.get(lows, 4), array.get(highs, 4), displayPrice, displayAtr)
-+bool v5 = array.get(visible, 5) and not array.get(fresh, 5) and f_near(array.get(lows, 5), array.get(highs, 5), displayPrice, displayAtr)
- p0a = plot(v0 ? dRL : na, "Daily resistance lower", color=dailyColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
- p0b = plot(v0 ? dRH : na, "Daily resistance upper", color=dailyColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
- p1a = plot(v1 ? dSL : na, "Daily support lower", color=dailyColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-@@ -368,18 +392,18 @@
- 
- // Separate plots prevent a line connecting unrelated frozen bands when the
- // highest-priority active wait changes source or direction.
--w0a = plot(pendingLane == 0 ? array.get(frozenLo, 0) : na, "Daily resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
--w0b = plot(pendingLane == 0 ? array.get(frozenHi, 0) : na, "Daily resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
--w1a = plot(pendingLane == 1 ? array.get(frozenLo, 1) : na, "Daily support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
--w1b = plot(pendingLane == 1 ? array.get(frozenHi, 1) : na, "Daily support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
--w2a = plot(pendingLane == 2 ? array.get(frozenLo, 2) : na, "4h resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
--w2b = plot(pendingLane == 2 ? array.get(frozenHi, 2) : na, "4h resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
--w3a = plot(pendingLane == 3 ? array.get(frozenLo, 3) : na, "4h support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
--w3b = plot(pendingLane == 3 ? array.get(frozenHi, 3) : na, "4h support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
--w4a = plot(pendingLane == 4 ? array.get(frozenLo, 4) : na, "1h resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
--w4b = plot(pendingLane == 4 ? array.get(frozenHi, 4) : na, "1h resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
--w5a = plot(pendingLane == 5 ? array.get(frozenLo, 5) : na, "1h support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
--w5b = plot(pendingLane == 5 ? array.get(frozenHi, 5) : na, "1h support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-+w0a = plot(pendingLane == 0 and f_near(array.get(frozenLo, 0), array.get(frozenHi, 0), displayPrice, displayAtr) ? array.get(frozenLo, 0) : na, "Daily resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-+w0b = plot(pendingLane == 0 and f_near(array.get(frozenLo, 0), array.get(frozenHi, 0), displayPrice, displayAtr) ? array.get(frozenHi, 0) : na, "Daily resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-+w1a = plot(pendingLane == 1 and f_near(array.get(frozenLo, 1), array.get(frozenHi, 1), displayPrice, displayAtr) ? array.get(frozenLo, 1) : na, "Daily support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-+w1b = plot(pendingLane == 1 and f_near(array.get(frozenLo, 1), array.get(frozenHi, 1), displayPrice, displayAtr) ? array.get(frozenHi, 1) : na, "Daily support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-+w2a = plot(pendingLane == 2 and f_near(array.get(frozenLo, 2), array.get(frozenHi, 2), displayPrice, displayAtr) ? array.get(frozenLo, 2) : na, "4h resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-+w2b = plot(pendingLane == 2 and f_near(array.get(frozenLo, 2), array.get(frozenHi, 2), displayPrice, displayAtr) ? array.get(frozenHi, 2) : na, "4h resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-+w3a = plot(pendingLane == 3 and f_near(array.get(frozenLo, 3), array.get(frozenHi, 3), displayPrice, displayAtr) ? array.get(frozenLo, 3) : na, "4h support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-+w3b = plot(pendingLane == 3 and f_near(array.get(frozenLo, 3), array.get(frozenHi, 3), displayPrice, displayAtr) ? array.get(frozenHi, 3) : na, "4h support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-+w4a = plot(pendingLane == 4 and f_near(array.get(frozenLo, 4), array.get(frozenHi, 4), displayPrice, displayAtr) ? array.get(frozenLo, 4) : na, "1h resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-+w4b = plot(pendingLane == 4 and f_near(array.get(frozenLo, 4), array.get(frozenHi, 4), displayPrice, displayAtr) ? array.get(frozenHi, 4) : na, "1h resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-+w5a = plot(pendingLane == 5 and f_near(array.get(frozenLo, 5), array.get(frozenHi, 5), displayPrice, displayAtr) ? array.get(frozenLo, 5) : na, "1h support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-+w5b = plot(pendingLane == 5 and f_near(array.get(frozenLo, 5), array.get(frozenHi, 5), displayPrice, displayAtr) ? array.get(frozenHi, 5) : na, "1h support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
- fill(w0a, w0b, color=color.new(color.yellow, 91), fillgaps=false)
- fill(w1a, w1b, color=color.new(color.yellow, 91), fillgaps=false)
- fill(w2a, w2b, color=color.new(color.yellow, 91), fillgaps=false)
-@@ -387,10 +411,14 @@
- fill(w4a, w4b, color=color.new(color.yellow, 91), fillgaps=false)
- fill(w5a, w5b, color=color.new(color.yellow, 91), fillgaps=false)
- 
--plotshape(showMarkers and longCandidateNow and candidatePattern == 1 and barstate.isconfirmed, title="Long rejection candidate", style=shape.triangleup, location=location.belowbar, color=color.lime, size=size.tiny, text="Reject ↑", textcolor=chart.fg_color)
--plotshape(showMarkers and shortCandidateNow and candidatePattern == 1 and barstate.isconfirmed, title="Short rejection candidate", style=shape.triangledown, location=location.abovebar, color=color.red, size=size.tiny, text="Reject ↓", textcolor=chart.fg_color)
--plotshape(showMarkers and longCandidateNow and candidatePattern == 2 and barstate.isconfirmed, title="Long retest candidate", style=shape.circle, location=location.belowbar, color=color.aqua, size=size.tiny, text="Retest ↑", textcolor=chart.fg_color)
--plotshape(showMarkers and shortCandidateNow and candidatePattern == 2 and barstate.isconfirmed, title="Short retest candidate", style=shape.circle, location=location.abovebar, color=color.orange, size=size.tiny, text="Retest ↓", textcolor=chart.fg_color)
-+plotshape(showMarkers and not showMarkerWords and longCandidateNow and candidatePattern == 1 and barstate.isconfirmed, title="Long rejection candidate", style=shape.triangleup, location=location.belowbar, color=color.lime, size=size.tiny)
-+plotshape(showMarkers and not showMarkerWords and shortCandidateNow and candidatePattern == 1 and barstate.isconfirmed, title="Short rejection candidate", style=shape.triangledown, location=location.abovebar, color=color.red, size=size.tiny)
-+plotshape(showMarkers and not showMarkerWords and longCandidateNow and candidatePattern == 2 and barstate.isconfirmed, title="Long retest candidate", style=shape.circle, location=location.belowbar, color=color.aqua, size=size.tiny)
-+plotshape(showMarkers and not showMarkerWords and shortCandidateNow and candidatePattern == 2 and barstate.isconfirmed, title="Short retest candidate", style=shape.circle, location=location.abovebar, color=color.orange, size=size.tiny)
-+plotshape(showMarkers and showMarkerWords and longCandidateNow and candidatePattern == 1 and barstate.isconfirmed, title="Long rejection candidate with words", style=shape.triangleup, location=location.belowbar, color=color.lime, size=size.tiny, text="Reject ↑", textcolor=chart.fg_color)
-+plotshape(showMarkers and showMarkerWords and shortCandidateNow and candidatePattern == 1 and barstate.isconfirmed, title="Short rejection candidate with words", style=shape.triangledown, location=location.abovebar, color=color.red, size=size.tiny, text="Reject ↓", textcolor=chart.fg_color)
-+plotshape(showMarkers and showMarkerWords and longCandidateNow and candidatePattern == 2 and barstate.isconfirmed, title="Long retest candidate with words", style=shape.circle, location=location.belowbar, color=color.aqua, size=size.tiny, text="Retest ↑", textcolor=chart.fg_color)
-+plotshape(showMarkers and showMarkerWords and shortCandidateNow and candidatePattern == 2 and barstate.isconfirmed, title="Short retest candidate with words", style=shape.circle, location=location.abovebar, color=color.orange, size=size.tiny, text="Retest ↓", textcolor=chart.fg_color)
- alertcondition(longCandidateNow and barstate.isconfirmed, "Zone long candidate", "QSS zone study: long candidate on {{ticker}}. No order placed.")
- alertcondition(shortCandidateNow and barstate.isconfirmed, "Zone short candidate", "QSS zone study: short candidate on {{ticker}}. No order placed.")
- 
-@@ -402,7 +430,7 @@
-         if not na(prior)
-             label.delete(prior)
-         label newLabel = na
--        if usable and showZoneLabels and array.get(visible, i) and not array.get(fresh, i)
-+        if usable and showZoneLabels and array.get(visible, i) and not array.get(fresh, i) and f_near(array.get(lows, i), array.get(highs, i), displayPrice, displayAtr)
-             color c = i < 2 ? dailyColor : i < 4 ? fourColor : hourColor
-             newLabel := label.new(bar_index + 2, (array.get(lows, i) + array.get(highs, i)) / 2, array.get(tags, i), xloc=xloc.bar_index, style=label.style_label_left, color=c, textcolor=color.white, size=size.tiny)
-         array.set(zoneLabels, i, newLabel)
-@@ -426,11 +454,13 @@
-     table.cell(panel, 0, 3, "What to watch", bgcolor=head, text_color=color.white)
-     table.cell(panel, 1, 3, f_wrap(usable ? watchText : "Select regular candles and the 5-minute interval.", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
-     table.cell(panel, 0, 4, "Band", bgcolor=head, text_color=color.white)
--    table.cell(panel, 1, 4, f_wrap(usable ? bandText : "Paused", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
-+    bool focusHidden = usable and not na(focusLo) and not na(focusHi) and not f_near(focusLo, focusHi, displayPrice, displayAtr)
-+    string bandDisplayText = bandText + (focusHidden ? "\nOutside chart band display range" : "")
-+    table.cell(panel, 1, 4, f_wrap(usable ? bandDisplayText : "Paused", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
-     table.cell(panel, 0, 5, "Preview only", bgcolor=head, text_color=color.white)
-     table.cell(panel, 1, 5, f_wrap(usable ? previewText : "Paused", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
-     table.cell(panel, 0, 6, "Chart key", bgcolor=head, text_color=color.white)
--    table.cell(panel, 1, 6, "D = daily (purple) · 4h = blue\n1h = teal · source interval\nres = resistance · sup = support\nYellow = highest-priority wait\nBand = event, wait or nearest zone\n↑ / ↓ = candidate direction", bgcolor=body, text_color=color.silver, text_halign=text.align_left)
-+    table.cell(panel, 1, 6, "D purple · 4h blue · 1h teal\nres = resistance · sup = support\nYellow = highest-priority wait\nTriangle = rejection · circle = retest\nBelow/above bar = long/short\n" + (showAllBands ? "All eligible bands enabled" : "Nearby bands only"), bgcolor=body, text_color=color.silver, text_halign=text.align_left)
-     if panelView == "Detail"
-         table.cell(panel, 0, 7, "Source", bgcolor=head, text_color=color.white)
-         table.cell(panel, 1, 7, f_wrap(usable ? originText + "\n" + sourceNote : "Paused", 38), bgcolor=body, text_color=color.silver, text_halign=text.align_left)
+<!-- QSS-HISTORY-BLOCK v1 sha256=72818c92f5773d966d250d0bf62d2a02ccae2f4705201d5ff569d6605f22c0e2 -->
+<details>
+<summary>Archived diff block · 20952 bytes</summary>
+
+```text
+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
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ### Readable Chart notes
 
@@ -9435,717 +5398,214 @@ The complete portable files follow. The Pine source is Git blob 373f79956d1e293f
 
 ### qss_fvg_first_session_draft.pine
 
-```pine
-//@version=6
-indicator("QSS FVG C2a [First Session Draft]", shorttitle="C2a First", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
+<!-- QSS-HISTORY-BLOCK v1 sha256=f787a3c3636c3a517a1adc674a62cd233b9ac5eb566c912f17ad0ec576d11c78 -->
+<details>
+<summary>Archived pine block · 43860 bytes</summary>
 
-// ==========================================
-// --- A. INPUTS
-// ==========================================
-
-// Core Signal (C2a research defaults: 1h FVG + RVOL >= 1.5; standard OHLC calculations)
-grp_sig = "1. Signal Engine (C2a defaults)"
-signal_tf       = input.timeframe("60", "Signal Timeframe (C2a default=1h)", group=grp_sig, tooltip="The larger chart interval used to find the setup. The C2a default is 1 hour; use a 5-minute chart for its intended entry tracking.")
-fvg_min_atr     = input.float(0.30, "Min FVG Gap (Signal ATR)", minval=0.05, step=0.05, group=grp_sig, tooltip="A gap must be at least this fraction of the signal-timeframe ATR. FVG means the three-candle price-gap pattern used by this script.")
-atr_len         = input.int(14, "ATR Length (RMA)", minval=1, group=grp_sig, tooltip="Bars used to estimate recent price movement. Changing it changes gap and stop calculations.")
-use_rvol        = input.bool(true, "Require Volume Spike (RVOL >= Threshold)?", group=grp_sig, tooltip="When on, a setup needs enough volume compared with its recent average. Some feeds provide tick volume or no usable volume.")
-vol_len         = input.int(20, "Volume SMA Length", minval=1, group=grp_sig, tooltip="Number of signal-timeframe bars used for the volume average. The C2a default is 20.")
-rvol_thresh     = input.float(1.50, "RVOL Threshold", minval=1.0, step=0.1, group=grp_sig, tooltip="Minimum volume-to-average multiple. 1.5 means volume must be at least one and a half times its recent average.")
-rvol_lookback2  = input.bool(true, "Use max(RVOL[0], RVOL[1]) (C2a Spec)?", group=grp_sig, tooltip="When on, the current or immediately previous signal bar can satisfy the volume condition. This is part of the researched C2a default.")
-fail_closed_vol = input.bool(true, "Fail-Closed When Volume Unavailable?", group=grp_sig, tooltip="When on, the script will not arm new setups if the feed has no usable volume data.")
-
-// Entry & Trade Management
-grp_trade = "2. 5m Execution, Stop & Targets"
-entry_mode      = input.string("Passive Limit (Recommended)", "Entry Trigger Mode", options=["Passive Limit (Recommended)", "5m Reclaim Confirm"], group=grp_trade, tooltip="Passive Limit waits for price to touch or cross the entry level. Reclaim Confirm waits for a touch, a close back to the trade side, then a qualifying next-bar open.")
-entry_depth_pct = input.float(0.0, "Limit Depth % Inside FVG (0=Front Edge)", minval=0.0, maxval=80.0, step=5.0, group=grp_trade, tooltip="Moves the planned entry farther inside the marked gap. Zero uses its front edge. Changing this creates a custom setup.")
-reclaim_band    = input.float(0.25, "Reclaim Max Open Dist (Signal ATR)", minval=0.05, step=0.05, group=grp_trade, tooltip="Maximum distance from the entry level for the next chart bar's open in Reclaim Confirm mode.")
-mit_bars        = input.int(16, "Max Signal-TF Bars Waiting For Fill", minval=1, maxval=100, group=grp_trade, tooltip="How many signal-timeframe bars a pending setup may wait. With the default 1-hour signal timeframe, 16 bars is up to 16 hours, not 16 five-minute bars.")
-sl_buffer_atr   = input.float(0.20, "Structural SL Buffer (Signal ATR)", minval=0.0, step=0.05, group=grp_trade, tooltip="Extra distance beyond the setup's structural stop anchor, measured in signal-timeframe ATR. Changes the planned stop.")
-min_risk_atr    = input.float(0.50, "Min Stop Distance (Signal ATR)", minval=0.1, step=0.05, group=grp_trade, tooltip="Minimum entry-to-stop distance. If the structural stop would be closer, the model moves the stop farther away to meet this minimum. This changes stop, target, and size estimates.")
-max_risk_atr    = input.float(2.50, "Max Stop Distance (Signal ATR)", minval=0.5, step=0.1, group=grp_trade, tooltip="Maximum entry-to-stop distance. If the structural stop would be farther, the model caps the distance, which can place the stop closer than the structural anchor. This changes stop, target, and size estimates.")
-tp1_rr          = input.float(1.50, "TP1 Reference R-Multiple (Visual)", minval=0.5, step=0.25, group=grp_trade, tooltip="TP1 is a visual reference only. R is the distance from modeled entry to stop; this indicator tracks TP2 as its main target.")
-tp2_rr          = input.float(2.50, "TP2 Primary Target R-Multiple (C2a=2.5)", minval=0.5, step=0.25, group=grp_trade, tooltip="Main target measured in multiples of the modeled entry-to-stop distance. The C2a default is 2.5R; it is not a win probability or return guarantee.")
-overlap_mode    = input.string("Ignore While Active", "New Signal While Setup Active", options=["Ignore While Active", "Replace Pending"], group=grp_trade, tooltip="When another setup appears while one is pending, either ignore it or cancel and replace the pending setup. It does not replace an open modeled trade.")
-keep_history    = input.bool(false, "Keep Historical Golden Zones on Chart?", group=grp_trade, tooltip="Display only: keep or remove completed setup drawings. This does not change signal, fill, stop, or target calculations.")
-
-// Example risk-sizing inputs. Verify all contract settings with the broker.
-grp_risk = "3. Risk Sizing (Example Account)"
-acct_size       = input.float(10000.0, "Account Size (USD)", minval=100.0, step=500.0, group=grp_risk, tooltip="Example account value in USD. The script converts symbol-currency point value to USD with TradingView's daily currency rate when available. Verify the broker contract details.")
-risk_pct        = input.float(0.50, "Risk Per Trade (%)", minval=0.05, maxval=5.0, step=0.05, group=grp_risk, tooltip="Sets the intended risk budget for the size estimate. It does not cap actual loss; gaps, costs, and broker rules can change the result.")
-contract_mult   = input.float(1.0, "Contract/Lot Multiplier Override", minval=0.0001, step=0.1, group=grp_risk, tooltip="Broker-specific multiplier for the contract/lot unit relative to TradingView's point value. Currency conversion to USD is automatic where available; do not use this input as an FX rate. Verify it with the broker.")
-min_lot         = input.float(0.01, "Broker Min Lot / Unit", minval=0.0001, step=0.01, group=grp_risk, tooltip="Smallest size your broker accepts for this exact symbol. Verify before using the estimate.")
-lot_step        = input.float(0.01, "Broker Lot / Unit Step", minval=0.0001, step=0.01, group=grp_risk, tooltip="Increment your broker accepts when changing size. Verify this symbol's contract specification.")
-
-// Visual UX (Preserved Golden Zone + TP1/TP2 Style)
-grp_ux = "4. Golden Zone & Dashboard UX"
-golden_color_long  = input.color(color.new(color.green, 85), "Golden Zone Long", group=grp_ux, tooltip="Changes the long setup zone's chart color only. It does not change the model.")
-golden_color_short = input.color(color.new(color.red, 85), "Golden Zone Short", group=grp_ux, tooltip="Changes the short setup zone's chart color only. It does not change the model.")
-line_extend_bars   = input.int(12, "TP/SL Line Extend Bars", minval=0, maxval=60, group=grp_ux, tooltip="How far the stop/target drawings extend to the right. Display only; it does not extend an order or change its validity.")
-show_tp1_line      = input.bool(true, "Show TP1 Reference Line (Dotted)", group=grp_ux, tooltip="Shows or hides the TP1 reference drawing. In this indicator TP1 is visual only; the model's main exit is TP2.")
-show_dashboard     = input.bool(true, "Show Dashboard?", group=grp_ux, tooltip="Show or hide the explanation and risk-estimate panel. This does not change signals or calculations.")
-show_event_marks   = input.bool(true, "Show model event markers", group=grp_ux, tooltip="Display only. Hiding markers leaves model events and alert conditions unchanged.")
-dashboard_view     = input.string("First use", "Dashboard View", options=["First use", "Guided", "Detail"], group=grp_ux, tooltip="First use explains the current state and chart marks. Guided and Detail show additional model information.")
-
-// ==========================================
-// --- B. STANDARD OHLC & HTF C2a ENGINE
-// ==========================================
-// Strips Heikin Ashi / non-standard modifiers so FVGs, RVOL, fills, SL & TP use true OHLC prices.
-
-string std_sym = ticker.standard(syminfo.tickerid)
-
-[std_o, std_h, std_l, std_c] = request.security(std_sym, timeframe.period, [open, high, low, close])
-
-f_htf_fvg(float _min_atr, int _atr_n, int _vol_n, float _rv_thr, bool _rv2, bool _use_rv, bool _fc_vol, float _sl_buf) =>
-    float _eps = math.max(nz(close, 1.0) * 1e-7, 1e-9)
-    float _atr = math.max(ta.rma(ta.tr(true), _atr_n), _eps)
-    float _avg_v = ta.sma(volume, _vol_n)
-    bool _v_ok = not na(volume) and volume > 0 and not na(_avg_v) and _avg_v > 0
-    float _rv_now = _v_ok ? (volume / _avg_v) : 0.0
-    float _rv_prev = nz(_rv_now[1], 0.0)
-    float _rv_eff = _rv2 ? math.max(_rv_now, _rv_prev) : _rv_now
-    bool _v_gate = not _use_rv ? true : (_v_ok ? (_rv_eff >= _rv_thr) : (not _fc_vol))
-    float _bgap = bar_index >= 2 ? (low - high[2]) : 0.0
-    float _sgap = bar_index >= 2 ? (low[2] - high) : 0.0
-    bool _bull = bar_index >= 2 and (_bgap >= _min_atr * _atr) and (close[1] > open[1]) and _v_gate
-    bool _bear = bar_index >= 2 and (_sgap >= _min_atr * _atr) and (close[1] < open[1]) and _v_gate
-    float _zt = _bull ? low : (_bear ? low[2] : na)
-    float _zb = _bull ? high[2] : (_bear ? high : na)
-    float _anc = _bull ? (low[1] - _sl_buf * _atr) : (_bear ? (high[1] + _sl_buf * _atr) : na)
-    // Return only completed signal-timeframe values; paired with lookahead_on below.
-    float _bull_gap_atr = math.max(_bgap, 0.0) / _atr
-    float _bear_gap_atr = math.max(_sgap, 0.0) / _atr
-    bool _bull_middle_dir = close[1] > open[1]
-    bool _bear_middle_dir = close[1] < open[1]
-    [time[1], _bull[1], _bear[1], _zt[1], _zb[1], _anc[1], _atr[1], _rv_eff[1], _v_ok[1], close[1], _bull_gap_atr[1], _bear_gap_atr[1], _bull_middle_dir[1], _bear_middle_dir[1], _rv_now[1], _rv_prev[1], _v_ok[2], time_close[1]]
-
-[htf_t, htf_bull, htf_bear, htf_zt, htf_zb, htf_anc, htf_atr, htf_rvol, htf_vol_ok, htf_close, htf_bull_gap_atr, htf_bear_gap_atr, htf_bull_middle_dir, htf_bear_middle_dir, htf_rv_now, htf_rv_prev, htf_prev_vol_ok, htf_close_time] = request.security(std_sym, signal_tf, f_htf_fvg(fvg_min_atr, atr_len, vol_len, rvol_thresh, rvol_lookback2, use_rvol, fail_closed_vol, sl_buffer_atr), lookahead=barmerge.lookahead_on)
-
-if timeframe.in_seconds(timeframe.period) >= timeframe.in_seconds(signal_tf)
-    runtime.error("Chart timeframe must be lower than the signal timeframe. Default: 5m chart with 1h signal.")
-
-bool is_new_htf = ta.change(htf_t) != 0
-bool raw_sig_bull = barstate.isconfirmed and is_new_htf and htf_bull
-bool raw_sig_bear = barstate.isconfirmed and is_new_htf and htf_bear
-
-int sig_sec = timeframe.in_seconds(signal_tf)
-int cht_sec = math.max(1, timeframe.in_seconds(timeframe.period))
-int tf_ratio = math.max(1, int(math.round(sig_sec / cht_sec)))
-int box_bars_fwd = math.min(450, mit_bars * tf_ratio)
-
-// ==========================================
-// --- C. STATE MACHINE (IDLE -> PENDING -> OPEN)
-// ==========================================
-
-var int state = 0                 // 0=IDLE, 1=PENDING, 2=OPEN
-var int active_side = 0
-var int armed_bar = na
-var int htf_bars_waiting = 0
-var bool reclaim_armed = false
-var float sig_atr = na
-var float fvg_top = na
-var float fvg_bot = na
-var float struct_sl_anchor = na
-var float limit_px = na
-var float inv_sl_px = na
-var float inv_tp_px = na
-var float fill_px = na
-var float sl_px = na
-var float tp1_px = na
-var float tp2_px = na
-var float trade_risk_pts = na
-var float trade_risk_atr = na
-var string last_event = "NONE"
-var int last_event_time = na
-var int setup_source_close_time = na
-var int hist_armed = 0
-var int hist_filled = 0
-var int hist_wins = 0
-var int hist_losses = 0
-
-var box golden_box = na
-var box entry_box = na
-var line sl_line = na
-var line tp1_line = na
-var line tp2_line = na
-var label sl_lbl = na
-var label tp1_lbl = na
-var label tp2_lbl = na
-
-f_clear_drawings() =>
-    if not na(golden_box)
-        box.delete(golden_box)
-    if not na(entry_box)
-        box.delete(entry_box)
-    if not na(sl_line)
-        line.delete(sl_line)
-    if not na(tp1_line)
-        line.delete(tp1_line)
-    if not na(tp2_line)
-        line.delete(tp2_line)
-    if not na(sl_lbl)
-        label.delete(sl_lbl)
-    if not na(tp1_lbl)
-        label.delete(tp1_lbl)
-    if not na(tp2_lbl)
-        label.delete(tp2_lbl)
-
-f_close_drawings(bool _keep_boxes, int _end_bar) =>
-    if not _keep_boxes
-        f_clear_drawings()
-    else
-        if not na(golden_box)
-            box.set_right(golden_box, _end_bar)
-        if not na(entry_box)
-            box.set_right(entry_box, _end_bar)
-        if not na(sl_line)
-            line.set_x2(sl_line, _end_bar)
-        if not na(tp1_line)
-            line.set_x2(tp1_line, _end_bar)
-        if not na(tp2_line)
-            line.set_x2(tp2_line, _end_bar)
-        if not na(sl_lbl)
-            label.delete(sl_lbl)
-        if not na(tp1_lbl)
-            label.delete(tp1_lbl)
-        if not na(tp2_lbl)
-            label.delete(tp2_lbl)
-
-f_draw_setup(int _side, float _ztop, float _zbot, float _lim, float _sl, float _tp1, float _tp2, int _start_bar, int _end_box_bar) =>
-    float _risk = math.abs(_lim - _sl)
-    float _inner_h = math.max((_ztop - _zbot) * 0.25, _risk * 0.15)
-    float _in_top = math.min(_ztop, _lim + _inner_h * 0.5)
-    float _in_bot = math.max(_zbot, _lim - _inner_h * 0.5)
-    int _line_end = _end_box_bar + line_extend_bars
-    color _bg = _side == 1 ? golden_color_long : golden_color_short
-    color _bd = _side == 1 ? color.new(color.green, 35) : color.new(color.red, 35)
-    color _in_bd = _side == 1 ? color.new(color.lime, 0) : color.new(color.maroon, 0)
-    color _in_bg = _side == 1 ? color.new(color.lime, 88) : color.new(color.maroon, 88)
-    box _gbox = box.new(_start_bar, _ztop, _end_box_bar, _zbot, border_color=_bd, bgcolor=_bg)
-    box _ebox = box.new(_start_bar, _in_top, _end_box_bar, _in_bot, border_color=_in_bd, bgcolor=_in_bg)
-    line _sll = line.new(_start_bar, _sl, _line_end, _sl, color=color.red, width=2)
-    line _t1l = show_tp1_line ? line.new(_start_bar, _tp1, _line_end, _tp1, color=color.orange, width=1, style=line.style_dotted) : line(na)
-    line _t2l = line.new(_start_bar, _tp2, _line_end, _tp2, color=color.teal, width=2)
-    label _slb = label.new(_line_end, _sl, "SL", style=label.style_label_left, color=color.red, textcolor=color.white, size=size.tiny)
-    label _t1b = show_tp1_line ? label.new(_line_end, _tp1, "TP1 (Ref)", style=label.style_label_left, color=color.orange, textcolor=color.white, size=size.tiny) : label(na)
-    label _t2b = label.new(_line_end, _tp2, "TP2 (" + str.tostring(tp2_rr, "#.##") + "R)", style=label.style_label_left, color=color.teal, textcolor=color.white, size=size.tiny)
-    [_gbox, _ebox, _sll, _t1l, _t2l, _slb, _t1b, _t2b]
-
-bool ev_arm_long = false
-bool ev_arm_short = false
-bool ev_fill_long = false
-bool ev_fill_short = false
-bool ev_win_tp2 = false
-bool ev_loss_sl = false
-bool ev_expired = false
-bool trade_closed_this_bar = false
-
-if barstate.isconfirmed
-    // 1. Pending state on standard OHLC
-    if state == 1 and bar_index > armed_bar
-        if is_new_htf
-            htf_bars_waiting += 1
-
-        bool filled_now = false
-        bool invalidated_now = false
-        float px_fill = na
-
-        if entry_mode == "Passive Limit (Recommended)"
-            if active_side == 1
-                if std_o <= inv_sl_px or std_o >= inv_tp_px
-                    invalidated_now := true
-                else if std_o <= limit_px
-                    filled_now := true
-                    px_fill := std_o
-                else if std_l <= limit_px
-                    filled_now := true
-                    px_fill := limit_px
-                else if std_l <= inv_sl_px or std_h >= inv_tp_px
-                    invalidated_now := true
-            else
-                if std_o >= inv_sl_px or std_o <= inv_tp_px
-                    invalidated_now := true
-                else if std_o >= limit_px
-                    filled_now := true
-                    px_fill := std_o
-                else if std_h >= limit_px
-                    filled_now := true
-                    px_fill := limit_px
-                else if std_h >= inv_sl_px or std_l <= inv_tp_px
-                    invalidated_now := true
-        else
-            // 5m Reclaim Confirm (GPT Spec A):
-            // Previous bar closed after reclaiming edge -> enter at this bar's standard open if inside band
-            if reclaim_armed
-                bool in_band = active_side == 1 ? (std_o >= limit_px and std_o <= limit_px + reclaim_band * sig_atr) : (std_o <= limit_px and std_o >= limit_px - reclaim_band * sig_atr)
-                bool sl_broken = active_side == 1 ? (std_o <= struct_sl_anchor) : (std_o >= struct_sl_anchor)
-                if in_band and not sl_broken
-                    filled_now := true
-                    px_fill := std_o
-                else
-                    invalidated_now := true
-            else
-                // Check if parent SL or TP broken before first touch, or first touch fails reclaim
-                bool pre_inv = active_side == 1 ? (std_l <= struct_sl_anchor or std_h >= inv_tp_px) : (std_h >= struct_sl_anchor or std_l <= inv_tp_px)
-                bool touched = active_side == 1 ? (std_l <= limit_px) : (std_h >= limit_px)
-                if pre_inv
-                    invalidated_now := true
-                else if touched
-                    bool reclaimed = active_side == 1 ? (std_c > limit_px) : (std_c < limit_px)
-                    if reclaimed
-                        reclaim_armed := true
-                    else
-                        invalidated_now := true
-
-        if invalidated_now
-            f_close_drawings(keep_history, bar_index)
-            ev_expired := true
-            last_event := "INVALIDATED"
-            last_event_time := time_close
-            state := 0
-            active_side := 0
-            armed_bar := na
-            htf_bars_waiting := 0
-            reclaim_armed := false
-            limit_px := na
-            inv_sl_px := na
-            inv_tp_px := na
-            fill_px := na
-            sl_px := na
-            tp1_px := na
-            tp2_px := na
-            trade_risk_pts := na
-            trade_risk_atr := na
-        else if filled_now
-            float raw_d = active_side == 1 ? (px_fill - struct_sl_anchor) : (struct_sl_anchor - px_fill)
-            float clamped_d = math.max(min_risk_atr * sig_atr, math.min(max_risk_atr * sig_atr, raw_d))
-            float live_sl = px_fill - active_side * clamped_d
-            float live_tp1 = px_fill + active_side * clamped_d * tp1_rr
-            float live_tp2 = px_fill + active_side * clamped_d * tp2_rr
-
-            bool same_bar_sl = active_side == 1 ? (std_l <= live_sl) : (std_h >= live_sl)
-            hist_filled += 1
-            if same_bar_sl
-                f_close_drawings(keep_history, bar_index)
-                hist_losses += 1
-                ev_loss_sl := true
-                trade_closed_this_bar := true
-                last_event := active_side == 1 ? "FILL+SL LONG" : "FILL+SL SHORT"
-                last_event_time := time_close
-                state := 0
-                active_side := 0
-                armed_bar := na
-                htf_bars_waiting := 0
-                reclaim_armed := false
-                limit_px := na
-                inv_sl_px := na
-                inv_tp_px := na
-                fill_px := na
-                sl_px := na
-                tp1_px := na
-                tp2_px := na
-                trade_risk_pts := na
-                trade_risk_atr := na
-            else
-                state := 2
-                reclaim_armed := false
-                fill_px := px_fill
-                sl_px := live_sl
-                tp1_px := live_tp1
-                tp2_px := live_tp2
-                trade_risk_pts := clamped_d
-                trade_risk_atr := clamped_d / sig_atr
-                if active_side == 1
-                    ev_fill_long := true
-                    last_event := "OPEN LONG"
-                    last_event_time := time_close
-                else
-                    ev_fill_short := true
-                    last_event := "OPEN SHORT"
-                    last_event_time := time_close
-                int x_end = math.max(bar_index + line_extend_bars, armed_bar + box_bars_fwd)
-                if not na(sl_line)
-                    line.set_xy1(sl_line, armed_bar, sl_px)
-                    line.set_xy2(sl_line, x_end, sl_px)
-                if not na(sl_lbl)
-                    label.set_xy(sl_lbl, x_end, sl_px)
-                if not na(tp1_line)
-                    line.set_xy1(tp1_line, armed_bar, tp1_px)
-                    line.set_xy2(tp1_line, x_end, tp1_px)
-                if not na(tp1_lbl)
-                    label.set_xy(tp1_lbl, x_end, tp1_px)
-                if not na(tp2_line)
-                    line.set_xy1(tp2_line, armed_bar, tp2_px)
-                    line.set_xy2(tp2_line, x_end, tp2_px)
-                if not na(tp2_lbl)
-                    label.set_xy(tp2_lbl, x_end, tp2_px)
-        else if htf_bars_waiting >= mit_bars and not reclaim_armed
-            f_close_drawings(keep_history, bar_index)
-            ev_expired := true
-            last_event := "EXPIRED"
-            last_event_time := time_close
-            state := 0
-            active_side := 0
-            armed_bar := na
-            htf_bars_waiting := 0
-            reclaim_armed := false
-            limit_px := na
-            inv_sl_px := na
-            inv_tp_px := na
-            fill_px := na
-            sl_px := na
-            tp1_px := na
-            tp2_px := na
-            trade_risk_pts := na
-            trade_risk_atr := na
-
-    // 2. Open trade state on standard OHLC
-    else if state == 2
-        int live_end = bar_index + line_extend_bars
-        if not na(sl_line)
-            line.set_x2(sl_line, live_end)
-        if not na(sl_lbl)
-            label.set_x(sl_lbl, live_end)
-        if not na(tp1_line)
-            line.set_x2(tp1_line, live_end)
-        if not na(tp1_lbl)
-            label.set_x(tp1_lbl, live_end)
-        if not na(tp2_line)
-            line.set_x2(tp2_line, live_end)
-        if not na(tp2_lbl)
-            label.set_x(tp2_lbl, live_end)
-
-        bool sl_hit = active_side == 1 ? (std_l <= sl_px) : (std_h >= sl_px)
-        bool tp2_hit = active_side == 1 ? (std_h >= tp2_px) : (std_l <= tp2_px)
-
-        if sl_hit
-            f_close_drawings(keep_history, bar_index)
-            hist_losses += 1
-            ev_loss_sl := true
-            trade_closed_this_bar := true
-            last_event := active_side == 1 ? "SL LONG" : "SL SHORT"
-            last_event_time := time_close
-            state := 0
-            active_side := 0
-            armed_bar := na
-            htf_bars_waiting := 0
-            limit_px := na
-            inv_sl_px := na
-            inv_tp_px := na
-            fill_px := na
-            sl_px := na
-            tp1_px := na
-            tp2_px := na
-            trade_risk_pts := na
-            trade_risk_atr := na
-        else if tp2_hit
-            f_close_drawings(keep_history, bar_index)
-            hist_wins += 1
-            ev_win_tp2 := true
-            trade_closed_this_bar := true
-            last_event := active_side == 1 ? "TP2 LONG" : "TP2 SHORT"
-            last_event_time := time_close
-            state := 0
-            active_side := 0
-            armed_bar := na
-            htf_bars_waiting := 0
-            limit_px := na
-            inv_sl_px := na
-            inv_tp_px := na
-            fill_px := na
-            sl_px := na
-            tp1_px := na
-            tp2_px := na
-            trade_risk_pts := na
-            trade_risk_atr := na
-
-    // 3. Arm new 1h C2a setup on standard OHLC
-    bool can_arm = (not trade_closed_this_bar) and ((state == 0) or (state == 1 and overlap_mode == "Replace Pending"))
-    if can_arm and (raw_sig_bull or raw_sig_bear)
-        if state == 1
-            f_close_drawings(keep_history, bar_index)
-
-        int new_side = raw_sig_bull ? 1 : -1
-        float zt = htf_zt
-        float zb = htf_zb
-        float anchor = htf_anc
-        float s_atr = htf_atr
-        float s_close = htf_close
-
-        float gap_h = math.max(zt - zb, 1e-9)
-        float frac = entry_depth_pct / 100.0
-        float raw_lim = new_side == 1 ? (zt - frac * gap_h) : (zb + frac * gap_h)
-        float eff_lim = new_side == 1 ? math.min(raw_lim, s_close) : math.max(raw_lim, s_close)
-
-        float raw_risk = new_side == 1 ? (eff_lim - anchor) : (anchor - eff_lim)
-        float eff_risk = math.max(min_risk_atr * s_atr, math.min(max_risk_atr * s_atr, raw_risk))
-        float eff_sl = eff_lim - new_side * eff_risk
-        float eff_tp1 = eff_lim + new_side * eff_risk * tp1_rr
-        float eff_tp2 = eff_lim + new_side * eff_risk * tp2_rr
-
-        float r_ref = new_side == 1 ? math.max(0.60 * s_atr, math.min(2.80 * s_atr, s_close - anchor)) : math.max(0.60 * s_atr, math.min(2.80 * s_atr, anchor - s_close))
-        float eff_inv_sl = new_side == 1 ? zb : zt
-        float eff_inv_tp = s_close + new_side * 2.50 * r_ref
-
-        state := 1
-        setup_source_close_time := htf_close_time
-        hist_armed += 1
-        active_side := new_side
-        armed_bar := bar_index
-        htf_bars_waiting := 0
-        reclaim_armed := false
-        sig_atr := s_atr
-        fvg_top := zt
-        fvg_bot := zb
-        struct_sl_anchor := anchor
-        limit_px := eff_lim
-        inv_sl_px := eff_inv_sl
-        inv_tp_px := eff_inv_tp
-        fill_px := na
-        sl_px := eff_sl
-        tp1_px := eff_tp1
-        tp2_px := eff_tp2
-        trade_risk_pts := eff_risk
-        trade_risk_atr := eff_risk / s_atr
-
-        [gb, eb, sll, t1l, t2l, slb, t1b, t2b] = f_draw_setup(new_side, zt, zb, eff_lim, eff_sl, eff_tp1, eff_tp2, bar_index, bar_index + box_bars_fwd)
-        golden_box := gb
-        entry_box := eb
-        sl_line := sll
-        tp1_line := t1l
-        tp2_line := t2l
-        sl_lbl := slb
-        tp1_lbl := t1b
-        tp2_lbl := t2b
-
-        if new_side == 1
-            ev_arm_long := true
-            last_event := "ARM LONG"
-            last_event_time := time_close
-        else
-            ev_arm_short := true
-            last_event := "ARM SHORT"
-            last_event_time := time_close
-
-// Display-only record of the most recent source review. The state machine
-// above remains the authority for whether a setup was actually armed.
-var string source_decision = "No completed source candle reviewed yet"
-var int source_decision_time = na
-if barstate.isconfirmed and is_new_htf
-    source_decision_time := htf_close_time
-    if ev_arm_long or ev_arm_short
-        source_decision := "Setup armed. The model now waits for its entry conditions."
-    else if raw_sig_bull or raw_sig_bear
-        source_decision := trade_closed_this_bar ? "Pattern matched. The model closed on this chart bar, so no new setup armed." : "Pattern matched. An existing setup or modeled fill prevented a new setup."
-    else if na(htf_atr) or na(htf_close_time) or na(htf_bull_gap_atr) or na(htf_bear_gap_atr)
-        source_decision := "More source history is needed to read the pattern."
-    else if use_rvol and not htf_vol_ok and fail_closed_vol
-        source_decision := "Volume is unavailable. The volume rule blocks new setups."
-    else if use_rvol and htf_vol_ok and htf_rvol < rvol_thresh
-        source_decision := "Volume was below the required level. No new setup armed."
-    else if htf_bull_gap_atr >= fvg_min_atr and not htf_bull_middle_dir
-        source_decision := "An upward gap was large enough. The middle candle did not close above its open."
-    else if htf_bear_gap_atr >= fvg_min_atr and not htf_bear_middle_dir
-        source_decision := "A downward gap was large enough. The middle candle did not close below its open."
-    else
-        source_decision := "No gap met the required size on this source candle."
-
-// ==========================================
-// --- D. PLOTS & POSITION SIZING CALC
-// ==========================================
-
-plotshape(show_event_marks and ev_arm_long, title="Arm Long FVG", style=shape.triangleup, location=location.belowbar, color=color.new(color.green, 0), size=size.small, text="ARM L")
-plotshape(show_event_marks and ev_arm_short, title="Arm Short FVG", style=shape.triangledown, location=location.abovebar, color=color.new(color.red, 0), size=size.small, text="ARM S")
-plotshape(show_event_marks and ev_fill_long, title="Filled Long", style=shape.circle, location=location.belowbar, color=color.lime, size=size.tiny)
-plotshape(show_event_marks and ev_fill_short, title="Filled Short", style=shape.circle, location=location.abovebar, color=color.fuchsia, size=size.tiny)
-
-risk_budget_usd = acct_size * (risk_pct / 100.0)
-quote_to_usd_rate = syminfo.currency == "USD" ? 1.0 : request.currency_rate(syminfo.currency, currency.USD, true)
-loss_per_unit = not na(trade_risk_pts) and not na(quote_to_usd_rate) ? (trade_risk_pts * syminfo.pointvalue * contract_mult * quote_to_usd_rate) : na
-raw_units = (not na(loss_per_unit) and loss_per_unit > 0) ? (risk_budget_usd / loss_per_unit) : na
-rounded_units = not na(raw_units) ? (math.floor(raw_units / lot_step) * lot_step) : na
-estimated_cash_risk = not na(rounded_units) and not na(loss_per_unit) ? rounded_units * loss_per_unit : na
-size_str = na(rounded_units) ? "Unavailable" : (rounded_units < min_lot ? "Below broker minimum" : str.tostring(rounded_units, "#.##") + " units (estimate)")
-cash_risk_str = na(estimated_cash_risk) ? "—" : (rounded_units < min_lot ? "Below minimum; check broker rules" : "$" + str.tostring(estimated_cash_risk, "#.##") + " before costs")
-
-f_timeframe_label(string _tf) =>
-    int tf_sec = timeframe.in_seconds(_tf)
-    string tf_label = _tf
-    if not na(tf_sec)
-        if tf_sec >= 86400 and tf_sec % 86400 == 0
-            tf_label := str.tostring(int(tf_sec / 86400)) + "d"
-        else if tf_sec >= 3600 and tf_sec % 3600 == 0
-            tf_label := str.tostring(int(tf_sec / 3600)) + "h"
-        else if tf_sec >= 60 and tf_sec % 60 == 0
-            tf_label := str.tostring(int(tf_sec / 60)) + "m"
-    tf_label
-
-// ==========================================
-// --- E. SOURCE RECEIPT DASHBOARD
-// ==========================================
-
-// Display-only helpers. The source values come from the completed signal bar.
-f_receipt_stamp(int stamp) =>
-    na(stamp) ? "Unavailable" : str.format_time(stamp, "yyyy-MM-dd HH:mm", syminfo.timezone)
-
-f_receipt_wrap(string value, int limit) =>
-    string result = ""
-    array<string> paragraphs = str.split(value, "\n")
-    for p = 0 to array.size(paragraphs) - 1
-        if p > 0
-            result += "\n"
-        string line = ""
-        array<string> words = str.split(array.get(paragraphs, p), " ")
-        for w = 0 to array.size(words) - 1
-            string word = array.get(words, w)
-            if line != "" and str.length(line) + 1 + str.length(word) > limit
-                result += line + "\n"
-                line := word
-            else
-                line += (line == "" ? "" : " ") + word
-        result += line
-    result
-
-f_receipt_event(string event_code) =>
-    switch event_code
-        "ARM LONG" => "Long setup armed"
-        "ARM SHORT" => "Short setup armed"
-        "OPEN LONG" => "Long modeled fill"
-        "OPEN SHORT" => "Short modeled fill"
-        "FILL+SL LONG" => "Long modeled fill and stop on one bar"
-        "FILL+SL SHORT" => "Short modeled fill and stop on one bar"
-        "SL LONG" => "Long model stop"
-        "SL SHORT" => "Short model stop"
-        "TP2 LONG" => "Long model main target"
-        "TP2 SHORT" => "Short model main target"
-        "EXPIRED" => "Setup expired before fill"
-        "INVALIDATED" => "Setup invalidated before fill"
-        => "No recorded event"
-
-f_receipt_row(table panel, int row, string label_text, string value_text) =>
-    table.cell(panel, 0, row, label_text, bgcolor=color.rgb(38, 51, 68), text_color=color.white, text_size=size.small, text_halign=text.align_left)
-    table.cell(panel, 1, row, f_receipt_wrap(value_text, 38), bgcolor=color.rgb(20, 29, 40), text_color=color.white, text_size=size.small, text_halign=text.align_left)
-
-var table receipt_panel = table.new(position.bottom_right, 2, dashboard_view == "Detail" ? 15 : dashboard_view == "First use" ? 7 : 8, border_width=1, border_color=color.new(color.gray, 60))
-if barstate.islast and show_dashboard
-    bool example_rules = (
-        signal_tf == "60" and fvg_min_atr == 0.30 and atr_len == 14 and
-        use_rvol and vol_len == 20 and rvol_thresh == 1.50 and rvol_lookback2 and fail_closed_vol and
-        entry_mode == "Passive Limit (Recommended)" and entry_depth_pct == 0.0 and reclaim_band == 0.25 and mit_bars == 16 and
-        sl_buffer_atr == 0.20 and min_risk_atr == 0.50 and max_risk_atr == 2.50 and
-        tp1_rr == 1.50 and tp2_rr == 2.50 and overlap_mode == "Ignore While Active"
-    )
-    string chart_note = not chart.is_standard ? "Nonstandard chart; model still runs. Select regular 5m candles" : timeframe.period == "5" ? "5m interval; confirm candle style" : "Outside the 5m example"
-    string profile_note = example_rules ? "Example model settings" : "Custom model settings"
-    string chart_text = f_timeframe_label(timeframe.period) + " chart / " + f_timeframe_label(signal_tf) + " source\n" + chart_note + " · " + profile_note
-    string state_text = state == 0 ? "No active setup" : state == 1 ? (active_side == 1 ? "Long setup waiting" : "Short setup waiting") : (active_side == 1 ? "Long modeled fill active" : "Short modeled fill active")
-    string next_text = "Wait for a new completed source candle."
-    if state == 1
-        if entry_mode == "Passive Limit (Recommended)"
-            next_text := "Wait for the entry level. The setup can cancel before a modeled fill."
-        else if reclaim_armed
-            next_text := "The next chart bar must open in the allowed band."
-        else
-            next_text := "Wait for a touch and a close back to the trade side."
-        next_text += " " + str.tostring(math.max(0, mit_bars - htf_bars_waiting)) + " source bars left."
-    else if state == 2
-        next_text := "The model tracks the stop or main target. No broker order is placed."
-    string source_text = "Latest source close " + f_receipt_stamp(htf_close_time) + " " + syminfo.timezone
-    if state != 0
-        source_text += "\nSetup source close " + f_receipt_stamp(setup_source_close_time)
-    string now_vol = htf_vol_ok ? str.tostring(htf_rv_now, "#.##") + "×" : "unavailable"
-    string prev_vol = htf_prev_vol_ok ? str.tostring(htf_rv_prev, "#.##") + "×" : "unavailable"
-    string vol_result = not use_rvol ? "Filter off" : not htf_vol_ok ? (fail_closed_vol ? "Unavailable; blocks setup" : "Unavailable; allowed by setting") : htf_rvol >= rvol_thresh ? "Pass" : "Below threshold"
-    string volume_text = "Latest " + now_vol
-    if rvol_lookback2
-        volume_text += " · previous " + prev_vol
-    volume_text += "\n" + vol_result + (use_rvol ? " · needs " + str.tostring(rvol_thresh, "#.##") + "×" : "")
-    string selected_ratio = not use_rvol ? "Filter disabled" : not htf_vol_ok ? "No current ratio" : rvol_lookback2 and htf_prev_vol_ok and htf_rv_prev > htf_rv_now ? "Previous ratio selected" : "Latest ratio selected"
-    volume_text += "\n" + selected_ratio + " · " + str.tostring(vol_len) + "-bar average"
-    string checks_text = "Source history unavailable"
-    if not na(htf_bull_gap_atr) and not na(htf_bear_gap_atr)
-        string up_gap = htf_bull_gap_atr <= 0 ? "no gap" : htf_bull_gap_atr >= fvg_min_atr ? "pass" : "below min"
-        string down_gap = htf_bear_gap_atr <= 0 ? "no gap" : htf_bear_gap_atr >= fvg_min_atr ? "pass" : "below min"
-        checks_text := "Up gap " + str.tostring(htf_bull_gap_atr, "#.##") + " ATR · " + up_gap + " · middle up " + (htf_bull_middle_dir ? "yes" : "no")
-        checks_text += "\nDown gap " + str.tostring(htf_bear_gap_atr, "#.##") + " ATR · " + down_gap + " · middle down " + (htf_bear_middle_dir ? "yes" : "no")
-        checks_text += "\nMinimum gap " + str.tostring(fvg_min_atr, "#.##") + " ATR"
-    string plan_text = state == 0 ? "No active plan" : (state == 1 ? "Planned entry " + str.tostring(limit_px, format.mintick) : "Modeled fill " + str.tostring(fill_px, format.mintick))
-    if state != 0
-        plan_text += "\nStop " + str.tostring(sl_px, format.mintick) + " · main target " + str.tostring(tp2_px, format.mintick)
-    string risk_text = "No active size estimate"
-    if state != 0
-        risk_text := "$" + str.tostring(risk_budget_usd, "#.##") + " intended budget\n"
-        risk_text += na(rounded_units) ? "Size unavailable; check currency and contract inputs" : rounded_units < min_lot ? "Below configured broker minimum" : size_str + "\nEstimated stop loss " + cash_risk_str
-        risk_text += "\nVerify broker units and costs."
-    string event_text = f_receipt_event(last_event)
-    if not na(last_event_time)
-        event_text += "\n" + f_receipt_stamp(last_event_time) + " " + syminfo.timezone
-    string decision_text = source_decision
-    if not na(source_decision_time)
-        decision_text += "\nSource closed " + f_receipt_stamp(source_decision_time) + " " + syminfo.timezone
-    if dashboard_view == "First use"
-        string first_header = std_sym + " · study only\n" + chart_text
-        string first_next = next_text
-        if state == 1 and entry_mode == "Passive Limit (Recommended)"
-            first_next := "The model waits for price to reach its entry. It can expire or cancel before a modeled fill. " + str.tostring(math.max(0, mit_bars - htf_bars_waiting)) + " source bars left."
-        else if state == 2
-            first_next := "The model watches its stop and main target. Check your broker separately for any actual position."
-        else if state == 0
-            first_next := "Wait for a completed source candle. A new setup needs the gap, middle-candle direction and enabled volume check."
-        string first_check = decision_text + "\n" + (not use_rvol ? "Volume filter off" : "Volume " + now_vol + (rvol_lookback2 ? " · previous " + prev_vol : "") + " · " + vol_result + " (needs " + str.tostring(rvol_thresh, "#.##") + "×)")
-        string first_plan = state == 0 ? "No active plan. A setup can appear later." : plan_text + "\n" + risk_text
-        string marks_text = show_event_marks ? "Triangle = setup armed. Circle = modeled fill. Below = long, above = short. Marks can be historical." : "Event markers are hidden. The model and alert conditions still operate."
-        f_receipt_row(receipt_panel, 0, "QSS C2a · first use", first_header)
-        f_receipt_row(receipt_panel, 1, "Now", state_text)
-        f_receipt_row(receipt_panel, 2, "Source times", source_text)
-        f_receipt_row(receipt_panel, 3, "Latest check", first_check)
-        f_receipt_row(receipt_panel, 4, "What to watch", first_next)
-        f_receipt_row(receipt_panel, 5, "Plan only", first_plan)
-        f_receipt_row(receipt_panel, 6, "Chart marks", marks_text + "\nStudy only · no broker orders")
-    else
-        f_receipt_row(receipt_panel, 0, "QSS C2a", std_sym)
-        f_receipt_row(receipt_panel, 1, "Chart / source", chart_text)
-        f_receipt_row(receipt_panel, 2, "Model state", state_text + "\n" + next_text)
-        f_receipt_row(receipt_panel, 3, "Source close", source_text)
-        f_receipt_row(receipt_panel, 4, "Volume", volume_text)
-        f_receipt_row(receipt_panel, 5, "Source result", decision_text)
-        if dashboard_view == "Detail"
-            f_receipt_row(receipt_panel, 6, "Latest checks", checks_text)
-            f_receipt_row(receipt_panel, 7, "Plan only", plan_text)
-            f_receipt_row(receipt_panel, 8, "Risk estimate", risk_text)
-            f_receipt_row(receipt_panel, 9, "Last event", event_text)
-            f_receipt_row(receipt_panel, 10, "Volume basis", "Each ratio uses its own " + str.tostring(vol_len) + "-bar average, including that source bar. A missing current volume can block setup even when the previous ratio is available.")
-            f_receipt_row(receipt_panel, 11, "Other levels", state == 0 ? "No active plan" : "Reference target " + str.tostring(tp1_px, format.mintick) + "\nStop distance " + str.tostring(trade_risk_atr, "#.##") + " source ATR")
-            f_receipt_row(receipt_panel, 12, "Before fill", state == 1 ? "Invalidation edge " + str.tostring(inv_sl_px, format.mintick) + " · extension " + str.tostring(inv_tp_px, format.mintick) : "No pending setup")
-            f_receipt_row(receipt_panel, 13, "Price basis", "Standard OHLC used for model prices. A modeled fill is an inference from bars. Real execution can differ or never occur.")
-            f_receipt_row(receipt_panel, 14, "Evidence", "Historical simulation. Pine/Python parity and live results remain unverified. Alerts are messages.")
-        else
-            f_receipt_row(receipt_panel, 6, state == 0 ? "Chart key" : "Plan / risk", state == 0 ? "A gap separates the outer candles of a three-candle pattern. Volume compares the source candle with its recent average." : plan_text + "\n" + risk_text)
-            f_receipt_row(receipt_panel, 7, "Last event", event_text)
-// ==========================================
-// --- F. BAR-CONFIRMED ALERTS
-// ==========================================
-
-alertcondition(ev_arm_long, title="C2a Model Setup Armed Long", message="QSS FVG C2a MODEL SETUP ARMED LONG on {{exchange}}:{{ticker}} ({{interval}})")
-alertcondition(ev_arm_short, title="C2a Model Setup Armed Short", message="QSS FVG C2a MODEL SETUP ARMED SHORT on {{exchange}}:{{ticker}} ({{interval}})")
-alertcondition(ev_fill_long or ev_fill_short, title="C2a Modeled Fill (Not Broker)", message="QSS FVG C2a MODELED FILL (NOT BROKER) on {{exchange}}:{{ticker}} ({{interval}})")
-alertcondition(ev_win_tp2, title="C2a Model Main Target Detected", message="QSS FVG C2a MODEL MAIN TARGET DETECTED on {{exchange}}:{{ticker}} ({{interval}})")
-alertcondition(ev_loss_sl, title="C2a Model Stop Detected", message="QSS FVG C2a MODEL STOP DETECTED on {{exchange}}:{{ticker}} ({{interval}})")
-
-if ev_arm_long
-    alert("QSS FVG MODEL SETUP ARMED LONG | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Size " + size_str, alert.freq_once_per_bar_close)
-
-if ev_arm_short
-    alert("QSS FVG MODEL SETUP ARMED SHORT | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Size " + size_str, alert.freq_once_per_bar_close)
-
-if ev_fill_long
-    alert("QSS FVG MODELED FILL LONG (NOT BROKER ORDER) | " + syminfo.tickerid + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick), alert.freq_once_per_bar_close)
-
-if ev_fill_short
-    alert("QSS FVG MODELED FILL SHORT (NOT BROKER ORDER) | " + syminfo.tickerid + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick), alert.freq_once_per_bar_close)
-
-if ev_win_tp2 or ev_loss_sl or ev_expired
-    alert("QSS FVG MODEL EVENT: " + last_event + " | " + syminfo.tickerid + " | not a broker event", alert.freq_once_per_bar_close)
+```text
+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
+Nej+8MMP/x+LwFJYVKsAAA==
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ### README_qss_first_session.md
 
@@ -10206,219 +5666,141 @@ The base is `qss_fvg_guided_decision_draft.pine`, Git blob `a0a816b54a0eb2ace743
 
 ### qss_first_session_guide.html
 
-```html
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QSS First Session Guide</title>
-<style>
-:root{color-scheme:dark;--bg:#101722;--card:#192535;--line:#465b70;--text:#f0f5fa;--muted:#bdccd9;--accent:#9bd7ff;--gold:#ffd586;--up:#69d5b2;--down:#f29ca6}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,sans-serif}
-main{max-width:950px;margin:auto;padding:24px 16px 48px}h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(2rem,5vw,3.1rem);line-height:1.1}h2{font-size:clamp(1.5rem,3vw,2rem);line-height:1.2}h3{font-size:1.15rem}
-.eyebrow{color:var(--accent);font-weight:700;font-size:.8rem;letter-spacing:.09em;text-transform:uppercase}.muted,small{color:var(--muted)}a{color:var(--accent)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}.notice{border-left:4px solid var(--gold);background:#28271f;padding:12px 14px;border-radius:5px;margin:14px 0}
-nav,.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}button,select{font:inherit;border:1px solid #70859a;border-radius:8px;background:#25354a;color:var(--text);padding:9px 13px}
-button{cursor:pointer}button[aria-current=step]{background:#24445a;border-color:var(--accent);color:var(--accent);font-weight:700}button:disabled{opacity:.45;cursor:default}
-button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-.controls{justify-content:space-between;margin-top:18px}.primary{background:var(--accent);color:#101722;font-weight:700}
-.grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(220px,1fr);gap:16px;align-items:start}
-svg{width:100%;height:auto;display:block;background:#111c29;border:1px solid var(--line);border-radius:10px}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.9rem;color:var(--muted);margin:10px 0}.swatch{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px}
-dl{margin:0}.row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,2.7fr);border-bottom:1px solid var(--line)}.row:last-child{border:0}.row dt,.row dd{margin:0;padding:9px;overflow-wrap:anywhere;white-space:pre-line}.row dt{background:#26384a;font-weight:650}.row dd{background:#14202e}
-.check{display:flex;gap:10px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}.check:last-child{border:0}.check input{width:18px;height:18px;flex:none}
-fieldset{border:1px solid var(--line);border-radius:10px;padding:12px;margin:14px 0}legend{font-weight:700;padding:0 5px}.answer{display:block;padding:7px 0}.feedback{border-left:4px solid var(--accent);padding:10px 12px;background:#20374a;margin-top:12px}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:left;border-bottom:1px solid var(--line);padding:6px}details{margin-top:12px}summary{cursor:pointer;color:var(--accent);font-weight:650}
-[hidden]{display:none!important}@media(max-width:680px){.grid{grid-template-columns:1fr}.card{padding:13px}.row{grid-template-columns:1fr 2.4fr}}
-</style>
-</head>
-<body>
-<main>
-<header>
-<p class="eyebrow">QSS learning guide</p>
-<h1>Your first chart session</h1>
-<p class="muted">Learn to read the chart, set up a study and explain what the C2a panel is showing.</p>
-<p class="notice"><strong>Learning only.</strong> This page has no market connection and sends no orders or alerts. The proposed First use script is a local draft awaiting compilation. Trading involves risk.</p>
-</header>
-<nav id="nav" aria-label="Learning steps"></nav>
-<p id="progress" class="muted" aria-live="polite"></p>
-
-<section class="card" id="step0" aria-labelledby="title0">
-<p class="eyebrow">Step 1</p>
-<h2 id="title0" tabindex="-1">Read a candle</h2>
-<p>Time moves left to right. Price moves up and down. A five-minute candle summarizes five minutes of prices.</p>
-<div class="grid">
-<div>
-<svg viewBox="0 0 480 285" role="img" aria-labelledby="chart-title chart-desc">
-<title id="chart-title">Five fictional price candles</title>
-<desc id="chart-desc">Price rises and falls over five intervals. The highlighted third candle opens at 101, reaches 104, falls to 100, and closes at 103.</desc>
-<g stroke="#35495b" stroke-width="1">
-<path d="M46 32H462 M46 77H462 M46 122H462 M46 167H462 M46 212H462"/>
-</g>
-<g fill="#bdccd9" font-size="12" text-anchor="end">
-<text x="39" y="36">104</text><text x="39" y="81">103</text><text x="39" y="126">102</text><text x="39" y="171">101</text><text x="39" y="216">100</text>
-</g>
-<rect x="207" y="17" width="55" height="211" rx="6" fill="#9bd7ff" fill-opacity=".1" stroke="#9bd7ff" stroke-dasharray="4 3"/>
-<g stroke="#69d5b2" stroke-width="3" fill="#69d5b2">
-<path d="M88 122V212"/><rect x="76" y="167" width="24" height="28" rx="2"/>
-<path d="M235 32V212"/><rect x="223" y="77" width="24" height="90" rx="2"/>
-<path d="M382 32V122"/><rect x="370" y="65" width="24" height="40" rx="2"/>
-</g>
-<g stroke="#f29ca6" stroke-width="3" fill="#f29ca6">
-<path d="M161 77V167"/><rect x="149" y="105" width="24" height="37" rx="2"/>
-<path d="M309 32V167"/><rect x="297" y="77" width="24" height="65" rx="2"/>
-</g>
-<g fill="#bdccd9" font-size="12" text-anchor="middle">
-<text x="88" y="250">1</text><text x="161" y="250">2</text><text x="235" y="250">3</text><text x="309" y="250">4</text><text x="382" y="250">5</text>
-<text x="250" y="274">Time →</text>
-</g>
-</svg>
-<div class="legend"><span><i class="swatch" style="background:var(--up)"></i>Close above open</span><span><i class="swatch" style="background:var(--down)"></i>Close below open</span></div>
-</div>
-<div>
-<h3>Highlighted candle 3</h3>
-<dl>
-<div class="row"><dt>Open</dt><dd>101 · first price</dd></div>
-<div class="row"><dt>High</dt><dd>104 · highest price</dd></div>
-<div class="row"><dt>Low</dt><dd>100 · lowest price</dd></div>
-<div class="row"><dt>Close</dt><dd>103 · last price</dd></div>
-</dl>
-<p class="muted"><small>The thick body spans open to close. The thin wick reaches the high and low. A candle alone cannot tell you the order of every move inside the interval.</small></p>
-</div>
-</div>
-<fieldset>
-<legend>Which price was the highest in candle 3?</legend>
-<label class="answer"><input type="radio" name="candle" value="101"> 101</label>
-<label class="answer"><input type="radio" name="candle" value="104"> 104</label>
-<label class="answer"><input type="radio" name="candle" value="103"> 103</label>
-<button id="check-candle">Check answer</button>
-<p id="candle-feedback" class="feedback" role="status" hidden></p>
-</fieldset>
-<p class="muted"><small>All prices in this drawing are invented for learning.</small></p>
-</section>
-
-<section class="card" id="step1" aria-labelledby="title1" hidden>
-<p class="eyebrow">Step 2</p>
-<h2 id="title1" tabindex="-1">Prepare the study</h2>
-<p>Use a separate chart view if you want to preserve an existing layout. These checks are self-reported and reset when you reload this page.</p>
-<div id="setup-checks">
-<label class="check"><input type="checkbox"> I selected a specific symbol and feed in TradingView.</label>
-<label class="check"><input type="checkbox"> I selected regular Candles and the 5-minute interval.</label>
-<label class="check"><input type="checkbox"> I checked the chart session and displayed time zone.</label>
-<label class="check"><input type="checkbox"> I know the C2a example uses a 1-hour source and a 5-minute chart.</label>
-<label class="check"><input type="checkbox"> I reviewed the draft and understand that adding it sends the source to TradingView as a temporary draft.</label>
-</div>
-<p id="setup-progress" class="muted" role="status">0 of 5 checks marked.</p>
+<!-- QSS-HISTORY-BLOCK v1 sha256=45b648ec4522b541de01ad6d16af720808f9910799a3b5eae5502fd320316625 -->
 <details>
-<summary>How to add the local draft</summary>
-<ol>
-<li>Open <a href="qss_fvg_first_session_draft.pine">the First Session source</a> in a text editor. Copy the complete text.</li>
-<li>In TradingView, open Pine Editor and create a new indicator.</li>
-<li>Replace the template text with the copied source. Select Add to chart only if you choose to send this source to TradingView.</li>
-<li>Look for the QSS C2a First use panel. Review any editor message. This draft has not yet been compiled in TradingView.</li>
-<li>Use the panel to read the state. Avoid creating alerts or placing orders as part of this lesson.</li>
-</ol>
-<p class="muted">TradingView documents that Add to chart creates a temporary draft. Save and Publish are separate actions.</p>
-</details>
-<p class="notice"><strong>Check the chart style yourself.</strong> The draft can warn about nonstandard charts, and the model may still run. A standard-chart flag cannot confirm that you chose candlesticks.</p>
-</section>
+<summary>Archived html block · 19525 bytes</summary>
 
-<section class="card" id="step2" aria-labelledby="title2" hidden>
-<p class="eyebrow">Step 3</p>
-<h2 id="title2" tabindex="-1">Read the panel</h2>
-<p>Choose a moment. The panel below is a learning example, not a live chart. One case uses the recorded desktop observation from 2026-12-18. The other cases are fictional.</p>
-<label for="case">Practice moment</label><br>
-<select id="case">
-<option value="observed">Earlier setup still waiting · observed</option>
-<option value="low">Volume below threshold · fictional</option>
-<option value="fill">Modeled fill · fictional</option>
-<option value="expired">Wait expired · fictional</option>
-<option value="gap">Price gaps beyond a stop · fictional</option>
-</select>
-<p id="case-note" class="muted"></p>
-<dl id="panel"></dl>
-<fieldset>
-<legend id="case-question">What does the panel mean?</legend>
-<div id="answers"></div>
-<button id="check-case">Check explanation</button>
-<p id="case-feedback" class="feedback" role="status" hidden></p>
-</fieldset>
-</section>
-
-<section class="card" id="step3" aria-labelledby="title3" hidden>
-<p class="eyebrow">Step 4</p>
-<h2 id="title3" tabindex="-1">Read your own chart</h2>
-<p>Use the panel as a study aid. Read one closed candle at a time. If no setup is active, record that state and stop there.</p>
-<ol>
-<li>Read <strong>Now</strong>. Is there no setup, a waiting setup, or a modeled fill?</li>
-<li>Read <strong>Source times</strong>. When did the latest source close? If a setup exists, when did its source close?</li>
-<li>Read <strong>Latest check</strong>. What did that source pass or fail? The current wait may come from an earlier source.</li>
-<li>Read <strong>What to watch</strong> and <strong>Plan only</strong>. Entry, stop and target are model levels. A modeled fill is inferred from bars.</li>
-<li>Read <strong>Chart marks</strong>. Triangles mark armed setups and circles mark modeled fills. Marks can refer to earlier candles.</li>
-</ol>
-<p class="notice"><strong>Risk reminder.</strong> A planned stop can execute at a different price and a limit may never fill. Costs, contract size and currency conversion require separate verification. The panel cannot confirm your broker position.</p>
-<details>
-<summary>The chart does not match the example</summary>
-<p>Confirm the symbol and feed, regular candles, 5-minute interval, session, and the panel's example or custom settings label. If the editor shows an error, record the message and source revision. If the panel is absent, check Show Dashboard and the indicator's visibility.</p>
-<p>Use Guided or Detail in the dashboard settings for more checks. A different feed or setting can produce different observations. These steps do not establish performance.</p>
-</details>
-<details>
-<summary>Where the zone guide fits</summary>
-<p>The zone guide studies support and resistance bands and their rejection or break-and-retest behavior. C2a studies a higher-timeframe three-candle gap and volume. They are separate models with separate candidates. The Zone View draft is available for review and remains uncompiled.</p>
-</details>
-<p class="muted">The <a href="qss_fvg_first_session_draft.pine">First Session source</a> and <a href="README_qss_first_session.md">design notes</a> accompany this guide.</p>
-</section>
-<div class="controls">
-<button id="prev">Previous</button><span id="count" class="muted"></span><button class="primary" id="next">Next step</button>
-</div>
-<details class="card">
-<summary>Sources and limits</summary>
-<p>The step-by-step structure follows <a href="https://www.w3.org/WAI/WCAG2/supplemental/patterns/o4p07-step-instructions/">W3C's step guidance</a> and <a href="https://www.w3.org/WAI/WCAG2/supplemental/patterns/o4p10-status-feedback/">status feedback guidance</a>. The temporary draft workflow follows <a href="https://www.tradingview.com/support/solutions/43000711497-how-to-create-a-new-script/">TradingView's script instructions</a>. Order risks are described in the <a href="https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-15">Investor.gov stop-order bulletin</a>.</p>
-<p>This guide has not been evaluated with first-time traders. It does not verify model results or brokerage execution.</p>
-</details>
-</main>
-<script>
-const $=id=>document.getElementById(id);
-const titles=['Read a candle','Prepare the study','Read the panel','Read your chart'];
-let step=0;
-function go(i,focus=true){
- step=Math.max(0,Math.min(titles.length-1,i));
- titles.forEach((t,j)=>{$('step'+j).hidden=j!==step;const b=$('nav').children[j];if(j===step)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
- $('progress').textContent='Step '+(step+1)+' of '+titles.length+' · '+titles[step];
- $('count').textContent=(step+1)+' / '+titles.length;
- $('prev').disabled=step===0;$('next').disabled=step===titles.length-1;
- if(focus)$('title'+step).focus();
-}
-titles.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent=(i+1)+' · '+t;b.addEventListener('click',()=>go(i));$('nav').append(b);});
-$('prev').addEventListener('click',()=>go(step-1));$('next').addEventListener('click',()=>go(step+1));
-$('check-candle').addEventListener('click',()=>{
- const a=document.querySelector('input[name=candle]:checked');
- $('candle-feedback').textContent=!a?'Choose a price first.':a.value==='104'?'The high was 104. The candle reached that price during the interval.':'The high is 104, at the top of the wick. '+a.value+' is another price in the candle.';
- $('candle-feedback').hidden=false;
-});
-function checks(){const all=[...$('setup-checks').querySelectorAll('input')];$('setup-progress').textContent=all.filter(x=>x.checked).length+' of '+all.length+' checks marked.';}
-$('setup-checks').addEventListener('change',checks);
-const cases={
- observed:{note:'Recorded display on FX:SPX500, 5-minute regular candles, 2026-12-18. Times shown in America/New_York. This is a historical observation from the earlier Guided draft.',rows:[['Now','Long setup waiting'],['Source times','Latest source close 14:00\nSetup source close 11:00'],['Latest check','No gap met the required size on the latest source.\nVolume 1.27× latest, 1.76× previous. Previous selected against 1.50×.'],['What to watch','The model was waiting for its entry level.'],['Plan only','Entry 7203.81 · stop 7173.20 · main target 7280.35\nIllustrative model levels.'],['Chart marks','An earlier FVG marker appeared on the chart.']],q:'Which source created the waiting setup?',a:['The 14:00 source','The 11:00 source','A broker order'],correct:1,why:'The setup source closed at 11:00. The 14:00 source had no qualifying gap. A waiting setup can continue while a later source fails.'},
- low:{note:'Fictional example with an idle model and the default volume rule.',rows:[['Now','No active setup'],['Source times','Latest source close 14:00'],['Latest check','Price pattern qualifies. Volume 1.10× latest, 1.20× previous. Required 1.50×.'],['What to watch','Wait for another completed source.'],['Plan only','No active plan.'],['Chart marks','No new setup marker.']],q:'Why did this example have no setup?',a:['Both volume readings were below the threshold','The model filled a position','The previous volume passed'],correct:0,why:'The higher reading is 1.20×, below 1.50×. A qualifying price pattern alone is insufficient with this volume rule.'},
- fill:{note:'Fictional model example. The entry, stop and target are illustrative prices.',rows:[['Now','Long modeled fill active'],['Source times','Setup source close 11:00\nLatest source close 12:00'],['Latest check','The latest source did not arm a new setup.'],['What to watch','The model tracks the stop or main target.'],['Plan only','Planned entry 100 · modeled fill 100 · stop 98 · target 105\nPlanned distance 2 = 1R.'],['Chart marks','A circle below a bar marks a modeled long fill.']],q:'What does the circle establish?',a:['The broker confirmed a fill','The model inferred a fill from price bars','The target was reached'],correct:1,why:'The circle represents a modeled fill. A broker record is needed to establish an actual execution.'},
- expired:{note:'Fictional example after a pending setup reached its waiting limit.',rows:[['Now','No active setup'],['Source times','Latest source close 16:00'],['Latest check','No new setup armed.'],['What to watch','Wait for a new completed source.'],['Plan only','No active plan.'],['Chart marks','A historical triangle may still show the earlier setup.']],q:'Does the old triangle mean a setup is still waiting?',a:['Yes, until the next target','No, the earlier wait expired','Yes, a broker order remains open'],correct:1,why:'The model expired the earlier wait. Historical markers can remain visible after a setup ends.'},
- gap:{note:'Fictional risk example. Actual execution depends on the market and broker.',rows:[['Now','A modeled long position had a planned stop at 98.'],['Source times','Earlier setup source close 11:00'],['Latest check','A later price bar opens at 95, below the planned stop.'],['What to watch','Review the assumed fill price and actual execution separately.'],['Plan only','Entry 100 · planned stop 98 · gap open 95\nThe planned distance was 2. The gap to 95 is 5.'],['Chart marks','A marker cannot establish the broker execution price.']],q:'Is the planned stop a guaranteed loss limit?',a:['Yes, the stop fixes the loss','No, a gap can result in a different execution price'],correct:1,why:'A stop price does not guarantee the execution price. Gaps and costs can increase the actual loss.'}
-};
-function renderCase(){
- const c=cases[$('case').value];$('case-note').textContent=c.note;$('panel').replaceChildren();
- c.rows.forEach(([k,v])=>{const div=document.createElement('div');div.className='row';const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;div.append(dt,dd);$('panel').append(div);});
- $('case-question').textContent=c.q;$('answers').replaceChildren();
- c.a.forEach((v,i)=>{const label=document.createElement('label');label.className='answer';const input=document.createElement('input');input.type='radio';input.name='case-answer';input.value=i;label.append(input,document.createTextNode(' '+v));$('answers').append(label);});
- $('case-feedback').hidden=true;
-}
-$('case').addEventListener('change',renderCase);
-$('check-case').addEventListener('click',()=>{const a=document.querySelector('input[name=case-answer]:checked'),c=cases[$('case').value];$('case-feedback').textContent=!a?'Choose an answer first.':(Number(a.value)===c.correct?'That matches the example. ':'Review the source times and model state. ')+c.why;$('case-feedback').hidden=false;});
-renderCase();go(0,false);
-</script>
-</body>
-</html>
+```text
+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
+hX6H/6ewX3/99f8By11s1kVMAAA=
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ## Zone First Session and tutorial comparison · 2026-12-18
 
@@ -10432,526 +5814,158 @@ The complete portable files follow for cross-chat use. Save each fenced block un
 
 ### qss_zone_first_session_draft.pine
 
-```pine
-//@version=6
-indicator("QSS Zone Retest Guide [First Session Draft]", shorttitle="Zone First", overlay=true, max_labels_count=12)
+<!-- QSS-HISTORY-BLOCK v1 sha256=f4a5155766e137c584bead54951401456e3d0648eb090aea6e148f26b012a945 -->
+<details>
+<summary>Archived pine block · 37699 bytes</summary>
 
-// Local research draft. No orders, position tracking, or performance claims.
-// Standard-price zones from completed higher-timeframe candles only.
-
-string boundary = input.string("Wick to body", "Zone boundaries", options=["Wick to body", "Pivot ± ATR"], tooltip="Wick to body is a proposed single-pivot approximation. Pivot ± ATR follows the original module's band shape.")
-int leftBars = input.int(3, "Pivot bars on each left side", minval=1, maxval=20)
-int rightBars = input.int(3, "Pivot confirmation bars on the right", minval=1, maxval=20)
-int atrLength = input.int(14, "ATR length", minval=1, maxval=100)
-float widthAtr = input.float(0.20, "ATR band half-width", minval=0.01, step=0.01)
-int waitLimit = input.int(20, "Maximum 5-minute bars after break", minval=1, maxval=100)
-int stopBars = input.int(5, "Preview stop lookback", minval=1, maxval=100)
-float stopPad = input.float(0.10, "Preview stop padding in chart ATR", minval=0, step=0.05)
-float targetR = input.float(2.0, "Preview target in R", minval=0.25, step=0.25)
-string panelView = input.string("First use", "Panel view", options=["First use", "Guided", "Detail"], tooltip="First use explains the current band and next condition. Guided and Detail retain the fuller receipt.")
-bool showMarkers = input.bool(true, "Show candidate markers", tooltip="Display only. Hiding markers does not turn off candidate alert conditions.")
-bool showZoneLabels = input.bool(true, "Label source zones")
-bool showAllBands = input.bool(false, "Show all eligible bands", tooltip="Display only. Nearby mode hides bands farther than the selected chart ATR distance.")
-float bandDistanceAtr = input.float(6.0, "Nearby band distance in chart ATR", minval=0.5, step=0.5, tooltip="Distance from the last closed price to the nearest band edge. Applies to source bands and the yellow waiting band.")
-bool showMarkerWords = input.bool(false, "Add words to candidate markers", tooltip="Display only. Triangles show rejection and circles show retest. The panel explains the selected event.")
-
-// A pivot becomes known only after rightBars source candles close.
-// Each returned value is offset one source bar with lookahead_on.
-f_levels() =>
-    float ph = ta.pivothigh(high, leftBars, rightBars)
-    float pl = ta.pivotlow(low, leftBars, rightBars)
-    float a = ta.atr(atrLength)
-    float rLoAtPivot = boundary == "Wick to body" ? math.max(open[rightBars], close[rightBars]) : ph - a[rightBars] * widthAtr
-    float rHiAtPivot = boundary == "Wick to body" ? high[rightBars] : ph + a[rightBars] * widthAtr
-    float sLoAtPivot = boundary == "Wick to body" ? low[rightBars] : pl - a[rightBars] * widthAtr
-    float sHiAtPivot = boundary == "Wick to body" ? math.min(open[rightBars], close[rightBars]) : pl + a[rightBars] * widthAtr
-    float rLo = ta.valuewhen(not na(ph), rLoAtPivot, 0)
-    float rHi = ta.valuewhen(not na(ph), rHiAtPivot, 0)
-    int rTime = ta.valuewhen(not na(ph), time[rightBars], 0)
-    int rKnown = ta.valuewhen(not na(ph), time_close, 0)
-    float sLo = ta.valuewhen(not na(pl), sLoAtPivot, 0)
-    float sHi = ta.valuewhen(not na(pl), sHiAtPivot, 0)
-    int sTime = ta.valuewhen(not na(pl), time[rightBars], 0)
-    int sKnown = ta.valuewhen(not na(pl), time_close, 0)
-    [rLo[1], rHi[1], rTime[1], rKnown[1], sLo[1], sHi[1], sTime[1], sKnown[1]]
-
-string standardSymbol = ticker.standard(syminfo.tickerid)
-[dRL, dRH, dRT, dRK, dSL, dSH, dST, dSK] = request.security(standardSymbol, "1D", f_levels(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-[hRL, hRH, hRT, hRK, hSL, hSH, hST, hSK] = request.security(standardSymbol, "240", f_levels(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-[mRL, mRH, mRT, mRK, mSL, mSH, mST, mSK] = request.security(standardSymbol, "60", f_levels(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
-
-// Regular-price, 5-minute charts are the review configuration.
-// chart.is_standard also accepts some non-candlestick styles. Select candles.
-bool usable = chart.is_standard and timeframe.isminutes and timeframe.multiplier == 5
-
-// Fixed lane order gives daily priority over 4-hour over 1-hour.
-// Within an interval resistance precedes support when bands overlap.
-array<float> lows = array.from(dRL, dSL, hRL, hSL, mRL, mSL)
-array<float> highs = array.from(dRH, dSH, hRH, hSH, mRH, mSH)
-array<int> pivotTimes = array.from(dRT, dST, hRT, hST, mRT, mST)
-array<int> knownTimes = array.from(dRK, dSK, hRK, hSK, mRK, mSK)
-array<string> names = array.from("Daily resistance", "Daily support", "4h resistance", "4h support", "1h resistance", "1h support")
-array<string> tags = array.from("D res", "D sup", "4h res", "4h sup", "1h res", "1h sup")
-
-var array<int> seenPivot = array.new_int(6, na)
-var array<bool> waiting = array.new_bool(6, false)
-var array<int> breakBar = array.new_int(6, na)
-var array<float> frozenLo = array.new_float(6, na)
-var array<float> frozenHi = array.new_float(6, na)
-var array<int> frozenPivot = array.new_int(6, na)
-var array<int> frozenKnown = array.new_int(6, na)
-
-array<bool> visible = array.new_bool(6, false)
-array<bool> fresh = array.new_bool(6, false)
-for i = 0 to 5
-    float lo = array.get(lows, i)
-    float hi = array.get(highs, i)
-    int pt = array.get(pivotTimes, i)
-    int oldPt = array.get(seenPivot, i)
-    array.set(fresh, i, not na(pt) and (na(oldPt) or pt != oldPt))
-    bool eligible = usable and not na(pt) and not na(lo) and not na(hi) and hi - lo >= syminfo.mintick
-    if eligible
-        for j = 0 to 5
-            if j < i and array.get(visible, j)
-                if lo <= array.get(highs, j) and hi >= array.get(lows, j)
-                    eligible := false
-    array.set(visible, i, eligible)
-
-f_price(float p) =>
-    na(p) ? "—" : str.tostring(p, format.mintick)
-
-f_time(int t) =>
-    na(t) ? "unavailable" : str.format_time(t, "yyyy-MM-dd HH:mm", syminfo.timezone)
-
-f_band(float lo, float hi) =>
-    f_price(lo) + "–" + f_price(hi)
-
-// Display filter only. The decision engine continues to use all eligible bands.
-f_near(float lo, float hi, float price, float atr) =>
-    bool valid = not na(lo) and not na(hi)
-    float gap = valid ? math.max(math.max(lo - price, price - hi), 0.0) : na
-    valid and (showAllBands or (not na(price) and not na(atr) and atr > 0 and gap <= atr * bandDistanceAtr))
-
-// Keep the guide readable without letting long sentences cover the chart.
-f_wrap(string value, int limit) =>
-    string result = ""
-    array<string> paragraphs = str.split(value, "\n")
-    for p = 0 to array.size(paragraphs) - 1
-        if p > 0
-            result += "\n"
-        string line = ""
-        array<string> words = str.split(array.get(paragraphs, p), " ")
-        for w = 0 to array.size(words) - 1
-            string word = array.get(words, w)
-            if line != "" and str.length(line) + 1 + str.length(word) > limit
-                result += line + "\n"
-                line := word
-            else
-                line += (line == "" ? "" : " ") + word
-        result += line
-    result
-
-float chartAtr = ta.atr(atrLength)
-// Keep the display filter steady while the current candle is open.
-float displayPrice = barstate.isconfirmed ? close : close[1]
-float displayAtr = barstate.isconfirmed ? chartAtr : chartAtr[1]
-float swingLow = ta.lowest(low, stopBars)
-float swingHigh = ta.highest(high, stopBars)
-
-var string closedText = "Waiting for a closed 5-minute bar"
-var string eventText = "No event recorded"
-var string watchText = "Waiting for confirmed zones"
-var string bandText = "No eligible band"
-var string originText = "No source receipt"
-var string previewText = "No candidate on this closed bar"
-var string endedText = "No wait has ended"
-var string sourceNote = ""
-var string allWaitText = "No active waits"
-var string firstNow = "Waiting for a closed 5-minute bar"
-var string firstNext = "Select regular 5-minute candles and wait for a confirmed band."
-var float focusLo = na
-var float focusHi = na
-bool longCandidateNow = false
-bool shortCandidateNow = false
-int candidatePattern = 0
-
-if barstate.isconfirmed and usable
-    closedText := f_time(time_close) + " " + syminfo.timezone
-    focusLo := na
-    focusHi := na
-    int chosenKind = 0
-    int chosenScore = 0
-    int chosenLane = -1
-    int chosenDir = 0
-    int chosenPattern = 0
-    float chosenLo = na
-    float chosenHi = na
-    int chosenPivot = na
-    int chosenKnown = na
-    string chosenText = ""
-    bool endedThisBar = false
-    int eventCount = 0
-
-    for i = 0 to 5
-        bool resistance = i % 2 == 0
-        bool wasWaiting = array.get(waiting, i)
-        float lo = array.get(lows, i)
-        float hi = array.get(highs, i)
-        int pt = array.get(pivotTimes, i)
-        int known = array.get(knownTimes, i)
-        int kind = 0
-        int direction = 0
-        int pattern = 0
-        string reason = ""
-        float eventLo = lo
-        float eventHi = hi
-        int eventPivot = pt
-        int eventKnown = known
-
-        if wasWaiting
-            float wLo = array.get(frozenLo, i)
-            float wHi = array.get(frozenHi, i)
-            int age = bar_index - array.get(breakBar, i)
-            int side = resistance ? 1 : -1
-            eventLo := wLo
-            eventHi := wHi
-            eventPivot := array.get(frozenPivot, i)
-            eventKnown := array.get(frozenKnown, i)
-            bool cancelled = side == 1 ? close < wLo : close > wHi
-            bool touched = low <= wHi and high >= wLo
-            bool confirmed = side == 1 ? close > wHi and close > open : close < wLo and close < open
-            if age > waitLimit
-                kind := 1
-                reason := "Retest wait expired"
-            else if cancelled
-                kind := 1
-                reason := "Retest wait cancelled beyond the band"
-            else if age > 0 and touched and confirmed
-                kind := 3
-                pattern := 2
-                direction := side
-                reason := side == 1 ? "Long break-retest candidate" : "Short break-retest candidate"
-            if kind > 0
-                array.set(waiting, i, false)
-                if not endedThisBar
-                    endedText := array.get(names, i) + " · " + f_band(wLo, wHi) + " · age " + str.tostring(age) + " · " + reason + " · " + f_time(time_close)
-                    endedThisBar := true
-        else if array.get(visible, i) and not array.get(fresh, i)
-            bool broke = resistance ? close > hi and close[1] <= hi : close < lo and close[1] >= lo
-            bool touched = low <= hi and high >= lo
-            bool rejected = resistance ? touched and close < lo and close < open : touched and close > hi and close > open
-            if broke
-                kind := 2
-                direction := resistance ? 1 : -1
-                reason := direction == 1 ? "Break above · waiting for a later retest" : "Break below · waiting for a later retest"
-                array.set(waiting, i, true)
-                array.set(breakBar, i, bar_index)
-                array.set(frozenLo, i, lo)
-                array.set(frozenHi, i, hi)
-                array.set(frozenPivot, i, pt)
-                array.set(frozenKnown, i, known)
-            else if rejected
-                kind := 3
-                pattern := 1
-                direction := resistance ? -1 : 1
-                reason := direction == 1 ? "Long zone-rejection candidate" : "Short zone-rejection candidate"
-
-        if kind > 0
-            eventCount += 1
-            if kind == 3
-                longCandidateNow := longCandidateNow or direction == 1
-                shortCandidateNow := shortCandidateNow or direction == -1
-            // Candidates first, then breaks, then ended waits.
-            // Within a class the higher source interval is displayed first.
-            int score = kind * 10 + 6 - i
-            if score > chosenScore
-                chosenScore := score
-                chosenKind := kind
-                chosenLane := i
-                chosenDir := direction
-                chosenPattern := pattern
-                chosenLo := eventLo
-                chosenHi := eventHi
-                chosenPivot := eventPivot
-                chosenKnown := eventKnown
-                chosenText := reason
-        array.set(seenPivot, i, pt)
-
-    bool conflict = longCandidateNow and shortCandidateNow
-    previewText := "No candidate on this closed bar"
-    if conflict
-        eventText := "Both directions matched · no candidate selected"
-        previewText := "No preview because directions conflict"
-        longCandidateNow := false
-        shortCandidateNow := false
-    else if chosenLane >= 0
-        eventText := array.get(names, chosenLane) + " · " + f_band(chosenLo, chosenHi) + "\n" + chosenText
-        if eventCount > 1
-            eventText += " · " + str.tostring(eventCount) + " events on this bar"
-        if chosenKind == 3
-            candidatePattern := chosenPattern
-            float stop = chosenDir == 1 ? swingLow - chartAtr * stopPad : swingHigh + chartAtr * stopPad
-            float risk = chosenDir == 1 ? close - stop : stop - close
-            if not na(risk) and risk > syminfo.mintick
-                float target = close + chosenDir * risk * targetR
-                previewText := array.get(names, chosenLane) + " · " + f_band(chosenLo, chosenHi) + "\nClose " + f_price(close) + " · stop " + f_price(stop) + " · target " + f_price(target) + "\n1R = " + f_price(risk) + " in price"
-            else
-                previewText := "Pattern matched · preview distance unavailable"
-    else
-        eventText := "No qualifying event on the last closed bar"
-
-    // Show the highest-priority active wait, even if a newer pivot replaced
-    // its original band. The frozen wait remains independent of display bands.
-    int active = -1
-    for i = 0 to 5
-        if active == -1 and array.get(waiting, i)
-            active := i
-    if active >= 0
-        float wLo = array.get(frozenLo, active)
-        float wHi = array.get(frozenHi, active)
-        bool longWait = active % 2 == 0
-        int age = bar_index - array.get(breakBar, active)
-        watchText := (longWait ? "Wait for a later touch and close above " + f_price(wHi) : "Wait for a later touch and close below " + f_price(wLo))
-        watchText += longWait ? " and above the candle open. Cancels below " + f_price(wLo) : " and below the candle open. Cancels above " + f_price(wHi)
-        watchText += " · age " + str.tostring(age) + "/" + str.tostring(waitLimit) + " bars"
-        focusLo := wLo
-        focusHi := wHi
-        bandText := "Frozen " + array.get(names, active) + " · " + f_band(wLo, wHi)
-        originText := "Pivot " + f_time(array.get(frozenPivot, active)) + "\nConfirmed " + f_time(array.get(frozenKnown, active))
-        if chosenLane < 0
-            bool touchedWait = low <= wHi and high >= wLo
-            bool closedOnSide = longWait ? close > wHi : close < wLo
-            eventText := not touchedWait ? "No touch of the watched frozen band" : not closedOnSide ? "Touched the watched band · close has not returned to the breakout side" : "Touched the watched band · candle body has not confirmed the direction"
-    else if chosenLane >= 0
-        bandText := array.get(names, chosenLane) + " · " + f_band(chosenLo, chosenHi)
-        originText := "Pivot " + f_time(chosenPivot) + "\nConfirmed " + f_time(chosenKnown)
-        watchText := chosenKind == 3 ? "Review the candidate and its preview. No order was placed." : "Wait for a new confirmed reaction."
-    else
-        int nearest = -1
-        float distance = na
-        for i = 0 to 5
-            if array.get(visible, i)
-                float lo = array.get(lows, i)
-                float hi = array.get(highs, i)
-                float d = close < lo ? lo - close : close > hi ? close - hi : 0.0
-                if na(distance) or d < distance
-                    nearest := i
-                    distance := d
-        if nearest >= 0
-            float lo = array.get(lows, nearest)
-            float hi = array.get(highs, nearest)
-            focusLo := lo
-            focusHi := hi
-            bandText := array.get(names, nearest) + " · " + f_band(lo, hi)
-            originText := "Pivot " + f_time(array.get(pivotTimes, nearest)) + "\nConfirmed " + f_time(array.get(knownTimes, nearest))
-            bool isR = nearest % 2 == 0
-            watchText := isR ? "For rejection, touch and close below " + f_price(lo) + " and below the open. A close above " + f_price(hi) + " can start a retest wait." : "For rejection, touch and close above " + f_price(hi) + " and above the open. A close below " + f_price(lo) + " can start a retest wait."
-            if array.get(fresh, nearest)
-                watchText := "This band is newly available. Wait for a later closed bar."
-                eventText := "New confirmed band · first chart bar is excluded from candidates"
-            else if low > hi or high < lo
-                eventText := "No touch of the nearest eligible band"
-            else if isR
-                eventText := close >= lo ? "Touched the nearest band · no bearish close below it" : "Closed below the band · candle body was not bearish"
-            else
-                eventText := close <= hi ? "Touched the nearest band · no bullish close above it" : "Closed above the band · candle body was not bullish"
-        else
-            bandText := "No eligible confirmed band"
-            originText := "A pivot needs enough source bars and a nonzero band."
-            watchText := "Wait for a confirmed pivot with a usable band."
-    // Keep the explanation, band, source receipt and preview on the same
-    // selected event when another lane also has an active wait.
-    if conflict
-        focusLo := na
-        focusHi := na
-        bandText := "Multiple bands · no candidate selected"
-        originText := "No single source band selected"
-        watchText := "Both directions matched. Wait for a later closed bar."
-    else if chosenLane >= 0
-        focusLo := chosenLo
-        focusHi := chosenHi
-        bandText := array.get(names, chosenLane) + " · " + f_band(chosenLo, chosenHi)
-        originText := "Pivot " + f_time(chosenPivot) + "\nConfirmed " + f_time(chosenKnown)
-        if chosenKind == 3
-            watchText := "Review this candidate and its preview. No order was placed."
-        else if chosenKind == 2
-            watchText := chosenDir == 1 ? "Wait for a later touch and close above " + f_price(chosenHi) + " and above the candle open. Cancels below " + f_price(chosenLo) : "Wait for a later touch and close below " + f_price(chosenLo) + " and below the candle open. Cancels above " + f_price(chosenHi)
-        else
-            watchText := "This wait ended. A new break is needed before another retest."
-
-    int countVisible = 0
-    int countWait = 0
-    string waits = ""
-    for i = 0 to 5
-        countVisible += array.get(visible, i) and not array.get(fresh, i) ? 1 : 0
-        if array.get(waiting, i)
-            countWait += 1
-            waits += (waits == "" ? "" : "\n") + array.get(names, i) + " · " + f_band(array.get(frozenLo, i), array.get(frozenHi, i)) + " · age " + str.tostring(bar_index - array.get(breakBar, i))
-    if chosenLane >= 0 and countWait > 0
-        int otherWaits = not conflict and chosenKind == 2 ? countWait - 1 : countWait
-        if otherWaits > 0
-            watchText += " · " + str.tostring(otherWaits) + " additional wait(s) listed in Detail."
-    sourceNote := str.tostring(countVisible) + " eligible bands · " + str.tostring(countWait) + " active waits"
-    allWaitText := countWait == 0 ? "No active waits" : waits
-
-    // First-use wording follows the existing selected event and wait state.
-    // It does not participate in candidate selection or alert conditions.
-    if conflict
-        firstNow := "Both directions matched. No candidate selected."
-        firstNext := "Wait for another closed candle and read its result."
-    else if chosenKind == 3
-        firstNow := (chosenDir == 1 ? "Long" : "Short") + (chosenPattern == 1 ? " rejection candidate" : " retest candidate")
-        firstNext := "The closed candle matched this rule. Review the band and hypothetical preview."
-    else if chosenKind == 2
-        firstNow := chosenDir == 1 ? "Close above the band · retest wait started" : "Close below the band · retest wait started"
-        firstNext := watchText
-    else if chosenKind == 1
-        firstNow := chosenText
-        firstNext := "This wait ended. A later retest needs a new break first."
-    else if countWait > 0
-        firstNow := "Waiting for a later retest"
-        firstNext := watchText
-    else
-        firstNow := eventText
-        firstNext := watchText
-
-color dailyColor = color.rgb(151, 119, 222)
-color fourColor = color.rgb(71, 151, 218)
-color hourColor = color.rgb(46, 171, 148)
-bool v0 = array.get(visible, 0) and not array.get(fresh, 0) and f_near(array.get(lows, 0), array.get(highs, 0), displayPrice, displayAtr)
-bool v1 = array.get(visible, 1) and not array.get(fresh, 1) and f_near(array.get(lows, 1), array.get(highs, 1), displayPrice, displayAtr)
-bool v2 = array.get(visible, 2) and not array.get(fresh, 2) and f_near(array.get(lows, 2), array.get(highs, 2), displayPrice, displayAtr)
-bool v3 = array.get(visible, 3) and not array.get(fresh, 3) and f_near(array.get(lows, 3), array.get(highs, 3), displayPrice, displayAtr)
-bool v4 = array.get(visible, 4) and not array.get(fresh, 4) and f_near(array.get(lows, 4), array.get(highs, 4), displayPrice, displayAtr)
-bool v5 = array.get(visible, 5) and not array.get(fresh, 5) and f_near(array.get(lows, 5), array.get(highs, 5), displayPrice, displayAtr)
-p0a = plot(v0 ? dRL : na, "Daily resistance lower", color=dailyColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p0b = plot(v0 ? dRH : na, "Daily resistance upper", color=dailyColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p1a = plot(v1 ? dSL : na, "Daily support lower", color=dailyColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p1b = plot(v1 ? dSH : na, "Daily support upper", color=dailyColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p2a = plot(v2 ? hRL : na, "4h resistance lower", color=fourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p2b = plot(v2 ? hRH : na, "4h resistance upper", color=fourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p3a = plot(v3 ? hSL : na, "4h support lower", color=fourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p3b = plot(v3 ? hSH : na, "4h support upper", color=fourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p4a = plot(v4 ? mRL : na, "1h resistance lower", color=hourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p4b = plot(v4 ? mRH : na, "1h resistance upper", color=hourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p5a = plot(v5 ? mSL : na, "1h support lower", color=hourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-p5b = plot(v5 ? mSH : na, "1h support upper", color=hourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-fill(p0a, p0b, color=color.new(dailyColor, 86), fillgaps=false)
-fill(p1a, p1b, color=color.new(dailyColor, 86), fillgaps=false)
-fill(p2a, p2b, color=color.new(fourColor, 87), fillgaps=false)
-fill(p3a, p3b, color=color.new(fourColor, 87), fillgaps=false)
-fill(p4a, p4b, color=color.new(hourColor, 88), fillgaps=false)
-fill(p5a, p5b, color=color.new(hourColor, 88), fillgaps=false)
-
-int pendingLane = -1
-for i = 0 to 5
-    if usable and pendingLane == -1 and array.get(waiting, i)
-        pendingLane := i
-
-// Separate plots prevent a line connecting unrelated frozen bands when the
-// highest-priority active wait changes source or direction.
-w0a = plot(pendingLane == 0 and f_near(array.get(frozenLo, 0), array.get(frozenHi, 0), displayPrice, displayAtr) ? array.get(frozenLo, 0) : na, "Daily resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w0b = plot(pendingLane == 0 and f_near(array.get(frozenLo, 0), array.get(frozenHi, 0), displayPrice, displayAtr) ? array.get(frozenHi, 0) : na, "Daily resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w1a = plot(pendingLane == 1 and f_near(array.get(frozenLo, 1), array.get(frozenHi, 1), displayPrice, displayAtr) ? array.get(frozenLo, 1) : na, "Daily support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w1b = plot(pendingLane == 1 and f_near(array.get(frozenLo, 1), array.get(frozenHi, 1), displayPrice, displayAtr) ? array.get(frozenHi, 1) : na, "Daily support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w2a = plot(pendingLane == 2 and f_near(array.get(frozenLo, 2), array.get(frozenHi, 2), displayPrice, displayAtr) ? array.get(frozenLo, 2) : na, "4h resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w2b = plot(pendingLane == 2 and f_near(array.get(frozenLo, 2), array.get(frozenHi, 2), displayPrice, displayAtr) ? array.get(frozenHi, 2) : na, "4h resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w3a = plot(pendingLane == 3 and f_near(array.get(frozenLo, 3), array.get(frozenHi, 3), displayPrice, displayAtr) ? array.get(frozenLo, 3) : na, "4h support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w3b = plot(pendingLane == 3 and f_near(array.get(frozenLo, 3), array.get(frozenHi, 3), displayPrice, displayAtr) ? array.get(frozenHi, 3) : na, "4h support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w4a = plot(pendingLane == 4 and f_near(array.get(frozenLo, 4), array.get(frozenHi, 4), displayPrice, displayAtr) ? array.get(frozenLo, 4) : na, "1h resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w4b = plot(pendingLane == 4 and f_near(array.get(frozenLo, 4), array.get(frozenHi, 4), displayPrice, displayAtr) ? array.get(frozenHi, 4) : na, "1h resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w5a = plot(pendingLane == 5 and f_near(array.get(frozenLo, 5), array.get(frozenHi, 5), displayPrice, displayAtr) ? array.get(frozenLo, 5) : na, "1h support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-w5b = plot(pendingLane == 5 and f_near(array.get(frozenLo, 5), array.get(frozenHi, 5), displayPrice, displayAtr) ? array.get(frozenHi, 5) : na, "1h support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
-fill(w0a, w0b, color=color.new(color.yellow, 91), fillgaps=false)
-fill(w1a, w1b, color=color.new(color.yellow, 91), fillgaps=false)
-fill(w2a, w2b, color=color.new(color.yellow, 91), fillgaps=false)
-fill(w3a, w3b, color=color.new(color.yellow, 91), fillgaps=false)
-fill(w4a, w4b, color=color.new(color.yellow, 91), fillgaps=false)
-fill(w5a, w5b, color=color.new(color.yellow, 91), fillgaps=false)
-
-plotshape(showMarkers and not showMarkerWords and longCandidateNow and candidatePattern == 1 and barstate.isconfirmed, title="Long rejection candidate", style=shape.triangleup, location=location.belowbar, color=color.lime, size=size.tiny)
-plotshape(showMarkers and not showMarkerWords and shortCandidateNow and candidatePattern == 1 and barstate.isconfirmed, title="Short rejection candidate", style=shape.triangledown, location=location.abovebar, color=color.red, size=size.tiny)
-plotshape(showMarkers and not showMarkerWords and longCandidateNow and candidatePattern == 2 and barstate.isconfirmed, title="Long retest candidate", style=shape.circle, location=location.belowbar, color=color.aqua, size=size.tiny)
-plotshape(showMarkers and not showMarkerWords and shortCandidateNow and candidatePattern == 2 and barstate.isconfirmed, title="Short retest candidate", style=shape.circle, location=location.abovebar, color=color.orange, size=size.tiny)
-plotshape(showMarkers and showMarkerWords and longCandidateNow and candidatePattern == 1 and barstate.isconfirmed, title="Long rejection candidate with words", style=shape.triangleup, location=location.belowbar, color=color.lime, size=size.tiny, text="Reject ↑", textcolor=chart.fg_color)
-plotshape(showMarkers and showMarkerWords and shortCandidateNow and candidatePattern == 1 and barstate.isconfirmed, title="Short rejection candidate with words", style=shape.triangledown, location=location.abovebar, color=color.red, size=size.tiny, text="Reject ↓", textcolor=chart.fg_color)
-plotshape(showMarkers and showMarkerWords and longCandidateNow and candidatePattern == 2 and barstate.isconfirmed, title="Long retest candidate with words", style=shape.circle, location=location.belowbar, color=color.aqua, size=size.tiny, text="Retest ↑", textcolor=chart.fg_color)
-plotshape(showMarkers and showMarkerWords and shortCandidateNow and candidatePattern == 2 and barstate.isconfirmed, title="Short retest candidate with words", style=shape.circle, location=location.abovebar, color=color.orange, size=size.tiny, text="Retest ↓", textcolor=chart.fg_color)
-alertcondition(longCandidateNow and barstate.isconfirmed, "Zone long candidate", "QSS zone study: long candidate on {{ticker}}. No order placed.")
-alertcondition(shortCandidateNow and barstate.isconfirmed, "Zone short candidate", "QSS zone study: short candidate on {{ticker}}. No order placed.")
-
-var array<label> zoneLabels = array.new<label>(6, na)
-var table panel = table.new(position.bottom_right, 2, panelView == "Detail" ? 11 : 7, border_width=1, border_color=color.new(color.gray, 60))
-if barstate.islast
-    for i = 0 to 5
-        label prior = array.get(zoneLabels, i)
-        if not na(prior)
-            label.delete(prior)
-        label newLabel = na
-        if usable and showZoneLabels and array.get(visible, i) and not array.get(fresh, i) and f_near(array.get(lows, i), array.get(highs, i), displayPrice, displayAtr)
-            color c = i < 2 ? dailyColor : i < 4 ? fourColor : hourColor
-            newLabel := label.new(bar_index + 2, (array.get(lows, i) + array.get(highs, i)) / 2, array.get(tags, i), xloc=xloc.bar_index, style=label.style_label_left, color=c, textcolor=color.white, size=size.tiny)
-        array.set(zoneLabels, i, newLabel)
-    color head = color.rgb(38, 51, 68)
-    color body = color.rgb(20, 29, 40)
-    string status = usable ? eventText : "Paused · use a standard 5-minute chart"
-    bool exampleInputs = boundary == "Wick to body" and leftBars == 3 and rightBars == 3 and atrLength == 14 and widthAtr == 0.20 and waitLimit == 20 and stopBars == 5 and stopPad == 0.10 and targetR == 2.0
-    string headerNote = usable ? "Study · no orders\n" + (exampleInputs ? "Example inputs" : "Custom inputs") + " · confirm candles" : "Paused · select 5m candles"
-    if usable and not showMarkers
-        headerNote += "\nCandidate markers hidden"
-    if usable and not showZoneLabels
-        headerNote += "\nSource labels hidden"
-    if panelView == "Detail"
-        headerNote := standardSymbol + " · " + boundary + "\n" + headerNote
-    bool focusHidden = usable and not na(focusLo) and not na(focusHi) and not f_near(focusLo, focusHi, displayPrice, displayAtr)
-    if panelView == "First use"
-        string firstBand = bandText + (focusHidden ? "\nOutside chart band display range" : "")
-        string firstHeader = usable ? "Study only · " + (exampleInputs ? "example inputs" : "custom inputs") + "\nConfirm regular 5-minute candles" : "Paused · select regular 5-minute candles"
-        table.cell(panel, 0, 0, "QSS Zone · first use", bgcolor=head, text_color=color.white, text_halign=text.align_left)
-        table.cell(panel, 1, 0, f_wrap(firstHeader, 38), bgcolor=head, text_color=color.white, text_halign=text.align_left)
-        table.cell(panel, 0, 1, "Bar closed", bgcolor=head, text_color=color.white)
-        table.cell(panel, 1, 1, f_wrap(usable ? closedText : "Paused", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
-        table.cell(panel, 0, 2, "Now", bgcolor=head, text_color=color.white)
-        table.cell(panel, 1, 2, f_wrap(usable ? firstNow : "Paused", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
-        table.cell(panel, 0, 3, "Which band", bgcolor=head, text_color=color.white)
-        table.cell(panel, 1, 3, f_wrap(usable ? firstBand + "\n" + originText : "Paused", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
-        table.cell(panel, 0, 4, "Next check", bgcolor=head, text_color=color.white)
-        table.cell(panel, 1, 4, f_wrap(usable ? firstNext : "Select regular candles and the 5-minute interval.", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
-        table.cell(panel, 0, 5, "Preview only", bgcolor=head, text_color=color.white)
-        table.cell(panel, 1, 5, f_wrap(usable ? previewText + "\nNo order placed" : "Paused", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
-        table.cell(panel, 0, 6, "Chart marks", bgcolor=head, text_color=color.white)
-        string firstMarks = "Triangle = rejection; circle = retest. Below = long; above = short. Yellow = highest-priority wait."
-        if not showMarkers
-            firstMarks += " Candidate markers hidden."
-        if not showZoneLabels
-            firstMarks += " Source labels hidden."
-        table.cell(panel, 1, 6, f_wrap(firstMarks + "\nMore in Guided or Detail", 38), bgcolor=body, text_color=color.silver, text_halign=text.align_left)
-    else
-        table.cell(panel, 0, 0, "QSS Zone Guide", bgcolor=head, text_color=color.white, text_halign=text.align_left)
-        table.cell(panel, 1, 0, headerNote, bgcolor=head, text_color=color.white, text_halign=text.align_left)
-        table.cell(panel, 0, 1, "Last closed bar", bgcolor=head, text_color=color.white)
-        table.cell(panel, 1, 1, usable ? f_wrap(closedText, 38) : "Standard 5-minute chart required", bgcolor=body, text_color=color.white, text_halign=text.align_left)
-        table.cell(panel, 0, 2, "What happened", bgcolor=head, text_color=color.white)
-        table.cell(panel, 1, 2, f_wrap(status, 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
-        table.cell(panel, 0, 3, "What to watch", bgcolor=head, text_color=color.white)
-        table.cell(panel, 1, 3, f_wrap(usable ? watchText : "Select regular candles and the 5-minute interval.", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
-        table.cell(panel, 0, 4, "Band", bgcolor=head, text_color=color.white)
-        string bandDisplayText = bandText + (focusHidden ? "\nOutside chart band display range" : "")
-        table.cell(panel, 1, 4, f_wrap(usable ? bandDisplayText : "Paused", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
-        table.cell(panel, 0, 5, "Preview only", bgcolor=head, text_color=color.white)
-        table.cell(panel, 1, 5, f_wrap(usable ? previewText : "Paused", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
-        table.cell(panel, 0, 6, "Chart key", bgcolor=head, text_color=color.white)
-        table.cell(panel, 1, 6, "D purple · 4h blue · 1h teal\nres = resistance · sup = support\nYellow = highest-priority wait\nTriangle = rejection · circle = retest\nBelow/above bar = long/short\n" + (showAllBands ? "All eligible bands enabled" : "Nearby bands only"), bgcolor=body, text_color=color.silver, text_halign=text.align_left)
-        if panelView == "Detail"
-            table.cell(panel, 0, 7, "Source", bgcolor=head, text_color=color.white)
-            table.cell(panel, 1, 7, f_wrap(usable ? originText + "\n" + sourceNote : "Paused", 38), bgcolor=body, text_color=color.silver, text_halign=text.align_left)
-            table.cell(panel, 0, 8, "Active waits", bgcolor=head, text_color=color.white)
-            table.cell(panel, 1, 8, f_wrap(usable ? allWaitText : "Paused", 38), bgcolor=body, text_color=color.silver, text_halign=text.align_left)
-            table.cell(panel, 0, 9, "Last ended wait", bgcolor=head, text_color=color.white)
-            table.cell(panel, 1, 9, f_wrap(usable ? endedText : "Paused", 38), bgcolor=body, text_color=color.silver, text_halign=text.align_left)
-            table.cell(panel, 0, 10, "Study only", bgcolor=head, text_color=color.white)
-            table.cell(panel, 1, 10, "Candidates are not orders or fills.", bgcolor=body, text_color=color.silver, text_halign=text.align_left)
+```text
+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
+Mhn9cVzMVAx2u2Z7Efrjjz/+H51wL4BDkwAA
 ```
+</details>
+<!-- /QSS-HISTORY-BLOCK -->
 
 ### README_qss_zone_first_session.md
 
