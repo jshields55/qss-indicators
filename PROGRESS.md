@@ -721,3 +721,7 @@ Compared the repository’s original single-interval ATR-band strategy with the 
 ## Original-band lesson and wait receipt · 2026-12-18
 
 Added eight fictional original-band paths with eighteen frames and a band calculator. The separate signal reference now shows last-closed-bar wait changes even when a rejection takes the main panel. The original repository strategy remains unchanged. Local source, lesson interaction, links, archive and portable patch checks passed. The new source remains uncompiled and uninspected in TradingView. Runtime parity and reader comprehension remain unverified. No trading test, replay, alert or order was run. The starter contains 23 files. Details are in [HANDOFF.md](HANDOFF.md).
+
+## Original-zone pivot confirmation timing · 2026-12-18
+
+The local signal reference now shows the pivot time and confirming source close, including for frozen waits. The fictional lesson adds editable pivot and ATR values and a source timeline. Local source, interaction, archive and patch checks passed. Browser policy blocked opening the local file, so visual review remains unverified. The Pine revision is uncompiled and uninspected in TradingView. No trading test, replay, alert or order was run. The reference still assumes flat for wait consumption. Details are in [HANDOFF.md](HANDOFF.md).
