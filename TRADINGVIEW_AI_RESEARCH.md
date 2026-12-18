@@ -516,3 +516,12 @@ A source review found that the indicator dashboard labeled an entry as a “Mode
 Updated the indicator's named alert titles/messages and dynamic messages to label setup-arm events as model events, fills as “MODELED FILL (NOT BROKER),” and exits as model-detected target/stop events. `QSS_REFERENCE.md` now explains the language and reminds users that existing TradingView alerts retain their creation-time script snapshot; recreate them to use the current wording. No signal, fill, exit, or order logic changed.
 
 This is a wording safety change only. Pine compilation, alert configuration, notification delivery, and rendered title/message length remain unverified. It does not transform the model event into a broker confirmation.
+
+
+## Script-selector clarity: make the Strategy Tester role explicit — 2026-12-17
+
+A static first-use audit found that the Strategy Tester declaration used the short title `QSS FVG`, the same short name as the chart indicator. Its full title said “Strategy,” but did not say “simulation only.” This makes it easier for a beginner to select the wrong script or confuse a broker-emulator event with an order-entry tool.
+
+Renamed the Strategy Tester title to `QSS FVG C2a Strategy Tester [Simulation Only]` and its short title to `QSS Sim`, then added a source comment that it does not send orders to a broker. The quick-start and full guide now use that visible identity and explain its role. No strategy conditions, orders, or outputs changed.
+
+This improves naming/expectation-setting only. The title's actual display/truncation and Pine compilation have not been checked in TradingView. The script can still produce broker-emulator simulated order-fill alerts; those are not broker confirmations.
