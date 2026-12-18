@@ -3049,3 +3049,261 @@ Keep the existing QSS baseline unchanged. If a separate ORB research track is au
 
 For a future evaluation, preserve point-in-time universe membership and compare a fixed baseline with the volume-ranked version on the same dates. Include realistic commissions, spreads, slippage and short-side constraints where applicable. Reserve an untouched period, document every variation tried, and report trade count, net results, drawdown and exposure. These are proposed requirements for an authorized study. No backtest, code execution, live trading or strategy integration was performed for this review.
 ```
+
+
+## FVG last-ended setup receipt · 2026-12-18
+
+The local display draft now preserves the latest ended or replaced setup's direction, chart-bar time, outcome, planned entry and, when modeled, entry, stop and main target. It explains cancellation, expiry and replacement rules and retains any selected timing note for that outcome. A newly active setup can coexist with the previous receipt. This is a single latest record, not a complete log. It does not change model decisions or alerts.
+
+### Reconstruct the receipt addition
+
+First reconstruct the preceding consolidated FVG dashboard draft using the patch in the FVG timing section above. From the workspace root apply this incremental patch with `patch -p1`. The original repository indicator remains unchanged. The draft has not been compiled or reviewed in TradingView.
+
+```diff
+--- a/outputs/qss_fvg_dashboard_draft.pine
++++ b/outputs/qss_fvg_dashboard_draft.pine
+@@ -101,6 +101,19 @@
+ // --- C. STATE MACHINE (IDLE -> PENDING -> OPEN)
+ // ==========================================
+ 
++// Display-only record. A new record is made when a setup ends or is replaced.
++type ModelReceipt
++    int chart_time
++    int side
++    string outcome
++    float planned_entry
++    float modeled_entry
++    float stop_level
++    float target_level
++    string detail
++
++var ModelReceipt last_receipt = na
++
+ var int state = 0                 // 0=IDLE, 1=PENDING, 2=OPEN
+ var int active_side = 0
+ var int armed_bar = na
+@@ -219,11 +232,13 @@
+         bool filled_now = false
+         bool invalidated_now = false
+         float px_fill = na
++        string cancel_reason_now = ""
+ 
+         if entry_mode == "Passive Limit (Recommended)"
+             if active_side == 1
+                 if std_o <= inv_sl_px or std_o >= inv_tp_px
+                     invalidated_now := true
++                    cancel_reason_now := "The candle opened at or beyond a cancellation level."
+                 else if std_o <= limit_px
+                     filled_now := true
+                     px_fill := std_o
+@@ -232,9 +247,11 @@
+                     px_fill := limit_px
+                 else if std_l <= inv_sl_px or std_h >= inv_tp_px
+                     invalidated_now := true
++                    cancel_reason_now := "The candle reached a cancellation level without a modeled entry."
+             else
+                 if std_o >= inv_sl_px or std_o <= inv_tp_px
+                     invalidated_now := true
++                    cancel_reason_now := "The candle opened at or beyond a cancellation level."
+                 else if std_o >= limit_px
+                     filled_now := true
+                     px_fill := std_o
+@@ -243,6 +260,7 @@
+                     px_fill := limit_px
+                 else if std_h >= inv_sl_px or std_l <= inv_tp_px
+                     invalidated_now := true
++                    cancel_reason_now := "The candle reached a cancellation level without a modeled entry."
+         else
+             // 5m Reclaim Confirm (GPT Spec A):
+             // Previous bar closed after reclaiming edge -> enter at this bar's standard open if inside band
+@@ -254,6 +272,7 @@
+                     px_fill := std_o
+                 else
+                     invalidated_now := true
++                    cancel_reason_now := "The next open was outside the allowed reclaim range or beyond the structural stop."
+             else
+                 // Check if parent SL or TP broken before first touch, or first touch fails reclaim
+                 bool pre_inv = active_side == 1 ? (std_l <= struct_sl_anchor or std_h >= inv_tp_px) : (std_h >= struct_sl_anchor or std_l <= inv_tp_px)
+@@ -262,14 +281,17 @@
+                     if touched
+                         path_note_this_bar := "Entry-touch and cancellation conditions occurred on one candle. Reclaim mode cancels before evaluating the reclaim."
+                     invalidated_now := true
++                    cancel_reason_now := "A cancellation level was in the candle range before reclaim evaluation."
+                 else if touched
+                     bool reclaimed = active_side == 1 ? (std_c > limit_px) : (std_c < limit_px)
+                     if reclaimed
+                         reclaim_armed := true
+                     else
+                         invalidated_now := true
++                        cancel_reason_now := "Price touched the entry, but the candle did not close back on the trade side."
+ 
+         if invalidated_now
++            last_receipt := ModelReceipt.new(time, active_side, "Cancelled before modeled fill", limit_px, na, na, na, cancel_reason_now + (path_note_this_bar == "" ? "" : "\n" + path_note_this_bar)
+             f_close_drawings(keep_history, bar_index)
+             ev_expired := true
+             pending_end_this_bar := "previous setup invalidated"
+@@ -309,6 +331,7 @@
+                 path_note_this_bar := "Entry and a pending cancellation level were in the candle range. After opening checks, the model gives the intrabar entry priority."
+             hist_filled += 1
+             if same_bar_sl
++                last_receipt := ModelReceipt.new(time, active_side, "Modeled fill and stop on one candle", limit_px, px_fill, live_sl, live_tp2, path_note_this_bar)
+                 f_close_drawings(keep_history, bar_index)
+                 hist_losses += 1
+                 ev_loss_sl := true
+@@ -360,6 +383,7 @@
+                 if not na(tp2_lbl)
+                     label.set_xy(tp2_lbl, x_end, tp2_px)
+         else if htf_bars_waiting >= mit_bars and not reclaim_armed
++            last_receipt := ModelReceipt.new(time, active_side, "Expired before modeled fill", limit_px, na, na, na, "The configured signal-bar waiting limit was reached.")
+             f_close_drawings(keep_history, bar_index)
+             ev_expired := true
+             pending_end_this_bar := "previous setup expired"
+@@ -401,6 +425,7 @@
+         if sl_hit and tp2_hit
+             path_note_this_bar := "Stop and main target were in the same candle range. The model counts the stop. The price sequence is unknown."
+         if sl_hit
++            last_receipt := ModelReceipt.new(time, active_side, "Model counted stop", limit_px, fill_px, sl_px, tp2_px, path_note_this_bar)
+             f_close_drawings(keep_history, bar_index)
+             hist_losses += 1
+             ev_loss_sl := true
+@@ -420,6 +445,7 @@
+             trade_risk_pts := na
+             trade_risk_atr := na
+         else if tp2_hit
++            last_receipt := ModelReceipt.new(time, active_side, "Model counted main target", limit_px, fill_px, sl_px, tp2_px, path_note_this_bar)
+             f_close_drawings(keep_history, bar_index)
+             hist_wins += 1
+             ev_win_tp2 := true
+@@ -446,6 +472,7 @@
+         last_candidate_note := can_arm ? (state == 1 ? "Replaced the waiting setup" : "Armed a setup") : (trade_closed_this_bar ? "Skipped on the model exit bar" : (state == 1 ? "Skipped while a setup was waiting" : "Skipped while a model fill was active"))
+     if can_arm and (raw_sig_bull or raw_sig_bear)
+         if state == 1
++            last_receipt := ModelReceipt.new(time, active_side, "Replaced before modeled fill", limit_px, na, na, na, "A new qualifying signal replaced the waiting setup.")
+             f_close_drawings(keep_history, bar_index)
+ 
+         int new_side = raw_sig_bull ? 1 : -1
+@@ -546,7 +573,7 @@
+ // ==========================================
+ 
+ if barstate.islast and show_dashboard
+-    var table tab = table.new(position.top_right, 2, dashboard_detail == "Guided" ? 12 : 15, border_width=1)
++    var table tab = table.new(position.top_right, 2, dashboard_detail == "Guided" ? 13 : 16, border_width=1)
+     string rvol_basis_txt = rvol_lookback2 ? (htf_prev_vol_ok ? "Higher of last 2 RVOL readings" : "Current RVOL, prior unavailable") : "Last RVOL reading"
+ 
+     string status_txt = ""
+@@ -657,6 +684,18 @@
+ 
+     string last_signal_txt = na(last_candidate_time) ? last_candidate_note : last_candidate_note + " · Chart bar opened " + str.format_time(last_candidate_time, "yyyy-MM-dd HH:mm", syminfo.timezone) + " " + syminfo.timezone
+     string path_note_txt = na(last_path_time) ? last_path_note : last_path_note + "\nChart bar opened " + str.format_time(last_path_time, "yyyy-MM-dd HH:mm", syminfo.timezone) + " " + syminfo.timezone
++    string receipt_txt = "No ended or replaced setup in loaded history."
++    if not na(last_receipt)
++        string side_txt = last_receipt.side == 1 ? "Long" : "Short"
++        receipt_txt := side_txt + " · " + last_receipt.outcome + "\nChart bar opened " + str.format_time(last_receipt.chart_time, "yyyy-MM-dd HH:mm", syminfo.timezone) + " " + syminfo.timezone
++        receipt_txt += "\nPlanned entry " + str.tostring(last_receipt.planned_entry, format.mintick)
++        if not na(last_receipt.modeled_entry)
++            receipt_txt += " · Modeled entry " + str.tostring(last_receipt.modeled_entry, format.mintick)
++            receipt_txt += "\nStop " + str.tostring(last_receipt.stop_level, format.mintick) + " · Main target " + str.tostring(last_receipt.target_level, format.mintick)
++        else
++            receipt_txt += " · No modeled fill"
++        if last_receipt.detail != ""
++            receipt_txt += "\n" + last_receipt.detail
+     string guided_next_txt = ""
+     if state == 0
+         if na(htf_bull_gap_atr) or na(htf_bear_gap_atr)
+@@ -707,6 +746,8 @@
+         table.cell(tab, 1, 10, vol_txt, bgcolor=vol_bg, text_color=color.white)
+         table.cell(tab, 0, 11, "Last timing note", bgcolor=color.black, text_color=color.white)
+         table.cell(tab, 1, 11, path_note_txt, bgcolor=color.black, text_color=color.silver)
++        table.cell(tab, 0, 12, "Last ended setup", bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 1, 12, receipt_txt, bgcolor=color.black, text_color=color.silver)
+     else
+         table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=header_bg, text_color=color.white)
+         table.cell(tab, 1, 0, syminfo.tickerid + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint, bgcolor=header_bg, text_color=color.white)
+@@ -749,6 +790,8 @@
+         table.cell(tab, 1, 13, source_checks_txt, bgcolor=color.black, text_color=color.silver)
+         table.cell(tab, 0, 14, "Last timing note", bgcolor=color.black, text_color=color.white)
+         table.cell(tab, 1, 14, path_note_txt, bgcolor=color.black, text_color=color.silver)
++        table.cell(tab, 0, 15, "Last ended setup", bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 1, 15, receipt_txt, bgcolor=color.black, text_color=color.silver)
+ 
+ // ==========================================
+ // --- F. BAR-CONFIRMED ALERTS
+```
+
+### Updated README_qss_fvg_dashboard_draft.md
+
+```markdown
+# QSS C2a dashboard display draft
+
+This separate review copy starts from [qss_fvg.pine](https://github.com/jshields55/qss-indicators/blob/main/qss_fvg.pine), source blob `0e97c398a4d33ce88e453f4d4fbd02f962cd8d80`. The repository indicator is unchanged.
+
+## Guided view
+
+The default **Guided** view gives the current state, the next condition to watch, the entry, stop, targets, and estimated size. While a setup is waiting, the next-condition row also shows its cancellation levels. With no active setup, the row explains the current blocking check or the need for a new confirmed signal.
+
+The **Last qualifying signal** row records how the model handled the most recent signal and the opening time of its chart bar in the exchange time zone. A signal can arm a setup, replace a waiting setup, or be skipped while a setup or modeled fill is active. Signals on a model exit bar are skipped. The row describes the last signal even if the current state has since changed.
+
+The **Last closed source** row shows the opening time of the latest completed signal-timeframe candle, the upward and downward gap sizes, and the middle candle's direction. The size check and direction check are separate. A size pass alone does not create a setup. The **Volume gate** row shows the selected reading, threshold, and whether the filter passed, blocked, or was turned off. These rows describe the latest completed source candle. An active setup may have been armed earlier.
+
+For example, suppose the upward gap is 0.32 ATR and the minimum is 0.30 ATR. The size check passes. If the middle candle closed below its open, the upward pattern still fails. If the volume setting uses the higher of two readings, a current 1.1× and previous 1.7× select 1.7×. A passing volume check alone cannot create a setup. These figures are illustrative.
+
+The signal engine checks a newly available completed source candle on a confirmed chart bar. The dashboard shows rounded values for readability. Pass and fail labels use the underlying values, so a value displayed near the threshold can look equal after rounding. Missing or unusable current volume follows the configured blocking setting. If the previous reading is unusable, the current reading is used when the current one is usable.
+
+## Reading the last timing note
+
+One candle contains an open, high, low and close. Those four prices usually cannot tell us the complete order in which prices moved between the open and close. A chart-price model therefore needs rules for cases where several levels fall within one candle.
+
+TradingView's [Bar Magnifier explanation](https://www.tradingview.com/support/solutions/43000669285-what-is-bar-magnifier-backtesting-mode/) describes how its strategy emulator can use lower-timeframe data for more granular historical fills. This indicator's own model uses the chart's standard OHLC values and does not use Bar Magnifier.
+
+The **Last timing note** records the most recent selected mixed-level case in the loaded history, with the chart bar's opening time in the symbol's time zone. It can refer to an earlier setup. It does not flag every possible ambiguity or provide tick-by-tick evidence.
+
+| Situation | What this draft's existing model does |
+| --- | --- |
+| Entry and stop on the entry candle | Counts a stop on that candle. If the main target is also in range, the stop still takes precedence. |
+| Entry and main target on the entry candle, without a stop | Keeps the modeled fill open. The target is not counted on the entry candle. |
+| Passive intrabar entry and pending cancellation condition on one candle | After checking the open, the model gives the entry priority. The intrabar sequence can be unknown. |
+| Reclaim touch and cancellation condition on one candle | Reclaim mode cancels before checking whether the close reclaimed the entry. |
+| An already-open model reaches both stop and main target in one candle | Counts the stop first. The candle alone does not establish which level came first. |
+
+For example, a hypothetical long modeled at 100 with a stop at 98 and target at 105 might be followed by a candle with a low of 97 and a high of 106. The model counts the stop when both conditions are hit. The high and low alone do not establish whether 98 or 105 came first. These are illustrative prices.
+
+The draft's dynamic model alerts include the timing note when one is recorded on that bar. If a waiting setup ends and a new one arms on the same bar, the new setup's dynamic alert also identifies the previous setup's end. Separate TradingView alert conditions have fixed messages and may not include that detail. Alerts are not broker fills or orders.
+
+## Full detail
+
+Choose **Full detail** in the dashboard settings to show the individual gap and volume checks, stop distance, terms, alert explanation, and evidence status. The volume row identifies whether the displayed RVOL is the higher of two readings or the latest reading alone. The averaging length comes from the current input. The row also distinguishes a disabled volume filter from missing volume that blocks or permits setups.
+
+The idle status labels an earlier outcome as the last model result. The script has the distinct TradingView title **QSS FVG C2a [Display Draft]** and short name **QSS Draft**.
+
+## Reading the size estimate
+
+The display uses the configured account budget, modeled stop distance, symbol point value, contract multiplier and, where needed, TradingView's daily currency conversion. It rounds the calculated size down in steps measured from zero. The panel shows the configured step and minimum. A value below that minimum is labelled as such. The displayed size uses up to ten decimal places so small configured units do not appear as zero solely because of two-decimal formatting.
+
+For illustration, a $50 budget and a $40,000 modeled loss per configured unit give a raw size of 0.00125. With a configured step of 0.0001 and minimum of 0.0001, the displayed size would be 0.0012 and the modeled loss would be $48 before costs. These are invented values. The example does not establish a valid broker lot size.
+
+Confirm how the broker defines a unit or lot, its point value and its permitted size increments. The estimate does not include spread, fees, slippage, gaps or a guarantee of the stop price. When a usable currency rate or point value is missing, the panel explains why the estimate is unavailable. Draft alert messages label size as an estimate and ask the reader to verify broker units.
+
+TradingView describes [symbol point values and minimum contracts](https://www.tradingview.com/pine-script-docs/concepts/chart-information/). The exchange's symbol metadata alone does not establish a particular broker's lot rules.
+
+## Reading the last ended setup
+
+The **Last ended setup** row preserves the most recent setup that ended or was replaced in the loaded chart history. It shows the direction, outcome and opening time of the chart candle where the model recorded that outcome. The displayed time uses the symbol's exchange time zone. A new active setup can appear alongside an older receipt.
+
+For a modeled fill that later reached a stop or main target, the row shows the planned entry, modeled entry, stop and main target. A gap can make the modeled entry differ from the planned entry. The stop and target are model levels, and the receipt does not establish a real execution price or realized profit. When the model records a fill and stop on one candle, the row includes both modeled entry and the resulting levels.
+
+For a setup that was cancelled, expired or replaced before a modeled fill, the row shows the planned entry, says no modeled fill and explains the selected rule. A cancellation can follow an opening price beyond a cancellation level, a candle reaching a cancellation level without a modeled entry, or a failed reclaim. Expiry means the configured signal-bar waiting limit was reached. Replacement means a new qualifying signal took the place of the waiting setup. The row does not reconstruct an unobserved intrabar price sequence.
+
+If the outcome coincided with one of the selected mixed-level cases described above, its timing note is included in the receipt. For example, a model that counts a stop on a candle containing both the stop and main target cannot establish which level price reached first. The separate **Last timing note** can refer to another candle.
+
+This is a single latest receipt, not a complete trade log. Changing settings, symbol, timeframe or loaded history can change the result. The receipt does not place orders, send new alerts or change model decisions. Its readability and behavior still need review in TradingView.
+
+## Review limits
+
+The setup, entry, stop, target, sizing, alert, and state transition calculations are copied from the source revision. The added signal note records a display value when the existing signal and eligibility conditions are evaluated. No performance was calculated.
+
+The size formatting, unavailable-data explanation, alert wording, source-check rows and timing notes are display and messaging changes. The underlying size calculation, signal conditions and model event decisions remain unchanged. The precision display is limited to ten decimal places. The source-check rows use additional completed-source values returned alongside the existing signal data.
+
+This draft has not been compiled or viewed in TradingView. Text fit, chart readability, and runtime behavior remain unverified. The guided wording is a design proposal and has not been observed with a novice.
+
+For review, inspect the guided and full views at normal chart size. Pay particular attention to waiting, skipped signals, missing volume, and the distinction between a modeled fill and a broker order. The repository handoff contains the patch for recreating this draft from the source blob.
+```
