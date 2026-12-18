@@ -199,3 +199,10 @@
 - Updated m5_mtf_c2a_lab.py to begin passive/reclaim/sweep parent entry checks on the 5m bar after arming, matching the Pine state machine's existing pending-fill timing.
 - Updated START_HERE.md and the dashboard to state that Pine/Python parity remains pending. Existing saved Phase 6 metrics/CSVs are stale for this revised entry timing.
 - Changes are draft-only and uncompiled; no tests were run. Next: TradingView compile/replay, regenerate TRAIN results, then one sealed HOLDOUT evaluation and bar-by-bar Pine/Python parity.
+
+
+## Updated Phase 6 TRAIN results 2026-12-17
+- Ran all 84 Phase 6 variants from the updated parent-entry lab in a temporary output folder, ALL9 and CORE5, 2024–2025 TRAIN only. The updated lab begins parent-entry scans on s5+1 while preserving the original 16-hour expiry boundary.
+- Default parent-passive TP2.5: ALL9 n=2,319, 33.76% wins, +0.1334R net 1x / +0.0851R net 2x, 10.74 trades/market/month, 7/9 markets positive at 2x. CORE5 n=1,356, 35.91% wins, +0.2126R net 1x / +0.1681R net 2x, 11.30/mo, 5/5 positive.
+- Compared with the old eligibility run, the aggregate change was modest. GPT reclaim is near the passive result on TRAIN; no selection conclusion is drawn.
+- Full table and limitations are in HANDOFF.md. Results are not TradingView parity and do not include current realtime behavior. Temporary CSVs were not committed; repository result tables remain stale. 2026 HOLDOUT untouched.
