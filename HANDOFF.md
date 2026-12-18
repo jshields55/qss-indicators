@@ -264,3 +264,8 @@ Current presentation gaps confirmed from the code: IDLE does not say why there i
 
 ### Compatibility warning added
 - The dashboard now marks whether the chart timeframe is 5m and the signal timeframe is 1h, the C2a default timeframe pair. Other combinations are labeled custom with a note that baseline research may not apply. The script still runs on custom intervals; this is a warning, not a blocking guard or proof that the current market/feed is supported.
+
+
+### Input help added
+- Added beginner-oriented tooltips to core signal, entry-mode, expiry, target, and risk-sizing inputs in qss_fvg.pine. They explain key terms and the effect of changing a setting, including that the 16-bar pending timeout counts signal-timeframe bars.
+- START_HERE.md now tells users to read the setting explanations before editing inputs. Defaults and calculation expressions remain unchanged.
