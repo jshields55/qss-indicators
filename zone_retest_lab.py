@@ -3,8 +3,11 @@ Phase 7 — Zone Retest Module Evaluation & Cross-Examination vs C2a.
 STRICTLY TRAIN SPLIT (2024-01-01 to 2025-12-31 ONLY) -- NEVER touches 2026 holdout!
 
 Tests across ALL9 and CORE5 (NAS100, US30, DAX, XAUUSD, BTCUSD):
-1. Faithful port of zone_retest_module.pine (zoneTf in 4h, 1h, 15min; ZR+RT, ZR-only, RT-only;
+1. Pine zone-signal state-machine port (zoneTf in 4h, 1h, 15min; ZR+RT, ZR-only, RT-only;
    stopLookback=5 + 0.10*ATR_5m, targetR=2.0; close vs next_open; 1x/2x COST_PTS_BASE).
+   This does NOT yet reproduce Strategy Tester trade outcomes: imported _resolve_trade checks stops
+   before targets on any same-bar collision, while TradingView infers an OHLC path; Pine also rejects
+   stop distances <= syminfo.mintick, which this R-based lab does not model per symbol.
 2. Structural improvements addressing README_zone_retest_module.md limitations:
    - Multi-zone pool (K=4 active un-broken 4h/1h S/R zones vs single latest pivot)
    - Wider structural stops (far_edge_of_zone, 2.0*ATR_5m, 2.0*ATR_15m) + stop >= 12.5*cost_1x gate
@@ -490,6 +493,9 @@ def simulate_zr_variant(prep: dict, v: ZRVariant, cost_pts: float) -> dict:
                 continue
             sl_px = fpx - side * dist
             n_filled += 1
+            # Conservative R resolver: _resolve_trade always checks stop before TP
+            # when both are within one bar. TradingView's Strategy Tester instead
+            # follows its inferred OHLC path. These are not exit-event parity metrics.
             res_R, exb = _resolve_trade(
                 O, H, L, C, side, fpx, sl_px, dist, ss, ts, n5,
                 v.tp1_rr, v.tp2_rr, v.partial_frac, v.move_be,
