@@ -563,3 +563,12 @@ No signal or trade logic changed. This is a source-level wording/layout change o
 ## Beginner diagnostic wording: show pass/fail in plain labels — 2026-12-17
 
 Refined the idle dashboard checks to show each directional gap as `pass`, `below min`, or `no gap`, and each required middle-candle color as `yes` or `no`. The RVOL label uses `pass`, `below min`, `off`, or `unavailable; blocks`. This reduces the need for a new chart user to infer what a ratio means. The message is longer; visual fit and comprehension remain unverified. No signal/trade logic or historical results changed.
+
+
+## Official publishing guidance: report sample context — 2026-12-17
+
+TradingView's current [script-publishing guide](https://www.tradingview.com/pine-script-docs/writing/publishing/) recommends a realistic starting capital, nonzero commission/slippage approximations, sustainable risk, and a reasonable dataset with ideally 100 or more simulated trades. It also says authors should verify the report, explain default properties, and resolve report warnings before publication. Its [publishing rules](https://www.tradingview.com/support/solutions/43000590599-script-publishing-rules/) prohibit unsubstantiated performance claims and require realistic descriptions of strategy behavior.
+
+QSS already states the default 0-cost assumption and asks users to enter their actual fees/slippage. Broker cost defaults cannot be set generically without inventing a broker assumption, so the Strategy Tester dashboard continues to display the zero-cost warning. A static UX update adds sample context: fewer than 100 closed trades is labeled small; 100 or more is still explicitly labeled simulation. TradingView's “ideally 100+” is educational guidance, not a universal statistical sufficiency test or evidence of edge.
+
+No Pine compile, Strategy Tester run, visual-fit review, or publication check was performed. QSS is still a research draft; these recommendations do not imply it is ready to publish.
