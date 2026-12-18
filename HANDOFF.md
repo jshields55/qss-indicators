@@ -713,3 +713,10 @@ This reduces the first-use reading burden; it is not evidence that an actual nov
 Added a compact Mermaid map to `START_HERE.md` connecting no setup → waiting → modeled fill → model exit, with cancellation/expiry returning to no setup. The modeled-fill node explicitly says it is not a broker order. The diagram is labeled as a simplified map and points to the detailed OHLC/cancellation explanation so it does not replace the exact rules.
 
 This is a documentation visualization. Its rendered appearance and novice comprehension have not been checked in the target interface; no Pine/runtime test was run.
+
+
+## Split beginner quick start from full reference — 2026-12-17
+
+Static review found `START_HERE.md` had grown to roughly 3,575 words, so the quick route and the technical reference competed for the same first-use page. Created `QSS_REFERENCE.md` to preserve the full explanations, limitations, glossary, sizing, alerts, Strategy Tester guidance, and learning links. Replaced `START_HERE.md` with a concise first-session path, dashboard-state explanation, simplified flow diagram, top safety/evidence limits, and links into the detailed reference and run-record template.
+
+This reduces first-use reading load while preserving the deep documentation. Static fetch confirms both files exist; internal links and the Mermaid rendering should still be checked in GitHub/TradingView, and novice comprehension is untested. No Pine/runtime test was performed.
