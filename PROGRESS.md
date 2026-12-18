@@ -458,3 +458,10 @@
 - Added official TradingView currency conversion: indicator size estimates convert to USD and fail closed when no rate is available; Strategy Tester sizing uses its selected account currency and skips if conversion fails.
 - Clarified multiplier versus FX conversion in Pine tooltips and START_HERE.md. Strategy P&L and starting capital now display the selected account currency.
 - Added quote-currency conversion as a required verification case alongside broker point value, multiplier, min lot, and size increment. No compile, replay, or backtest was run; these changes remain unverified.
+
+
+## Update 2026-12-17 (Currency conversion edge case)
+
+- Checked TradingView's official docs: syminfo.currency can be NONE for datasets that do not represent currency amounts; request.currency_rate with ignore_invalid_currency=true returns na when no conversion is available.
+- Confirmed by source inspection that the indicator fails closed on an unavailable rate and the Strategy Tester requires a positive converted loss per unit. Added this limitation to the research report and handoff.
+- This does not verify Pine compilation or runtime behavior. No tests or replay were run.
