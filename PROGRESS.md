@@ -536,3 +536,11 @@
 - Made the dashboard's tester-assumptions cell explicit: fees/slippage default to 0; enter actual costs. Added a quick-start preflight for account currency/capital/margin, commission/slippage, limit-order fill mode, order delay, and standard OHLC.
 - Added current official TradingView Broker Emulator documentation and noted its 2021 Strategy Tester tutorial as basic navigation only; current docs govern current controls.
 - Documentation/display wording only. No compile, render, strategy run, fill test, or novice review was performed. Runtime fit and actual properties remain to be verified.
+
+
+## Update 2026-12-17 (AI-assisted run review workflow)
+
+- Added BACKTEST_RUN_TEMPLATE.md to record exact Pine revision, feed/symbol, timeframes, dates, inputs, tester Properties, costs, fill assumptions, trade-list/report evidence, per-market results, parity issues, and evidence gaps for each future TradingView run.
+- Linked the template from START_HERE.md so results can move between chats with their assumptions intact. It supports recording available values without requiring screenshots and warns against committing private account data.
+- Added an indexed companion-page review of a recent AI-to-Pine tutorial to TRADINGVIEW_AI_RESEARCH.md. The full video/transcript was not accessible; no creator results were independently reproduced. It contributes workflow steps only.
+- No Pine compile, TradingView run, backtest, or paper observation was performed.
