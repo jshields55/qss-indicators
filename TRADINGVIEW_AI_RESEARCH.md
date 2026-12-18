@@ -438,3 +438,12 @@ The next concrete verification remains Pine compile/render plus replay of the id
 The quick-start guide now explicitly says historical chart candles do not reveal the order of intrabar touches. In the indicator state machine, a bar that reaches both the stop and main target is resolved stop-first; the modeled fill bar checks for a stop but does not credit a target until a subsequent chart bar. This documents the indicator's current OHLC convention only. The separate Strategy Tester implementation still has its own broker-emulator timing and parity limitations documented above; this statement must not be generalized to it or to broker execution.
 
 No signal logic or reported performance changed. The guide explains an existing model assumption. No Pine compile, chart replay, Strategy Tester comparison, or user-comprehension review was run.
+
+
+## Beginner state-path audit: pending cancellation levels — 2026-12-17
+
+Comparing the live indicator and quick-start guide with the beginner product spec revealed one hidden state transition: while pending, the model can cancel if price reaches either its zone-edge invalidation (`inv_sl_px`) or its extension invalidation (`inv_tp_px`) before entry. The dashboard showed entry, planned stop, target, and expiry countdown, but did not display those two pre-fill cancellation levels; the planned stop could be mistaken for the cancellation threshold.
+
+The dashboard now includes the exact zone-edge and extension prices in the pending “Next condition” text and labels the planned post-fill stop “Stop if filled.” The guide explains the model's open-first check and its intrabar convention: if the bar opens past a cancellation level, it cancels; otherwise, if the bar touches entry and cancellation in the same candle, the model prioritizes the entry touch. This is an OHLC ordering rule, not a claim about the true path. Setup/fill/trade rules were not changed.
+
+This resolves the missing explanation in source and guide, but does not establish that the longer dashboard cell fits common chart layouts or that novices understand the cancellation hierarchy. Pine compile, visual render, replay of open-through and dual-touch cases, and comprehension review remain outstanding. There is no user-visible runtime proof until those checks are performed.
