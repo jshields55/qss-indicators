@@ -414,3 +414,10 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Added a four-gate QSS framework: research evidence -> Pine/Python parity -> TradingView simulated execution -> paper-forward alert/order reconciliation. Passing one stage does not establish the next.
 - QSS Pine compile/replay/parity and paper-forward reconciliation remain unverified. The indicator remains a chart/alert tool; do not treat connectivity, a marker, a modeled fill, or Strategy Tester output as proof of a broker fill or edge.
 - No Pine code or trade rules changed.
+
+
+
+## Proposed novice-release gates — 2026-12-17
+- `TRADINGVIEW_AI_RESEARCH.md` now contains a six-gate acceptance table: Pine compile/replay; Python/Pine parity; Strategy Tester assumptions; frozen evidence and variant registry; visual and novice comprehension; and paper-forward event reconciliation.
+- All are explicitly marked against current evidence. Compile/replay and parity are pending; visual fit/usability and paper-forward reconciliation are not evidenced. Treat the scripts as research drafts until the relevant gates pass.
+- This is a documentation/specification change. No code or results changed and no tests were run.
