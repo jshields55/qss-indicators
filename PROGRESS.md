@@ -69,3 +69,9 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - No new signal/filter was added. The immediate next milestone is a frozen, shared C2a execution contract across the Pine indicator, Strategy Tester, and Python lab, followed by compile, boundary-case replay, and event/price parity on the same standard-OHLC data.
 - The broader review is curated, not exhaustive. TubeAlfred transcript access was unavailable in this pass; no new video is claimed as directly consumed. No compile, replay, backtest, or novice comprehension study was run.
 \n\n## Update 2026-12-17 (execution-contract source audit)\n\n- Added `EXECUTION_CONTRACT_DRAFT.md` with proposed standard-OHLC timing, passive entry, bracket, exit, expiry, evidence, and replay rules. It remains a draft pending TradingView verification.\n- Static source comparison found three parity gaps: pending entry versus invalidation ordering, better-price fill bracket anchoring, and same-bar stop/target ordering. These are code-path observations, not measured trade mismatches.\n- No Pine logic changed. No compile, replay, backtest, or parity run was performed.\n
+
+## Update 2026-12-17 (idle signal-gate diagnostics)
+
+- Changed `qss_fvg.pine` so low/missing RVOL no longer hides the latest confirmed up/down gap sizes and middle-candle direction checks in the idle dashboard.
+- Status can still highlight volume as the current blocker; the next-condition row shows the full latest signal-gate snapshot when confirmed data exists.
+- No trading rules changed. Compile, rendered fit, and beginner comprehension remain unverified.
