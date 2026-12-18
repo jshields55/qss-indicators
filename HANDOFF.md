@@ -21,7 +21,21 @@ def restore(match):
 
 text = re.sub(pattern, restore, text)
 text = re.sub(
-    r"\A<!-- QSS-COMPACTION-GUIDE -->[\s\S]*?<!-- /QSS-COMPACTION-GUIDE -->\n\n",
+    r"\A<!-- QSS-COMPACTION-GUIDE -->[\s\S]*?<!-- /QSS-COMPACTION-GUIDE -->
+
+## December 18, 2026 — Original Zone Signal Reference chart review
+
+The user approved sharing the current Zone Original Signal Reference with TradingView for a temporary compile and five-minute display inspection. The local source SHA-256 is `c36790479e999eb14b176c7f658727e3ae18bdb183127c51c1f8b9d768d18860`. It was pasted into a fresh unsaved Pine editor and added to the temporary chart. The indicator rendered with no visible compiler error.
+
+The chart was FX:SPX500 (FXCM), regular five-minute candles, market closed, default four-hour source and three right-side confirmation bars. The panel showed no candidate on the last closed bar (2026-12-18 16:45 America/New_York). Its resistance band was 7198.10–7220.80, with swing pivot 2026-12-17 14:00 and source confirmation close 2026-12-18 06:00. A historical red triangle and cyan circle appeared near the band. The panel described the marks and flat assumption. It occupied substantial lower-right chart space on this desktop display. Existing drawings were also visible.
+
+The temporary tab was closed and autosave was restored to on in the original QSS layout. No save or publish was selected. No alert, strategy run, replay, order or performance test was initiated for this review. The original layout remained visible afterward. This is one closed-market display check. Live updates, other symbols and screen sizes, exact strategy event parity, first-time reader comprehension and profitability remain unverified.
+
+The starter archive was rebuilt and its 24 files, checksums, local links and JavaScript syntax were checked. The following incremental patch updates only the two review documents and the checksum manifest in the previous starter folder. It does not change Pine source. Run `patch -p0 < qss_zone_chart.patch` inside that folder after saving the fenced block as the patch file.
+
+Chart review patch follows at the end of this file.
+
+\n\n",
     "", text, count=1,
 )
 Path("HANDOFF.restored.md").write_bytes(text.encode("utf-8"))
@@ -8966,4 +8980,80 @@ Reviewed two official TradingView tutorial transcripts and help pages. Swing piv
  3ea76d1d3fe751e89ad27355ed6cb23ac0f30e15772b6f17ae4dfcbd35facf54  qss_zone_selected_band_draft.pine
  8ba799fdef527fac4d331af82ec3abfaba5635bb851a957b2e5723d06dfe2996  qss_zone_selected_band_preview.html
  43f9faa375419aa02e5bea68498d61824e5b18e3b6a6d69c846dd1701c08aaed  qss_zone_transfer_practice.html
+```
+
+
+## Zone chart review portable patch
+
+```diff
+--- README_qss_zone_original_reference.md
++++ README_qss_zone_original_reference.md
+@@ -4,7 +4,7 @@
+ 
+ The repository’s original zone module and the newer multi-timeframe teaching drafts describe related ideas with materially different rules. A reader could reasonably assume the newer chart is showing the original strategy’s signals. This reference makes the original band and signal rules easier to inspect while preserving that distinction.
+ 
+-`qss_zone_original_signal_reference.pine` is a local, signal-only draft. It does not submit orders, simulate a position, create alerts or report performance. Its wait consumption assumes the original strategy is flat whenever a candidate with a valid risk distance appears. The original strategy checks its position before accepting an entry. The two can diverge after a position would have opened. This draft has not been compiled or inspected in TradingView.
++`qss_zone_original_signal_reference.pine` is a local, signal-only draft. It does not submit orders, simulate a position, create alerts or report performance. Its wait consumption assumes the original strategy is flat whenever a candidate with a valid risk distance appears. The original strategy checks its position before accepting an entry. The two can diverge after a position would have opened. The exact draft compiled and displayed on one temporary TradingView chart on December 18, 2026. See the chart observation below.
+ 
+ ## Source identity
+ 
+@@ -61,10 +61,18 @@
+ ## Review order
+ 
+ 1. Read the original strategy and this signal reference together. Decide whether the product should teach the original single-interval rule, the multi-timeframe alternative, or both as separately named models.
+-2. With separate authorization, compile the signal reference in a fresh unsaved TradingView editor and inspect its panel and marks on standard 5-minute candles. Record symbol, feed, session, source interval, settings and exact source hash.
++2. The exact signal reference was compiled and inspected on one temporary standard 5-minute chart. See the chart observation below. Further symbols, sessions and display sizes remain unreviewed.
+ 3. With separate authorization for behavioral comparison, compare the original strategy and reference on matched data. Record event times, band edges, direction, wait transitions and risk eligibility. Include cases where a position is open, since the reference assumes flat. Keep any unexplained difference open.
+ 4. Observe first-time readers explaining the original band, break, later retest and no-candidate state. Check whether they understand that a candidate and a preview do not establish a fill. Evaluate costs, execution and performance only under a separately authorized plan.
+ 
+ ## Local checks and limits
+ 
+ The original input, higher-timeframe source and band-calculation blocks match the reference as text. A separate display-only request records confirmation times for matching source pivots, with both returned fields offset by one source bar. Local checks also compared key break, wait, retest and stop expressions and checked basic lexical balance. They cannot establish compilation, chart appearance, runtime equivalence or profitability. The repository strategy and the existing multi-timeframe drafts remain unchanged.
++
++## TradingView chart observation — December 18, 2026
++
++The approved source with SHA-256 `c36790479e999eb14b176c7f658727e3ae18bdb183127c51c1f8b9d768d18860` was pasted into a fresh, unsaved Pine editor and added to a temporary chart. TradingView displayed the indicator and its panel without a visible compiler error. The chart was FX:SPX500 (FXCM), five-minute regular candles, with the default 4-hour source and three right-side source bars for confirmation. The market was shown as closed. The panel displayed the last closed bar as 2026-12-18 16:45 America/New_York and “No candidate on the last closed bar.”
++
++The panel showed a resistance band of 7198.10–7220.80, its swing-pivot time of 2026-12-17 14:00 and confirmation at the source close of 2026-12-18 06:00. Historical marks included a red triangle and a cyan circle near the band. The panel explained the triangle as a rejection and the circle as a retest, with direction determined by placement. It also stated that it assumes flat and has no orders or broker fills. The panel occupied a substantial part of the lower-right chart in this desktop view. Existing chart drawings were also visible.
++
++The temporary tab was closed without choosing Save, and autosave was restored to on in the original QSS layout. No script was saved or published, and no alert, strategy run, replay, order or performance test was initiated for this check. One static, closed-market view does not verify live behavior, exact event parity, other symbols or screen sizes, beginner comprehension or profitability.
+--- REVIEW_STATUS.md
++++ REVIEW_STATUS.md
+@@ -70,12 +70,18 @@
+ 
+ ## Original-band lesson and wait changes
+ 
+-The original-band lesson adds eight fictional paths and eighteen closed-candle frames. Local checks verified the stated rules, continuity and interaction handlers in a simplified document model. The lesson includes a cancellation and rejection on the same candle. The signal reference now offers a last-closed-bar wait-change row so a cancellation can remain visible when the rejection takes priority in the main panel. The change affects the explanation only. The original reference still assumes flat when consuming a valid candidate’s wait. The revised source has not been compiled or inspected in TradingView. No live chart, replay, strategy, performance test, alert or order was run for this revision. Reader comprehension remains unmeasured.
++The original-band lesson adds eight fictional paths and eighteen closed-candle frames. Local checks verified the stated rules, continuity and interaction handlers in a simplified document model. The lesson includes a cancellation and rejection on the same candle. The signal reference now offers a last-closed-bar wait-change row so a cancellation can remain visible when the rejection takes priority in the main panel. The change affects the explanation only. The original reference still assumes flat when consuming a valid candidate’s wait. The original-signal revision was subsequently compiled and inspected on one temporary chart, as recorded below. No replay, strategy, performance test, alert or order was run for that check. Reader comprehension remains unmeasured.
+ 
+ ## Pivot confirmation and source timing
+ 
+-The original-zone reference now shows both the pivot time and the close of its confirming source bar. Frozen waits retain their own confirmation time. A separate fictional timeline demonstrates the three right-side bars and the next source interval. The band calculator accepts a pivot price, ATR and width. Static source and simplified interaction checks passed. A local browser attempt was blocked by the browser’s file-URL policy, so visual layout and assistive-technology behavior remain unverified. The Pine revision remains uncompiled and uninspected in TradingView. No trading test, replay, alert or order was run.
++The original-zone reference now shows both the pivot time and the close of its confirming source bar. Frozen waits retain their own confirmation time. A separate fictional timeline demonstrates the three right-side bars and the next source interval. The band calculator accepts a pivot price, ATR and width. Static source and simplified interaction checks passed. A local browser attempt was blocked by the browser’s file-URL policy, so visual layout and assistive-technology behavior remain unverified. The original-signal revision was subsequently compiled and inspected on one temporary chart. No trading test, replay, alert or order was run.
+ 
+ ## Pivot methods and systematic-model evidence
+ 
+-Two TradingView tutorial transcripts and official help pages distinguish swing pivots from formula-based Standard Pivot Points. The local reference now labels its source “Swing pivot.” The original lesson compares fictional calculations. The new evidence review also covers the scope of the New York Fed’s historical FX study and the AQR Managed Futures Strategy Fund’s SEC-filed performance disclosure. Fund results do not establish a QSS or TradingView indicator’s profitability. The exact Pine revision remains uncompiled. No trading test, replay, alert or order was run. See README_qss_model_evidence.md for sources and limitations.
++Two TradingView tutorial transcripts and official help pages distinguish swing pivots from formula-based Standard Pivot Points. The local reference now labels its source “Swing pivot.” The original lesson compares fictional calculations. The new evidence review also covers the scope of the New York Fed’s historical FX study and the AQR Managed Futures Strategy Fund’s SEC-filed performance disclosure. Fund results do not establish a QSS or TradingView indicator’s profitability. The exact original-signal revision was subsequently compiled and inspected as described below. No trading test, replay, alert or order was run. See README_qss_model_evidence.md for sources and limitations.
++
++## Original signal reference — temporary TradingView review
++
++The approved source SHA-256 `c36790479e999eb14b176c7f658727e3ae18bdb183127c51c1f8b9d768d18860` rendered without a visible compiler error on FX:SPX500 (FXCM), standard five-minute candles, default four-hour source, three right-side confirmation bars. The market was closed. The status panel showed no candidate on the last closed bar, a resistance band of 7198.10–7220.80, and separate swing-pivot and source-confirmation times. A historical triangle and circle were visible. The panel took substantial lower-right chart space at the observed desktop size.
++
++The temporary tab was closed, and autosave was confirmed on again in the original QSS layout. No save or publish was selected. No alert, strategy run, replay, order or performance test was initiated. This observation covers one chart state. Live updates, other displays, event parity, novice comprehension and profitability remain unverified. See README_qss_zone_original_reference.md for the details.
+--- FILES.sha256
++++ FILES.sha256
+@@ -7,10 +7,10 @@
+ 99e8e9be39e9618fc3e7f68d0a72f7f73af890f89b5b8b73f06c600ad9bf1ebd  README_qss_novice_research.md
+ de5028f53e501d5b71c82e2641467b825baf1cefc1fdf2e07f2ec10d780c2888  README_qss_public_model_comparison.md
+ 9d251a707ec1ca4252ec86b59ee7112a7b5b82391fb440855a8de8ef54e95f0c  README_qss_zone_first_session.md
+-58be618c18a3e7eb799506350b734b42503e3015f79dde497d8332cfce0172ce  README_qss_zone_original_reference.md
++8cfb88c9fc30172a307dae19b1873ba613422daac062b7184d1eaaff3acca13d  README_qss_zone_original_reference.md
+ f8c0ed7678b95d48a02735658751ac6270444e4ff57bebd9521c2d61b88fe235  README_qss_zone_selected_band.md
+ 3c6a7683b4f84fac21e655a533ddf39688b87c3bc59ea9a7e9dc654a4cab65f3  README_qss_zone_tutorial_comparison.md
+-fa5cb32ca5cee174c0eecb974f5d453d8f120fbedf9dbb5ad52c6084fac5921d  REVIEW_STATUS.md
++b2d039a7294f01c8845543ce71d018a6f89efae95913b04a478a59b5c7cd7ca5  REVIEW_STATUS.md
+ 4df79bd447597b7d1d138c4c2c4956091bd45a966d45e4a86235d511c8da0f9e  TRADINGVIEW_AI_RESEARCH.md
+ aa610c317aed4a1183a7d10df3de744015b1bacb596bc2f6e135bc3ad7578886  qss_first_session_guide.html
+ 0d4e3b2320c1300b58d18226de054e9ebab289afa46eda14c7077419bb5e847e  qss_fvg_first_session_draft.pine
 ```
