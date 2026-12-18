@@ -495,11 +495,11 @@ if barstate.islast and show_dashboard
 
     int n_cl = strategy.closedtrades
     string wr_str = n_cl > 0 ? (str.tostring(100.0 * strategy.wintrades / n_cl, "#.#") + "%") : "—"
-    table.cell(tab, 0, 8, "Strat Trades", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 0, 8, "Simulated trades", bgcolor=color.black, text_color=color.white)
     table.cell(tab, 1, 8, str.tostring(n_cl) + " · WR " + wr_str, bgcolor=color.black, text_color=color.white)
 
     color pnl_col = strategy.netprofit >= 0 ? color.lime : color.red
-    table.cell(tab, 0, 9, "Net P&L (" + strategy.account_currency + ")", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 0, 9, "Simulated Net P&L (" + strategy.account_currency + ")", bgcolor=color.black, text_color=color.white)
     table.cell(tab, 1, 9, str.tostring(strategy.netprofit, "#.##") + " " + strategy.account_currency, bgcolor=color.black, text_color=pnl_col)
 
     table.cell(tab, 0, 10, "Tester assumptions", bgcolor=color.black, text_color=color.white)
