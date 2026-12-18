@@ -172,3 +172,11 @@ Static review found that the original state machine armed a retest on the breako
 The chart now plots the four frozen boundaries the pending state actually tests and shows a WAIT RT+ or WAIT RT- badge on the latest bar while waiting. Current active zones remain separate; their ATR width can move as volatility changes. These are draft review aids. They do not add confirmation rules or change the expiry/invalidation thresholds.
 
 This changes which bars qualify and invalidates direct comparison with the previous zone_retest_lab results. Treat those previous draft metrics as historical records of the old implementation only. Re-run the exact-draft and upgraded variants after the rule is frozen before drawing any performance conclusion. No compile, replay, or backtest was run for this edit.
+
+
+## Static audit: moving zone boundary and Python-port alignment (2026-12-18)
+
+A source comparison found that Pine's breakout conditions compare the previous close to the **current bar's** resistance top/support bottom:
+`close > resistanceTop and close[1] <= resistanceTop` (with the mirrored support expression). The Python port previously compared the prior close to the prior bar's boundary. That was not a faithful port whenever the boundary moved. The port now matches the Pine expression literally.
+
+This is a code-to-code alignment only. It does not establish TradingView event parity, and it preserves a draft behavior that still needs a design decision: zone centers can update when a newer confirmed pivot arrives, and zone width can change with completed higher-timeframe ATR. A moving boundary can affect a breakout comparison even when the prior bar was evaluated against another boundary. Before using new lab metrics, decide whether to preserve this exact draft rule, freeze the zone/band until replaced, or suppress break detection on zone-update bars; then keep Pine and Python identical. The earlier lab results remain pre-correction and do not validate the revised port.
