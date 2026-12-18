@@ -185,3 +185,10 @@
 - Phase 6 Python parent-passive simulation starts scanning at the first 5m bar at/after the completed 1h signal boundary. Pine arms on that bar but blocks pending-fill evaluation until bar_index > armed_bar. A fill touched during the arming bar can therefore be counted by Python and missed by Pine.
 - This is direct evidence of an execution-timing mismatch beyond the HTF realtime-confirmation concern. Prior metrics do not establish exact Pine parity.
 - Added the precise finding and required parity work to HANDOFF.md. Next: implement a causally confirmed HTF Pine request and an explicit Python eligibility shift as a new candidate, then compare event/price traces and recalculate without using the 2026 holdout for tuning.
+
+
+## TRAIN timing sensitivity 2026-12-17
+- Ran the Phase 6 parent-passive C2a Python simulation using local 2024–2025 TRAIN data only. Compared eligibility at the first 5m bar on/after the 1h close with eligibility beginning one 5m bar later, matching Pine's no-fill-on-arming-bar state rule.
+- ALL9: trades 2,321 -> 2,324; win rate 33.52% -> 33.73%; net 1x +0.1255R -> +0.1324R; net 2x +0.0778R -> +0.0841R. Seven of nine markets were positive at 2x costs in both scenarios.
+- Market-level net 2x outcomes and caveats are in HANDOFF.md. Shifting start times altered the non-overlap scheduler and selected parent zones, so this is timing sensitivity, not a matched trade-by-trade impact estimate.
+- This did not test current Pine HTF behavior or establish parity; the unoffset realtime HTF request is still unresolved. 2026 HOLDOUT remains untouched.
