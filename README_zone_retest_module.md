@@ -221,3 +221,10 @@ The frozen-zone revision stores the ATR measured at the pivot bar, and the stop 
 Static comparison found that run_pine_draft_signals skipped a 5-minute bar unless both the latest support and resistance pivot series were already populated. Pine evaluates support-side rejection and break rules whenever the support band exists, resistance-side rules whenever the resistance band exists, and pending retest expiry/invalidation on each chart bar. The Python port therefore could omit valid early one-sided signals and delay state expiry when only one pivot side was available.
 
 The port now evaluates each side independently and advances pending-state logic even if an active pivot is missing on the other side. This is a source-level correction, not event-parity proof. It changes the event set relative to prior lab runs; all previous zone metrics remain stale for the current code. No compile, replay, test, or backtest was run.
+
+
+## Python/Pine pending-state clearing mismatch (2026-12-18)
+
+A further static comparison found a remaining difference after a retest or rejection signal is formed. In Pine, the waitLongRetest / waitShortRetest flag is cleared only inside the entry branch after strategy.position_size == 0 and after the planned stop distance exceeds syminfo.mintick. In run_pine_draft_signals, the matching wait flag is cleared as soon as a one-sided signal is emitted, because the port has no Strategy Tester position state or minimum-tick order-eligibility input. Thus a signal while a position is open, or a candidate whose stop is too tight, can leave Pine waiting while Python clears the setup; later retest events may diverge.
+
+This is a source-level mismatch, not an observed TradingView event discrepancy. Do not treat the current Python signal port as event-parity evidence. Resolve it with a defined state/entry-eligibility model and exact replay cases before regenerating metrics. No Pine logic, tests, compile, replay, or backtest changed or ran.
