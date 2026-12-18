@@ -84,3 +84,26 @@ This plan follows formative usability guidance: use realistic tasks, observe par
 - **Changes made:**
 - **Retest revision and participants:**
 - **Remaining limitations:**
+
+
+## Zone Retest module task extension
+
+**Status:** Deferred. Do not run these tasks until the named zone source revision compiles, renders on the intended standard-candle 5-minute chart, and its Pine/Python zone, signal, and pending-state events have been replay-reconciled. This module uses a different setup vocabulary and state machine from the QSS FVG C2a tasks above. Use the same uncoached, think-aloud method and record the zone script revision, selected source timeframe (default 4h), feed, settings, and replay segment.
+
+Add these tasks after chart context and before historical-result interpretation:
+
+1. **Read the map:** “Please point to the areas the tool currently calls support and resistance. What do you think these shaded or bounded areas mean? What could happen if price reaches one?” Do not call them floors, ceilings, or guaranteed turning points for the participant.
+2. **Zone rejection:** “Continue the replay to a marked zone rejection. Tell me what price did and what the marker means. Did the tool enter a real order?” Check whether the participant can distinguish zone overlap from the later close-out condition represented by the model.
+3. **Break and retest:** “Continue until a zone is broken. What has happened so far? What does the tool appear to be waiting for next?” Then continue to the later-bar retest or its expiry/invalidation. Ask the participant to explain why a breakout alone is not the modeled retest entry and what would cancel the pending setup.
+4. **Risk and simulation:** “Show me the modeled entry, stop, and target. What would make a real loss or fill different from what you see here?” Check whether the participant notices the script's one-unit Strategy Tester default, zero declared commission, zero default slippage, and that an on-chart marker is not a broker fill.
+5. **Model limits:** “How do you think these zones were selected? What information do you think the tool used?” The correct description is a mechanical confirmed-pivot and OHLC rule. It does not encode discretionary level selection, footprint, or delta. Do not imply the module recreates Jooviers Gems' judgment.
+
+### Zone-module readiness criteria
+
+- A participant must not interpret a zone as a guaranteed barrier or a marker as a prediction.
+- A participant must explain the difference between a rejection, a confirmed break that only arms a setup, and a later retest confirmation.
+- A participant must identify the pending setup's expiry and invalidation condition from the rendered chart or its accompanying instructions. If age/cancel information is not visible enough to answer, record a design failure; do not coach the answer.
+- A participant must distinguish modeled signal/fill from a broker order and understand that the Strategy Tester defaults do not represent a fixed dollar-risk trade or realistic costs.
+- Any critical misunderstanding uses the existing stop-and-revise rule above. A successful small study supports only that the tested users understood this tested revision; it does not establish a trading edge or broad product readiness.
+
+Current source gaps that can prevent these tasks from being run: the Pine draft has no confirmed TradingView compile/replay, the Python port has no bar-by-bar parity record, and the pending state does not show its age/countdown or exact invalidation price. Clear those gates and record a reproducible chart segment before recruiting participants.
