@@ -133,3 +133,11 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Proposed preserving the C2a signal hypothesis and passive limit while aligning the chart indicator and Python trace to the TradingView Strategy Tester broker emulator on standard 5m OHLC.
 - The proposal flags bars with both entry and pending invalidation as emulator-assumed chronology, separates planned sizing risk from actual fill-to-stop distance, tests 1-tick limit verification as a separate sensitivity, and excludes reclaim mode from this parity pass.
 - This is a documented proposal, not a frozen contract or implemented behavior. No source code, compile, replay, parity, or backtest was changed/run. Details and TradingView references are in EXECUTION_CONTRACT_DRAFT.md.
+
+
+## Update 2026-12-18 (broader AI model audit)
+
+- Compared the seven model families named in the indexed AI-indicator video against accessible public descriptions/source copies: Lorentzian, SuperTrend clustering, kNN, price-cluster channels, momentum oscillator, Gaussian-process moving average, and logistic regression.
+- Findings: “AI” spans rolling parameter selection, clustering, nearest-neighbor classification, and regression/classification—not an assurance of predictive power. Public source comments for the capissimo kNN and logistic models warn that signals repaint. No reviewed material independently establishes profitability.
+- QSS implication: do not add a model as confluence before validating the current C2a event/fill/risk contract. Reuse transparency patterns only: define a score, state the training/recalculation horizon, and expose whether an output can change.
+- TubeAlfred still has zero credits; this was a source/description audit, not direct consumption of every named video. Detailed sources and caveats are in TRADINGVIEW_AI_RESEARCH.md.
