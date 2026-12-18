@@ -329,3 +329,11 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Updated `QUALITY_GAP_MATRIX.md` to reflect that the run template asks for these metrics but the current report/dashboard does not populate or visually emphasize them.
 - Documentation only. No new metrics were calculated and no strategy/report code changed.
 
+
+
+## Update 2026-12-18 (broad indicator-family and placebo benchmark review)
+
+- Reviewed Algovibes' public listing for a 362-signal/32-family study across 17,768 U.S. daily-stock histories. The listing describes delisted-stock coverage, next-open entry, multiple holding windows, random-twin and look-ahead checks. TubeAlfred had zero credits; its requests were rejected before running, and the full study transcript/results were not available, so no winning signal family is claimed.
+- Reviewed the public transcript for the companion 152-exit study. The creator reports that an initial shuffled-holding-time benchmark failed a random-sell placebo (up to +0.8% per trade); a within-stock timing control repaired the mismatch. Under that corrected control, no individual rule survived the stated multiple-testing correction. A post-hoc “sell into strength” grouping remains a hypothesis requiring fresh data.
+- Added a quality gate requiring matched exposure/signal structure, a null placebo, repair of failed controls, and full search-family accounting. For zone retest, compare against breakout-only/rejection baselines with identical markets, dates, costs, risk, and exits.
+- Scope limitation: daily single-stock findings do not transfer to QSS's 5m CFDs/spot/futures. No Pine logic, backtest, compile, replay, or parity work changed or ran.
