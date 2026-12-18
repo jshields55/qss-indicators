@@ -623,3 +623,7 @@ A separate request in the current chat asks permission to paste the two existing
 ## C2a unsaved TradingView compile result · 2026-12-18
 
 Both current Pine v6 files compiled and appeared on a temporary chart after Add to chart. No compiler error was displayed. The chart was 1 hour with a 1-hour signal setting, so both stopped at the expected bar-0 runtime guard requiring a lower chart timeframe. The intended 5-minute display, replay, alerts and Python parity remain unverified. The user-authorized temporary chart was closed without saving. No script or layout was saved or published, no broker orders were placed, and repository trading scripts were unchanged. Source blobs were `0e97c398a4d33ce88e453f4d4fbd02f962cd8d80` and `277c32cd74970d82c7b9fb83c813727cefe1919c`. The earlier compile-authorization request was fulfilled.
+
+## C2a volume clarity research · 2026-12-18
+
+The current indicator displays a hardcoded 20-bar average and does not identify that the default reading is the higher of the latest and previous ratios. A local display-only patch uses the configured length and labels the basis. It has not been applied or compiled. A fictional interactive example and research note are included in HANDOFF.md. TradingView's support example uses preceding bars, while C2a includes each source bar in its own average. A Bitcoin rule study and an MNQ preprint offer limited, market-specific evidence for evaluating costs and out-of-sample results. No new tests, uploads, orders or trading-script changes were made.
