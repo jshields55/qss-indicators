@@ -524,3 +524,8 @@ Created a local interactive chart lesson using the observed original-strategy re
 ## Zone draft close-to-band context
 
 The guided study and paired strategy now explain whether the last confirmed close is above, inside or below each latest pivot band. The comparison uses the bands from the same closed bar. Candidate and order rules are unchanged. The strategy was regenerated from the study, and both guides and source are recorded in [HANDOFF.md](HANDOFF.md). TradingView compilation and chart review remain pending.
+
+
+## Public zone indicator comparison · 2026-12-18
+
+Reviewed LuxAlgo's public source panel, the TradingView publication, a walkthrough transcript and TradingView's pivot documentation. The inspected source shifts pivot lines into the past and uses different conditions for a visible break marker and support-break alert. The comparison identifies clearer timing, consistent labels and an optional visual-only multi-level display as design priorities. The full comparison can be reconstructed from [HANDOFF.md](HANDOFF.md). No Pine logic changed, no new performance test ran, and the two draft compilations remain pending.
