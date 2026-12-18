@@ -81,3 +81,9 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 
 - Refined the idle dashboard diagnostic labels to say whether each up/down gap passes, is below minimum, or is absent, and whether the required middle-candle direction is present. RVOL likewise shows pass/below minimum/off/unavailable.
 - This is a display-only source change. Pine compilation, rendered fit, and beginner comprehension are unverified; no results were generated.
+
+
+## Update 2026-12-17 (explain signal-check labels)
+
+- Added a plain-language explanation to `START_HERE.md` for pass/below-min/no-gap, middle-candle direction, RVOL states, and the fact that the dashboard reports the latest completed signal-timeframe candle.
+- This helps a beginner interpret the latest diagnostic without treating it as a forecast or changing settings just to force a signal. No code or trade logic changed.
