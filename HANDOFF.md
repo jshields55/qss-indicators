@@ -715,7 +715,17 @@ plotshape(showMarkers and shortCandidate and not bearRetest, title="Short reject
 f_price(float value) =>
     na(value) ? "—" : str.tostring(value, format.mintick)
 
-var table panel = table.new(position.top_right, 2, 9, border_width=1, border_color=color.new(color.gray, 55))
+// Compare the last closed chart price with bands from that same bar.
+f_bandPosition(float price, float bottom, float top, string name) =>
+    na(price) or na(bottom) or na(top) ? name + " unavailable" : (price > top ? "above " : price < bottom ? "below " : "inside ") + name
+
+float guideClose = barstate.isconfirmed ? close : close[1]
+float guideSupportBottom = barstate.isconfirmed ? supportBottom : supportBottom[1]
+float guideSupportTop = barstate.isconfirmed ? supportTop : supportTop[1]
+float guideResistanceBottom = barstate.isconfirmed ? resistanceBottom : resistanceBottom[1]
+float guideResistanceTop = barstate.isconfirmed ? resistanceTop : resistanceTop[1]
+
+var table panel = table.new(position.top_right, 2, 10, border_width=1, border_color=color.new(color.gray, 55))
 if barstate.islast
     if showPanel
         color labelBg = color.rgb(34, 43, 55)
@@ -729,6 +739,7 @@ if barstate.islast
         string lastText = lastKind + (lastTime == "" ? "" : " · " + lastTime + " " + syminfo.timezone)
         string transitionText = lastTransition + (transitionTime == "" ? "" : " · " + transitionTime + " " + syminfo.timezone)
         string levelsText = na(lastEntry) ? "No preview yet" : "Entry " + f_price(lastEntry) + " / stop " + f_price(lastStop) + " / target " + f_price(lastTarget)
+        string contextText = not usableChart ? "Paused on synthetic-price chart" : "Close " + f_price(guideClose) + " · " + f_bandPosition(guideClose, guideSupportBottom, guideSupportTop, "support pivot") + " · " + f_bandPosition(guideClose, guideResistanceBottom, guideResistanceTop, "resistance pivot")
         table.cell(panel, 0, 0, "QSS Zone Guide", bgcolor=labelBg, text_color=color.white)
         table.cell(panel, 1, 0, "Study draft · " + timeframe.period + " / source " + zoneTf, bgcolor=labelBg, text_color=color.white)
         table.cell(panel, 0, 1, "Last closed bar", bgcolor=labelBg, text_color=color.white)
@@ -743,12 +754,14 @@ if barstate.islast
         table.cell(panel, 1, 5, levelsText, bgcolor=valueBg, text_color=color.white)
         table.cell(panel, 0, 6, "Last transition", bgcolor=labelBg, text_color=color.white)
         table.cell(panel, 1, 6, transitionText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 7, "Markers", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 7, "ZR = rejection · RT = break retest · + long / − short", bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 8, "Study only", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 8, "No orders. Preview uses the candidate close.", bgcolor=valueBg, text_color=color.silver)
+        table.cell(panel, 0, 7, "Close vs pivot bands", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 7, contextText, bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 8, "Markers", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 8, "ZR = rejection · RT = break retest · + long / − short", bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 9, "Study only", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 9, "No orders. Preview uses the candidate close.", bgcolor=valueBg, text_color=color.silver)
     else
-        table.clear(panel, 0, 0, 1, 8)
+        table.clear(panel, 0, 0, 1, 9)
 
 alertcondition(longCandidate, "Long zone candidate", "QSS Zone Guide: long candidate on a closed chart bar. Study only.")
 alertcondition(shortCandidate, "Short zone candidate", "QSS Zone Guide: short candidate on a closed chart bar. Study only.")
@@ -812,10 +825,13 @@ These numbers are invented for explanation. They do not describe a historical tr
 | What to watch | The next condition required by the study's current state. |
 | Pending band | The frozen band used for a pending retest, if one exists. |
 | Last transition | The most recent break, candidate, cancellation or expiry and its chart-bar time. The pending band also shows elapsed chart bars against the allowed maximum. |
+| Close vs pivot bands | Compares the last confirmed chart close with each latest pivot band. Above and below use the band edges. A close on an edge counts as inside. A missing pivot is shown as unavailable. |
 | Last candidate | The most recent accepted pattern candidate in the loaded history. It can be old. |
 | Last preview | Entry at the candidate close, a swing-based stop and a target at the configured multiple of that distance. |
 
 The preview stop uses the lowest low or highest high over the configured chart-bar lookback, padded by chart ATR. The target is projected from the candidate close. A preview is not a position, a broker fill or a guarantee that a stop will limit loss.
+
+The close comparison uses the bands from the same closed chart bar. On an open bar it continues to show the previous close. The support and resistance names identify the pivot that created each band. Price can move through a band, and its name alone does not establish how it will behave next.
 
 ## Differences from the original strategy
 
@@ -1083,7 +1099,17 @@ plotshape(showMarkers and shortCandidate and not bearRetest, title="Short reject
 f_price(float value) =>
     na(value) ? "—" : str.tostring(value, format.mintick)
 
-var table panel = table.new(position.top_right, 2, 12, border_width=1, border_color=color.new(color.gray, 55))
+// Compare the last closed chart price with bands from that same bar.
+f_bandPosition(float price, float bottom, float top, string name) =>
+    na(price) or na(bottom) or na(top) ? name + " unavailable" : (price > top ? "above " : price < bottom ? "below " : "inside ") + name
+
+float guideClose = barstate.isconfirmed ? close : close[1]
+float guideSupportBottom = barstate.isconfirmed ? supportBottom : supportBottom[1]
+float guideSupportTop = barstate.isconfirmed ? supportTop : supportTop[1]
+float guideResistanceBottom = barstate.isconfirmed ? resistanceBottom : resistanceBottom[1]
+float guideResistanceTop = barstate.isconfirmed ? resistanceTop : resistanceTop[1]
+
+var table panel = table.new(position.top_right, 2, 13, border_width=1, border_color=color.new(color.gray, 55))
 if barstate.islast
     if showPanel
         color labelBg = color.rgb(34, 43, 55)
@@ -1097,6 +1123,7 @@ if barstate.islast
         string lastText = lastKind + (lastTime == "" ? "" : " · " + lastTime + " " + syminfo.timezone)
         string transitionText = lastTransition + (transitionTime == "" ? "" : " · " + transitionTime + " " + syminfo.timezone)
         string levelsText = na(lastEntry) ? "No preview yet" : "Entry " + f_price(lastEntry) + " / stop " + f_price(lastStop) + " / target " + f_price(lastTarget)
+        string contextText = not usableChart ? "Paused on synthetic-price chart" : "Close " + f_price(guideClose) + " · " + f_bandPosition(guideClose, guideSupportBottom, guideSupportTop, "support pivot") + " · " + f_bandPosition(guideClose, guideResistanceBottom, guideResistanceTop, "resistance pivot")
         table.cell(panel, 0, 0, "QSS Zone Test", bgcolor=labelBg, text_color=color.white)
         table.cell(panel, 1, 0, "Strategy draft · " + timeframe.period + " / source " + zoneTf, bgcolor=labelBg, text_color=color.white)
         table.cell(panel, 0, 1, "Last closed bar", bgcolor=labelBg, text_color=color.white)
@@ -1111,21 +1138,23 @@ if barstate.islast
         table.cell(panel, 1, 5, levelsText, bgcolor=valueBg, text_color=color.white)
         table.cell(panel, 0, 6, "Last transition", bgcolor=labelBg, text_color=color.white)
         table.cell(panel, 1, 6, transitionText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 7, "Markers", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 7, "ZR = rejection · RT = break retest · + long / − short", bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 8, "Simulation only", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 8, "Check Properties for costs and size. Levels use the candidate close.", bgcolor=valueBg, text_color=color.silver)
+        table.cell(panel, 0, 7, "Close vs pivot bands", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 7, contextText, bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 8, "Markers", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 8, "ZR = rejection · RT = break retest · + long / − short", bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 9, "Simulation only", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 9, "Check Properties for costs and size. Levels use the candidate close.", bgcolor=valueBg, text_color=color.silver)
         string requestText = lastOrderNote + (lastOrderTime == "" ? "" : " · " + lastOrderTime + " " + syminfo.timezone)
         string positionText = strategy.position_size > 0 ? "Long · " + str.tostring(strategy.position_size) : strategy.position_size < 0 ? "Short · " + str.tostring(math.abs(strategy.position_size)) : "Flat"
-        table.cell(panel, 0, 9, "Last request decision", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 9, requestText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 10, "Emulator position", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 10, positionText, bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 10, "Last request decision", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 10, requestText, bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 11, "Emulator position", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 11, positionText, bgcolor=valueBg, text_color=color.white)
         string bracketText = strategy.position_size == 0 ? "No open position" : "Stop " + f_price(requestedStop) + " / target " + f_price(requestedTarget)
-        table.cell(panel, 0, 11, "Open bracket", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 11, bracketText, bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 12, "Open bracket", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 12, bracketText, bgcolor=valueBg, text_color=color.white)
     else
-        table.clear(panel, 0, 0, 1, 11)
+        table.clear(panel, 0, 0, 1, 12)
 
 // These levels belong to the requested bracket for the open emulator position.
 plot(showBracket and strategy.position_size != 0 ? strategy.position_avg_price : na, "Open simulated entry", color=color.aqua, linewidth=2, style=plot.style_linebr)
@@ -1150,7 +1179,8 @@ The strategy was generated from the guided study using `work/build_zone_strategy
 2. Keep both pattern types enabled for the first review. `ZR` marks a zone rejection candidate and `RT` marks a later break-and-retest candidate. The sign indicates direction.
 3. Compare the closed-bar candidate markers and pending-band transitions. The strategy's candidate markers describe the pattern even when its emulator already has a position.
 4. In the strategy panel, read **Last request decision**, **Emulator position** and **Open bracket** separately from **Last preview**. The preview can belong to a skipped candidate. A request is not proof of a fill.
-5. Inspect the Strategy Tester trade list and Properties before interpreting any result. Record the symbol, feed, timeframe, inputs, date range and all execution settings.
+5. Read **Close vs pivot bands** for the last confirmed close's position above, inside or below each latest pivot band. The names describe the originating pivots and can remain visible after price moves through them.
+6. Inspect the Strategy Tester trade list and Properties before interpreting any result. Record the symbol, feed, timeframe, inputs, date range and all execution settings.
 
 ## Candidate and order lifecycle
 
@@ -1264,27 +1294,27 @@ replace_once(
     'nextCondition := "Review the candidate and the emulator request below."',
 )
 replace_once(
-    'var table panel = table.new(position.top_right, 2, 9,',
-    'var table panel = table.new(position.top_right, 2, 12,',
+    'var table panel = table.new(position.top_right, 2, 10,',
+    'var table panel = table.new(position.top_right, 2, 13,',
 )
 replace_once('"QSS Zone Guide", bgcolor=labelBg', '"QSS Zone Test", bgcolor=labelBg')
 replace_once('"Study draft · " + timeframe.period', '"Strategy draft · " + timeframe.period')
 replace_once(
-    'table.cell(panel, 0, 8, "Study only", bgcolor=labelBg, text_color=color.white)\n'
-    '        table.cell(panel, 1, 8, "No orders. Preview uses the candidate close.", bgcolor=valueBg, text_color=color.silver)',
-    '''table.cell(panel, 0, 8, "Simulation only", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 8, "Check Properties for costs and size. Levels use the candidate close.", bgcolor=valueBg, text_color=color.silver)
+    'table.cell(panel, 0, 9, "Study only", bgcolor=labelBg, text_color=color.white)\n'
+    '        table.cell(panel, 1, 9, "No orders. Preview uses the candidate close.", bgcolor=valueBg, text_color=color.silver)',
+    '''table.cell(panel, 0, 9, "Simulation only", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 9, "Check Properties for costs and size. Levels use the candidate close.", bgcolor=valueBg, text_color=color.silver)
         string requestText = lastOrderNote + (lastOrderTime == "" ? "" : " · " + lastOrderTime + " " + syminfo.timezone)
         string positionText = strategy.position_size > 0 ? "Long · " + str.tostring(strategy.position_size) : strategy.position_size < 0 ? "Short · " + str.tostring(math.abs(strategy.position_size)) : "Flat"
-        table.cell(panel, 0, 9, "Last request decision", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 9, requestText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 10, "Emulator position", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 10, positionText, bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 10, "Last request decision", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 10, requestText, bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 11, "Emulator position", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 11, positionText, bgcolor=valueBg, text_color=color.white)
         string bracketText = strategy.position_size == 0 ? "No open position" : "Stop " + f_price(requestedStop) + " / target " + f_price(requestedTarget)
-        table.cell(panel, 0, 11, "Open bracket", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 11, bracketText, bgcolor=valueBg, text_color=color.white)''',
+        table.cell(panel, 0, 12, "Open bracket", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 12, bracketText, bgcolor=valueBg, text_color=color.white)''',
 )
-replace_once('table.clear(panel, 0, 0, 1, 8)', 'table.clear(panel, 0, 0, 1, 11)')
+replace_once('table.clear(panel, 0, 0, 1, 9)', 'table.clear(panel, 0, 0, 1, 12)')
 replace_once(
     'alertcondition(longCandidate, "Long zone candidate", "QSS Zone Guide: long candidate on a closed chart bar. Study only.")\n'
     'alertcondition(shortCandidate, "Short zone candidate", "QSS Zone Guide: short candidate on a closed chart bar. Study only.")\n',
@@ -1392,3 +1422,10 @@ render();
 </body>
 </html>
 ```
+
+
+## Zone draft close-to-band context
+
+The local guided study and paired strategy now show the last confirmed chart close relative to each latest pivot band. The panel reports above, inside, below or unavailable. It compares the close and bands from the same closed bar. The pivot names describe their origin and may remain after price crosses them.
+
+The strategy was regenerated from the guided source. The change is display-only and leaves candidate and order rules unchanged. The reconstructable source, guides and generator above have been updated. Both new Pine drafts remain uncompiled and unreviewed in TradingView. The earlier request for permission to upload both drafts is still pending.
