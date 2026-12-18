@@ -5,9 +5,9 @@ strategy("QSS FVG Momentum [C2a MTF] Strategy", shorttitle="QSS FVG", overlay=tr
 // --- A. INPUTS
 // ==========================================
 
-// Core Signal (Validated 1h C2a Preset: works on 5m & Heikin Ashi charts)
-grp_sig = "1. Signal Engine (Validated 1h C2a)"
-signal_tf       = input.timeframe("60", "Signal Timeframe (Validated=60 / 1h)", group=grp_sig)
+// C2a research defaults (1h FVG + RVOL >= 1.5)
+grp_sig = "1. Signal Engine (C2a defaults)"
+signal_tf       = input.timeframe("60", "Signal Timeframe (C2a default=1h)", group=grp_sig)
 fvg_min_atr     = input.float(0.30, "Min FVG Gap (Signal ATR)", minval=0.05, step=0.05, group=grp_sig)
 atr_len         = input.int(14, "ATR Length (RMA)", minval=1, group=grp_sig)
 use_rvol        = input.bool(true, "Require Volume Spike (RVOL >= Threshold)?", group=grp_sig)
@@ -37,7 +37,7 @@ use_date_filter = input.bool(false, "Filter Backtest Date Range?", group=grp_dat
 start_date      = input.time(1704067200000, "Start Date (2024-01-01 UTC)", group=grp_date)
 end_date        = input.time(1798761540000, "End Date (2026-12-31 UTC)", group=grp_date)
 
-// Funded Account Sizing ($10k default, conservative 0.5% for 33% WR variance)
+// Example risk-sizing inputs. Verify all contract settings with the broker.
 grp_risk = "4. Risk Sizing ($10k Funded Account)"
 risk_pct        = input.float(0.50, "Risk Per Trade (%)", minval=0.05, maxval=5.0, step=0.05, group=grp_risk)
 compound_eq     = input.bool(false, "Compound From Current Equity? (False=Fixed $10k)", group=grp_risk)
