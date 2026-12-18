@@ -353,3 +353,11 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Recorded that the zone draft has no risk-based sizing, no plain-language state/cancel dashboard, and no explicit 5m guard even though research runs are 5m. Its plots help inspect the zones but do not make the workflow beginner-ready.
 - Updated `README_zone_retest_module.md`, `QUALITY_GAP_MATRIX.md`, `TRADINGVIEW_AI_RESEARCH.md`, and `HANDOFF.md` with source links and the proof needed before novice use.
 - Documentation/static review only: no Pine code, backtest, compile, replay, or novice study changed or ran.
+
+
+## Update 2026-12-18 (zone lifecycle recommendation and priority clarification)
+
+- Reconciled the handoff with the user's stated preference: C2a stays the existing core product track; the five-minute zone-retest idea is a favored standalone foundation hypothesis that needs its own validation before any fusion.
+- The current zone band moves because the latest completed HTF ATR changes while the pivot center can stay fixed; the active pivot can also be replaced. Recommended the next draft freeze zone center/edges from ATR at the pivot bar once confirmed, and prevent a zone update from registering as a breakout by itself.
+- Added the proposed lifecycle and sequenced proof requirements to the README, quality matrix, and handoff. This is an explainability/reproducibility recommendation; Pine logic and the strategy hypothesis did not change.
+- Zone path after rule definition: Pine/Python parity, compile/render/replay, event-level reconciliation, then matched breakout/rejection baselines plus null placebo and realistic costs. No test/backtest was run and 2026 holdout remains sealed.
