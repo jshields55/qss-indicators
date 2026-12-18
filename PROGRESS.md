@@ -717,3 +717,7 @@ Created a separate local Zone draft that outlines the panel’s selected band ne
 ## Original zone signal reference · 2026-12-18
 
 Compared the repository’s original single-interval ATR-band strategy with the multi-timeframe teaching draft. Added a separate signal-only reference and a rule comparison. The reference assumes flat when consuming a wait, which can diverge while the original strategy has a position. Static source and lexical checks passed. The reference remains uncompiled and uninspected in TradingView. No trading test, replay, alert or order was run. The 22-file starter and portable patch were verified. Details are in [HANDOFF.md](HANDOFF.md).
+
+## Original-band lesson and wait receipt · 2026-12-18
+
+Added eight fictional original-band paths with eighteen frames and a band calculator. The separate signal reference now shows last-closed-bar wait changes even when a rejection takes the main panel. The original repository strategy remains unchanged. Local source, lesson interaction, links, archive and portable patch checks passed. The new source remains uncompiled and uninspected in TradingView. Runtime parity and reader comprehension remain unverified. No trading test, replay, alert or order was run. The starter contains 23 files. Details are in [HANDOFF.md](HANDOFF.md).
