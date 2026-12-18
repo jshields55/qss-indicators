@@ -85,3 +85,8 @@ Only then decide whether to test zone-retest separately, add a model filter, or 
 - Video, model-family, TradingView mechanics, execution, and evidence source review: `TRADINGVIEW_AI_RESEARCH.md`.
 
 The research report links the primary source pages and labels vendor-authored, hypothetical, or indirect evidence. TubeAlfred searches previously returned zero credits, so do not describe inaccessible videos as freshly watched.
+
+
+## Current next-step clarification (2026-12-18)
+
+The repo's `EXECUTION_CONTRACT_DRAFT.md` already contains a proposed first parity contract: mirror the standard-OHLC TradingView broker emulator, keep planned bracket levels for the initial parity pass while distinguishing planned from realized risk, test the one-tick limit-fill setting separately, and exclude reclaim mode from parity until separately specified. A fresh check of TradingView's current strategy documentation confirms the documented OHLC path, favorable limit-price behavior, interbar gap fills at the next open, and the one-tick limit verification setting. The exact-distance OHLC path tie remains unspecified by the cited public docs. Therefore the immediate next action is to review that existing recommendation and verify each named replay case, not to invent a new strategy rule. None of these code behaviors has been compiled or replay-verified in QSS.
