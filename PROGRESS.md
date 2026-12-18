@@ -276,3 +276,11 @@
 - Linked TradingView's strategy research guidance and Bailey et al.'s paper on backtest overfitting.
 - Clarified how to treat existing holdout evidence: Phase 5's frozen holdout applies to its preregistered candidate set; keep 2026 sealed for Phase 6–7 until exact rules and evaluation criteria are frozen. A best TRAIN result remains exploratory.
 - No code, rules, or result files changed. No tests or TradingView verification were run.
+
+
+
+## Update 2026-12-17 (Static novice dashboard audit)
+- Compared current `qss_fvg.pine` and `START_HERE.md`: the existing dashboard already communicates pending versus modeled-open state, next condition, risk-size estimate, volume status, key terms, standard-OHLC use, and alerts-not-orders.
+- Recorded the remaining idle-state clarity gap in `TRADINGVIEW_AI_RESEARCH.md`: it does not show the measured FVG size versus the minimum or distinguish no pattern from a too-small candidate. A compact “Why no setup?” aid should depend on an actual novice comprehension review.
+- This was a read-only static review; TradingView visual fit is still unverified. No code or trading rules changed.
+- Sequence remains: compile and replay; establish Pine/Python parity on matching data; then conduct a first-use comprehension review and revise only demonstrated confusion.
