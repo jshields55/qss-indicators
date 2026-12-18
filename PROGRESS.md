@@ -368,3 +368,12 @@
 - Cross-checked TradingView's official strategy-alert and strategy FAQ documentation. A strategy alert is a server-side script/settings snapshot, fill alerts are realtime broker-emulator events, and Pine strategies do not directly place orders via TradingView integrated brokers or built-in paper trading.
 - Updated `START_HERE.md` to explain the difference among a QSS event, TradingView notification, external automation, and broker/paper acknowledgement. Added alert lifecycle as a separate release gate in the research checklist.
 - No Pine code or signal rules changed. Alert delivery/end-to-end execution are unverified; no tests or TradingView runs were performed.
+
+
+
+## Update 2026-12-17 (Cross-asset strategy-family study)
+
+- Added an AI Pathways 9,000-strategy source review to `TRADINGVIEW_AI_RESEARCH.md`. It documents creator-reported walk-forward, cost, multiple-search, bootstrap, and regime checks alongside the important caveat that these results have not been independently reproduced.
+- Clarified that family-level averages and surviving configurations do not establish a tradable product or validate QSS. No strategy selection changed.
+- Updated `START_HERE.md`: TradingView's Strategy Tester report applies to the current chart symbol/feed and chart timeframe; it is not a pooled multi-market result. Compare instruments separately under consistent assumptions.
+- No signal logic changed. No tests or TradingView runs were performed.
