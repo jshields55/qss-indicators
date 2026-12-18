@@ -559,3 +559,8 @@ The local dashboard draft now displays the latest completed source candle's gap-
 ## FVG timing explanations · 2026-12-18
 
 The local draft records a dated note for selected mixed-level candles and clarifies dynamic alerts when a prior setup ends as a new one arms. The model's signal and event decisions remain unchanged. The updated guide and a consolidated reconstruction patch are in [HANDOFF.md](HANDOFF.md). The draft remains uncompiled and unreviewed in TradingView. No performance test or broker action was run.
+
+
+## Opening-range evidence review · 2026-12-18
+
+Reviewed a U.S. equity opening-range research paper and a separate QuantConnect example. The paper's volume-ranked portfolio uses a cross-sectional universe, which a single-symbol QSS volume threshold cannot reproduce. Reported historical results do not establish an edge on QSS feeds. Source links, limitations and a proposed separate evaluation are in [HANDOFF.md](HANDOFF.md). C2a and zone drafts are unchanged. No tests, compilation, integration or trading were performed.
