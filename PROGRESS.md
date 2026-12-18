@@ -350,3 +350,12 @@
 - Added practical process lessons: predefine the market, timeframe, data, exact rules, and pass criteria; log every variant; preserve a sealed out-of-sample window; model costs and next-bar/no-lookahead execution; assess a separate stress era and nearby settings; and set portfolio correlation, sizing, leverage, and shutoff limits.
 - Kept creator performance claims separate from evidence. The reported candidate survival rate and portfolio results are not independently reproducible from the presented detail and do not validate QSS.
 - QSS already has TRAIN/HOLDOUT separation, multi-market research, and cost scenarios. Next remains the current implementation gate: define fill/exit semantics, compile and replay Pine, then reconcile event-level Pine/Python behavior before any later holdout evaluation. No code, trading rules, or results changed; no tests or TradingView runs were performed.
+
+
+
+## Update 2026-12-17 (Price-action / ICT strategy research)
+
+- Added a source review of AI Pathways' *Claude Tested Over 25,000 ICT Strategies* to `TRADINGVIEW_AI_RESEARCH.md`, based on the video's YouTube captions via a public transcript mirror. TubeAlfred transcript access was blocked by zero available credits.
+- Captured reusable research practice: make discretionary ideas explicit parameters; compare with a same-risk random baseline; account for broad variant search; transfer survivors to a second market without retuning; and keep a final window locked.
+- The reported sweep/reversal plus one-minute FVG result is not the same strategy as C2a's HTF FVG+RVOL or the tested pivot-zone retest. The creator acknowledges that the best result was heavily tuned, its locked period favored dip-buying, and touch fills can overstate winners. No QSS rules or metrics are changed.
+- Current next gate remains Pine compile/replay and timestamp/price parity against Python. Any later sweep/FVG idea must be separately specified and tested; no use of the sealed holdout for tuning. No tests or TradingView runs were performed.
