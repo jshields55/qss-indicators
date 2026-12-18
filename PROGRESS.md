@@ -93,3 +93,9 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 
 - Added a dashboard label that marks fewer than 100 closed trades as a small sample, and labels 100+ as simulated evidence only. This follows TradingView publishing guidance that 100 is ideal for report context; it is not a statistical pass/fail test.
 - No strategy conditions changed. Pine compilation and table fit remain unverified; no backtest was run.
+
+
+## Update 2026-12-17 (recent AI-indicator comparison lead)
+
+- Added the recent FXStreet “I Tested 7 FREE TradingView AI Indicators” video as a discovery lead. Indexed material claims one indicator survived costs and reinforces that win rate alone is insufficient, but the video, transcript, Pine, trade list, exact assumptions, and independent reproduction were unavailable.
+- Recorded the source-access/evidence boundary in `TRADINGVIEW_AI_RESEARCH.md`; no model's reported performance is treated as verified or adopted for QSS. TubeAlfred remains out of credits.
