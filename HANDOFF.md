@@ -3994,3 +3994,224 @@ The comparator cannot verify source identity, script settings, chart feed, the a
 
 The comparator has not been run on chart exports. No TradingView compilation, replay or performance test was performed while creating it.
 ~~~~
+
+
+## Zone lifecycle and pivot provenance · 2026-12-18
+
+A separate local zone study adds display-only pivot-origin timestamps, frozen-band conditions and a receipt for the latest ended wait. It records expiry, invalidation, replacement, an opposite break or a candidate clearing the wait. A rejection can clear a same-direction wait under the existing study rules. Candidate and alert conditions are unchanged by design. The draft is uncompiled and unreviewed in TradingView.
+
+### Reconstruct qss_zone_lifecycle_study_draft.pine
+
+First reconstruct the local context study from the earlier section. Copy `outputs/qss_zone_context_study_draft.pine` to `outputs/qss_zone_lifecycle_study_draft.pine`. From the workspace root apply the following patch with `patch -p1`. Keep the context study unchanged.
+
+```diff
+--- a/outputs/qss_zone_lifecycle_study_draft.pine
++++ b/outputs/qss_zone_lifecycle_study_draft.pine
+@@ -1,10 +1,10 @@
+ //@version=6
+-indicator("QSS Zone Retest [Context Study Draft]", shorttitle="Zone Context", overlay=true, max_labels_count=20)
++indicator("QSS Zone Retest [Lifecycle Study Draft]", shorttitle="QSS Z LC", overlay=true, max_labels_count=20)
+ 
+ // Educational candidate study. This script does not submit or simulate orders.
+-// Derived from zone_retest_module.pine, blob 2a0728db2ae9bbbb152b9c9f6879cdb392d717f0.
+-// Derived from the guided study without changing its candidate rules.
+-// See README_qss_zone_context_study.md for differences and limitations.
++// Derived from the local context study draft. Candidate rules are unchanged.
++// Original source: zone_retest_module.pine, blob 2a0728db2ae9bbbb152b9c9f6879cdb392d717f0.
++// See README_qss_zone_lifecycle_study.md for differences and limitations.
+ 
+ string zoneTf = input.timeframe("240", "Zone source timeframe", group="Zones")
+ int pivotLeft = input.int(3, "Pivot bars left", minval=1, group="Zones")
+@@ -35,9 +35,11 @@
+     float loAtr = ta.valuewhen(not na(pl), srcAtr[pivotRight], 0)
+     int hiTime = ta.valuewhen(not na(ph), time[pivotRight], 0)
+     int loTime = ta.valuewhen(not na(pl), time[pivotRight], 0)
+-    [hi[1], hiAtr[1], hiTime[1], lo[1], loAtr[1], loTime[1]]
++    int hiConfirmed = ta.valuewhen(not na(ph), time_close, 0)
++    int loConfirmed = ta.valuewhen(not na(pl), time_close, 0)
++    [hi[1], hiAtr[1], hiTime[1], lo[1], loAtr[1], loTime[1], hiConfirmed[1], loConfirmed[1]]
+ 
+-[swingHigh, swingHighAtr, swingHighTime, swingLow, swingLowAtr, swingLowTime] = request.security(
++[swingHigh, swingHighAtr, swingHighTime, swingLow, swingLowAtr, swingLowTime, highConfirmedAt, lowConfirmedAt] = request.security(
+      syminfo.tickerid, zoneTf, f_latestLevels(),
+      gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+ 
+@@ -101,11 +103,29 @@
+ string transition = ""
+ bool retestEnded = false
+ 
++// Display-only receipt for the most recently ended or replaced wait.
++type ZoneWaitReceipt
++    int side
++    string reason
++    float bottom
++    float top
++    int age
++    int chartTime
++
++f_waitReceipt(int side, string reason, float bottom, float top, int breakBar) =>
++    ZoneWaitReceipt.new(side, reason, bottom, top, bar_index - breakBar, time)
++
++var ZoneWaitReceipt lastWaitReceipt = na
++
+ bool breakUp = usableChart and barstate.isconfirmed and useBreakRetest and not newResistance and not na(resistanceTop) and close > resistanceTop and close[1] <= resistanceTop
+ bool breakDown = usableChart and barstate.isconfirmed and useBreakRetest and not newSupport and not na(supportBottom) and close < supportBottom and close[1] >= supportBottom
+ 
+ if usableChart and barstate.isconfirmed
+     if breakUp
++        if waitLong
++            lastWaitReceipt := f_waitReceipt(1, "Replaced by a new long break", flippedSupportBottom, flippedSupportTop, longBreakBar)
++        else if waitShort
++            lastWaitReceipt := f_waitReceipt(-1, "Cleared by an opposite break", flippedResistanceBottom, flippedResistanceTop, shortBreakBar)
+         waitLong := true
+         longBreakBar := bar_index
+         flippedSupportBottom := resistanceBottom
+@@ -113,6 +133,10 @@
+         waitShort := false
+         transition := "Long break armed a retest"
+     if breakDown
++        if waitShort
++            lastWaitReceipt := f_waitReceipt(-1, "Replaced by a new short break", flippedResistanceBottom, flippedResistanceTop, shortBreakBar)
++        else if waitLong
++            lastWaitReceipt := f_waitReceipt(1, "Cleared by an opposite break", flippedSupportBottom, flippedSupportTop, longBreakBar)
+         waitShort := true
+         shortBreakBar := bar_index
+         flippedResistanceBottom := supportBottom
+@@ -120,10 +144,12 @@
+         waitLong := false
+         transition := "Short break armed a retest"
+     if waitLong and (bar_index - longBreakBar > retestBars or close < flippedSupportBottom)
++        lastWaitReceipt := f_waitReceipt(1, bar_index - longBreakBar > retestBars ? "Expired" : "Close below frozen band", flippedSupportBottom, flippedSupportTop, longBreakBar)
+         transition := bar_index - longBreakBar > retestBars ? "Long retest expired" : "Long retest cancelled below band"
+         retestEnded := true
+         waitLong := false
+     if waitShort and (bar_index - shortBreakBar > retestBars or close > flippedResistanceTop)
++        lastWaitReceipt := f_waitReceipt(-1, bar_index - shortBreakBar > retestBars ? "Expired" : "Close above frozen band", flippedResistanceBottom, flippedResistanceTop, shortBreakBar)
+         transition := bar_index - shortBreakBar > retestBars ? "Short retest expired" : "Short retest cancelled above band"
+         retestEnded := true
+         waitShort := false
+@@ -155,6 +181,8 @@
+ 
+ if usableChart and barstate.isconfirmed
+     if longCandidate
++        if waitLong
++            lastWaitReceipt := f_waitReceipt(1, bullRetest ? "Retest candidate recorded" : "Rejection candidate cleared the wait", flippedSupportBottom, flippedSupportTop, longBreakBar)
+         lastKind := bullRetest ? "Long break retest" : "Long zone rejection"
+         lastTime := str.format_time(time, "yyyy-MM-dd HH:mm", syminfo.timezone)
+         lastEntry := close
+@@ -163,6 +191,8 @@
+         waitLong := false
+         transition := "Long candidate recorded"
+     if shortCandidate
++        if waitShort
++            lastWaitReceipt := f_waitReceipt(-1, bearRetest ? "Retest candidate recorded" : "Rejection candidate cleared the wait", flippedResistanceBottom, flippedResistanceTop, shortBreakBar)
+         lastKind := bearRetest ? "Short break retest" : "Short zone rejection"
+         lastTime := str.format_time(time, "yyyy-MM-dd HH:mm", syminfo.timezone)
+         lastEntry := close
+@@ -316,6 +346,12 @@
+ f_price(float value) =>
+     na(value) ? "—" : str.tostring(value, format.mintick)
+ 
++f_stamp(int value) =>
++    na(value) ? "unavailable" : str.format_time(value, "yyyy-MM-dd HH:mm", syminfo.timezone)
++
++f_origin(float bottom, float top, int pivotTime, int confirmedTime) =>
++    na(bottom) or na(top) or na(pivotTime) or na(confirmedTime) ? "No confirmed band available" : f_price(bottom) + "–" + f_price(top) + "\nPivot bar opened " + f_stamp(pivotTime) + "\nSource confirmed " + f_stamp(confirmedTime) + " " + syminfo.timezone
++
+ // Compare the last closed chart price with bands from that same bar.
+ f_bandPosition(float price, float bottom, float top, string name) =>
+     na(price) or na(bottom) or na(top) ? name + " unavailable" : (price > top ? "above " : price < bottom ? "below " : "inside ") + name
+@@ -352,8 +388,12 @@
+ float guideSupportTop = barstate.isconfirmed ? supportTop : supportTop[1]
+ float guideResistanceBottom = barstate.isconfirmed ? resistanceBottom : resistanceBottom[1]
+ float guideResistanceTop = barstate.isconfirmed ? resistanceTop : resistanceTop[1]
++int guideHighTime = barstate.isconfirmed ? swingHighTime : swingHighTime[1]
++int guideLowTime = barstate.isconfirmed ? swingLowTime : swingLowTime[1]
++int guideHighConfirmed = barstate.isconfirmed ? highConfirmedAt : highConfirmedAt[1]
++int guideLowConfirmed = barstate.isconfirmed ? lowConfirmedAt : lowConfirmedAt[1]
+ 
+-var table panel = table.new(position.top_right, 2, 12, border_width=1, border_color=color.new(color.gray, 55))
++var table panel = table.new(position.top_right, 2, 15, border_width=1, border_color=color.new(color.gray, 55))
+ if barstate.islast
+     if showPanel
+         color labelBg = color.rgb(34, 43, 55)
+@@ -364,6 +404,8 @@
+         if waitLong or waitShort
+             int breakIndex = waitLong ? longBreakBar : shortBreakBar
+             bandText += " · " + str.tostring(lastClosedIndex - breakIndex) + "/" + str.tostring(retestBars) + " bars"
++            bandText += waitLong ? "\nNeeds touch and close above " + f_price(flippedSupportTop) + " and above the candle open. Cancels below " + f_price(flippedSupportBottom) + "." : "\nNeeds touch and close below " + f_price(flippedResistanceBottom) + " and below the candle open. Cancels above " + f_price(flippedResistanceTop) + "."
++            bandText += "\nExpires when age exceeds " + str.tostring(retestBars) + " chart bars."
+         string lastText = lastKind + (lastTime == "" ? "" : " · " + lastTime + " " + syminfo.timezone)
+         string transitionText = lastTransition + (transitionTime == "" ? "" : " · " + transitionTime + " " + syminfo.timezone)
+         string levelsText = na(lastEntry) ? "No preview yet" : "Entry " + f_price(lastEntry) + " / stop " + f_price(lastStop) + " / target " + f_price(lastTarget)
+@@ -394,8 +436,20 @@
+         table.cell(panel, 1, 10, contextNote, bgcolor=valueBg, text_color=color.silver)
+         table.cell(panel, 0, 11, "Why this bar", bgcolor=labelBg, text_color=color.white)
+         table.cell(panel, 1, 11, usableChart ? lastExplanation : "Switch to regular candles.", bgcolor=valueBg, text_color=color.white)
++        string supportOrigin = usableChart ? f_origin(guideSupportBottom, guideSupportTop, guideLowTime, guideLowConfirmed) : "Paused on synthetic-price chart"
++        string resistanceOrigin = usableChart ? f_origin(guideResistanceBottom, guideResistanceTop, guideHighTime, guideHighConfirmed) : "Paused on synthetic-price chart"
++        string endText = "No ended wait in loaded history"
++        if not na(lastWaitReceipt)
++            string direction = lastWaitReceipt.side == 1 ? "Long" : "Short"
++            endText := direction + " · " + lastWaitReceipt.reason + "\nBand " + f_price(lastWaitReceipt.bottom) + "–" + f_price(lastWaitReceipt.top) + " · age " + str.tostring(lastWaitReceipt.age) + " chart bars\nChart bar opened " + f_stamp(lastWaitReceipt.chartTime) + " " + syminfo.timezone
++        table.cell(panel, 0, 12, "Support origin", bgcolor=labelBg, text_color=color.white)
++        table.cell(panel, 1, 12, supportOrigin, bgcolor=valueBg, text_color=color.silver)
++        table.cell(panel, 0, 13, "Resistance origin", bgcolor=labelBg, text_color=color.white)
++        table.cell(panel, 1, 13, resistanceOrigin, bgcolor=valueBg, text_color=color.silver)
++        table.cell(panel, 0, 14, "Last wait ended", bgcolor=labelBg, text_color=color.white)
++        table.cell(panel, 1, 14, endText, bgcolor=valueBg, text_color=color.silver)
+     else
+-        table.clear(panel, 0, 0, 1, 11)
++        table.clear(panel, 0, 0, 1, 14)
+ 
+ alertcondition(longCandidate, "Long zone candidate", "QSS Zone Context: long candidate on a closed chart bar. Study only.")
+ alertcondition(shortCandidate, "Short zone candidate", "QSS Zone Context: short candidate on a closed chart bar. Study only.")
+```
+
+### outputs/README_qss_zone_lifecycle_study.md
+
+```markdown
+# QSS Zone Retest lifecycle study
+
+## Purpose
+
+`qss_zone_lifecycle_study_draft.pine` is a separate educational indicator derived from the local [context study](qss_zone_context_study_draft.pine). It keeps the context study's candidate and alert rules. The additions explain where the latest bands came from, what a waiting retest requires, and how the most recent wait ended.
+
+This draft has not been compiled or reviewed in TradingView. It does not place orders, simulate a position or demonstrate profitability. The original repository strategy and prior local studies remain separate.
+
+## Reading a zone's origin
+
+The panel adds **Support origin** and **Resistance origin** for the bands associated with the last closed chart bar. Each shows the lower and upper prices, the opening time of the higher-timeframe pivot bar, and the source bar's confirmation time. Times use the symbol's exchange time zone.
+
+A pivot is a candidate high or low identified using bars on both sides. With the default three right-side source bars, the pivot is only confirmed after those later source bars close. Its price can be associated with an earlier pivot bar, but it was not knowable at that earlier time. The request uses completed source values. The chart may receive them later when a session has a gap.
+
+For example, imagine a four-hour pivot high opened on Monday at 08:00 and the third right-side bar closed at 00:00 Tuesday. The pivot's source confirmation is Tuesday 00:00. It cannot be used on Monday at 08:00. These times are hypothetical and depend on the market's session schedule.
+
+Each band uses the ATR from the pivot bar. A newer pivot replaces the latest band of that type. The gray older bands remain reference-only. When a chart bar is open, the origin rows refer to the previous closed chart bar, so a newly delivered band may not yet appear in these rows.
+
+## Reading a pending wait
+
+The **Pending band** row shows the frozen lower and upper edges, elapsed chart bars and the configured age limit. A long wait requires a later bar whose high-to-low range overlaps the band, whose close is above the top, and whose close is above its open. A close strictly below the bottom cancels it. A short wait uses the opposite conditions and cancels on a close strictly above the top.
+
+The break bar has age zero and cannot be its own retest. With a limit of 20, age 20 can still qualify. At age 21 the wait expires before a candidate is evaluated. The count is chart bars, not elapsed minutes. A new break can replace an existing wait.
+
+For a hypothetical long band of 98–102, a later candle with a low of 101, a high of 104, an open of 102.5 and a close of 103.5 overlaps the band and closes above both 102 and 102.5. It can qualify as a retest candidate if the other candidate checks pass. A close of 101.5 remains inside the band. A close of 97.9 cancels the wait. These are invented prices.
+
+## Reading the last ended wait
+
+**Last wait ended** retains one receipt with direction, frozen band, age, reason and the ending chart bar's opening time. The event is evaluated at the chart bar's close. The receipt can describe an older wait while a new one is active.
+
+Reasons include expiry, a close beyond the cancellation edge, replacement by a new same-direction break, clearing by an opposite break, a retest candidate, and a rejection candidate clearing a same-direction wait. The last case follows the existing study's state rules and can occur without a retest candidate. If multiple transitions occur on a bar, the receipt describes the last recorded end.
+
+The **Why this bar** row describes the most recent closed chart bar. **Last candidate** and **Last preview** can refer to an earlier bar. A candidate is a study observation. The preview uses the candidate close, a swing-based stop and a target multiple. No broker fill or actual position is recorded.
+
+## Review and limits
+
+Use regular time-based candles with a source timeframe higher than the chart timeframe. The original defaults are 5-minute chart bars and 4-hour source bars. The study pauses candidates on synthetic-price charts.
+
+The receipt and origin rows are display-only additions. They do not alter pivot selection, candidate conditions, alert conditions, or the older reference bands. They do not track every historical transition, prove that a zone is important, or establish an edge.
+
+Future review should inspect a newly confirmed pivot, a break followed by a later retest, an expiry, an invalidation and an opposite break. Compare candidate bars with the context study on identical settings. Ask a beginner to explain the difference between pivot time and confirmation time, and why a wait ended. No compilation, replay, comparison or novice session was performed for this draft.
+
+[TradingView's higher-timeframe data guide](https://www.tradingview.com/pine-script-docs/concepts/other-timeframes-and-data/) explains the completed-value offset used with `lookahead_on`. [Its repainting guide](https://www.tradingview.com/pine-script-docs/concepts/repainting/) discusses the visual risk of plotting pivots into the past.
+```
