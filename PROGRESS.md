@@ -235,3 +235,10 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Recorded platform and methodology cautions: Strategy Tester reports one symbol at a time; parameter/timeframe exploration must be logged; manual holdout splits stop being holdouts when reused; bar-close fills need explicit execution-contract justification.
 - Reaffirmed the same next step: settle QSS execution semantics, then compile/replay cases and reconcile indicator/Strategy Tester/Python event records.
 - Updated research, quality matrix, handoff, and this progress log. No Pine code, backtest, compilation, replay, or novice study was run.
+
+## Update 2026-12-18 (focused zone-retest model audit)
+
+- Compared a transparent 10-market S/R breakout study with its post-break retest variant. The source reports fewer robust outcomes for retest than breakout-only; it has no 5m data and is not QSS's model.
+- Audited a public 15m, 60-day S/R retest GitHub example at source level. Its advertised 56.1% win rate / +72R omits costs, uses ETF proxies for some indices, appears to trade symmetric pivots before right-side confirmation is complete, and skips same-bar stop/target handling on the entry-trigger bar. No code was run; headline treated as unverified.
+- Added an empirical research note: prior touches and zone age may affect bounce probabilities, but that is not proof of net strategy expectancy. Documented a matched breakout-vs-retest test design for later QSS work.
+- Updated research, quality matrix, handoff, and progress. Current immediate milestone remains C2a execution-contract parity; no Pine logic/backtest changed.
