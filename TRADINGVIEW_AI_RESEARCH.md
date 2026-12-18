@@ -507,3 +507,12 @@ A second audit of `BACKTEST_RUN_TEMPLATE.md` against QSS's own repeated-search h
 The template now records the candidate/family ID, total variants explored, selection method, frozen-spec time/revision, evaluation role (development/validation/sealed holdout/forward), and whether the run window or its outcomes were previously viewed during strategy development. This makes the record useful for distinguishing a candidate chosen before evaluation from one selected after inspecting many results. Unknown history must be marked unknown; it cannot be retroactively called untouched.
 
 This is a research-process guardrail only. It does not repair prior exposure or change results, and no new backtest/holdout was run.
+
+
+## Static alert-language audit: distinguish model events from broker fills — 2026-12-17
+
+A source review found that the indicator dashboard labeled an entry as a “Modeled fill (not broker),” but several named and dynamic alerts said simply “Limit Filled,” “FILLED LONG/SHORT,” “TP2 HIT,” or “SL HIT.” A novice could read the notification without the dashboard context and mistake a model event for an actual order execution.
+
+Updated the indicator's named alert titles/messages and dynamic messages to label setup-arm events as model events, fills as “MODELED FILL (NOT BROKER),” and exits as model-detected target/stop events. `QSS_REFERENCE.md` now explains the language and reminds users that existing TradingView alerts retain their creation-time script snapshot; recreate them to use the current wording. No signal, fill, exit, or order logic changed.
+
+This is a wording safety change only. Pine compilation, alert configuration, notification delivery, and rendered title/message length remain unverified. It does not transform the model event into a broker confirmation.
