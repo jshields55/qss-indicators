@@ -525,3 +525,11 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - The screen is a commercial desk's own code translation/replay, not independent replication, and reports long-only on one venue/window. Treat it as a structured catalog and UX evidence, not an endorsement or ready model.
 - The QSS dashboard/research should keep sample count, costs, side tested, symbol/feed/timeframe, concentration, and out-of-sample status visible with any performance claim. The existing quality gate covers most of these; visibly label insufficient sample as inconclusive.
 - No QSS signal rules or metrics changed. No tests or TradingView runs were performed.
+
+
+
+## Update 2026-12-17 (Beginner explanation of backtest metrics)
+
+- Expanded `START_HERE.md` to tell new users to read trade count, net profit after costs, profit factor, and drawdown together; win rate alone can mislead, and a small sample remains inconclusive even when every tested market ends green.
+- This wording reflects the public-script screening lesson that positive cells can fail credibility checks on sample size and trade concentration.
+- Documentation only; no code or performance figures changed, and no tests or TradingView runs were performed.
