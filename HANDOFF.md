@@ -1928,6 +1928,8 @@ alertcondition(shortCandidate, "Short zone candidate", "QSS Zone Context: short 
 
 [qss_zone_context_study_draft.pine](qss_zone_context_study_draft.pine) is a separate educational indicator derived from the guided zone study. It adds a small set of older confirmed pivot bands for chart context. The existing guided study, strategy draft and original module remain unchanged.
 
+The [interactive beginner walkthrough](qss_zone_context_walkthrough.html) uses made-up prices to show the difference between the latest band, an older reference, a pending retest and a cancelled retest. It includes a chart glossary and a question about which band can affect a candidate.
+
 The older bands never generate candidates, move a stop or target, arm a retest, or trigger an alert. The candidate rules still use the latest higher-timeframe high and low and the frozen band of an armed break. This draft does not place or simulate orders. It has not been compiled or reviewed in TradingView.
 
 ## Why add context
@@ -1978,6 +1980,8 @@ The candle's **open** is its starting price and its **close** is its ending pric
 The script has not been compiled or run in TradingView. In a future authorized review, inspect the source-timeframe change, pivot availability, label tooltips, gap behavior, overlapping references and the regular-candle restriction. Confirm that the guided and context drafts produce the same candidates under identical settings. No such comparison has been run.
 
 Ask a beginner to identify the colored band that can trigger a candidate, distinguish it from a gray reference, and explain why a break can be waiting for a later bar. Ask them to explain the **Why this bar** message in their own words. Observe whether gray references improve understanding or add clutter. The lesson and panel have not been evaluated with novice users.
+
+The interactive walkthrough has not been rendered or evaluated with learners. It is a teaching draft.
 
 Any future change to level selection, retest logic or volume filtering should be a separate, explicitly defined research question. A visual improvement does not establish a profitable trading rule. Performance claims require appropriate costs, an untouched evaluation period and a record of the variants considered.
 
@@ -2224,3 +2228,142 @@ replace_once("table.clear(panel, 0, 0, 1, 9)", "table.clear(panel, 0, 0, 1, 11)"
 ## Context study explanation panel · 2026-12-18
 
 The reconstructed context study now includes a **Why this bar** row for the last closed bar. It explains the observed rule outcome, including waiting, incomplete touches, cancellation, conflicts and unusable stop previews. The candidate rules remain unchanged. This is an uncompiled draft and has not been reviewed with beginners.
+
+
+## Context study beginner walkthrough · 2026-12-18
+
+A local interactive lesson uses hypothetical candles to explain the active band, older reference, pending retest and cancellation. It includes a glossary and a comprehension question. It has not been rendered or evaluated with learners. The full file follows for reconstruction in outputs/.
+
+### Reconstruct qss_zone_context_walkthrough.html
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QSS Zone Context | Beginner walkthrough</title>
+<style>
+:root{color-scheme:dark;--bg:#101722;--card:#192434;--line:#394c62;--ink:#f1f5fa;--muted:#b8c8d8;--blue:#91caff;--green:#68dfb0;--red:#ff959c;--gray:#a0aabd;--pending:#77d6f2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,sans-serif}main{max-width:1080px;margin:auto;padding:28px 16px 48px}h1,h2,h3,p{margin:0 0 10px}h1{font-size:clamp(30px,5vw,46px);line-height:1.12;letter-spacing:-.035em}h2{font-size:24px}h3{font-size:18px}.eyebrow{color:var(--blue);font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:750}.muted,small{color:var(--muted)}.card{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:15px;padding:18px}.notice{border-left:3px solid var(--blue);padding:7px 12px;color:var(--muted);margin-top:16px}.layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(220px,.75fr);gap:16px;align-items:start}.chart{display:block;width:100%;height:auto;background:#111a26;border-radius:10px}.legend,.controls,.steps,.choices{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.legend{margin:9px 0;color:var(--muted);font-size:13px}.key{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px}button{font:inherit;color:var(--ink);background:#26364a;border:1px solid #52677d;border-radius:8px;padding:7px 11px;cursor:pointer}button:disabled{opacity:.45;cursor:default}button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}button[aria-pressed=true],button[aria-current=step]{background:#195e9e;border-color:var(--blue)}.steps{margin:12px 0}.steps button{font-size:13px}.controls{justify-content:space-between;margin-top:12px}.facts{margin:0}.facts div{padding:7px 0;border-bottom:1px solid var(--line)}.facts dt{font-size:13px;color:var(--muted)}.facts dd{margin:0;font-weight:650}.status{font-size:13px;color:var(--blue);font-weight:700}.feedback{color:var(--blue);min-height:1.5em;margin-top:10px}.terms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.term{border:1px solid var(--line);border-radius:9px;padding:11px}.term p{font-size:14px;color:var(--muted);margin:0}a{color:var(--blue)}svg text{font-family:system-ui,-apple-system,sans-serif}@media(max-width:760px){.layout,.terms{grid-template-columns:1fr}.card{padding:13px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="eyebrow">QSS learning guide</p>
+<h1>Read the active band and older references</h1>
+<p class="muted">Move through a break and retest one candle at a time. Switch the ending to see what happens when price closes back through the band.</p>
+</header>
+<p class="notice">This is a made-up price example for learning the draft's rules. It contains no live prices, trade instructions, or performance results.</p>
+<section class="card" aria-labelledby="walk-title">
+<p class="eyebrow">Interactive example</p>
+<h2 id="walk-title">A resistance band from 100 to 102</h2>
+<p class="muted">The gray band from 95 to 97 is an older pivot high. It is visible for context only and cannot trigger a candidate.</p>
+<div class="steps" aria-label="Choose the ending">
+<button type="button" id="confirm-path" aria-pressed="true">Confirmation ending</button>
+<button type="button" id="cancel-path" aria-pressed="false">Cancellation ending</button>
+<button type="button" id="older-toggle" aria-pressed="true">Show older reference</button>
+</div>
+<div class="steps" id="steps" aria-label="Choose a candle"></div>
+<div class="layout">
+<div>
+<svg id="chart" class="chart" viewBox="0 0 760 370" role="img" aria-label="Illustrated price candles and pivot bands"></svg>
+<div class="legend">
+<span><i class="key" style="background:var(--red)"></i>Latest resistance</span>
+<span><i class="key" style="background:var(--pending)"></i>Pending band</span>
+<span><i class="key" style="background:var(--gray)"></i>Older reference</span>
+<span><i class="key" style="background:var(--green)"></i>Rising candle</span>
+</div>
+</div>
+<aside aria-live="polite">
+<p class="status" id="status"></p>
+<h3 id="heading"></h3>
+<p id="description"></p>
+<dl class="facts" id="facts"></dl>
+</aside>
+</div>
+<div class="controls">
+<button type="button" id="prev">Previous</button>
+<span class="muted" id="progress"></span>
+<button type="button" id="next">Next candle</button>
+</div>
+</section>
+<section class="card">
+<p class="eyebrow">Check your understanding</p>
+<h2>Which band can start a candidate?</h2>
+<p class="muted">The colored band is the latest pivot in this example. The gray band is an older reference.</p>
+<div class="choices">
+<button type="button" data-answer="active">The latest colored band</button>
+<button type="button" data-answer="old">The older gray band</button>
+<button type="button" data-answer="both">Both bands</button>
+</div>
+<p class="feedback" id="feedback" aria-live="polite"></p>
+</section>
+<section class="card">
+<h2>Chart words</h2>
+<div class="terms">
+<div class="term"><h3>Open and close</h3><p>The open is the starting price of a candle. The close is the ending price.</p></div>
+<div class="term"><h3>High and low</h3><p>The highest and lowest prices reached during that candle.</p></div>
+<div class="term"><h3>Band</h3><p>A range of prices. A touch occurs when the candle's range overlaps it.</p></div>
+<div class="term"><h3>Break</h3><p>In this example, a close moves from at or below the band top to above it.</p></div>
+<div class="term"><h3>Retest</h3><p>A later candle touches the frozen band and closes beyond it in the break's direction.</p></div>
+<div class="term"><h3>Candidate</h3><p>A closed-bar pattern meeting the draft's rules and stop-preview checks. It does not mean an order was filled.</p></div>
+</div>
+</section>
+<p class="notice">The context study is an uncompiled draft. The illustrated path simplifies the existing rules and does not establish whether a candidate would be profitable. The draft also supports other patterns and short-side conditions.</p>
+</main>
+<script>
+const candles = [
+ {o:100.5,h:102,l:99.8,c:101.4,label:'Before break',status:'No pending retest',title:'Price is near the latest band',text:'The candle closes inside 100–102. It has not closed above the top, so no long break is armed.'},
+ {o:101.4,h:104.3,l:101.2,c:103.6,label:'Break',status:'Long retest armed',title:'The close moves above 102',text:'The previous close was at or below 102. This close is above 102, so the draft can begin waiting for a later touch.'},
+ {o:103.6,h:103.9,l:101,c:101.5,label:'Touch',status:'Still waiting',title:'The candle touches the band',text:'The low reaches 101, but the close is 101.5. A touch alone does not confirm a long retest. The close remains inside the band.'}
+];
+const endings = {
+ confirm:{o:101.5,h:104.5,l:101.1,c:104.1,label:'Confirm',status:'Retest conditions met',title:'A later close finishes above the band',text:'The candle overlaps 100–102, closes above 102 and closes above its open. These are the retest conditions. A usable stop preview and no opposite pattern are also required for a candidate.'},
+ cancel:{o:101.5,h:101.8,l:98.7,c:99.2,label:'Cancel',status:'Retest cancelled',title:'The close falls below 100',text:'The close is below the frozen band’s lower edge. The waiting long retest is cancelled. A new qualifying break would be needed to arm another one.'}
+};
+const el=id=>document.getElementById(id);
+let step=0,path='confirm',showOlder=true;
+function draw(bars){
+ const left=55,right=565,top=18,bottom=323,min=94,max=106;
+ const y=v=>top+(max-v)/(max-min)*(bottom-top),x=i=>left+65+i*112;
+ let s='';
+ for(const v of [94,96,98,100,102,104,106]){
+   const yy=y(v);s+='<line x1="'+left+'" x2="'+right+'" y1="'+yy+'" y2="'+yy+'" stroke="#344355"/><text x="45" y="'+(yy+4)+'" text-anchor="end" font-size="13" fill="#b8c8d8">'+v+'</text>';
+ }
+ const band=(lo,hi,color,name)=>'<rect x="'+left+'" y="'+y(hi)+'" width="'+(right-left)+'" height="'+(y(lo)-y(hi))+'" fill="'+color+'" opacity=".19"/><line x1="'+left+'" x2="'+right+'" y1="'+y(hi)+'" y2="'+y(hi)+'" stroke="'+color+'" stroke-dasharray="5 4"/><line x1="'+left+'" x2="'+right+'" y1="'+y(lo)+'" y2="'+y(lo)+'" stroke="'+color+'" stroke-dasharray="5 4"/><text x="576" y="'+(y(hi)+6)+'" fill="'+color+'" font-size="14">'+name+'</text>';
+ const pending=step===1||step===2;
+ s+=band(100,102,pending?'#77d6f2':'#ff959c',pending?'Frozen retest band':'Latest resistance');
+ if(showOlder)s+=band(95,97,'#a0aabd','Older pivot only');
+ for(let i=0;i<=step;i++){
+   const b=bars[i],xx=x(i),c=b.c>=b.o?'#68dfb0':'#ff959c';
+   if(i===step)s+='<rect x="'+(xx-33)+'" y="'+top+'" width="66" height="'+(bottom-top)+'" fill="#91caff" opacity=".08" rx="4"/>';
+   s+='<line x1="'+xx+'" x2="'+xx+'" y1="'+y(b.h)+'" y2="'+y(b.l)+'" stroke="'+c+'" stroke-width="3"/><rect x="'+(xx-17)+'" y="'+Math.min(y(b.o),y(b.c))+'" width="34" height="'+Math.max(2,Math.abs(y(b.o)-y(b.c)))+'" fill="'+c+'" rx="2"/><text x="'+xx+'" y="346" text-anchor="middle" fill="#b8c8d8" font-size="13">'+b.label+'</text>';
+ }
+ el('chart').innerHTML=s;
+}
+function render(){
+ const bars=[...candles,endings[path]],b=bars[step];
+ draw(bars);
+ el('steps').innerHTML=bars.map((v,i)=>'<button type="button" data-step="'+i+'" '+(i===step?'aria-current="step"':'')+'>'+(i+1)+'. '+v.label+'</button>').join('');
+ el('status').textContent=b.status;el('heading').textContent=b.title;el('description').textContent=b.text;
+ el('facts').innerHTML=[['Open',b.o],['High',b.h],['Low',b.l],['Close',b.c]].map(v=>'<div><dt>'+v[0]+'</dt><dd>'+v[1].toFixed(1)+'</dd></div>').join('');
+ el('progress').textContent='Candle '+(step+1)+' of 4';el('prev').disabled=step===0;el('next').disabled=step===3;
+ el('confirm-path').setAttribute('aria-pressed',String(path==='confirm'));el('cancel-path').setAttribute('aria-pressed',String(path==='cancel'));
+ el('older-toggle').setAttribute('aria-pressed',String(showOlder));
+}
+el('steps').addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(b){step=Number(b.dataset.step);render();el('steps').querySelector('[data-step="'+step+'"]').focus();}});
+el('prev').addEventListener('click',()=>{step=Math.max(0,step-1);render();});
+el('next').addEventListener('click',()=>{step=Math.min(3,step+1);render();});
+el('confirm-path').addEventListener('click',()=>{path='confirm';render();});
+el('cancel-path').addEventListener('click',()=>{path='cancel';render();});
+el('older-toggle').addEventListener('click',()=>{showOlder=!showOlder;render();});
+document.querySelector('.choices').addEventListener('click',e=>{
+ const b=e.target.closest('[data-answer]');if(b)el('feedback').textContent=b.dataset.answer==='active'?'Correct. The latest colored band participates in the candidate rules.':'The gray band supplies context only. The latest colored band is used by the candidate rules.';
+});
+render();
+</script>
+</body>
+</html>
+```
