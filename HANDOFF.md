@@ -375,3 +375,8 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Added concise help to the signal, volume, entry, expiry, stop, target, exit-mode, overlap, history-display, and date-filter inputs in `qss_fvg_strategy.pine`.
 - The text defines FVG/RVOL/ATR/R in context, notes which choices depart from the C2a research default, distinguishes display-only settings, and marks Reclaim Confirm as experimental.
 - No input defaults or calculations changed. Pine compilation and visual review of tooltip truncation remain pending.
+
+
+## Alert setup clarity — 2026-12-17
+- Clarified in `START_HERE.md` that TradingView offers named event conditions and the `Any alert() function call` path. The latter carries the detailed dynamic messages for arm, fill, TP2/stop, expiry, and invalidation; enabling both paths for the same event can duplicate notifications.
+- No alert code changed. The guide still requires recreating alert snapshots after relevant script/input/symbol/timeframe changes and testing alerts in replay/paper use.
