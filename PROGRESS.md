@@ -2,7 +2,7 @@
 
 **Repo:** [jshields55/qss-indicators](https://github.com/jshields55/qss-indicators)  
 **Local workspace noted in prior sessions:** `/Users/jayshields/qss-algo`  
-**Updated:** 2026-12-17
+**Updated:** 2026-12-18
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
@@ -141,3 +141,11 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Findings: “AI” spans rolling parameter selection, clustering, nearest-neighbor classification, and regression/classification—not an assurance of predictive power. Public source comments for the capissimo kNN and logistic models warn that signals repaint. No reviewed material independently establishes profitability.
 - QSS implication: do not add a model as confluence before validating the current C2a event/fill/risk contract. Reuse transparency patterns only: define a score, state the training/recalculation horizon, and expose whether an output can change.
 - TubeAlfred still has zero credits; this was a source/description audit, not direct consumption of every named video. Detailed sources and caveats are in TRADINGVIEW_AI_RESEARCH.md.
+
+
+## Update 2026-12-18 (beginner-product gap audit and TradingView access)
+
+- Added a ranked gap audit and six gated roadmap stages to TRADINGVIEW_AI_RESEARCH.md. The first blocker is compile/runtime and Pine/Python event parity; later gates cover risk clarity, novice comprehension, research evidence, and paper-forward operations.
+- Recommendation: keep C2a deterministic and do not add an AI classifier/filter yet. Resolve the execution contract, compile/replay, and reconcile first. This is a recommended sequence, not an implemented rule change.
+- TradingView check: Pine Editor toggle did not open in the visible chart. No Pine source was pasted, saved, published, or compiled. Compile remains unverified. The chart was not intentionally saved after the temporary interval check.
+- Next concrete work is to reopen the editor in a working view, load the exact current revision into an unsaved test copy, use standard candles/5m, and record compile and replay evidence before editing signal logic. The detailed contract and release gates are in HANDOFF.md and TRADINGVIEW_AI_RESEARCH.md.
