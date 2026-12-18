@@ -63,7 +63,7 @@ These values are conveniences for experimentation. They have not been optimized 
 
 ### 2. Zone level detection
 
-The helper function calculates pivot highs and lows on the selected source timeframe. It remembers the most recent confirmed pivot of each type and returns those values together with source ATR. `request.security()` brings the series onto the chart timeframe with `lookahead_off`.
+The helper function calculates pivot highs and lows on the selected source timeframe. It remembers the most recent confirmed pivot of each type and returns those values together with source ATR. The request now returns the prior completed source-timeframe bar and uses `lookahead_on`, so the pivot values and ATR-based zone width stay fixed across historical and realtime chart bars. This intentionally makes the level available only after its source bar has closed. The script also stops with a clear error if the selected zone timeframe is not higher than the chart timeframe. This follows TradingView's documented confirmed-HTF pattern; it still needs compile/replay review in TradingView.
 
 The level from a pivot is treated as a zone center. The script calculates:
 
@@ -145,6 +145,14 @@ Set the intended market, chart timeframe, session/timezone, position sizing, cos
 ### Stage E — Review and evaluate
 
 Inspect historical examples manually first. Then check that signals do not rely on future information, compare the plot with the intended zone logic, and evaluate across varied periods and market conditions with realistic costs. Adjusting parameters until a historical report looks attractive is not enough; the definitions should make sense before tuning.
+
+
+
+### Beginner-first next milestone
+
+Before adding more signals or filters, turn the chart into a guided decision aid. A first-time user should be able to answer, from the chart and the short guide: what market/timeframe the script expects; which stage it is in (waiting, setup armed, retest seen, entry/invalidated); what condition is still missing; what price cancels the setup; what the proposed risk and target mean; and what an alert does and does not do. Keep the chart uncluttered and use one plain-language status explanation for each state.
+
+After that UX contract is written down, validate the existing rules and order assumptions before showing performance. A user-facing release should not imply profitability from a green Strategy Tester cell, a creator's example, or a parameter search. Show symbol/feed, chart timeframe, sample count, costs, trade direction, drawdown, benchmark, and out-of-sample status beside any result. The Strategy Tester is a hypothetical chart-symbol simulation; alerts and external execution are separate steps.
 
 ## Important framing
 
