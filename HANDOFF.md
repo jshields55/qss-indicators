@@ -351,3 +351,9 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Added an input tooltip and a `START_HERE.md` warning that this optional Strategy Tester mode is experimental; the passive-limit research default is not changed.
 - Required before relying on reclaim-mode results: define the intended execution semantics, calculate/attach protective levels consistently with the actual fill, and replay/compare entry, stop, target, and same-bar behavior. Do not treat the tooltip as a fix or as validation.
 - Reference: [TradingView strategy order timing](https://www.tradingview.com/pine-script-docs/concepts/strategies/#process_orders_on_close) documents that with `process_orders_on_close=false`, orders created at bar close can fill at the next bar's open.
+
+
+## Strategy Tester minimum-size risk gate — 2026-12-17
+- Static review found that the Strategy Tester risk-sizing path forced `min_lot` whenever the calculated size rounded below the broker minimum unless the user enabled a default-off skip option. This can make exposure exceed the displayed risk budget.
+- Changed the default to skip undersized trades, added an input tooltip explaining why forcing the minimum can exceed budget, and made the dashboard's event row show `SKIP: below configured minimum size` when a detected setup is not submitted.
+- `START_HERE.md` now explains this behavior. This changes which Strategy Tester trades are submitted; no signal rules changed. The UI and code remain uncompiled/unreplayed, and results have not been regenerated. Verify the skip behavior and align symbol-specific minimum/step settings before interpreting performance.
