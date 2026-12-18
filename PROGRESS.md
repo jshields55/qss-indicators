@@ -251,3 +251,11 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Found a beginner-facing chart gap: the breakout freezes a retest band, but current plots show only moving active zones. Zone width follows latest completed HTF ATR, so it can shift while the pivot center stays unchanged. The pending band, waiting age/expiry, and invalidation are not drawn/labeled.
 - Recorded the needed visual-state requirement and rough-draft distinctions (single latest pivot per side, OHLC-only, close-based execution, zero commission) in the module README, research report, quality matrix, and handoff.
 - Updated the Python lab docstring to describe the intended HTF timing mapping; changed no research logic. No compile, replay, or backtest was run.
+
+
+## Update 2026-12-18 (zone retest same-bar correction)
+
+- Static audit found Pine and Python both allowed a breakout bar to also satisfy the retest condition, contradicting the README's later-bar definition.
+- Added a strict later-bar guard in both the Pine strategy and Python signal port. Added separate frozen pending-band plots and a latest-bar waiting badge to the Pine draft.
+- Updated README, research, quality matrix, and handoff to explain the corrected rule and display. Prior zone_retest_lab outcomes are pre-fix and no longer describe the corrected code.
+- No Pine compile, replay, visual review, or backtest was run. The correction is not performance evidence.
