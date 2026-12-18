@@ -529,3 +529,8 @@ The guided study and paired strategy now explain whether the last confirmed clos
 ## Public zone indicator comparison · 2026-12-18
 
 Reviewed LuxAlgo's public source panel, the TradingView publication, a walkthrough transcript and TradingView's pivot documentation. The inspected source shifts pivot lines into the past and uses different conditions for a visible break marker and support-break alert. The comparison identifies clearer timing, consistent labels and an optional visual-only multi-level display as design priorities. The full comparison can be reconstructed from [HANDOFF.md](HANDOFF.md). No Pine logic changed, no new performance test ran, and the two draft compilations remain pending.
+
+
+## Zone context study draft · 2026-12-18
+
+Created a separate local guided study with optional gray reference bands for older confirmed pivots. The latest colored bands and frozen retest band still drive candidate logic. Older bands cannot trigger candidates or alerts. The draft includes source confirmation tooltips and conservative overlap suppression. Its limitations, full source and builder are in [HANDOFF.md](HANDOFF.md). The draft remains uncompiled and unreviewed in TradingView. No new performance test or order was run. The existing two drafts remain unchanged.
