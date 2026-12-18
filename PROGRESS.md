@@ -179,3 +179,9 @@
 - The Python C2a parent builder activates a zone only after the 1h candle closes. Pine/Python signal timing therefore needs an explicit parity check; this is a concrete risk, not yet proof every signal repaints.
 - Updated the dashboard and START_HERE.md to say HTF parity is unverified and to avoid relying on live alerts/fills before this is corrected and checked.
 - Next critical task is confirmed-HTF handling in both Pine scripts, matching Python event timing, and bar-by-bar verification. Keep the 2026 holdout sealed. No tests were run.
+
+
+## Same-bar parity finding 2026-12-17
+- Phase 6 Python parent-passive simulation starts scanning at the first 5m bar at/after the completed 1h signal boundary. Pine arms on that bar but blocks pending-fill evaluation until bar_index > armed_bar. A fill touched during the arming bar can therefore be counted by Python and missed by Pine.
+- This is direct evidence of an execution-timing mismatch beyond the HTF realtime-confirmation concern. Prior metrics do not establish exact Pine parity.
+- Added the precise finding and required parity work to HANDOFF.md. Next: implement a causally confirmed HTF Pine request and an explicit Python eligibility shift as a new candidate, then compare event/price traces and recalculate without using the 2026 holdout for tuning.
