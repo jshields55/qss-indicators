@@ -119,3 +119,8 @@ TradingView recheck in Safari on 2026-12-18: the Pine Editor control remained of
 ## Additional beginner-safety criterion (2026-12-18)
 
 Regulator/investor-education sources reinforce that simulated returns should be labeled as hypothetical, with costs, fills, drawdown, losing streaks and selection context visible next to the numbers. This is product-design guidance; it is not a legal applicability review. The existing drafts already label the Strategy Tester simulation-only, disclose 0% default costs/1:1 margin/sample context, and identify model fills. Still unverified: whether these caveats fit and are equally visible in the actual TradingView layout, and whether an uncoached novice understands the metric/risk distinction. Avoid claims that QSS is AI-powered or beginner-safe; the C2a core is deterministic and the research describes it as a learning draft. Sources and precise product criteria are in TRADINGVIEW_AI_RESEARCH.md.
+
+
+## Documented model-family addition (2026-12-18)
+
+The research report now contrasts retail AI-indicator mechanics with academic time-series momentum/trend-following studies across futures. These show how a simple signal can be evaluated as a system with stated market universe, multi-month horizon, portfolio diversification, volatility sizing, transaction costs, and risk targeting. They are hypothetical historical studies—not live audited results and not evidence for QSS's intraday C2a rules. Key QSS lesson: measure expectancy and portfolio risk alongside win rate; a single-symbol chart tool does not measure correlated account exposure. No new signal/filter is recommended from this literature review. See TRADINGVIEW_AI_RESEARCH.md.
