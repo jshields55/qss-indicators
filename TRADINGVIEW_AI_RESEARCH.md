@@ -581,3 +581,8 @@ A recent FXStreet video, [“I Tested 7 FREE TradingView AI Indicators: Do Any A
 **Access/evidence limit:** TubeAlfred returned insufficient_credits (0 available), and the web reader could not open the video or expose its full transcript. The underlying Pine code, trade list, exact cost/slippage values, position sizing, date boundaries, instrument feed, selection history, and independent reproduction were not available in this pass. Therefore none of the performance figures should be treated as verified, comparable to QSS, or proof that a model is profitable.
 
 **Useful process lesson, with that caveat:** translate each indicator into explicit entry/exit rules, compare them under common symbol/timeframe/date/cost assumptions, and evaluate expectancy/distribution rather than choosing by win rate. This is consistent with QSS's run template and cost-aware research practice, but adds no candidate signal to QSS. To use this case more strongly, the full video/transcript and exact trade-level assumptions would need review and reproduction; no such test was run here.
+
+
+### Indexed model-name detail — access-limited
+
+The indexed video description lists seven names: Machine Learning: Lorentzian Classification; SuperTrend AI; kNN-based Strategy; AI Channels; Machine Learning Momentum Oscillator; Machine Learning Moving Average; and Machine Learning: Logistic Regression. The titles suggest a mix of classifier, trend, channel, and oscillator/average approaches, but that family labeling is only inferred from names. The Pine source, complete rules, fills, individual trade list, and comparison settings remain unavailable; do not treat the list as a technical review of those models.
