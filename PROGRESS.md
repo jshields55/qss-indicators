@@ -286,3 +286,11 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Added a beginner-facing mode table and explicit no-order caution to `START_HERE.md`; clarified the existing no-order exercise in `QSS_REFERENCE.md`. Updated `TRADINGVIEW_AI_RESEARCH.md`, `QUALITY_GAP_MATRIX.md`, and the staged novice walkthrough in `HANDOFF.md` with the finding and source links.
 - No Pine or strategy behavior changed. The copy is not yet checked in a rendered chart UI; no compile, replay, backtest, or novice study was run.
 
+
+
+## Update 2026-12-18 (novice replay-mode comprehension task)
+
+- Extended `NOVICE_VALIDATION_PLAN.md` with a neutral task distinguishing chart-only Bar Replay, historical Replay Trading, live-data Paper Trading, and broker orders. The participant is asked what data an order would use during ordinary Bar Replay; the study does not open an order ticket or place an order.
+- Added a critical-error criterion for believing that a Paper Trading or connected-broker order during ordinary Bar Replay follows the historical candles. Added this distinction to the study record template and linked the plan from `HANDOFF.md`.
+- This strengthens the existing formative study plan; no participant sessions were run. The chart/docs remain unrendered and the Pine compile/parity gate remains open.
+
