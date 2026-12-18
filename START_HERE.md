@@ -70,6 +70,9 @@ TradingView alerts use a snapshot of the script, its inputs, and chart context f
 
 The Strategy Tester display repeats this reminder. Pine/Python timing and fill parity remains pending, so current Strategy Tester results are not evidence that the indicator's model matches the broker or the Python research.
 
+In this draft, **Passive Limit** is the C2a research default. The optional **5m Reclaim Confirm** Strategy Tester mode is experimental: it calculates the stop and target from the signal bar's close, while its market entry can fill at the next bar's open. A gap can therefore change the risk and target distances from the actual fill. Do not rely on results from that mode until its bracket is based on the actual simulated fill and the behavior is replay-checked.
+
+
 ## Evidence and limits
 
 The C2a profile is a research baseline with a relatively low hit rate and a larger target: prior results were around 33–36% winners at 2.5R. That is a historical research snapshot, not a forecast. It can have multiple losses in a row and can lose money. Results depend on symbol, feed, costs, execution, and market conditions.
