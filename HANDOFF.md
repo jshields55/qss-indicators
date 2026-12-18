@@ -517,7 +517,7 @@ The walkthrough arms on a completed 5-minute bar, then offers a later entry touc
 
 A separate indicator draft now explains the user's preferred zone-retest patterns. The source and guide below allow another chat to reconstruct the local files. The repository's strategy remains unchanged. The local copies are `outputs/qss_zone_retest_guided_draft.pine` and `outputs/README_qss_zone_retest_guided_draft.md` under the Codex workspace at `/Users/jayshields/Documents/Codex/2026-12-17/tubealfred-plugin-app-6a9c3aa2320c81918c620f6f8b29aeca-openai-curated`.
 
-The study shows confirmed pivot bands, pending frozen retest bands, closed-bar rejection and retest candidates, and a guided panel with the last candidate and preview levels. It pauses candidates on synthetic-price charts. It has no position state or order simulation. Its candidate and pending-state history can diverge from the strategy when the latter is occupied. Compilation, replay, chart fit, parity and novice comprehension remain unverified. The next gate is an unsaved compile and order-free replay with permission for this new draft, then a comparison that accounts for position state.
+The study shows confirmed pivot bands, pending frozen retest bands, closed-bar rejection and retest candidates, and a guided panel with the last candidate, preview levels, transition history and elapsed retest bars. It pauses candidates on synthetic-price charts. It has no position state or order simulation. Its candidate and pending-state history can diverge from the strategy when the latter is occupied. Compilation, replay, chart fit, parity and novice comprehension remain unverified. The next gate is an unsaved compile and order-free replay with permission for this new draft, then a comparison that accounts for position state.
 
 ### Reconstruct qss_zone_retest_guided_draft.pine
 
@@ -588,6 +588,11 @@ var float flippedSupportBottom = na
 var float flippedSupportTop = na
 var float flippedResistanceBottom = na
 var float flippedResistanceTop = na
+var string lastTransition = "None recorded"
+var string transitionTime = ""
+var int lastClosedIndex = na
+string transition = ""
+bool retestEnded = false
 
 bool breakUp = usableChart and barstate.isconfirmed and useBreakRetest and not newResistance and not na(resistanceTop) and close > resistanceTop and close[1] <= resistanceTop
 bool breakDown = usableChart and barstate.isconfirmed and useBreakRetest and not newSupport and not na(supportBottom) and close < supportBottom and close[1] >= supportBottom
@@ -599,15 +604,21 @@ if usableChart and barstate.isconfirmed
         flippedSupportBottom := resistanceBottom
         flippedSupportTop := resistanceTop
         waitShort := false
+        transition := "Long break armed a retest"
     if breakDown
         waitShort := true
         shortBreakBar := bar_index
         flippedResistanceBottom := supportBottom
         flippedResistanceTop := supportTop
         waitLong := false
+        transition := "Short break armed a retest"
     if waitLong and (bar_index - longBreakBar > retestBars or close < flippedSupportBottom)
+        transition := bar_index - longBreakBar > retestBars ? "Long retest expired" : "Long retest cancelled below band"
+        retestEnded := true
         waitLong := false
     if waitShort and (bar_index - shortBreakBar > retestBars or close > flippedResistanceTop)
+        transition := bar_index - shortBreakBar > retestBars ? "Short retest expired" : "Short retest cancelled above band"
+        retestEnded := true
         waitShort := false
 
 bool longTouch = waitLong and bar_index > longBreakBar and low <= flippedSupportTop and high >= flippedSupportBottom
@@ -643,6 +654,7 @@ if usableChart and barstate.isconfirmed
         lastStop := longStop
         lastTarget := close + longRisk * targetR
         waitLong := false
+        transition := "Long candidate recorded"
     if shortCandidate
         lastKind := bearRetest ? "Short break retest" : "Short zone rejection"
         lastTime := str.format_time(time, "yyyy-MM-dd HH:mm", syminfo.timezone)
@@ -650,6 +662,7 @@ if usableChart and barstate.isconfirmed
         lastStop := shortStop
         lastTarget := close - shortRisk * targetR
         waitShort := false
+        transition := "Short candidate recorded"
     if longCandidate or shortCandidate
         currentState := "Candidate on last closed bar"
         nextCondition := "Review the preview levels and pattern. No order was placed."
@@ -659,6 +672,9 @@ if usableChart and barstate.isconfirmed
     else if longPattern or shortPattern
         currentState := "Pattern without usable stop distance"
         nextCondition := "No candidate recorded on this bar."
+    else if retestEnded
+        currentState := "Retest ended without a candidate"
+        nextCondition := transition + ". A new break can start another retest."
     else if waitLong
         currentState := "Waiting for long retest"
         nextCondition := "A later bar must touch the frozen band and close above it."
@@ -671,6 +687,10 @@ if usableChart and barstate.isconfirmed
     else
         currentState := "No pending retest"
         nextCondition := "Watch for a zone rejection or a close through a zone."
+    lastClosedIndex := bar_index
+    if transition != ""
+        lastTransition := transition
+        transitionTime := str.format_time(time, "yyyy-MM-dd HH:mm", syminfo.timezone)
 
 color resistanceColor = color.rgb(225, 95, 95)
 color supportColor = color.rgb(55, 170, 120)
@@ -695,7 +715,7 @@ plotshape(showMarkers and shortCandidate and not bearRetest, title="Short reject
 f_price(float value) =>
     na(value) ? "—" : str.tostring(value, format.mintick)
 
-var table panel = table.new(position.top_right, 2, 8, border_width=1, border_color=color.new(color.gray, 55))
+var table panel = table.new(position.top_right, 2, 9, border_width=1, border_color=color.new(color.gray, 55))
 if barstate.islast
     if showPanel
         color labelBg = color.rgb(34, 43, 55)
@@ -703,7 +723,11 @@ if barstate.islast
         string stateText = usableChart ? currentState : "Paused on synthetic-price chart"
         string nextText = usableChart ? nextCondition : "Switch to regular candles to review candidates."
         string bandText = waitLong ? f_price(flippedSupportBottom) + "–" + f_price(flippedSupportTop) : waitShort ? f_price(flippedResistanceBottom) + "–" + f_price(flippedResistanceTop) : "No pending retest band"
+        if waitLong or waitShort
+            int breakIndex = waitLong ? longBreakBar : shortBreakBar
+            bandText += " · " + str.tostring(lastClosedIndex - breakIndex) + "/" + str.tostring(retestBars) + " bars"
         string lastText = lastKind + (lastTime == "" ? "" : " · " + lastTime + " " + syminfo.timezone)
+        string transitionText = lastTransition + (transitionTime == "" ? "" : " · " + transitionTime + " " + syminfo.timezone)
         string levelsText = na(lastEntry) ? "No preview yet" : "Entry " + f_price(lastEntry) + " / stop " + f_price(lastStop) + " / target " + f_price(lastTarget)
         table.cell(panel, 0, 0, "QSS Zone Guide", bgcolor=labelBg, text_color=color.white)
         table.cell(panel, 1, 0, "Study draft · " + timeframe.period + " / source " + zoneTf, bgcolor=labelBg, text_color=color.white)
@@ -717,12 +741,14 @@ if barstate.islast
         table.cell(panel, 1, 4, lastText, bgcolor=valueBg, text_color=color.white)
         table.cell(panel, 0, 5, "Last preview", bgcolor=labelBg, text_color=color.white)
         table.cell(panel, 1, 5, levelsText, bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 6, "Markers", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 6, "ZR = rejection · RT = break retest · + long / − short", bgcolor=valueBg, text_color=color.white)
-        table.cell(panel, 0, 7, "Study only", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 7, "No orders. Preview uses the candidate close.", bgcolor=valueBg, text_color=color.silver)
+        table.cell(panel, 0, 6, "Last transition", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 6, transitionText, bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 7, "Markers", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 7, "ZR = rejection · RT = break retest · + long / − short", bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 8, "Study only", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 8, "No orders. Preview uses the candidate close.", bgcolor=valueBg, text_color=color.silver)
     else
-        table.clear(panel, 0, 0, 1, 7)
+        table.clear(panel, 0, 0, 1, 8)
 
 alertcondition(longCandidate, "Long zone candidate", "QSS Zone Guide: long candidate on a closed chart bar. Study only.")
 alertcondition(shortCandidate, "Short zone candidate", "QSS Zone Guide: short candidate on a closed chart bar. Study only.")
@@ -746,7 +772,7 @@ The study is derived from the repository's `zone_retest_module.pine` at blob `2a
 3. Read **Last closed bar** and **What to watch** in the upper-right panel. An empty or inactive state is normal. The study waits for confirmed pivots and chart-bar closes.
 4. Find a shaded support or resistance band. The latest band of each type is shown. A band can be replaced when a newer pivot is confirmed.
 5. Look for `ZR+`, `ZR-`, `RT+`, or `RT-`. The sign describes the candidate direction. The letters describe the pattern. A marker is a candidate at a completed bar, with no order or fill implied.
-6. Read **Last candidate** and **Last preview** as historical information. The timestamp is the chart bar's opening time in the exchange time zone. The preview uses that bar's close and can remain visible after the state changes.
+6. Read **Last candidate**, **Last preview**, and **Last transition** as historical information. Timestamps use the chart bar's opening time in the exchange time zone. The preview uses the candidate bar's close and can remain visible after the state changes.
 
 This is a learning and research tool. Prices can gap, costs can matter, and a broker's execution can differ from the preview. Avoid treating a marker, target, or alert as an instruction to trade.
 
@@ -783,6 +809,7 @@ These numbers are invented for explanation. They do not describe a historical tr
 | Last closed bar | The most recent confirmed chart-bar state. The open bar can still change. |
 | What to watch | The next condition required by the study's current state. |
 | Pending band | The frozen band used for a pending retest, if one exists. |
+| Last transition | The most recent break, candidate, cancellation or expiry and its chart-bar time. The pending band also shows elapsed chart bars against the allowed maximum. |
 | Last candidate | The most recent accepted pattern candidate in the loaded history. It can be old. |
 | Last preview | Entry at the candidate close, a swing-based stop and a target at the configured multiple of that distance. |
 
