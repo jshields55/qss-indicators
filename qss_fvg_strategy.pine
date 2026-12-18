@@ -27,7 +27,7 @@ min_risk_atr    = input.float(0.50, "Min Stop Distance (Signal ATR)", minval=0.1
 max_risk_atr    = input.float(2.50, "Max Stop Distance (Signal ATR)", minval=0.5, step=0.1, group=grp_trade)
 tp1_rr          = input.float(1.50, "TP1 R-Multiple", minval=0.5, step=0.25, group=grp_trade)
 tp2_rr          = input.float(2.50, "TP2 Primary Target R-Multiple (C2a=2.5)", minval=0.5, step=0.25, group=grp_trade)
-exit_mode       = input.string("Full TP2 (Validated Default)", "Exit Mode", options=["Full TP2 (Validated Default)", "50% TP1 + 50% TP2 (No BE)", "50% TP1 + 50% TP2 (Move BE)"], group=grp_trade)
+exit_mode       = input.string("Full TP2 (C2a research default)", "Exit Mode", options=["Full TP2 (C2a research default)", "50% TP1 + 50% TP2 (No BE)", "50% TP1 + 50% TP2 (Move BE)"], group=grp_trade)
 overlap_mode    = input.string("Ignore While Active", "New Signal While Setup Active", options=["Ignore While Active", "Replace Pending"], group=grp_trade)
 keep_history    = input.bool(true, "Keep Historical Golden Zones on Chart?", group=grp_trade)
 
@@ -38,7 +38,7 @@ start_date      = input.time(1704067200000, "Start Date (2024-01-01 UTC)", group
 end_date        = input.time(1798761540000, "End Date (2026-12-31 UTC)", group=grp_date)
 
 // Example risk-sizing inputs. Verify all contract settings with the broker.
-grp_risk = "4. Risk Sizing ($10k Funded Account)"
+grp_risk = "4. Risk Sizing (Example Account)"
 risk_pct        = input.float(0.50, "Risk Per Trade (%)", minval=0.05, maxval=5.0, step=0.05, group=grp_risk)
 compound_eq     = input.bool(false, "Compound From Current Equity? (False=Fixed $10k)", group=grp_risk)
 contract_mult   = input.float(1.0, "Contract/Lot Multiplier Override", minval=0.0001, step=0.1, group=grp_risk)
@@ -315,14 +315,14 @@ if barstate.isconfirmed
                     trade_risk_atr := eff_rd / sig_atr
                     if active_side == 1
                         strategy.entry("FVG_L", strategy.long, qty=armed_qty)
-                        if exit_mode == "Full TP2 (Validated Default)"
+                        if exit_mode == "Full TP2 (C2a research default)"
                             strategy.exit("EXIT_L", from_entry="FVG_L", stop=r_sl, limit=r_tp2)
                         else
                             strategy.exit("TP1_L", from_entry="FVG_L", qty_percent=50, stop=r_sl, limit=r_tp1)
                             strategy.exit("TP2_L", from_entry="FVG_L", qty_percent=50, stop=r_sl, limit=r_tp2)
                     else
                         strategy.entry("FVG_S", strategy.short, qty=armed_qty)
-                        if exit_mode == "Full TP2 (Validated Default)"
+                        if exit_mode == "Full TP2 (C2a research default)"
                             strategy.exit("EXIT_S", from_entry="FVG_S", stop=r_sl, limit=r_tp2)
                         else
                             strategy.exit("TP1_S", from_entry="FVG_S", qty_percent=50, stop=r_sl, limit=r_tp1)
@@ -407,14 +407,14 @@ if barstate.isconfirmed
             if entry_mode == "Passive Limit (Recommended)"
                 if new_side == 1
                     strategy.entry("FVG_L", strategy.long, qty=order_qty, limit=eff_lim)
-                    if exit_mode == "Full TP2 (Validated Default)"
+                    if exit_mode == "Full TP2 (C2a research default)"
                         strategy.exit("EXIT_L", from_entry="FVG_L", stop=eff_sl, limit=eff_tp2)
                     else
                         strategy.exit("TP1_L", from_entry="FVG_L", qty_percent=50, stop=eff_sl, limit=eff_tp1)
                         strategy.exit("TP2_L", from_entry="FVG_L", qty_percent=50, stop=eff_sl, limit=eff_tp2)
                 else
                     strategy.entry("FVG_S", strategy.short, qty=order_qty, limit=eff_lim)
-                    if exit_mode == "Full TP2 (Validated Default)"
+                    if exit_mode == "Full TP2 (C2a research default)"
                         strategy.exit("EXIT_S", from_entry="FVG_S", stop=eff_sl, limit=eff_tp2)
                     else
                         strategy.exit("TP1_S", from_entry="FVG_S", qty_percent=50, stop=eff_sl, limit=eff_tp1)
