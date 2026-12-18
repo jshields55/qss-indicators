@@ -197,3 +197,10 @@ This is process guidance from creator-reported daily-stock work, not independent
 Static source review found the Python draft port compared the prior close with the prior bar's zone boundary, while Pine compares it with the current boundary. Since the active center/width can change at confirmed HTF updates, that mismatch could alter breakout arming. Updated the Python comparison to mirror Pine literally. This is source alignment only, not runtime parity evidence.
 
 Before the next zone run, decide how a moving active boundary should behave: retain the current draft rule, freeze zone edges until a new pivot is selected, or suppress break detection on a zone-update bar. Then verify the chosen Pine/Python behavior bar by bar before regenerating metrics. The previous zone results are pre-correction. No tests/backtests or TradingView compile/replay were run.
+
+
+## Zone module beginner-readiness gap (2026-12-18)
+
+Static review of the current zone strategy shows it has no risk-based quantity calculation or novice state dashboard. With no explicit order-size arguments, TradingView uses one fixed unit/share/lot/contract per entry; commission is 0%, and unspecified slippage defaults to zero. The omitted margin setting defaults to 100% (1:1). The script only requires the zone timeframe to exceed the chart timeframe; it does not enforce the 5m timeframe used in the research lab or display a plain-language timeframe warning. See the new audit in `README_zone_retest_module.md`.
+
+Before a novice walkthrough, define symbol-specific quantity/risk and minimum-size handling, surface the assumptions and setup/cancel state on chart, name the intended chart timeframe, and configure realistic costs. Compile, render and replay before presenting the module as usable. No Pine logic changed; these defaults are not evidence of profitable or appropriately sized trades.
