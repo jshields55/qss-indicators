@@ -697,3 +697,7 @@ Corrected the local Zone First Session panel to explain when its selected band h
 ## Zone source structural audit · 2026-12-18
 
 Checked the exact Zone First Session source against documented Pine plot and tuple limits and confirmed the source uses one-bar higher-timeframe offsets with lookahead on. The conservative plot-count estimate is 50 of 64 and the requests return 24 of 127 tuple elements. These are static checks. Compilation and chart inspection remain outstanding, and no trading test, replay, alert or order was run. The updated starter archive and portable documentation patch are verified. Details are in [HANDOFF.md](HANDOFF.md).
+
+## Independent zone practice · 2026-12-18
+
+Added a local twelve-example exercise for unfamiliar support and resistance cases, waits, cancellation, expiry, newly available bands, competing matches, pivot timing and candidate versus broker fill. The examples use fictional supplied state. A local check verified classifications and exercised navigation, feedback and summaries in a simplified document model. Browser layout, accessibility and uncoached comprehension remain unverified. The 16-file starter archive and portable patch passed integrity and link checks. No Pine source changed, and no trading test, replay, alert or order was initiated. The incremental patch is in [HANDOFF.md](HANDOFF.md).
