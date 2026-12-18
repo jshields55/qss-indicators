@@ -14,7 +14,7 @@ Use `qss_fvg.pine` for the chart indicator. `qss_fvg_strategy.pine` is a separat
 2. Set the chart to **5 minutes**. The default setup is evaluated on a **1-hour** signal timeframe and processed on the chart timeframe.
 3. Use regular candles while learning. The script calculates with standard OHLC prices even if the chart is displayed as Heikin Ashi, so a smoothed candle can look different from the prices used by the script.
 4. Open Pine Editor, paste or open `qss_fvg.pine`, save it, and add it to the chart.
-5. Keep the default C2a settings for a first look. Hover or tap the setting labels to read the new explanations before changing anything. A changed setting creates a custom configuration; the baseline research does not automatically apply to it.
+5. Keep the default C2a settings for a first look. Hover or tap the setting labels to read the new explanations before changing anything. Changing a signal rule, timeframe, entry, stop, target, or volume filter changes the banner to CUSTOM; baseline research may not apply. Display-only changes do not alter the model. Sizing inputs change the quantity estimate and must be checked against your broker.
 6. Read the dashboard before acting. If volume is unavailable, the default fail-closed filter pauses new setups. A market feed can report different volume from another broker, especially for CFDs and other markets where volume is tick-based.
 7. Use replay or paper observation first. Confirm the chart symbol, timeframe, price feed, volume, contract value, multiplier, minimum unit, and order increment before relying on any size estimate.
 
