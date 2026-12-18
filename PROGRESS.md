@@ -609,3 +609,7 @@ Created separate zone and C2a first-use drafts that show selected chart and inpu
 ## C2a execution reference · 2026-12-18
 
 Created separate indicator, Strategy Tester and Python price-event reference drafts for passive limits and full TP2 on standard 5-minute charts with a 1-hour source. The indicator keeps planned brackets and uses an assumed OHLC path. The Python resolver is standalone and has not been integrated into the research lab. Sizing, margin, marketable submissions and equal-distance paths remain unresolved comparison cases. The Strategy Tester has zero-cost diagnostic defaults. No compilation, replay, comparison or performance test was performed. Reclaim and partial exits need separate contracts. The guide, Python source and Pine patches are in [HANDOFF.md](HANDOFF.md).
+
+## C2a lab adapter draft · 2026-12-18
+
+Created a separate Python adapter for the existing lab data packs. It reconstructs the chart draft's hourly signal conditions, maps completed source bars to 5-minute chart bars and uses the previously documented execution reference. Receipts include skipped, pending, expired, invalidated, replaced and modeled trade outcomes. The adapter preserves the original lab and Pine scripts. The original lab's warmup, range initialization and fill-based stops can differ from the reference. The adapter omits costs, sizing and margin. It has not been run or compared with TradingView, and no performance or parity conclusion follows. The adapter and its guide are in [HANDOFF.md](HANDOFF.md).
