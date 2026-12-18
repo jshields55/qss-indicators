@@ -336,3 +336,18 @@ The same library contains closer conceptual relatives, but none is the same impl
 
 The screen's only after-fee replay is long-only, uses Bybit crypto spot, and is not an independent rerun of these models in TradingView. These examples do not establish how the same ideas perform on QSS's CFD/FX feeds or on 5-minute execution. They reinforce two specific decisions: leave QSS's already-tested zone-retest module separate unless a new hypothesis is formally specified, and report execution timeframe, trade count, costs, and side tested beside each result.
 
+
+
+## Follow-up source audit: TradingView publication quality and novice accessibility
+
+TradingView's current official publication guidance is useful as an external product-quality checklist, but it is a moderation/publication standard, not evidence that an indicator is profitable. Its strategy rules call for realistic market-matched parameters, enabled or clearly justified commission, at least 100 trades (with more expected on shorter timeframes), adequate capital use, no repainting/performance manipulation, and a clear match between the strategy's stated purpose and outcomes. The general script rules ask authors to explain what a script does, how to use it, why it is original, and its limitations in a self-contained description. They also caution against purposeless indicator mashups, misleading performance claims, non-standard chart signal scripts, and lookahead bias. See [Strategy publishing rules](https://www.tradingview.com/support/solutions/43000764681-strategy-publishing-rules/) and [Script publishing rules](https://www.tradingview.com/support/solutions/43000590599-script-publishing-rules/).
+
+### Implications for QSS
+
+- Treat the 100-trade requirement as a minimum publication criterion, not proof of statistical reliability. A short-timeframe result can need substantially more observations, and sample count does not correct for repeated parameter searches, correlated trades, regime concentration, or poor execution assumptions.
+- For each module, write down its job in one plain sentence and define which displayed element, filter, alert, or order behavior serves that job. Keep zone retest, FVG, and any future filters separate unless an independently tested experiment shows a specific useful contribution.
+- A beginner-facing guide and eventual TradingView description must be self-contained: state the setup, confirmation time, invalidation/expiry, simulated entry/exit assumptions, chart/timeframe expectations, risk-size assumptions, alert meaning, known limitations, and evidence scope without making the reader infer them from code.
+- Before considering public release, check standard OHLC behavior, repaint/lookahead, actual costs and margin assumptions, trade count and timeframe context, defaults matching the report, chart clarity, and honest performance language. Moderation acceptance or public popularity would still not certify future returns.
+- Current status: QSS is a research draft and has not been checked against these rules through TradingView publication review. Existing gaps remain compile/replay, event/price parity, execution assumptions, alert lifecycle, beginner comprehension, and paper-forward reconciliation.
+
+This is a documentation/research addition only. No Pine logic, settings, or performance results changed; no TradingView run or test was performed.
