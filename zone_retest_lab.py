@@ -152,8 +152,8 @@ def run_pine_draft_signals(
         if wait_s and ((i - s_brk_bar) > retest_bars or C[i] > flip_res_top):
             wait_s = False
 
-        bull_rt = use_rt and wait_l and (L[i] <= flip_sup_top and H[i] >= flip_sup_bot) and C[i] > flip_sup_top and C[i] > O[i]
-        bear_rt = use_rt and wait_s and (H[i] >= flip_res_bot and L[i] <= flip_res_top) and C[i] < flip_res_bot and C[i] < O[i]
+        bull_rt = use_rt and wait_l and i > l_brk_bar and (L[i] <= flip_sup_top and H[i] >= flip_sup_bot) and C[i] > flip_sup_top and C[i] > O[i]
+        bear_rt = use_rt and wait_s and i > s_brk_bar and (H[i] >= flip_res_bot and L[i] <= flip_res_top) and C[i] < flip_res_bot and C[i] < O[i]
 
         lsig = bull_zr or bull_rt
         ssig = bear_zr or bear_rt
