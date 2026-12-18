@@ -34,6 +34,19 @@ Use these chart labels as a sequence:
 4. **Modeled fill:** The indicator's chart-price rules count an entry. It is still not a broker fill.
 5. **Stop / TP1 / TP2:** The model's exit reference levels. TP1 is informational in the C2a default; TP2 is the main target. These levels do not cap the loss or guarantee an exit price.
 
+### The basic state path
+
+```mermaid
+flowchart LR
+    A[No active setup] -->|confirmed setup checks pass| B[Setup waiting]
+    B -->|entry condition happens| C[Modeled fill<br/>not a broker order]
+    B -->|cancelled or expired first| A
+    C -->|stop or main target reached| D[Model ended]
+    D -->|next scan| A
+```
+
+This is a simplified map of the dashboard labels. The detailed rules below explain the exact cancellation, fill, and candle-priority assumptions.
+
 If the chart shows no setup, read **What is happening?** and **Next condition** in the dashboard. The latest confirmed signal-timeframe checks now show whether the up/down gap reaches its minimum, whether the middle candle has the required green/red direction, and whether the RVOL check passes, is below its minimum, is turned off, or is unavailable. This is a diagnostic of the latest completed candle, not a prediction; all enabled checks must pass for a setup. Do not change settings just to make a marker appear.
 
 After completing **First chart setup** below, rehearse at least one complete example using the no-order Bar Replay routine. Create alerts only after this practice; an alert is only a notification and does not place or manage an order.
