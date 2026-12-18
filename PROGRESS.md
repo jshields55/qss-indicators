@@ -6,6 +6,10 @@
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## Latest Zone Linked Band proposal
+
+A local draft connects the panel’s band to a dashed outline and shows the band role and source confirmation time. Frozen waits retain their original band. The decision block remains unchanged after removing display-only assignments. Seven fictional preview cases and local static checks passed. The draft is uncompiled and uninspected in TradingView. No strategy, replay, alert, order or performance test was run. See HANDOFF.md for the portable patch and review plan.
+
 ## Latest Zone Compact chart review
 
 The exact Zone Compact draft compiled and displayed on a temporary FX:SPX500 (FXCM) regular five-minute chart, with the default four-hour source. Compact and Detail were viewed at bottom-right/Normal and top-right/Large. The larger top-right panel overlapped chart content. The closed-market last bar showed no candidate; historical L/S marks were visible. The temporary tab was closed without saving and autosave was restored. A fresh QSS tab initially showed the older Zone Ref while the original tab showed its existing studies; the persisted layout state and cause were not established. No manual save, publish, alert, replay, strategy run, order or performance test was initiated. Live behavior, parity, accessibility, beginner comprehension and profitability remain unverified. See HANDOFF.md for the documentation patch.
