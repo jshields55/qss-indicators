@@ -38,6 +38,7 @@
 - Symlink dependency removed across all scripts; `qss_backtest.py` resolves all 9 markets + VIX directly under `data/` and enforces strict `TRAIN` (`2024-01-01`..`2025-12-31` UTC) vs `HOLDOUT` (`2026-01-01+` UTC) isolation.
 - Fixed FX `clip(lower=0.01)` bug on `atr_s` and `rng` (`EPS = 1e-9`), enabling accurate `GBPUSD` and `USDJPY` evaluation.
 - Completed Phases 1–4 on TRAIN (`2024-2025`), Phase 5 frozen 2026 Holdout validation (`holdout_eval.py`), Pine v6 `qss_fvg.pine` / `qss_fvg_strategy.pine` ports, Phase 6 (`m5_mtf_c2a_lab.py` + `m5_patterns_lab.py`), and Phase 7 (`zone_retest_lab.py` evaluating `zone_retest_module.pine`) strictly on TRAIN (`2024-2025`; 2026 holdout untouched for Phases 6–7), all independently verified.
+- **Beginner practice path:** START_HERE.md now contains a no-order Bar Replay walkthrough and a per-example log. It explicitly separates historical candle observation from server-side alerts and live-data paper/broker orders. No replay, compile, or novice comprehension review has been performed.
 - **C2a historical evidence (qualified):** The previously reported Phase 5 frozen 2026 holdout showed pooled ALL9 net `+0.1263 R` at 1x / `+0.0882 R` at 2x for its preregistered candidate and assumptions. This does not establish future profitability, does not validate the current uncompiled Pine port, and does not validate later Phase 6–7 candidates. Pine compile/replay and parity are pending. The 5m zone-retest module remains a separate research scaffold.
 
 ---
@@ -59,6 +60,7 @@
 - [ ] Compile both Pine scripts in TradingView; replay confirmed HTF setup, pending/fill, better-price gap fill, invalidation/expiry, fill-bar stop/target, same-bar stop+target, and alerts.
 - [ ] Compare event timestamps, fill prices, stop/target levels, and per-trade R bar by bar against Python on matching feed/data. Document every mismatch; do not interpret Strategy Tester P&L until assumptions and event semantics match.
 - [ ] Render the dashboard at typical chart sizes and check the new gap-size diagnostic text; after code parity, conduct the first-use novice comprehension review.
+- [ ] Use the new no-order Bar Replay checklist in START_HERE.md for a novice walkthrough after compile/render; record state comprehension, OHLC ambiguities, and questions without treating replay as alert-delivery or broker-fill validation.
 - [ ] Verify USD and non-USD position sizing against TradingView's currency conversion, then confirm point value, broker multiplier, minimum, and increment for target feeds.
 - [ ] Paper-forward one frozen script/settings revision and reconcile alerts/model events; define a pause condition before any automation discussion.
 
@@ -517,3 +519,11 @@
 - Replaced the indicator's bare win-rate number with “Historical simulation only; Pine/Python parity and live results unverified.” Strategy Tester dashboard now labels “Simulated trades” and “Simulated Net P&L.” Detailed historical results remain in the guide/research docs with scope caveats.
 - Updated START_HERE, handoff, and TRADINGVIEW_AI_RESEARCH.md with the evidence ladder and source limitations. No strategy rules or metrics changed.
 - No Pine compile/render, Strategy Tester run, alert check, or live/paper record was generated. Current dashboard text and runtime remain unverified.
+
+
+## Update 2026-12-17 (beginner Bar Replay practice path)
+
+- Added a guided, no-order Bar Replay routine to START_HERE.md: select the exact feed and intended 5m chart; choose a historical start; advance one candle at a time; record setup states and levels; include non-signals/cancellations/losses; stop at the terminal state; and return to real-time data afterward.
+- Added an observation log template for timestamp, exchange:symbol, chart/signal timeframe, starting state, event candle, outcome, and ambiguity.
+- Clarified TradingView's replay boundary: new server-side alerts cannot be created in replay, while paper/broker orders use real-time data. Replay practice is not evidence of alert delivery or broker fills. Source: [TradingView Bar Replay guide](https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/).
+- Documentation only. No compile, replay, order simulation, test, or novice comprehension review was run. Next product gate remains runtime validation and then a first-use walkthrough with observations recorded.
