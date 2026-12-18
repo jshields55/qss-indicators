@@ -232,3 +232,9 @@
 - Static source review found the Strategy Tester reclaim path calculates its stop/targets from the signal-bar close but submits a market entry that can fill at the following bar's open under `process_orders_on_close=false`.
 - Added a warning to the Strategy Tester input tooltip and START_HERE.md; no strategy calculations were changed. Passive Limit remains the intended C2a research default.
 - Before relying on this optional reclaim mode, define execution semantics and align protective levels with actual simulated fill, then replay/compare entry, stop, target, and same-bar behavior. No compile/replay/tests run.
+
+
+## Update 2026-12-17 (Under-minimum risk-size handling)
+- Changed Strategy Tester default to skip a setup when risk-based quantity rounds below configured broker minimum; previously it forced the minimum by default, which could exceed the intended risk budget.
+- Added an explanatory tooltip, a visible `SKIP: below configured minimum size` dashboard event, and START_HERE.md guidance.
+- This changes eligible trades and may change results; signal criteria are unchanged. No compile/replay/tests run; verify the new behavior and broker-specific size inputs before using results.
