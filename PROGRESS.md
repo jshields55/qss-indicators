@@ -485,3 +485,10 @@ The immediate next step is TradingView compile/render of `qss_fvg.pine` and `qss
 - Michael Automates' transcript demonstrates using chart-marked examples to create a candidate rule, then editing after inspecting losses. It treats multi-crypto transfer as a basic overfit check; it reports very large drawdowns, does not disclose cost assumptions in the transcript/description, and asserts no repainting without demonstrating a replay/reload test in this video.
 - Proposed QSS improvement: add deterministic, hand-calculable planted-edge cases to the Python research harness (fees, next-bar timing, exit precedence, gaps, empty/no-trade inputs) before trusting research metrics. This has not been implemented or run.
 - No Pine logic or performance result changed. C2a still needs its separately approved TradingView compile/render, replay, and parity gate.
+
+
+## C2a dashboard display draft
+
+Prepared a separate local review copy of the C2a indicator from blob `0e97c398a4d33ce88e453f4d4fbd02f962cd8d80`. It labels the selected RVOL averaging length and whether the value is the higher of two readings, explains disabled or unavailable volume, and distinguishes the last model outcome from the current idle state. It uses the distinct title **QSS FVG C2a [Display Draft]**. The patch is recorded in [HANDOFF.md](HANDOFF.md) for use across chats.
+
+The repository's Pine source is unchanged. The draft has not been compiled or viewed in TradingView, and long text may wrap. No performance result changed. The existing C2a compile and replay approval request remains separate from any future submission of this draft.
