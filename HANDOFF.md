@@ -124,3 +124,8 @@ Regulator/investor-education sources reinforce that simulated returns should be 
 ## Documented model-family addition (2026-12-18)
 
 The research report now contrasts retail AI-indicator mechanics with academic time-series momentum/trend-following studies across futures. These show how a simple signal can be evaluated as a system with stated market universe, multi-month horizon, portfolio diversification, volatility sizing, transaction costs, and risk targeting. They are hypothetical historical studies—not live audited results and not evidence for QSS's intraday C2a rules. Key QSS lesson: measure expectancy and portfolio risk alongside win rate; a single-symbol chart tool does not measure correlated account exposure. No new signal/filter is recommended from this literature review. See TRADINGVIEW_AI_RESEARCH.md.
+
+
+## Beginner-quality roadmap (2026-12-18)
+
+See [QUALITY_GAP_MATRIX.md](QUALITY_GAP_MATRIX.md) for the prioritized mapping from existing evidence to missing quality gates. The central gap is verified behavioral consistency: the C2a indicator, Strategy Tester, and Python evidence still do not share a replay-confirmed event/fill/risk definition. The next step is to resolve `EXECUTION_CONTRACT_DRAFT.md`, then compile/replay the scripts and reconcile trades before expanding signal scope. Beginner onboarding exists in `START_HERE.md` and `QSS_REFERENCE.md`, but has not been observed with a novice. The broad AI/model review produced no independently verified model to add; keep the zone-retest scaffold separate, and do not call the deterministic C2a system AI-powered or profitable.
