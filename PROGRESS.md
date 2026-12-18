@@ -147,3 +147,9 @@
 - Updated HANDOFF.md with exact code-grounded changes, the unverified UI/compile boundary, and the next verification sequence.
 - No tests were run and Pine was not compiled/rendered in TradingView. Next concrete work: compile and inspect dashboard size/wording on the intended 5m chart, replay each state, then add compatibility guidance and verify Pine/Python/alerts/sizing before any beginner-ready claim.
 - Main commits: qss_fvg.pine 541f7b5 / ea2e96e / c471974 / 2d4b545; START_HERE.md f7bbfaa; handoff 4a60d63.
+
+
+## Update 2026-12-17 (Timeframe clarity)
+- Added readable minute/hour/day labels and a dashboard warning when the chart/signal timeframe pair differs from the C2a defaults (5m chart, 1h signal). The warning keeps the actual timeframes visible and says the baseline may not apply; it does not prevent execution.
+- Updated START_HERE.md and HANDOFF.md to describe the warning and its limits.
+- Still pending: Pine compile/render, state replay, price/alert parity, and symbol/feed-specific sizing checks. No tests run.
