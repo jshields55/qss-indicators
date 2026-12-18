@@ -403,3 +403,11 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Static comparison found the Python zone state-machine port skipped every bar unless both support and resistance pivot/ATR series existed. Pine evaluates each side separately and continues pending expiry/invalidation logic regardless of whether the opposite active zone exists.
 - Updated run_pine_draft_signals to evaluate support and resistance independently and continue pending-state checks on all bars. Removed the exact bar-by-bar claim from its docstring; runtime parity remains unproven.
 - The correction changes candidate events, so all previous zone metrics remain stale. No tests, compile, replay, or backtest were run. Next gate is the unsaved TradingView compile/replay request (awaiting permission to send the source to TradingView), then same-data event reconciliation.
+
+
+## Update 2026-12-18 (zone draft pasted; TradingView login required)
+
+- With the user's approval, pasted the current `zone_retest_module.pine` revision into a fresh, unsaved TradingView Pine Editor on standard 5-minute BATS:AAPL candles.
+- Clicking **Add to chart** opened a login prompt before a compile result was shown. This is an access blocker; compile outcome remains unknown, and it is not a compiler error.
+- No script save, publish, or chart-layout save was performed. The temporary editor is available to resume after sign-in.
+- Next: complete sign-in in that temporary session, compile without saving/publishing, record the exact result, then inspect render and reconcile boundary events against Python. A successful compile alone will not establish parity or performance.
