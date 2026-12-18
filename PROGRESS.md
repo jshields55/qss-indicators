@@ -299,3 +299,10 @@
 - Added a measurable six-gate acceptance table to `TRADINGVIEW_AI_RESEARCH.md`: Pine behavior, Python parity, simulation assumptions, evidence integrity, novice comprehension, and paper-forward reconciliation.
 - Marked current evidence honestly: compile/replay and parity pending; visual fit/comprehension and paper reconciliation not verified.
 - No code or backtest results changed; no tests were run.
+
+
+
+## Static Pine label correction — 2026-12-17
+- Source review found both dashboard scripts exposed a configurable signal timeframe while hard-coding the risk/volume row labels to “1h.” Changed those display strings to use a timeframe label derived from `signal_tf`.
+- The indicator already had the label helper; the Strategy Tester copy now uses the same display formatting. Signal rules, values, orders, and sizing calculations are unchanged.
+- This is a static display correction only. Pine compilation and TradingView layout review are still required.
