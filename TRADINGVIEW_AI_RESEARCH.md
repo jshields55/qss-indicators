@@ -1093,3 +1093,12 @@ The transcript says the creator's after-the-fact grouping of exits into “sell 
 These additions strengthen the existing testing workflow. They do not change the C2a or zone-retest rules, and they do not establish profitability.
 
 Sources: [Algovibes indicator-study listing and data/method description](https://www.youtube.com/watch?v=KsymcEPU7hQ); [Algovibes exit-study listing](https://www.youtube.com/watch?v=0RRXFUA-72M); [public exit-study transcript mirror](https://sozai.app/transcript/tested-152-exit-strategies-17768-stocks/). The video-description evidence is limited to the listing; reported exit-study details are transcript-derived and creator-reported, not independently replicated.
+
+
+## Zone retest lab parity audit: moving boundary (2026-12-18)
+
+A source-level comparison found one concrete mismatch in the claimed Pine port. Pine defines an upside break as `close > resistanceTop and close[1] <= resistanceTop`; the right-hand `resistanceTop` is the current bar's series value. The downside expression similarly compares the previous close with the current `supportBottom`. The Python port had instead computed the previous bar's zone boundary and compared against that. This can change retest arming when source ATR or the latest confirmed pivot moves the active band.
+
+Updated `zone_retest_lab.py` so the current-boundary comparison matches the current Pine code literally. This repairs one static code-to-code discrepancy only; it is not a TradingView/Python replay result. It does not resolve whether a moving resistance/support boundary is the intended trading rule. Before collecting new metrics, choose whether to preserve the draft behavior, freeze zone edges until a replacement pivot is confirmed, or suppress breakout detection on a zone-update bar; document the same rule in both implementations. Earlier zone lab metrics remain pre-correction and must not be cited as performance evidence.
+
+No Pine behavior, signal hypothesis, or backtest result changed in this edit. The zone module still needs compile/replay, event-by-event parity, and corrected-version evaluation with matched baselines and a valid placebo.
