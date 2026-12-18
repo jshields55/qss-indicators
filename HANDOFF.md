@@ -33,7 +33,8 @@ Bar Magnifier is not a required validation dependency; the user previously recor
 - `QSS_REFERENCE.md`: full user guide.
 - `BACKTEST_RUN_TEMPLATE.md`: per-run assumptions, evidence, results, and selection-history record.
 - `TRADINGVIEW_AI_RESEARCH.md`: selected video/tutorial/model research, source limitations, and release gates.
-- `PROGRESS.md`: current state and chronological log.
+- `PROGRESS.md`: concise current state and next steps.
+- `PROGRESS_ARCHIVE.md`: preserved chronological experiment/progress history.
 - `HANDOFF_ARCHIVE.md`: preserved former long-form handoff; historical use only.
 - `qss_fvg.pine`, `qss_fvg_strategy.pine`: primary indicator and separate Strategy Tester draft.
 - `zone_retest_module.pine`, `README_zone_retest_module.md`: separate five-minute zone-retest scaffold and documentation.
