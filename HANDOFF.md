@@ -1505,3 +1505,616 @@ The reference uses a volume oscillator, while the QSS zone draft uses price and 
 
 No Pine source was submitted to TradingView for this comparison. No new backtest, order, or broker action was performed. The public reference's code was reviewed from the displayed source panel and the walkthrough from its transcript. The proposed multi-level display and volume comparison are design ideas, and their usefulness remains unverified.
 ```
+
+
+## Zone context study draft · 2026-12-18
+
+A separate local guided-study variant adds optional gray reference bands for up to two older confirmed high and low pivots per side. The latest colored bands and frozen retest band remain the only inputs to the existing candidate rules. Older references never trigger candidates or alerts. Labels expose the source confirmation time. Overlapping bands are suppressed by recency, with documented limitations. The original, guided study and paired strategy are unchanged. This variant is uncompiled and unreviewed in TradingView. No performance tests or orders were run. The prior request for the two existing drafts does not cover uploading this new variant.
+
+The following files reconstruct the variant from the guided study. Place the Pine and README in outputs/ and the builder in work/.
+
+### Reconstruct qss_zone_context_study_draft.pine
+
+```pine
+//@version=6
+indicator("QSS Zone Retest [Context Study Draft]", shorttitle="Zone Context", overlay=true, max_labels_count=20)
+
+// Educational candidate study. This script does not submit or simulate orders.
+// Derived from zone_retest_module.pine, blob 2a0728db2ae9bbbb152b9c9f6879cdb392d717f0.
+// Derived from the guided study without changing its candidate rules.
+// See README_qss_zone_context_study.md for differences and limitations.
+
+string zoneTf = input.timeframe("240", "Zone source timeframe", group="Zones")
+int pivotLeft = input.int(3, "Pivot bars left", minval=1, group="Zones")
+int pivotRight = input.int(3, "Pivot confirmation bars right", minval=1, group="Zones", tooltip="A pivot becomes known only after these source bars close.")
+int atrLength = input.int(14, "ATR length", minval=1, group="Zones")
+float zoneAtrWidth = input.float(0.20, "Zone half-width (source ATR)", minval=0.01, step=0.01, group="Zones")
+int retestBars = input.int(20, "Maximum chart bars to wait", minval=1, group="Patterns")
+int stopLookback = input.int(5, "Stop swing lookback", minval=1, group="Preview levels")
+float stopAtrPad = input.float(0.10, "Stop padding (chart ATR)", minval=0.0, step=0.01, group="Preview levels")
+float targetR = input.float(2.0, "Target multiple of stop distance", minval=0.25, step=0.25, group="Preview levels")
+bool useRejections = input.bool(true, "Enable zone rejection candidates", group="Patterns")
+bool useBreakRetest = input.bool(true, "Enable break and retest candidates", group="Patterns")
+bool showZones = input.bool(true, "Show zone bands", group="Display")
+bool showMarkers = input.bool(true, "Show candidate markers", group="Display")
+bool showPanel = input.bool(true, "Show guided panel", group="Display")
+int olderPerSide = input.int(1, "Older pivots per side", minval=0, maxval=2, group="Context only", tooltip="Older bands are reference only. They never trigger a candidate.")
+bool showContextLabels = input.bool(true, "Label older bands", group="Context only")
+
+// Each pivot's band uses the ATR from its own pivot bar. The one-bar offset
+// exposes completed source-timeframe values when used with lookahead_on.
+f_latestLevels() =>
+    float ph = ta.pivothigh(high, pivotLeft, pivotRight)
+    float pl = ta.pivotlow(low, pivotLeft, pivotRight)
+    float srcAtr = ta.atr(atrLength)
+    float hi = ta.valuewhen(not na(ph), ph, 0)
+    float lo = ta.valuewhen(not na(pl), pl, 0)
+    float hiAtr = ta.valuewhen(not na(ph), srcAtr[pivotRight], 0)
+    float loAtr = ta.valuewhen(not na(pl), srcAtr[pivotRight], 0)
+    int hiTime = ta.valuewhen(not na(ph), time[pivotRight], 0)
+    int loTime = ta.valuewhen(not na(pl), time[pivotRight], 0)
+    [hi[1], hiAtr[1], hiTime[1], lo[1], loAtr[1], loTime[1]]
+
+[swingHigh, swingHighAtr, swingHighTime, swingLow, swingLowAtr, swingLowTime] = request.security(
+     syminfo.tickerid, zoneTf, f_latestLevels(),
+     gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+
+if timeframe.in_seconds() >= timeframe.in_seconds(zoneTf)
+    runtime.error("Choose a zone source timeframe higher than the chart timeframe.")
+
+// Older confirmed pivots provide chart context only. They do not feed the
+// rejection, break, retest, preview or alert conditions below.
+f_olderLevels() =>
+    float ph = ta.pivothigh(high, pivotLeft, pivotRight)
+    float pl = ta.pivotlow(low, pivotLeft, pivotRight)
+    float a = ta.atr(atrLength)
+    float h1 = ta.valuewhen(not na(ph), ph, 1)
+    float h2 = ta.valuewhen(not na(ph), ph, 2)
+    float l1 = ta.valuewhen(not na(pl), pl, 1)
+    float l2 = ta.valuewhen(not na(pl), pl, 2)
+    float ha1 = ta.valuewhen(not na(ph), a[pivotRight], 1)
+    float ha2 = ta.valuewhen(not na(ph), a[pivotRight], 2)
+    float la1 = ta.valuewhen(not na(pl), a[pivotRight], 1)
+    float la2 = ta.valuewhen(not na(pl), a[pivotRight], 2)
+    int ht1 = ta.valuewhen(not na(ph), time[pivotRight], 1)
+    int ht2 = ta.valuewhen(not na(ph), time[pivotRight], 2)
+    int lt1 = ta.valuewhen(not na(pl), time[pivotRight], 1)
+    int lt2 = ta.valuewhen(not na(pl), time[pivotRight], 2)
+    int hc1 = ta.valuewhen(not na(ph), time_close, 1)
+    int hc2 = ta.valuewhen(not na(ph), time_close, 2)
+    int lc1 = ta.valuewhen(not na(pl), time_close, 1)
+    int lc2 = ta.valuewhen(not na(pl), time_close, 2)
+    [h1[1], ha1[1], ht1[1], hc1[1], h2[1], ha2[1], ht2[1], hc2[1], l1[1], la1[1], lt1[1], lc1[1], l2[1], la2[1], lt2[1], lc2[1]]
+
+[oldH1, oldHA1, oldHT1, oldHC1, oldH2, oldHA2, oldHT2, oldHC2, oldL1, oldLA1, oldLT1, oldLC1, oldL2, oldLA2, oldLT2, oldLC2] = request.security(
+     syminfo.tickerid, zoneTf, f_olderLevels(),
+     gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+
+// The guided study pauses candidates on synthetic-price charts.
+bool usableChart = chart.is_standard
+float resistanceTop = swingHigh + swingHighAtr * zoneAtrWidth
+float resistanceBottom = swingHigh - swingHighAtr * zoneAtrWidth
+float supportTop = swingLow + swingLowAtr * zoneAtrWidth
+float supportBottom = swingLow - swingLowAtr * zoneAtrWidth
+bool newResistance = not na(swingHighTime) and (na(swingHighTime[1]) or swingHighTime != swingHighTime[1])
+bool newSupport = not na(swingLowTime) and (na(swingLowTime[1]) or swingLowTime != swingLowTime[1])
+float chartAtr = ta.atr(atrLength)
+
+bool inSupport = not na(supportBottom) and low <= supportTop and high >= supportBottom
+bool inResistance = not na(resistanceBottom) and high >= resistanceBottom and low <= resistanceTop
+bool bullRejection = usableChart and barstate.isconfirmed and useRejections and inSupport and close > supportTop and close > open
+bool bearRejection = usableChart and barstate.isconfirmed and useRejections and inResistance and close < resistanceBottom and close < open
+
+var bool waitLong = false
+var bool waitShort = false
+var int longBreakBar = na
+var int shortBreakBar = na
+var float flippedSupportBottom = na
+var float flippedSupportTop = na
+var float flippedResistanceBottom = na
+var float flippedResistanceTop = na
+var string lastTransition = "None recorded"
+var string transitionTime = ""
+var int lastClosedIndex = na
+string transition = ""
+bool retestEnded = false
+
+bool breakUp = usableChart and barstate.isconfirmed and useBreakRetest and not newResistance and not na(resistanceTop) and close > resistanceTop and close[1] <= resistanceTop
+bool breakDown = usableChart and barstate.isconfirmed and useBreakRetest and not newSupport and not na(supportBottom) and close < supportBottom and close[1] >= supportBottom
+
+if usableChart and barstate.isconfirmed
+    if breakUp
+        waitLong := true
+        longBreakBar := bar_index
+        flippedSupportBottom := resistanceBottom
+        flippedSupportTop := resistanceTop
+        waitShort := false
+        transition := "Long break armed a retest"
+    if breakDown
+        waitShort := true
+        shortBreakBar := bar_index
+        flippedResistanceBottom := supportBottom
+        flippedResistanceTop := supportTop
+        waitLong := false
+        transition := "Short break armed a retest"
+    if waitLong and (bar_index - longBreakBar > retestBars or close < flippedSupportBottom)
+        transition := bar_index - longBreakBar > retestBars ? "Long retest expired" : "Long retest cancelled below band"
+        retestEnded := true
+        waitLong := false
+    if waitShort and (bar_index - shortBreakBar > retestBars or close > flippedResistanceTop)
+        transition := bar_index - shortBreakBar > retestBars ? "Short retest expired" : "Short retest cancelled above band"
+        retestEnded := true
+        waitShort := false
+
+bool longTouch = waitLong and bar_index > longBreakBar and low <= flippedSupportTop and high >= flippedSupportBottom
+bool shortTouch = waitShort and bar_index > shortBreakBar and high >= flippedResistanceBottom and low <= flippedResistanceTop
+bool bullRetest = usableChart and barstate.isconfirmed and useBreakRetest and longTouch and close > flippedSupportTop and close > open
+bool bearRetest = usableChart and barstate.isconfirmed and useBreakRetest and shortTouch and close < flippedResistanceBottom and close < open
+bool longPattern = bullRejection or bullRetest
+bool shortPattern = bearRejection or bearRetest
+
+// These are previews based on the signal close. Position size and actual
+// execution are outside this study. No position-availability check is made.
+float longStop = ta.lowest(low, stopLookback) - chartAtr * stopAtrPad
+float shortStop = ta.highest(high, stopLookback) + chartAtr * stopAtrPad
+float longRisk = close - longStop
+float shortRisk = shortStop - close
+bool longCandidate = longPattern and not shortPattern and not na(longRisk) and longRisk > syminfo.mintick
+bool shortCandidate = shortPattern and not longPattern and not na(shortRisk) and shortRisk > syminfo.mintick
+bool conflict = longPattern and shortPattern
+
+var string lastKind = "None recorded"
+var string lastTime = ""
+var float lastEntry = na
+var float lastStop = na
+var float lastTarget = na
+var string currentState = "Waiting for a confirmed chart bar"
+var string nextCondition = ""
+
+if usableChart and barstate.isconfirmed
+    if longCandidate
+        lastKind := bullRetest ? "Long break retest" : "Long zone rejection"
+        lastTime := str.format_time(time, "yyyy-MM-dd HH:mm", syminfo.timezone)
+        lastEntry := close
+        lastStop := longStop
+        lastTarget := close + longRisk * targetR
+        waitLong := false
+        transition := "Long candidate recorded"
+    if shortCandidate
+        lastKind := bearRetest ? "Short break retest" : "Short zone rejection"
+        lastTime := str.format_time(time, "yyyy-MM-dd HH:mm", syminfo.timezone)
+        lastEntry := close
+        lastStop := shortStop
+        lastTarget := close - shortRisk * targetR
+        waitShort := false
+        transition := "Short candidate recorded"
+    if longCandidate or shortCandidate
+        currentState := "Candidate on last closed bar"
+        nextCondition := "Review the preview levels and pattern. No order was placed."
+    else if conflict
+        currentState := "Both directions detected"
+        nextCondition := "No candidate recorded on this bar."
+    else if longPattern or shortPattern
+        currentState := "Pattern without usable stop distance"
+        nextCondition := "No candidate recorded on this bar."
+    else if retestEnded
+        currentState := "Retest ended without a candidate"
+        nextCondition := transition + ". A new break can start another retest."
+    else if waitLong
+        currentState := "Waiting for long retest"
+        nextCondition := "A later bar must touch the frozen band and close above it."
+    else if waitShort
+        currentState := "Waiting for short retest"
+        nextCondition := "A later bar must touch the frozen band and close below it."
+    else if na(supportBottom) and na(resistanceTop)
+        currentState := "Waiting for confirmed zones"
+        nextCondition := "Pivots need source bars on both sides to confirm."
+    else
+        currentState := "No pending retest"
+        nextCondition := "Watch for a zone rejection or a close through a zone."
+    lastClosedIndex := bar_index
+    if transition != ""
+        lastTransition := transition
+        transitionTime := str.format_time(time, "yyyy-MM-dd HH:mm", syminfo.timezone)
+
+// Suppress an older band if it overlaps an active band. Among older
+// bands, a newer pivot has priority. Equal timestamps favor a high.
+f_overlap(float aLo, float aHi, float bLo, float bHi) =>
+    not na(aLo) and not na(aHi) and not na(bLo) and not na(bHi) and aLo <= bHi and bLo <= aHi
+
+f_blocked(float lo, float hi, int pivotTime, int rank, bool eligible, float otherLo, float otherHi, int otherTime, int otherRank) =>
+    eligible and (otherTime > pivotTime or (otherTime == pivotTime and otherRank < rank)) and f_overlap(lo, hi, otherLo, otherHi)
+
+float h1Lo = oldH1 - oldHA1 * zoneAtrWidth
+float h1Hi = oldH1 + oldHA1 * zoneAtrWidth
+float h2Lo = oldH2 - oldHA2 * zoneAtrWidth
+float h2Hi = oldH2 + oldHA2 * zoneAtrWidth
+float l1Lo = oldL1 - oldLA1 * zoneAtrWidth
+float l1Hi = oldL1 + oldLA1 * zoneAtrWidth
+float l2Lo = oldL2 - oldLA2 * zoneAtrWidth
+float l2Hi = oldL2 + oldLA2 * zoneAtrWidth
+bool h1Eligible = olderPerSide >= 1 and not na(oldHT1) and not na(h1Lo) and not f_overlap(h1Lo, h1Hi, supportBottom, supportTop) and not f_overlap(h1Lo, h1Hi, resistanceBottom, resistanceTop)
+bool h2Eligible = olderPerSide >= 2 and not na(oldHT2) and not na(h2Lo) and not f_overlap(h2Lo, h2Hi, supportBottom, supportTop) and not f_overlap(h2Lo, h2Hi, resistanceBottom, resistanceTop)
+bool l1Eligible = olderPerSide >= 1 and not na(oldLT1) and not na(l1Lo) and not f_overlap(l1Lo, l1Hi, supportBottom, supportTop) and not f_overlap(l1Lo, l1Hi, resistanceBottom, resistanceTop)
+bool l2Eligible = olderPerSide >= 2 and not na(oldLT2) and not na(l2Lo) and not f_overlap(l2Lo, l2Hi, supportBottom, supportTop) and not f_overlap(l2Lo, l2Hi, resistanceBottom, resistanceTop)
+bool h1Visible = h1Eligible and not f_blocked(h1Lo, h1Hi, oldHT1, 0, h2Eligible, h2Lo, h2Hi, oldHT2, 1) and not f_blocked(h1Lo, h1Hi, oldHT1, 0, l1Eligible, l1Lo, l1Hi, oldLT1, 2) and not f_blocked(h1Lo, h1Hi, oldHT1, 0, l2Eligible, l2Lo, l2Hi, oldLT2, 3)
+bool h2Visible = h2Eligible and not f_blocked(h2Lo, h2Hi, oldHT2, 1, h1Eligible, h1Lo, h1Hi, oldHT1, 0) and not f_blocked(h2Lo, h2Hi, oldHT2, 1, l1Eligible, l1Lo, l1Hi, oldLT1, 2) and not f_blocked(h2Lo, h2Hi, oldHT2, 1, l2Eligible, l2Lo, l2Hi, oldLT2, 3)
+bool l1Visible = l1Eligible and not f_blocked(l1Lo, l1Hi, oldLT1, 2, h1Eligible, h1Lo, h1Hi, oldHT1, 0) and not f_blocked(l1Lo, l1Hi, oldLT1, 2, h2Eligible, h2Lo, h2Hi, oldHT2, 1) and not f_blocked(l1Lo, l1Hi, oldLT1, 2, l2Eligible, l2Lo, l2Hi, oldLT2, 3)
+bool l2Visible = l2Eligible and not f_blocked(l2Lo, l2Hi, oldLT2, 3, h1Eligible, h1Lo, h1Hi, oldHT1, 0) and not f_blocked(l2Lo, l2Hi, oldLT2, 3, h2Eligible, h2Lo, h2Hi, oldHT2, 1) and not f_blocked(l2Lo, l2Hi, oldLT2, 3, l1Eligible, l1Lo, l1Hi, oldLT1, 2)
+
+color resistanceColor = color.rgb(225, 95, 95)
+color supportColor = color.rgb(55, 170, 120)
+color pendingColor = color.rgb(55, 155, 205)
+bool drawBands = showZones and usableChart
+resTopPlot = plot(drawBands ? resistanceTop : na, "Resistance top", color=color.new(resistanceColor, 20), style=plot.style_linebr)
+resBottomPlot = plot(drawBands ? resistanceBottom : na, "Resistance bottom", color=color.new(resistanceColor, 20), style=plot.style_linebr)
+supTopPlot = plot(drawBands ? supportTop : na, "Support top", color=color.new(supportColor, 20), style=plot.style_linebr)
+supBottomPlot = plot(drawBands ? supportBottom : na, "Support bottom", color=color.new(supportColor, 20), style=plot.style_linebr)
+fill(resTopPlot, resBottomPlot, color=color.new(resistanceColor, 88), title="Resistance band")
+fill(supTopPlot, supBottomPlot, color=color.new(supportColor, 88), title="Support band")
+plot(drawBands and waitLong ? flippedSupportTop : na, "Pending long band top", color=pendingColor, linewidth=2, style=plot.style_linebr)
+plot(drawBands and waitLong ? flippedSupportBottom : na, "Pending long band bottom", color=pendingColor, linewidth=2, style=plot.style_linebr)
+plot(drawBands and waitShort ? flippedResistanceTop : na, "Pending short band top", color=color.orange, linewidth=2, style=plot.style_linebr)
+plot(drawBands and waitShort ? flippedResistanceBottom : na, "Pending short band bottom", color=color.orange, linewidth=2, style=plot.style_linebr)
+
+// Neutral bands are older reference pivots. Plots start when the
+// confirmed source value is available and are never shifted backwards.
+color contextColor = color.rgb(140, 151, 168)
+bool drawH1 = drawBands and h1Visible
+bool drawH2 = drawBands and h2Visible
+bool drawL1 = drawBands and l1Visible
+bool drawL2 = drawBands and l2Visible
+// Leave a gap when a slot changes identity, so unrelated pivots do not join.
+bool plotH1 = drawH1 and not na(oldHT1[1]) and oldHT1 == oldHT1[1]
+bool plotH2 = drawH2 and not na(oldHT2[1]) and oldHT2 == oldHT2[1]
+bool plotL1 = drawL1 and not na(oldLT1[1]) and oldLT1 == oldLT1[1]
+bool plotL2 = drawL2 and not na(oldLT2[1]) and oldLT2 == oldLT2[1]
+ctxH1Top = plot(plotH1 ? h1Hi : na, "Prior high 1 top", color=color.new(contextColor, 45), style=plot.style_linebr)
+ctxH1Bot = plot(plotH1 ? h1Lo : na, "Prior high 1 bottom", color=color.new(contextColor, 45), style=plot.style_linebr)
+ctxH2Top = plot(plotH2 ? h2Hi : na, "Prior high 2 top", color=color.new(contextColor, 45), style=plot.style_linebr)
+ctxH2Bot = plot(plotH2 ? h2Lo : na, "Prior high 2 bottom", color=color.new(contextColor, 45), style=plot.style_linebr)
+ctxL1Top = plot(plotL1 ? l1Hi : na, "Prior low 1 top", color=color.new(contextColor, 45), style=plot.style_linebr)
+ctxL1Bot = plot(plotL1 ? l1Lo : na, "Prior low 1 bottom", color=color.new(contextColor, 45), style=plot.style_linebr)
+ctxL2Top = plot(plotL2 ? l2Hi : na, "Prior low 2 top", color=color.new(contextColor, 45), style=plot.style_linebr)
+ctxL2Bot = plot(plotL2 ? l2Lo : na, "Prior low 2 bottom", color=color.new(contextColor, 45), style=plot.style_linebr)
+fill(ctxH1Top, ctxH1Bot, color=color.new(contextColor, 95), title="Prior high 1 band", fillgaps=false)
+fill(ctxH2Top, ctxH2Bot, color=color.new(contextColor, 95), title="Prior high 2 band", fillgaps=false)
+fill(ctxL1Top, ctxL1Bot, color=color.new(contextColor, 95), title="Prior low 1 band", fillgaps=false)
+fill(ctxL2Top, ctxL2Bot, color=color.new(contextColor, 95), title="Prior low 2 band", fillgaps=false)
+
+plotshape(showMarkers and longCandidate and bullRetest, title="Long retest candidate", style=shape.circle, location=location.belowbar, color=pendingColor, size=size.tiny, text="RT+")
+plotshape(showMarkers and shortCandidate and bearRetest, title="Short retest candidate", style=shape.circle, location=location.abovebar, color=color.orange, size=size.tiny, text="RT-")
+plotshape(showMarkers and longCandidate and not bullRetest, title="Long rejection candidate", style=shape.triangleup, location=location.belowbar, color=supportColor, size=size.tiny, text="ZR+")
+plotshape(showMarkers and shortCandidate and not bearRetest, title="Short rejection candidate", style=shape.triangledown, location=location.abovebar, color=resistanceColor, size=size.tiny, text="ZR-")
+
+f_price(float value) =>
+    na(value) ? "—" : str.tostring(value, format.mintick)
+
+// Compare the last closed chart price with bands from that same bar.
+f_bandPosition(float price, float bottom, float top, string name) =>
+    na(price) or na(bottom) or na(top) ? name + " unavailable" : (price > top ? "above " : price < bottom ? "below " : "inside ") + name
+
+// Last-bar labels identify context bands and the source confirmation time.
+f_contextLabel(label previous, bool visible, float price, string name, int confirmedAt) =>
+    label result = previous
+    if visible and showContextLabels and not na(price) and not na(confirmedAt)
+        string tip = "Reference only · source " + zoneTf + " · confirmed " + str.format_time(confirmedAt, "yyyy-MM-dd HH:mm", syminfo.timezone) + " " + syminfo.timezone
+        if na(result)
+            result := label.new(bar_index + 2, price, name, xloc=xloc.bar_index, style=label.style_label_left, color=color.rgb(70, 79, 94), textcolor=color.white, size=size.tiny, tooltip=tip)
+        else
+            label.set_xy(result, bar_index + 2, price)
+            label.set_text(result, name)
+            label.set_tooltip(result, tip)
+    else
+        if not na(result)
+            label.delete(result)
+            result := na
+    result
+
+var label h1Label = na
+var label h2Label = na
+var label l1Label = na
+var label l2Label = na
+if barstate.islast
+    h1Label := f_contextLabel(h1Label, drawH1, oldH1, "Prior high 1", oldHC1)
+    h2Label := f_contextLabel(h2Label, drawH2, oldH2, "Prior high 2", oldHC2)
+    l1Label := f_contextLabel(l1Label, drawL1, oldL1, "Prior low 1", oldLC1)
+    l2Label := f_contextLabel(l2Label, drawL2, oldL2, "Prior low 2", oldLC2)
+
+float guideClose = barstate.isconfirmed ? close : close[1]
+float guideSupportBottom = barstate.isconfirmed ? supportBottom : supportBottom[1]
+float guideSupportTop = barstate.isconfirmed ? supportTop : supportTop[1]
+float guideResistanceBottom = barstate.isconfirmed ? resistanceBottom : resistanceBottom[1]
+float guideResistanceTop = barstate.isconfirmed ? resistanceTop : resistanceTop[1]
+
+var table panel = table.new(position.top_right, 2, 11, border_width=1, border_color=color.new(color.gray, 55))
+if barstate.islast
+    if showPanel
+        color labelBg = color.rgb(34, 43, 55)
+        color valueBg = color.rgb(19, 27, 37)
+        string stateText = usableChart ? currentState : "Paused on synthetic-price chart"
+        string nextText = usableChart ? nextCondition : "Switch to regular candles to review candidates."
+        string bandText = waitLong ? f_price(flippedSupportBottom) + "–" + f_price(flippedSupportTop) : waitShort ? f_price(flippedResistanceBottom) + "–" + f_price(flippedResistanceTop) : "No pending retest band"
+        if waitLong or waitShort
+            int breakIndex = waitLong ? longBreakBar : shortBreakBar
+            bandText += " · " + str.tostring(lastClosedIndex - breakIndex) + "/" + str.tostring(retestBars) + " bars"
+        string lastText = lastKind + (lastTime == "" ? "" : " · " + lastTime + " " + syminfo.timezone)
+        string transitionText = lastTransition + (transitionTime == "" ? "" : " · " + transitionTime + " " + syminfo.timezone)
+        string levelsText = na(lastEntry) ? "No preview yet" : "Entry " + f_price(lastEntry) + " / stop " + f_price(lastStop) + " / target " + f_price(lastTarget)
+        string contextText = not usableChart ? "Paused on synthetic-price chart" : "Close " + f_price(guideClose) + " · " + f_bandPosition(guideClose, guideSupportBottom, guideSupportTop, "support pivot") + " · " + f_bandPosition(guideClose, guideResistanceBottom, guideResistanceTop, "resistance pivot")
+        table.cell(panel, 0, 0, "QSS Zone Context", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 0, "Study draft · " + timeframe.period + " / source " + zoneTf, bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 0, 1, "Last closed bar", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 1, stateText, bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 2, "What to watch", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 2, nextText, bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 3, "Pending band", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 3, bandText, bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 4, "Last candidate", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 4, lastText, bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 5, "Last preview", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 5, levelsText, bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 6, "Last transition", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 6, transitionText, bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 7, "Close vs pivot bands", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 7, contextText, bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 8, "Markers", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 8, "ZR = rejection · RT = break retest · + long / − short", bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 9, "Study only", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 9, "No orders. Preview uses the candidate close.", bgcolor=valueBg, text_color=color.silver)
+        int contextCount = (drawH1 ? 1 : 0) + (drawH2 ? 1 : 0) + (drawL1 ? 1 : 0) + (drawL2 ? 1 : 0)
+        string contextNote = not drawBands ? "Bands hidden or paused" : str.tostring(contextCount) + " gray bands · reference only"
+        table.cell(panel, 0, 10, "Older pivots", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 10, contextNote, bgcolor=valueBg, text_color=color.silver)
+    else
+        table.clear(panel, 0, 0, 1, 10)
+
+alertcondition(longCandidate, "Long zone candidate", "QSS Zone Context: long candidate on a closed chart bar. Study only.")
+alertcondition(shortCandidate, "Short zone candidate", "QSS Zone Context: short candidate on a closed chart bar. Study only.")
+```
+
+### Reconstruct README_qss_zone_context_study.md
+
+```markdown
+# QSS Zone Retest Context Study Draft
+
+## What this draft is
+
+[qss_zone_context_study_draft.pine](qss_zone_context_study_draft.pine) is a separate educational indicator derived from the guided zone study. It adds a small set of older confirmed pivot bands for chart context. The existing guided study, strategy draft and original module remain unchanged.
+
+The older bands never generate candidates, move a stop or target, arm a retest, or trigger an alert. The candidate rules still use the latest higher-timeframe high and low and the frozen band of an armed break. This draft does not place or simulate orders. It has not been compiled or reviewed in TradingView.
+
+## Why add context
+
+The guided study displays only the latest high and low pivot bands. A newer pivot can replace an older level that a person still considers relevant. Public examples show ways to retain pivot history, and TradingView's [data structures guide](https://www.tradingview.com/pine-script-docs/faq/data-structures/) illustrates a bounded queue of pivot lines. The draft uses a small, fixed set of prior pivots for context. It makes no claim that these are the most important levels or that they improve trade results.
+
+## How to read the chart
+
+- The colored bands are the latest support and resistance pivot bands used by the existing candidate rules.
+- A pending break and retest uses its own frozen band. The panel identifies the waiting state and the next condition.
+- Gray bands are older pivot references. Their labels say **Prior high** or **Prior low**. A prior high may now be below price, and a prior low may be above it. The label describes the historical pivot's type.
+- Hover over an older label to see its source timeframe and the source bar's confirmation time in the symbol's time zone.
+- The panel reports how many gray references are eligible for display. A reference can disappear when it overlaps a newer band or when the input changes.
+- Candidate markers retain the guided study's meaning. ZR denotes a same-bar zone rejection, and RT denotes a later break retest. A marker is an educational candidate on a closed chart bar. It does not indicate a fill.
+
+The chart must use regular prices for candidates and context to appear. The source timeframe must be higher than the chart timeframe. Turning off **Show zone bands** also hides the gray references and their labels. Turning off **Label older bands** leaves the gray bands visible. Set **Older pivots per side** to zero to return to the latest-band view. The default is one older high and one older low, subject to the overlap rules. The maximum is two older highs and two older lows.
+
+## Where the bands come from
+
+1. On the selected higher timeframe, the script identifies pivot highs and lows using the same left and right bar settings as the guided study.
+2. A pivot becomes known after the required right-side source bars have completed. The script records the pivot price, its source-bar time, the ATR at the pivot, and the close time of the confirming source bar.
+3. The latest high and low continue to drive the guided study. Occurrences one and two before each latest pivot supply the optional older references.
+4. Each band extends above and below its pivot price by the configured fraction of that pivot bar's ATR. Its width remains tied to that pivot.
+5. The higher-timeframe requests use completed source values. A reference becomes available to the chart when the confirmed value is delivered from the next source interval. Session gaps can delay its appearance.
+6. Gray plots have no backward offset. A slot leaves a gap when its pivot identity changes, so unrelated levels do not connect diagonally. A short-lived reference can consequently have a label before a continuous plotted segment is visible.
+
+TradingView explains the visual risk of placing confirmed pivots on earlier bars in its [repainting documentation](https://www.tradingview.com/pine-script-docs/concepts/repainting/). The time of the pivot and the time it became knowable are different.
+
+## How overlapping bands are handled
+
+An older band that touches or overlaps either latest colored band is hidden. Among eligible older bands, a newer pivot has priority over an overlapping older pivot. Equal pivot times favor a high before a low. The comparison is conservative. A band can be suppressed by a newer eligible band even when that newer band is itself suppressed by another older reference.
+
+The script hides overlaps. It does not merge them, count touches, rank by strength, remove broken levels, or select the nearest level to price. A gray band can be far away or already crossed. Those limitations matter when deciding whether the display helps a beginner. The gray references have no effect on the guided study's candidate state.
+
+## Walk through a hypothetical example
+
+Suppose a latest resistance band spans 100 to 102 and an older high band spans 95 to 97. The colored 100 to 102 band is the current pivot used by the candidate rules. The gray 95 to 97 band supplies historical context. A close above 102 can arm a long retest under the existing rules. A later bar must overlap the frozen 100 to 102 band and close above it with the required candle direction to confirm a long retest candidate. The older gray band cannot arm or confirm that candidate.
+
+If a new older band spans 101 to 103, it overlaps the current colored band and is hidden. If the waiting retest closes below the frozen band's lower edge, the existing rules cancel that waiting setup. A close inside the band does not complete the retest. These prices are illustrative and do not describe an observed trade.
+
+## What still needs review
+
+The script has not been compiled or run in TradingView. In a future authorized review, inspect the source-timeframe change, pivot availability, label tooltips, gap behavior, overlapping references and the regular-candle restriction. Confirm that the guided and context drafts produce the same candidates under identical settings. No such comparison has been run.
+
+Ask a beginner to identify the colored band that can trigger a candidate, distinguish it from a gray reference, and explain why a break can be waiting for a later bar. Observe whether gray references improve understanding or add clutter. The lesson and panel have not been evaluated with novice users.
+
+Any future change to level selection, retest logic or volume filtering should be a separate, explicitly defined research question. A visual improvement does not establish a profitable trading rule. Performance claims require appropriate costs, an untouched evaluation period and a record of the variants considered.
+
+## Files and boundaries
+
+- [Guided study](qss_zone_retest_guided_draft.pine) remains the baseline for candidate logic.
+- [Paired strategy](qss_zone_retest_strategy_draft.pine) remains the separate simulation draft.
+- The context study is a separate local draft. No source was sent to TradingView, no alert was created, and no order or performance test was run for this draft.
+```
+
+### Reconstruct build_zone_context_study.py
+
+```python
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parent.parent
+source = (ROOT / "outputs/qss_zone_retest_guided_draft.pine").read_text()
+
+
+def replace_once(before: str, after: str) -> None:
+    global source
+    if source.count(before) != 1:
+        raise ValueError(f"Expected one source section, found {source.count(before)}")
+    source = source.replace(before, after, 1)
+
+
+replace_once(
+    'indicator("QSS Zone Retest [Guided Study Draft]", shorttitle="QSS Zone", overlay=true)',
+    'indicator("QSS Zone Retest [Context Study Draft]", shorttitle="Zone Context", overlay=true, max_labels_count=20)',
+)
+replace_once(
+    "// See README_qss_zone_retest_guided_draft.md for differences and limitations.",
+    "// Derived from the guided study without changing its candidate rules.\n"
+    "// See README_qss_zone_context_study.md for differences and limitations.",
+)
+replace_once(
+    '"QSS Zone Guide", bgcolor=labelBg',
+    '"QSS Zone Context", bgcolor=labelBg',
+)
+replace_once(
+    'alertcondition(longCandidate, "Long zone candidate", "QSS Zone Guide: long candidate on a closed chart bar. Study only.")',
+    'alertcondition(longCandidate, "Long zone candidate", "QSS Zone Context: long candidate on a closed chart bar. Study only.")',
+)
+replace_once(
+    'alertcondition(shortCandidate, "Short zone candidate", "QSS Zone Guide: short candidate on a closed chart bar. Study only.")',
+    'alertcondition(shortCandidate, "Short zone candidate", "QSS Zone Context: short candidate on a closed chart bar. Study only.")',
+)
+replace_once(
+    'bool showPanel = input.bool(true, "Show guided panel", group="Display")',
+    '''bool showPanel = input.bool(true, "Show guided panel", group="Display")
+int olderPerSide = input.int(1, "Older pivots per side", minval=0, maxval=2, group="Context only", tooltip="Older bands are reference only. They never trigger a candidate.")
+bool showContextLabels = input.bool(true, "Label older bands", group="Context only")''',
+)
+replace_once(
+    "// The guided study pauses candidates on synthetic-price charts.",
+    '''// Older confirmed pivots provide chart context only. They do not feed the
+// rejection, break, retest, preview or alert conditions below.
+f_olderLevels() =>
+    float ph = ta.pivothigh(high, pivotLeft, pivotRight)
+    float pl = ta.pivotlow(low, pivotLeft, pivotRight)
+    float a = ta.atr(atrLength)
+    float h1 = ta.valuewhen(not na(ph), ph, 1)
+    float h2 = ta.valuewhen(not na(ph), ph, 2)
+    float l1 = ta.valuewhen(not na(pl), pl, 1)
+    float l2 = ta.valuewhen(not na(pl), pl, 2)
+    float ha1 = ta.valuewhen(not na(ph), a[pivotRight], 1)
+    float ha2 = ta.valuewhen(not na(ph), a[pivotRight], 2)
+    float la1 = ta.valuewhen(not na(pl), a[pivotRight], 1)
+    float la2 = ta.valuewhen(not na(pl), a[pivotRight], 2)
+    int ht1 = ta.valuewhen(not na(ph), time[pivotRight], 1)
+    int ht2 = ta.valuewhen(not na(ph), time[pivotRight], 2)
+    int lt1 = ta.valuewhen(not na(pl), time[pivotRight], 1)
+    int lt2 = ta.valuewhen(not na(pl), time[pivotRight], 2)
+    int hc1 = ta.valuewhen(not na(ph), time_close, 1)
+    int hc2 = ta.valuewhen(not na(ph), time_close, 2)
+    int lc1 = ta.valuewhen(not na(pl), time_close, 1)
+    int lc2 = ta.valuewhen(not na(pl), time_close, 2)
+    [h1[1], ha1[1], ht1[1], hc1[1], h2[1], ha2[1], ht2[1], hc2[1], l1[1], la1[1], lt1[1], lc1[1], l2[1], la2[1], lt2[1], lc2[1]]
+
+[oldH1, oldHA1, oldHT1, oldHC1, oldH2, oldHA2, oldHT2, oldHC2, oldL1, oldLA1, oldLT1, oldLC1, oldL2, oldLA2, oldLT2, oldLC2] = request.security(
+     syminfo.tickerid, zoneTf, f_olderLevels(),
+     gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+
+// The guided study pauses candidates on synthetic-price charts.''',
+)
+replace_once(
+    "color resistanceColor = color.rgb(225, 95, 95)",
+    '''// Suppress an older band if it overlaps an active band. Among older
+// bands, a newer pivot has priority. Equal timestamps favor a high.
+f_overlap(float aLo, float aHi, float bLo, float bHi) =>
+    not na(aLo) and not na(aHi) and not na(bLo) and not na(bHi) and aLo <= bHi and bLo <= aHi
+
+f_blocked(float lo, float hi, int pivotTime, int rank, bool eligible, float otherLo, float otherHi, int otherTime, int otherRank) =>
+    eligible and (otherTime > pivotTime or (otherTime == pivotTime and otherRank < rank)) and f_overlap(lo, hi, otherLo, otherHi)
+
+float h1Lo = oldH1 - oldHA1 * zoneAtrWidth
+float h1Hi = oldH1 + oldHA1 * zoneAtrWidth
+float h2Lo = oldH2 - oldHA2 * zoneAtrWidth
+float h2Hi = oldH2 + oldHA2 * zoneAtrWidth
+float l1Lo = oldL1 - oldLA1 * zoneAtrWidth
+float l1Hi = oldL1 + oldLA1 * zoneAtrWidth
+float l2Lo = oldL2 - oldLA2 * zoneAtrWidth
+float l2Hi = oldL2 + oldLA2 * zoneAtrWidth
+bool h1Eligible = olderPerSide >= 1 and not na(oldHT1) and not na(h1Lo) and not f_overlap(h1Lo, h1Hi, supportBottom, supportTop) and not f_overlap(h1Lo, h1Hi, resistanceBottom, resistanceTop)
+bool h2Eligible = olderPerSide >= 2 and not na(oldHT2) and not na(h2Lo) and not f_overlap(h2Lo, h2Hi, supportBottom, supportTop) and not f_overlap(h2Lo, h2Hi, resistanceBottom, resistanceTop)
+bool l1Eligible = olderPerSide >= 1 and not na(oldLT1) and not na(l1Lo) and not f_overlap(l1Lo, l1Hi, supportBottom, supportTop) and not f_overlap(l1Lo, l1Hi, resistanceBottom, resistanceTop)
+bool l2Eligible = olderPerSide >= 2 and not na(oldLT2) and not na(l2Lo) and not f_overlap(l2Lo, l2Hi, supportBottom, supportTop) and not f_overlap(l2Lo, l2Hi, resistanceBottom, resistanceTop)
+bool h1Visible = h1Eligible and not f_blocked(h1Lo, h1Hi, oldHT1, 0, h2Eligible, h2Lo, h2Hi, oldHT2, 1) and not f_blocked(h1Lo, h1Hi, oldHT1, 0, l1Eligible, l1Lo, l1Hi, oldLT1, 2) and not f_blocked(h1Lo, h1Hi, oldHT1, 0, l2Eligible, l2Lo, l2Hi, oldLT2, 3)
+bool h2Visible = h2Eligible and not f_blocked(h2Lo, h2Hi, oldHT2, 1, h1Eligible, h1Lo, h1Hi, oldHT1, 0) and not f_blocked(h2Lo, h2Hi, oldHT2, 1, l1Eligible, l1Lo, l1Hi, oldLT1, 2) and not f_blocked(h2Lo, h2Hi, oldHT2, 1, l2Eligible, l2Lo, l2Hi, oldLT2, 3)
+bool l1Visible = l1Eligible and not f_blocked(l1Lo, l1Hi, oldLT1, 2, h1Eligible, h1Lo, h1Hi, oldHT1, 0) and not f_blocked(l1Lo, l1Hi, oldLT1, 2, h2Eligible, h2Lo, h2Hi, oldHT2, 1) and not f_blocked(l1Lo, l1Hi, oldLT1, 2, l2Eligible, l2Lo, l2Hi, oldLT2, 3)
+bool l2Visible = l2Eligible and not f_blocked(l2Lo, l2Hi, oldLT2, 3, h1Eligible, h1Lo, h1Hi, oldHT1, 0) and not f_blocked(l2Lo, l2Hi, oldLT2, 3, h2Eligible, h2Lo, h2Hi, oldHT2, 1) and not f_blocked(l2Lo, l2Hi, oldLT2, 3, l1Eligible, l1Lo, l1Hi, oldLT1, 2)
+
+color resistanceColor = color.rgb(225, 95, 95)''',
+)
+replace_once(
+    'plotshape(showMarkers and longCandidate and bullRetest,',
+    '''// Neutral bands are older reference pivots. Plots start when the
+// confirmed source value is available and are never shifted backwards.
+color contextColor = color.rgb(140, 151, 168)
+bool drawH1 = drawBands and h1Visible
+bool drawH2 = drawBands and h2Visible
+bool drawL1 = drawBands and l1Visible
+bool drawL2 = drawBands and l2Visible
+// Leave a gap when a slot changes identity, so unrelated pivots do not join.
+bool plotH1 = drawH1 and not na(oldHT1[1]) and oldHT1 == oldHT1[1]
+bool plotH2 = drawH2 and not na(oldHT2[1]) and oldHT2 == oldHT2[1]
+bool plotL1 = drawL1 and not na(oldLT1[1]) and oldLT1 == oldLT1[1]
+bool plotL2 = drawL2 and not na(oldLT2[1]) and oldLT2 == oldLT2[1]
+ctxH1Top = plot(plotH1 ? h1Hi : na, "Prior high 1 top", color=color.new(contextColor, 45), style=plot.style_linebr)
+ctxH1Bot = plot(plotH1 ? h1Lo : na, "Prior high 1 bottom", color=color.new(contextColor, 45), style=plot.style_linebr)
+ctxH2Top = plot(plotH2 ? h2Hi : na, "Prior high 2 top", color=color.new(contextColor, 45), style=plot.style_linebr)
+ctxH2Bot = plot(plotH2 ? h2Lo : na, "Prior high 2 bottom", color=color.new(contextColor, 45), style=plot.style_linebr)
+ctxL1Top = plot(plotL1 ? l1Hi : na, "Prior low 1 top", color=color.new(contextColor, 45), style=plot.style_linebr)
+ctxL1Bot = plot(plotL1 ? l1Lo : na, "Prior low 1 bottom", color=color.new(contextColor, 45), style=plot.style_linebr)
+ctxL2Top = plot(plotL2 ? l2Hi : na, "Prior low 2 top", color=color.new(contextColor, 45), style=plot.style_linebr)
+ctxL2Bot = plot(plotL2 ? l2Lo : na, "Prior low 2 bottom", color=color.new(contextColor, 45), style=plot.style_linebr)
+fill(ctxH1Top, ctxH1Bot, color=color.new(contextColor, 95), title="Prior high 1 band", fillgaps=false)
+fill(ctxH2Top, ctxH2Bot, color=color.new(contextColor, 95), title="Prior high 2 band", fillgaps=false)
+fill(ctxL1Top, ctxL1Bot, color=color.new(contextColor, 95), title="Prior low 1 band", fillgaps=false)
+fill(ctxL2Top, ctxL2Bot, color=color.new(contextColor, 95), title="Prior low 2 band", fillgaps=false)
+
+plotshape(showMarkers and longCandidate and bullRetest,''',
+)
+replace_once(
+    "float guideClose = barstate.isconfirmed ? close : close[1]",
+    '''// Last-bar labels identify context bands and the source confirmation time.
+f_contextLabel(label previous, bool visible, float price, string name, int confirmedAt) =>
+    label result = previous
+    if visible and showContextLabels and not na(price) and not na(confirmedAt)
+        string tip = "Reference only · source " + zoneTf + " · confirmed " + str.format_time(confirmedAt, "yyyy-MM-dd HH:mm", syminfo.timezone) + " " + syminfo.timezone
+        if na(result)
+            result := label.new(bar_index + 2, price, name, xloc=xloc.bar_index, style=label.style_label_left, color=color.rgb(70, 79, 94), textcolor=color.white, size=size.tiny, tooltip=tip)
+        else
+            label.set_xy(result, bar_index + 2, price)
+            label.set_text(result, name)
+            label.set_tooltip(result, tip)
+    else
+        if not na(result)
+            label.delete(result)
+            result := na
+    result
+
+var label h1Label = na
+var label h2Label = na
+var label l1Label = na
+var label l2Label = na
+if barstate.islast
+    h1Label := f_contextLabel(h1Label, drawH1, oldH1, "Prior high 1", oldHC1)
+    h2Label := f_contextLabel(h2Label, drawH2, oldH2, "Prior high 2", oldHC2)
+    l1Label := f_contextLabel(l1Label, drawL1, oldL1, "Prior low 1", oldLC1)
+    l2Label := f_contextLabel(l2Label, drawL2, oldL2, "Prior low 2", oldLC2)
+
+float guideClose = barstate.isconfirmed ? close : close[1]''',
+)
+replace_once(
+    "table.new(position.top_right, 2, 10,",
+    "table.new(position.top_right, 2, 11,",
+)
+replace_once(
+    '''        table.cell(panel, 1, 9, "No orders. Preview uses the candidate close.", bgcolor=valueBg, text_color=color.silver)''',
+    '''        table.cell(panel, 1, 9, "No orders. Preview uses the candidate close.", bgcolor=valueBg, text_color=color.silver)
+        int contextCount = (drawH1 ? 1 : 0) + (drawH2 ? 1 : 0) + (drawL1 ? 1 : 0) + (drawL2 ? 1 : 0)
+        string contextNote = not drawBands ? "Bands hidden or paused" : str.tostring(contextCount) + " gray bands · reference only"
+        table.cell(panel, 0, 10, "Older pivots", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 10, contextNote, bgcolor=valueBg, text_color=color.silver)''',
+)
+replace_once("table.clear(panel, 0, 0, 1, 9)", "table.clear(panel, 0, 0, 1, 10)")
+
+(ROOT / "outputs/qss_zone_context_study_draft.pine").write_text(source)
+```
