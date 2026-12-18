@@ -522,10 +522,14 @@ if barstate.islast and show_dashboard
         idle_result_txt := "Setup invalidated before entry"
 
     bool volume_missing_blocks = use_rvol and fail_closed_vol and not htf_vol_ok
+    bool volume_below_threshold_blocks = use_rvol and htf_vol_ok and htf_rvol < rvol_thresh
     if state == 0
         if volume_missing_blocks
             status_txt := "No setup — volume data unavailable"
             next_txt := "Check this feed's volume; the filter pauses new setups."
+        else if volume_below_threshold_blocks
+            status_txt := idle_result_txt == "No active setup" ? "No setup — volume below threshold" : idle_result_txt
+            next_txt := "Latest confirmed " + f_timeframe_label(signal_tf) + " RVOL: " + str.tostring(htf_rvol, "#.##") + "×; needs " + str.tostring(rvol_thresh, "#.##") + "×. A qualifying gap is also required."
         else
             status_txt := idle_result_txt
             next_txt := "Waiting for a confirmed " + f_timeframe_label(signal_tf) + " gap and volume check."
