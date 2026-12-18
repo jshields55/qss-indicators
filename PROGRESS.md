@@ -158,3 +158,12 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Added a multiple-testing research control using Deflated Sharpe Ratio literature as process inspiration; keep candidate counts and all tried variants, and do not treat the statistic as an edge certificate.
 - Retried TubeAlfred searches: 0 credits, requests did not run. Added independent primary TradingView and statistical-literature references instead; no claim that new videos were watched.
 - Next: freeze event semantics, compile/replay, reconcile Pine/Python, then update performance evidence and test novice comprehension. No script behavior changed.
+
+
+## Update 2026-12-18 (broader product and bot examples)
+
+- Added a performance dashboard UX example (LuxAlgo Universal Signal Backtester); it offers fuller metrics and time breakdowns, but cost simulation is off by default and its optimizer can differ from TradingView's strategy engine. Treat as UX inspiration only; don't copy its optimization or assume its metrics are aligned.
+- Added a trade-by-trade Pine-to-MT5 report as a parity-audit format: exact source/settings, timestamps/session bars, warm-up, feeds, spread/ticks, and mismatch reasons. It is not evidence of profitability.
+- Added a provider-authored Gold AI report strictly as a disclosure-format example: returns with drawdown, losing streaks, costs/omissions, and regime limits; the rules are proprietary and it is not independent verification.
+- Future bot work needs portfolio-level caps, loss pauses, alert idempotency, missed/duplicate alert handling, and broker-state reconciliation. This remains out of scope until indicator parity and paper-forward review.
+- No Pine changes. TubeAlfred still reports 0 credits; the added examples were reviewed through public documentation/reports, not directly consumed as videos.
