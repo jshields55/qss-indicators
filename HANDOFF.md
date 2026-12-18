@@ -369,3 +369,9 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Added input explanations for risk percentage, fixed versus compounding equity base, contract multiplier, minimum lot, and lot increment in `qss_fvg_strategy.pine`.
 - The tooltips state that risk percentage is a sizing budget rather than a maximum-loss guarantee and require symbol-specific broker contract/minimum/step verification. No calculations changed.
 - Tooltips have not been checked in the TradingView UI and the script remains uncompiled.
+
+
+## Strategy Tester rule-setting tooltips — 2026-12-17
+- Added concise help to the signal, volume, entry, expiry, stop, target, exit-mode, overlap, history-display, and date-filter inputs in `qss_fvg_strategy.pine`.
+- The text defines FVG/RVOL/ATR/R in context, notes which choices depart from the C2a research default, distinguishes display-only settings, and marks Reclaim Confirm as experimental.
+- No input defaults or calculations changed. Pine compilation and visual review of tooltip truncation remain pending.
