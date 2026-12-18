@@ -23,12 +23,12 @@ entry_depth_pct = input.float(0.0, "Limit Depth % Inside FVG (0=Front Edge)", mi
 reclaim_band    = input.float(0.25, "Reclaim Max Open Dist (Signal ATR)", minval=0.05, step=0.05, group=grp_trade, tooltip="Maximum distance from the entry level for the next chart bar's open in Reclaim Confirm mode.")
 mit_bars        = input.int(16, "Max Signal-TF Bars Waiting For Fill", minval=1, maxval=100, group=grp_trade, tooltip="How many signal-timeframe bars a pending setup may wait. With the default 1-hour signal timeframe, 16 bars is up to 16 hours, not 16 five-minute bars.")
 sl_buffer_atr   = input.float(0.20, "Structural SL Buffer (Signal ATR)", minval=0.0, step=0.05, group=grp_trade, tooltip="Extra distance beyond the setup's structural stop anchor, measured in signal-timeframe ATR. Changes the planned stop.")
-min_risk_atr    = input.float(0.50, "Min Stop Distance (Signal ATR)", minval=0.1, step=0.05, group=grp_trade)
-max_risk_atr    = input.float(2.50, "Max Stop Distance (Signal ATR)", minval=0.5, step=0.1, group=grp_trade)
+min_risk_atr    = input.float(0.50, "Min Stop Distance (Signal ATR)", minval=0.1, step=0.05, group=grp_trade, tooltip="Minimum entry-to-stop distance. If the structural stop would be closer, the model moves the stop farther away to meet this minimum. This changes stop, target, and size estimates.")
+max_risk_atr    = input.float(2.50, "Max Stop Distance (Signal ATR)", minval=0.5, step=0.1, group=grp_trade, tooltip="Maximum entry-to-stop distance. If the structural stop would be farther, the model caps the distance, which can place the stop closer than the structural anchor. This changes stop, target, and size estimates.")
 tp1_rr          = input.float(1.50, "TP1 Reference R-Multiple (Visual)", minval=0.5, step=0.25, group=grp_trade, tooltip="TP1 is a visual reference only. R is the distance from modeled entry to stop; this indicator tracks TP2 as its main target.")
 tp2_rr          = input.float(2.50, "TP2 Primary Target R-Multiple (C2a=2.5)", minval=0.5, step=0.25, group=grp_trade, tooltip="Main target measured in multiples of the modeled entry-to-stop distance. The C2a default is 2.5R; it is not a win probability or return guarantee.")
-overlap_mode    = input.string("Ignore While Active", "New Signal While Setup Active", options=["Ignore While Active", "Replace Pending"], group=grp_trade)
-keep_history    = input.bool(true, "Keep Historical Golden Zones on Chart?", group=grp_trade)
+overlap_mode    = input.string("Ignore While Active", "New Signal While Setup Active", options=["Ignore While Active", "Replace Pending"], group=grp_trade, tooltip="When another setup appears while one is pending, either ignore it or cancel and replace the pending setup. It does not replace an open modeled trade.")
+keep_history    = input.bool(true, "Keep Historical Golden Zones on Chart?", group=grp_trade, tooltip="Display only: keep or remove completed setup drawings. This does not change signal, fill, stop, or target calculations.")
 
 // Example risk-sizing inputs. Verify all contract settings with the broker.
 grp_risk = "3. Risk Sizing (Example Account)"
@@ -40,11 +40,11 @@ lot_step        = input.float(0.01, "Broker Lot / Unit Step", minval=0.0001, ste
 
 // Visual UX (Preserved Golden Zone + TP1/TP2 Style)
 grp_ux = "4. Golden Zone & Dashboard UX"
-golden_color_long  = input.color(color.new(color.green, 85), "Golden Zone Long", group=grp_ux)
-golden_color_short = input.color(color.new(color.red, 85), "Golden Zone Short", group=grp_ux)
-line_extend_bars   = input.int(12, "TP/SL Line Extend Bars", minval=0, maxval=60, group=grp_ux)
-show_tp1_line      = input.bool(true, "Show TP1 Reference Line (Dotted)", group=grp_ux)
-show_dashboard     = input.bool(true, "Show Top-Right Dashboard?", group=grp_ux)
+golden_color_long  = input.color(color.new(color.green, 85), "Golden Zone Long", group=grp_ux, tooltip="Changes the long setup zone's chart color only. It does not change the model.")
+golden_color_short = input.color(color.new(color.red, 85), "Golden Zone Short", group=grp_ux, tooltip="Changes the short setup zone's chart color only. It does not change the model.")
+line_extend_bars   = input.int(12, "TP/SL Line Extend Bars", minval=0, maxval=60, group=grp_ux, tooltip="How far the stop/target drawings extend to the right. Display only; it does not extend an order or change its validity.")
+show_tp1_line      = input.bool(true, "Show TP1 Reference Line (Dotted)", group=grp_ux, tooltip="Shows or hides the TP1 reference drawing. In this indicator TP1 is visual only; the model's main exit is TP2.")
+show_dashboard     = input.bool(true, "Show Top-Right Dashboard?", group=grp_ux, tooltip="Show or hide the explanation and risk-estimate panel. This does not change signals or calculations.")
 
 // ==========================================
 // --- B. STANDARD OHLC & HTF C2a ENGINE
