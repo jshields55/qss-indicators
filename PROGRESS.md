@@ -689,3 +689,7 @@ Reviewed three additional public transcripts covering support/resistance reactio
 ## QSS Study Starter package · 2026-12-18
 
 Assembled a local 15-file starter ZIP with a chart primer, Zone Retest and separate C2a guides and source drafts, research, and a review-status checklist. Archive integrity, file hashes and local HTML links were checked. The checklist preserves the limits of historical reported results. The exact new Pine revisions remain uncompiled and uninspected. TradingView approval was requested previously and remains pending. No trading tests, replays, alerts, strategy runs or orders were initiated. Repository trading files remain unchanged. Reconstruction notes and the package entry files are in [HANDOFF.md](HANDOFF.md).
+
+## Zone selected-band plot receipt · 2026-12-18
+
+Corrected the local Zone First Session panel to explain when its selected band has no current plot, including nearby frozen bands. It also distinguishes an unavailable display range. The decision, plot and alert blocks are unchanged as text. The updated ZIP, local links, JavaScript syntax and portable patch were checked. The revised source is uncompiled and uninspected. A TradingView request is pending, and the source changed after the request. Confirm the scope of a response before transmitting the revised source. No trading tests, replays, alerts, strategy runs or orders were initiated. The patch and manifest are in [HANDOFF.md](HANDOFF.md).
