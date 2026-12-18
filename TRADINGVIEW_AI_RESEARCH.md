@@ -57,3 +57,10 @@ Reference: [TradingView Pine declaration statements](https://www.tradingview.com
 The Strategy Tester’s optional `5m Reclaim Confirm` branch calculates stop and target prices from the signal bar’s close, then submits a market entry. The script has `process_orders_on_close=false`; TradingView documents that a market order created on the closing tick can fill at the next bar’s open. A gap can therefore make the bracket distances differ from the actual simulated entry.
 
 The input tooltip and `START_HERE.md` now disclose this and mark the mode experimental. The passive-limit C2a default and signal rules were not changed. The reclaim branch still needs an explicitly defined fill/bracket rule and replay verification before its Strategy Tester results can be relied on. See [TradingView strategy order timing](https://www.tradingview.com/pine-script-docs/concepts/strategies/#process_orders_on_close).
+
+
+## Follow-up source audit: minimum-size risk handling
+
+The Strategy Tester previously forced the configured broker minimum lot when the calculated risk-based quantity was smaller, unless a default-off skip option was enabled. Forcing the minimum can exceed the intended risk budget. The draft now defaults to skipping the setup in that case, explains the consequence in the input tooltip, and shows a dashboard skip reason. `START_HERE.md` documents the behavior.
+
+This changes which Strategy Tester setups produce orders; it does not change the signal criteria. The behavior and chart display remain uncompiled and unverified. Broker minimum size and step still require symbol-specific confirmation.
