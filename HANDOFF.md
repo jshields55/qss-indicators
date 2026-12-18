@@ -1429,3 +1429,79 @@ render();
 The local guided study and paired strategy now show the last confirmed chart close relative to each latest pivot band. The panel reports above, inside, below or unavailable. It compares the close and bands from the same closed bar. The pivot names describe their origin and may remain after price crosses them.
 
 The strategy was regenerated from the guided source. The change is display-only and leaves candidate and order rules unchanged. The reconstructable source, guides and generator above have been updated. Both new Pine drafts remain uncompiled and unreviewed in TradingView. The earlier request for permission to upload both drafts is still pending.
+
+
+## Public zone indicator source comparison · 2026-12-18
+
+Reviewed LuxAlgo's displayed source and the walkthrough transcript. The public break marker and visible support alert use different conditions. The source also plots pivot lines back toward their pivot bars. QSS should keep confirmation timing and alert meaning explicit. A bounded multi-level display is a possible visual-only experiment. No signal changes or performance claims were made.
+
+### Reconstruct README_zone_reference_comparison.md
+
+```markdown
+# QSS zone study and public indicator comparison
+
+## What this review covers
+
+This review examines the public LuxAlgo **Support and Resistance Levels with Breaks** reference, its displayed source, an independent walkthrough transcript, and TradingView's documentation. It compares those materials with the local QSS guided zone draft. It does not establish that either indicator is profitable. The QSS draft still needs TradingView compilation and chart review.
+
+## Sources and evidence
+
+- [LuxAlgo library page and source panel](https://www.luxalgo.com/library/indicator/Support-and-Resistance-Levels-with-Breaks-LuxAlgo/) — the public source panel was inspected. The page describes pivot levels, break tags, a volume oscillator and wick labels. Its displayed source carries a CC BY-NC-SA 4.0 notice. Review the applicable terms before reusing code. This review uses the ideas as reference and does not copy the implementation.
+- [TradingView publication](https://www.tradingview.com/script/JDFoWQbL-Support-and-Resistance-Levels-with-Breaks-LuxAlgo/) — the author's description identifies pivot support and resistance, break tags and a volume filter. The LuxAlgo library panel is the source version inspected here. Versions on different platforms can differ.
+- [Independent walkthrough by Traderatcharts](https://www.youtube.com/watch?v=m3zK7uxFitk) — the transcript explains how the reviewer reads the lines and uses other chart context. It is a teaching example, with retrospective examples and discretionary judgments. It supplies no reproducible net performance record.
+- [TradingView Pine data structures](https://www.tradingview.com/pine-script-docs/faq/data-structures/) — its queue example retains four high and four low pivot lines. This demonstrates a way to retain levels, with no claim that four is the best number.
+- [TradingView on plotting in the past](https://www.tradingview.com/pine-script-docs/concepts/repainting/) — a pivot can be drawn at an earlier bar after later bars confirm it. A historical picture can therefore look more timely than the information was in real time.
+
+## What the public source shows
+
+The inspected library code carries the latest confirmed high and low pivot levels forward. Its default inputs show 15 bars on each side of a pivot. It plots the levels with an offset back toward the pivot's location. The line's historical position therefore needs to be interpreted alongside the time when the pivot became knowable.
+
+The displayed volume calculation compares 5- and 10-period exponential averages of volume and expresses their difference relative to the longer average. The default threshold shown is 20. The break markers use a close crossing a level, the volume threshold and candle-shape conditions. Separate wick markers use candle-shape conditions on a crossing. The visible support-break alert condition checks the crossing and volume threshold without the same candle-shape condition used by the break marker. A marker and an alert can consequently mean different things. This is a source observation, not a measured live alert result.
+
+The public example does not show a pending break-and-retest state in the inspected code. It is a useful reference for displaying a break and its context. It does not define the QSS retest sequence. The published explanation also does not demonstrate that the volume threshold improves net results on the user's markets.
+
+## How QSS currently differs
+
+| Area | Public reference | QSS guided zone draft |
+| --- | --- | --- |
+| Level source | Pivot highs and lows on the reference chart | Pivots from a selected higher timeframe, using a completed source bar |
+| Level display | Latest high and low as lines | Latest high and low as bands sized with pivot-bar ATR |
+| Event | A close crossing a level with additional marker conditions | A rejection on a touching bar, or a break that arms a later retest |
+| Retest | No pending retest lifecycle in the inspected code | The broken band is frozen. A later bar must touch and close back in the intended direction. A pending setup can expire or cancel. |
+| Display timing | The pivot line is shifted toward the earlier pivot bar | The draft displays bands once the higher-timeframe values are available. Its confirmation and source timing still need chart verification. |
+| Alerts and markers | The inspected support alert and break marker have different conditions | QSS should make the relationship between candidate markers and alerts explicit before any automation is considered. |
+| Evidence | Public source and a walkthrough | Local uncompiled drafts and an earlier limited replay of the original script. No demonstrated edge for the new draft. |
+
+## Where the beginner experience needs work
+
+### Show what was knowable when
+
+A pivot needs bars on its right before it can be confirmed. A novice may see a level extending back to a turning point and assume the level was visible at that moment. Keep the default display at the point of confirmation and explain the delay in the panel. If a future version offers historical placement, label it clearly and keep it off by default. Record both the pivot time and the time it became available in any review output.
+
+### Explain the present state
+
+The guided draft already shows whether the last closed price is above, inside or below the latest bands, plus the pending band and the next condition. Give the user a concrete example of a touch that closes inside the band, a later close that confirms, and a close that cancels the setup. Use the [interactive walkthrough](qss_zone_retest_beginner_walkthrough.html) as a starting point. Its lesson has not been evaluated with beginners.
+
+### Handle competing levels carefully
+
+The draft tracks only the latest high and latest low. A newer pivot can hide an older nearby level that a person would consider relevant. TradingView's queue example offers a bounded way to retain several pivots. A future visual-only experiment could show a small number of confirmed levels with their age and source timeframe. Define how to merge overlapping bands and retire broken or stale levels first. Showing more levels can increase clutter and does not prove better entries. Keep the current candidate rules unchanged while evaluating the display.
+
+### Keep alerts and labels consistent
+
+Write down the exact condition for each marker and each alert. A learner should be able to explain why a break occurred, why a retest is still waiting, and why a candidate appeared. Decide whether an alert is confirmed only at bar close and ensure its text identifies the event and timeframe. A candidate marker does not mean a strategy order was filled. The paired strategy draft has separate position and bracket behavior that still needs platform review.
+
+### Treat volume as a separate question
+
+The reference uses a volume oscillator, while the QSS zone draft uses price and range. Volume can differ across feeds and instruments. Do not assume that a threshold transfers to a broker's index or gold feed. If the user later authorizes a comparison, keep the baseline fixed, specify how missing volume is handled, and compare the same dates, instruments, costs and trade rules with and without the filter. Report trade count, net expectancy and drawdown alongside the result. Use held-out data and disclose how many variants were tried.
+
+## Suggested order of work
+
+1. Compile the two existing drafts in TradingView if permission is granted. Review standard-price chart behavior, confirmed-bar timing, the pending-state transitions, and the strategy's order and bracket display. Keep the original unchanged.
+2. Review the lesson and panel with a novice. Ask them to identify the band, the next required event, a cancellation, and the difference between a candidate and a fill. Record where they get stuck.
+3. Consider a separate, visual-only multi-level display with clear limits and confirmation timestamps. Keep the existing signal logic as the comparison baseline.
+4. Only after defining the rules, consider an authorized comparison of level selection and volume filters. Evaluate costs and out-of-sample results before making performance claims. A good-looking chart and a successful compile do not establish a profitable strategy.
+
+## Boundaries
+
+No Pine source was submitted to TradingView for this comparison. No new backtest, order, or broker action was performed. The public reference's code was reviewed from the displayed source panel and the walkthrough from its transcript. The proposed multi-level display and volume comparison are design ideas, and their usefulness remains unverified.
+```
