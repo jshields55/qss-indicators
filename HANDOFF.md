@@ -608,3 +608,10 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Updated the existing idle “Next condition” row to report the latest confirmed up/down gap size versus minimum, middle-candle green/red check, and RVOL status (passes, below threshold, off, unavailable). The actual setup conditions, trade rules, and sizing were not changed.
 - Updated `START_HERE.md` and `TRADINGVIEW_AI_RESEARCH.md`. This makes the current no-setup state more explainable; it is not a full history of rejected candidates or a signal improvement.
 - Text fit, Pine compile, chart replay, and novice comprehension remain unverified. The next evidence-producing step is compile/render/replay on the intended 5m chart with 1h signal timeframe, followed by a novice walkthrough of idle, pending, fill, invalidation, expiry, stop, and target states. Do not widen the model or tune it during that review.
+
+
+## Update 2026-12-17 (Document indicator same-bar price assumption)
+
+- Added to `START_HERE.md` that historical OHLC bars do not reveal the true intrabar order of touches; the indicator model resolves stop/target on one bar by counting the stop first and does not credit a target on the fill bar.
+- Recorded this distinction in `TRADINGVIEW_AI_RESEARCH.md`. It applies to the indicator state machine only; Strategy Tester and broker execution remain separate and unverified.
+- No trade logic or results changed. No compile, replay, or tester parity check was run.
