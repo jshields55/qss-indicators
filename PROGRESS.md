@@ -705,3 +705,7 @@ Added a local twelve-example exercise for unfamiliar support and resistance case
 ## Handoff capacity · 2026-12-18
 
 Losslessly archived 40 older large source and patch blocks in HANDOFF.md to keep it below GitHub's content-size threshold. The published Python decoder restored every byte of the prior handoff in a local check. Recent material and surrounding notes remain directly readable. The guide records the prior blob and SHA-256. The repository trading scripts were unchanged.
+
+## Public MTF source comparison · 2026-12-18
+
+Reviewed LuxAlgo’s publicly supplied Support and Resistance Signals MTF source. The source scales a chart-window pivot length, draws boxes back to pivot indices and uses different interaction conditions from QSS. Documented the source fingerprint, license and limitations in the portable comparison report. No reference code was run or incorporated. No QSS Pine source changed. The 17-file starter and incremental patch were verified. Details are in [HANDOFF.md](HANDOFF.md).
