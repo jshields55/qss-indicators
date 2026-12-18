@@ -280,6 +280,7 @@ The current START_HERE alert section already says alerts use a snapshot and shou
 
 
 
+| [CopyOrders — over 600 TradingView strategies screened across crypto](https://copyorders.com/research/the-screen/) | Public Pine strategy library and per-model pages; 47,242 script/coin/timeframe runs, then selected after-fee long-only replay and six per-cell credibility gates | Reads community code into plain-language entry/exit rules; reports every cell and fees, trade counts, drawdowns, and concentration checks. Example: Kinetic Kalman Breakout; simple SMA-based envelope breakout. | Commercial desk's own Python compilation and backtests; one Bybit window/universe, only long-side in fee pass, selection funnel and translation can exclude details; not independent validation or a QSS-relevant multi-asset result. |
 | [PineTester — 8 TradingView Strategies: +108% Afterwards, +2% in Real Time](https://pinetester.io/blog/tradingview-strategies-hindsight-vs-real-time) | Public open-source Pine models; PineTester report: 24-month selection windows rolled every 6 months, costs, buy-and-hold and random-setting comparisons | Tests the result a person could select at the time against the hindsight-best setting; reports rules, input grids, fees, drawdowns, and model limitations. | Vendor-authored test of 8 BTC/USDT 4h strategies over one market; only 9 walk-forward windows; not independently reproduced here. All selected walk-forward results trailed buy-and-hold; not proof no strategy can work. |
 
 ## Broad strategy-family study: 9,000 tests — 2026-12-17
@@ -305,4 +306,21 @@ This directly answers the “what models do successful-looking public indicators
 ### Application to QSS
 
 QSS already tracks variants, uses cost scenarios, and preserves TRAIN/HOLDOUT separation. The high-value addition after Pine/Python parity is a frozen, reproducible candidate-selection report that distinguishes: (1) the best setting chosen after seeing the entire history; (2) the setting that could have been selected at each historical decision point; and (3) the same-period benchmark and risk. Keep 2026 sealed for newer candidates until the rule set and scoring criteria are fixed. This is a research/reporting gate, not a request to add more indicator filters or to optimize C2a against the holdout.
+
+
+
+## Broad public Pine strategy screen — evidence and novice-facing lessons — 2026-12-17
+
+Reviewed CopyOrders' publicly downloadable / per-script screen of more than 600 open-source TradingView strategies. The study says it ran 47,242 strategy × coin × timeframe cells on 13 Bybit spot coins over approximately October 2021–June 2026. After a broad zero-fee screen, it replayed 273 candidates with 0.12% per-side fees, long-only, and applied six per-cell credibility gates. Its published quality floor required at least 50 trades, net positive after fees, a bounded profit factor and drawdown, no single trade contributing more than half the total profit, and mark-to-market drawdown no more than four times closed-trade drawdown. It reports that only 22 candidates cleared its separate robustness floor.
+
+Two concrete model pages show why a novice product should explain evidence quality, not just “how many markets were green”:
+
+- **Holy Grail**, an SMA trend-following Pine strategy, reportedly ended above zero on all 53 tested cells after fees, with a +13.8% median. Yet it cleared **0/53** quality checks, largely because the median cell had only 22 trades; the publisher warns the apparent result is unstable and its code translation may omit details. A 53/53 positive count is not sufficient evidence of a robust rule.
+- **Kinetic Kalman Breakout**, a channel-breakout rule, reportedly had 41/61 fee-adjusted long-only cells positive, median +4.2%, and 19/61 passing that study's quality screen. Results differed by chart interval: the page reports 0/2 positive 5-minute cells, compared with 12/13 on four-hour. Since QSS's intended execution chart is 5 minutes, higher-timeframe crypto results cannot justify assuming similar behavior on QSS's 5-minute markets.
+
+This is a commercial research desk's own compilation/replay, not independent replication. Its authors disclose the one venue and period, the long-only fee replay, and that compiling a script can lose details. The study's broad filter and within-sample quality checks do not replace a locked future test, cross-provider feed test, or proof that a script executes in TradingView exactly like the Python translation. The source is useful as a structured catalog and an example of explicit evidence labels, not as a list of profitable strategies to copy.
+
+### Product gap confirmed
+
+QSS's research checklist already asks for per-market outcomes, sample size, frequency, expectancy, drawdowns, controls, and honest failed candidates. This screen strengthens one novice UX requirement: do not let a simple green-cell count or aggregate return stand alone. Show how many trades support each cell, the costs and side tested, instrument/feed/timeframe, whether the model is long-only, how concentrated returns are in a few trades, and the state of out-of-sample validation. Use “insufficient sample” visibly when a cell cannot support a conclusion. These are reporting requirements; no QSS signal rules changed.
 
