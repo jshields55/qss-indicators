@@ -544,3 +544,10 @@
 - Linked the template from START_HERE.md so results can move between chats with their assumptions intact. It supports recording available values without requiring screenshots and warns against committing private account data.
 - Added an indexed companion-page review of a recent AI-to-Pine tutorial to TRADINGVIEW_AI_RESEARCH.md. The full video/transcript was not accessible; no creator results were independently reproduced. It contributes workflow steps only.
 - No Pine compile, TradingView run, backtest, or paper observation was performed.
+
+
+## Update 2026-12-17 (first-use guide sequencing)
+
+- Reordered START_HERE.md so the initial chart setup precedes Bar Replay instructions; the prior order asked the learner to replay before the indicator was added.
+- Clarified the path: install QSS with defaults, then practice a full example in no-order replay, then create alerts.
+- Documentation flow only. No novice walkthrough, chart render, or Pine runtime test was performed.
