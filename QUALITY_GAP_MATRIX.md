@@ -136,3 +136,8 @@ The Pine file uses prior-source-bar values with barmerge.lookahead_on, the docum
 A static audit found the Pine strategy and Python port could count the breakout candle itself as the retest because the state was armed before retest evaluation on that bar. Both now enforce a later bar than the breakout for the retest predicate. The Pine chart also shows the exact frozen pending band and a latest-bar WAIT RT+ / WAIT RT- badge.
 
 This changes the set of qualifying entries. Prior zone_retest_lab result cells describe the pre-correction implementation and cannot be used as current-draft performance evidence. The corrected script is not compiled or replay-verified, and its result metrics have not been rerun. See the source review in TRADINGVIEW_AI_RESEARCH.md and the detailed zone README.
+
+
+## Zone retest code-to-port audit (2026-12-18)
+
+Pine compares the prior close with the current active zone boundary when detecting a break; the Python port previously used the prior bar's boundary. The lab port now matches Pine literally. Because the center can update on a newly confirmed pivot and the width follows the latest completed HTF ATR, the active band may move. That leaves a rule-definition choice unresolved: preserve this moving-boundary draft, freeze the band until a new zone is selected, or suppress a break on bars where the zone changes. Do not regenerate or interpret zone performance until the convention is chosen and the exact Pine/Python event series is replay-checked. Prior results are pre-correction.
