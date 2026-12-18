@@ -503,3 +503,12 @@ The review copy and explanation are in the Codex workspace at `outputs/qss_fvg_d
  // --- F. BAR-CONFIRMED ALERTS
  // ==========================================
 ```
+
+
+## Beginner chart walkthrough — local teaching artifact
+
+The Codex workspace now contains `outputs/qss_fvg_beginner_walkthrough.html`, a standalone interactive walkthrough of the C2a indicator's default passive-limit model. Its full path is `/Users/jayshields/Documents/Codex/2026-12-17/tubealfred-plugin-app-6a9c3aa2320c81918c620f6f8b29aeca-openai-curated/outputs/qss_fvg_beginner_walkthrough.html`. Open it locally in a browser. The HTML remains a local deliverable and is not committed here.
+
+The example uses three completed hourly candles with OHLC values 99/100/98.5/99.5, 99.5/105/99/104, and 103/106/102/104.5. The bullish gap is 100–102. Assume an hourly ATR of 4 and usable RVOL of 1.6× from prior history. The middle candle closes above its open, the 2-point gap exceeds 0.3 ATR, and the volume condition passes. At default depth the planned entry is 102. The structural anchor is 99 minus 0.2 × 4, or 98.2. The 3.8-point distance is within the default ATR bounds. TP1 is 107.7 and TP2 is 111.5. Before a fill, the lower cancellation edge is 100 and the extension threshold is 104.5 + 2.5 × (104.5 − 98.2), or 120.25.
+
+The walkthrough arms on a completed 5-minute bar, then offers a later entry touch, a stop, a TP1 reference followed by TP2, or a gap opening below the cancellation edge. TP1 is a visual reference. Bar prices cannot establish actual fills or intrabar ordering. The walkthrough is synthetic, uses no market data, and provides no evidence of profitability or beginner comprehension. The local Pine dashboard draft remains uncompiled and unchanged in this step. The next useful validation is an approved unsaved TradingView compile and order-free replay of C2a, followed by a first-use comprehension session with novice participants. Approval for the C2a TradingView upload remains pending.
