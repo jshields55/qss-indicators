@@ -491,3 +491,7 @@ The immediate next step is TradingView compile/render of `qss_fvg.pine` and `qss
 Expanded the local display draft with a default **Guided** view and optional **Full detail**. The guided view shows the current state, next condition, entry, stop, targets, estimated risk, the last qualifying signal decision and the model-only boundary. The signal note records whether the existing rule armed, replaced, or skipped a setup and labels the chart bar time in the exchange time zone. The full view retains the individual checks and explanations. Both views clarify the RVOL basis and missing-volume behavior.
 
 The updated source patch is in [HANDOFF.md](HANDOFF.md). The review copy remains in the Codex workspace. The repository's Pine source and trade calculations are unchanged. TradingView compilation, chart fit, and novice comprehension remain unverified.
+
+## Beginner chart walkthrough
+
+Created a local, self-contained interactive HTML walkthrough alongside the guided dashboard draft. It illustrates a confirmed 1-hour bullish gap and the 5-minute model's pending, modeled fill, stop, target and pre-fill cancellation states. The example uses synthetic prices and default settings. The detailed numbers and local file location are in [HANDOFF.md](HANDOFF.md). No Pine logic changed. The HTML has not been validated with novice users, and the C2a TradingView compile and replay remain pending approval.
