@@ -316,3 +316,12 @@ Ran the existing Phase 6 Python parent-passive C2a simulation on the local 5m da
 Other pooled figures: win rate 33.52% -> 33.73%; net 1x cost +0.1255R -> +0.1324R; about 10.75 trades per market per month in both runs. Seven of nine markets had positive net 2x-cost expectancy in both. The overlap scheduler changed which later parent zones were eligible when start times moved, so this is a timing-sensitivity scenario, not a paired trade-for-trade estimate of same-bar fills.
 
 This only shifts Python eligibility. It does not emulate TradingView's current unconfirmed HTF request, compile or execute either Pine script, or verify event/price parity. Treat both figures as research-only TRAIN observations; do not replace the prior reported baseline with this candidate.
+
+
+## HTF and arming-bar draft remediation — 2026-12-17
+
+- Updated both Pine scripts so the HTF function returns the previous signal-timeframe bar's tuple values and request.security() uses lookahead_on. Together these implement TradingView's documented confirmed-HTF pattern. Added a runtime error when chart timeframe is equal to or higher than signal timeframe.
+- Updated the dashboard wording to show “C2a inputs • Python parity pending”; the research line now says Pine/Python parity is pending. This keeps the original metrics from reading as verification of the current script.
+- Updated m5_mtf_c2a_lab.py so the three 1h-parent-to-5m entry modes (passive, reclaim, sweep/reclaim) begin scanning on the 5m bar after the parent is armed. This matches the Pine state machine's no-fill-on-arming-bar rule.
+- The scripts and lab were not compiled or rerun after these changes. Existing CSV/result files and prior reported metrics still reflect the earlier lab behavior; do not treat them as results for the updated execution timing.
+- Next: compile both Pine scripts; replay confirmed HTF transitions and the first 5m bar after arming; regenerate Phase 6 TRAIN results from the updated lab; then run the pre-registered 2026 holdout once without tuning on it; compare Pine alert/event timestamps, fill/stop/target prices, and order timing. If parity fails, correct and repeat on TRAIN before touching the holdout.
