@@ -579,3 +579,8 @@ Created separate local indicator and strategy diagnostic drafts with Data Window
 ## Chart label accessibility and offline comparison · 2026-12-18
 
 Reviewed W3C color and contrast guidance and TradingView text/shape tools. The local display draft adds text and shape labels for modeled events with a display toggle. No rendered contrast or usability review has been performed. The separate local CSV comparator reports input and event differences and incomplete coverage. It has not been run on chart exports. Reconstruction instructions, source links, comparator and guides are in [HANDOFF.md](HANDOFF.md). No original scripts, trading rules or broker activity changed.
+
+
+## Zone lifecycle and pivot provenance · 2026-12-18
+
+Created a separate local zone study with pivot confirmation timestamps, explicit frozen-band waiting conditions and a latest-ended-wait receipt. It records when a rejection candidate clears a same-direction wait under the existing rules. Candidate and alert conditions are unchanged by design. The patch and guide are in [HANDOFF.md](HANDOFF.md). The draft has not been compiled or reviewed in TradingView. No tests or broker actions were run.
