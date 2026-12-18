@@ -558,16 +558,16 @@ if barstate.islast and show_dashboard
     string size_risk_txt = "$" + str.tostring(risk_budget_usd, "#.##") + " intended budget per setup"
     if not na(rounded_units)
         if rounded_units < min_lot
-            size_risk_txt += "\\nSize is below the configured broker minimum."
+            size_risk_txt := size_risk_txt + "\nSize is below the configured broker minimum."
         else
-            size_risk_txt += "\\n" + size_str + "; estimated stop loss " + cash_risk_str + "."
+            size_risk_txt := size_risk_txt + "\n" + size_str + "; estimated stop loss " + cash_risk_str + "."
     else
-        size_risk_txt += "\\nSize estimate is unavailable until a setup is active."
-    size_risk_txt += " Verify contract value, currency conversion, and lot rules."
+        size_risk_txt := size_risk_txt + "\nSize estimate is unavailable until a setup is active."
+    size_risk_txt := size_risk_txt + " Verify contract value, currency conversion, and lot rules."
 
     color vol_bg = not htf_vol_ok ? color.new(color.red, 35) : (htf_rvol >= rvol_thresh ? color.new(color.green, 55) : color.black)
     string vol_txt = not htf_vol_ok ? "Unavailable — check the data feed" : (str.tostring(htf_rvol, "#.##") + "× vs 20-bar average" + (use_rvol ? ("; needs " + str.tostring(rvol_thresh, "#.#") + "×") : "; filter off"))
-    string terms_txt = "FVG = 3-candle gap; RVOL = volume vs average; ATR = recent movement; 1R = entry-to-stop; TP1 = reference, TP2 = main.\\nCalculations use standard OHLC, even on Heikin Ashi charts."
+    string terms_txt = "FVG = 3-candle gap; RVOL = volume vs average; ATR = recent movement; 1R = entry-to-stop; TP1 = reference, TP2 = main.\nCalculations use standard OHLC, even on Heikin Ashi charts."
 
     table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=header_bg, text_color=color.white)
     table.cell(tab, 1, 0, syminfo.ticker + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint, bgcolor=header_bg, text_color=color.white)
