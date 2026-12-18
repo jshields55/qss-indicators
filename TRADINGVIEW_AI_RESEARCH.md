@@ -375,3 +375,12 @@ This audit changed no Pine code, Python logic, trade rules, or metrics. No compi
 
 TradingView's current [Bar Magnifier guide](https://www.tradingview.com/support/solutions/43000669285-what-is-bar-magnifier-backtesting-mode/) says its lower-timeframe inspection can refine historical fill sequencing; for a 5-minute chart it uses 30-second bars. The same guide says this feature requires Premium or a higher plan. The current handoff records a Free plan, so a QSS validation method must not depend on Bar Magnifier being available. Treat it as an optional comparison if the user's plan changes; preserve an explicit standard-OHLC fill convention that can be understood and reproduced on the current plan. The feature may improve intrabar path detail but does not by itself resolve the current requested-price vs actual-fill bracket difference or prove live execution.
 
+
+
+## Follow-up UX change: show the latest confirmed gap measurement
+
+Static review found that the beginner dashboard said it was waiting for a confirmed higher-timeframe gap but did not expose the latest completed candle's measured upward/downward gap sizes against the configured minimum. Added those two ATR-normalized values to the existing idle-state "Next condition" message. This makes the price-pattern scan more inspectable without adding a new chart row or changing entry filters.
+
+The message uses offset values from the completed signal-timeframe candle. It explicitly says the candle-direction and volume checks also apply and does not predict the next candle. The user guide now explains that this is a snapshot, not a guarantee. RVOL warnings remain separate.
+
+This is a display-only source change. Pine compilation, runtime output, and table fit remain unverified; no tests or replay were run.
