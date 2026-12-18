@@ -1,5 +1,6 @@
 //@version=6
-strategy("QSS FVG Momentum [C2a MTF] Strategy", shorttitle="QSS FVG", overlay=true, initial_capital=10000, currency=currency.USD, default_qty_type=strategy.cash, default_qty_value=10000, margin_long=100, margin_short=100, calc_on_every_tick=false, process_orders_on_close=false, fill_orders_on_standard_ohlc=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
+strategy("QSS FVG C2a Strategy Tester [Simulation Only]", shorttitle="QSS Sim", overlay=true, initial_capital=10000, currency=currency.USD, default_qty_type=strategy.cash, default_qty_value=10000, margin_long=100, margin_short=100, calc_on_every_tick=false, process_orders_on_close=false, fill_orders_on_standard_ohlc=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
+// Strategy Tester / broker-emulator simulation only. This script does not submit orders to a broker.
 
 // ==========================================
 // --- A. INPUTS
