@@ -295,3 +295,24 @@ Current presentation gaps confirmed from the code: IDLE does not say why there i
 - The Phase 6 Python simulator maps a completed 1h parent to the first 5m bar at or after its close (s5) and, for parent_passive, scans fills starting at s5. The Pine indicator arms on s5 but explicitly requires bar_index > armed_bar before evaluating a pending fill, so it cannot model a fill during the arming bar and begins checking at s5 + 1.
 - This makes the current Phase 6 Python passive-entry metrics optimistic relative to the Pine state machine for setups touched during that first 5m bar. It also compounds the unresolved higher-timeframe request behavior.
 - Required parity work: shift the Python candidate's fill eligibility to the first bar after arming (and make the completed HTF data mapping explicit), then recalculate affected TRAIN variants and the frozen HOLDOUT candidate without tuning on HOLDOUT. Compare timestamps, event types, fill prices, stop/target prices, and costs. Do not reuse old results as evidence for the revised Pine runtime.
+
+
+### TRAIN-only timing sensitivity run (not a parity result)
+Ran the existing Phase 6 Python parent-passive C2a simulation on the local 5m datasets, using TRAIN 2024–2025 only. Compared the current first-eligible-bar mapping (s5 = first 5m bar at/after 1h close) with a candidate that begins eligibility one 5m bar later (s5 + 1), matching the Pine state machine's rule that it cannot fill on its arming bar.
+
+| Market | Current trades | +1 bar trades | Current net 2x cost (R) | +1 bar net 2x cost (R) |
+|---|---:|---:|---:|---:|
+| US30 | 277 | 279 | +0.1100 | +0.0882 |
+| SPX500 | 267 | 264 | -0.1522 | -0.1039 |
+| NAS100 | 242 | 239 | +0.2617 | +0.2628 |
+| DAX | 308 | 309 | +0.1268 | +0.1336 |
+| XAUUSD | 249 | 251 | +0.1161 | +0.1329 |
+| XAGUSD | 203 | 203 | -0.0765 | -0.0624 |
+| USDJPY | 256 | 258 | +0.0324 | +0.0102 |
+| GBPUSD | 237 | 238 | +0.0196 | +0.0282 |
+| BTCUSD | 282 | 283 | +0.2198 | +0.2264 |
+| **ALL9 pooled** | **2,321** | **2,324** | **+0.0778** | **+0.0841** |
+
+Other pooled figures: win rate 33.52% -> 33.73%; net 1x cost +0.1255R -> +0.1324R; about 10.75 trades per market per month in both runs. Seven of nine markets had positive net 2x-cost expectancy in both. The overlap scheduler changed which later parent zones were eligible when start times moved, so this is a timing-sensitivity scenario, not a paired trade-for-trade estimate of same-bar fills.
+
+This only shifts Python eligibility. It does not emulate TradingView's current unconfirmed HTF request, compile or execute either Pine script, or verify event/price parity. Treat both figures as research-only TRAIN observations; do not replace the prior reported baseline with this candidate.
