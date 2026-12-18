@@ -190,3 +190,10 @@ TubeAlfred still has zero credits; its attempted searches and transcript/detail 
 Research and quality matrix now require a benchmark that preserves relevant signal/exposure structure, a null placebo expected to produce no edge, repair of any failed placebo before interpreting a candidate, and family-wide search disclosure/correction. For the separate zone module, use matched breakout-only/rejection baselines with the same markets, dates, exits, risk basis, and costs.
 
 This is process guidance from creator-reported daily-stock work, not independent evidence for intraday QSS, futures, CFDs, or crypto. No Pine logic or backtest changed. No code was run, no QSS compile/replay/parity work was performed, and the core next engineering gate remains C2a execution-contract resolution and event-by-event parity; zone retest remains separate until its corrected version is re-run and verified.
+
+
+## Zone retest lab port alignment (2026-12-18)
+
+Static source review found the Python draft port compared the prior close with the prior bar's zone boundary, while Pine compares it with the current boundary. Since the active center/width can change at confirmed HTF updates, that mismatch could alter breakout arming. Updated the Python comparison to mirror Pine literally. This is source alignment only, not runtime parity evidence.
+
+Before the next zone run, decide how a moving active boundary should behave: retain the current draft rule, freeze zone edges until a new pivot is selected, or suppress break detection on a zone-update bar. Then verify the chosen Pine/Python behavior bar by bar before regenerating metrics. The previous zone results are pre-correction. No tests/backtests or TradingView compile/replay were run.
