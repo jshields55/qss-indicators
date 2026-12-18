@@ -52,8 +52,9 @@ The research project has data for NAS100, US30, SPX500, DAX, XAUUSD, XAGUSD, USD
 - **Stop reached / Main target reached:** The chart model detected one of its exit levels. A real trade can differ because of gaps, spread, slippage, fees, and execution.
 
 The **Next condition** row explains what the model is waiting for:
-- With the default passive-limit mode, price must touch or cross the marked entry level. The pending setup expires after 16 signal-timeframe bars by default. At a 1-hour signal timeframe, that is up to 16 hours, not 16 five-minute candles.
-- With the optional reclaim mode, price must touch the level and a chart bar must close back to the trade side. The following chart bar must open inside the allowed band for the script to count a fill. This mode is more complex; leave it unchanged while learning the default.
+- With the default passive-limit mode, price must touch or cross the marked entry level. The pending setup expires after 16 signal-timeframe bars by default. At a 1-hour signal timeframe, that is up to 16 hours, not 16 five-minute candles. The dashboard also shows two pre-fill cancellation prices: the zone edge and the price extension. If price reaches one before the model counts a fill, the setup is invalidated. The **Stop if filled** row is a separate planned trade stop; it may not match the zone-edge cancellation price.
+- The model checks the candle open first. If a candle opens beyond a cancellation price, the setup is cancelled. If it opens inside the cancellation levels and then touches both the entry and a cancellation price during that candle, the model gives the entry touch priority; its stop/target rules then apply. This is an OHLC convention because historical candles do not show the order of intrabar touches.
+- With the optional reclaim mode, price must touch the level and a chart bar must close back to the trade side. The following chart bar must open inside the allowed band for the script to count a fill. This mode is more complex; leave it unchanged while learning the default. The dashboard shows the same pre-fill cancellation prices while it waits.
 
 The chart drawings show a setup zone, entry area/level, stop, a TP1 reference target, and a TP2 main target. A target or stop line is a planned/model level, not a guarantee that the market will execute there.
 
