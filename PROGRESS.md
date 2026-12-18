@@ -519,3 +519,8 @@ An approved temporary 5-minute OANDA:XAUUSD replay of the original strategy show
 ## Zone retest beginner walkthrough
 
 Created a local interactive chart lesson using the observed original-strategy replay. It explains the break, waiting, touch and later confirmation, with a comprehension question and cancellation explanation. The guided study README links to it. The full HTML is recorded in [HANDOFF.md](HANDOFF.md). The lesson has not been rendered or evaluated with novices. TradingView approval for the two new Pine drafts remains pending.
+
+
+## Zone draft close-to-band context
+
+The guided study and paired strategy now explain whether the last confirmed close is above, inside or below each latest pivot band. The comparison uses the bands from the same closed bar. Candidate and order rules are unchanged. The strategy was regenerated from the study, and both guides and source are recorded in [HANDOFF.md](HANDOFF.md). TradingView compilation and chart review remain pending.
