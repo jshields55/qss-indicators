@@ -631,3 +631,7 @@ The current indicator displays a hardcoded 20-bar average and does not identify 
 ## Jooviers Gems five-video review · 2026-12-18
 
 Reviewed the newest five uploads on the channel's Videos tab using English automatic captions. The support/resistance tutorial explains higher-timeframe zone selection, wick-to-body boundaries and separate confirmation. The current zone source uses symmetric pivot-ATR bands and closed-bar rules. A separate breakout example uses a one-minute YM opening window and has distinct execution assumptions. Creator-reported results and firm terms were not independently verified. The detailed review, source links, limitations, QSS design mapping and portable fictional-price visual lesson are in HANDOFF.md. No trading script was changed, no new tests were run and no orders were placed.
+
+## QSS multi-timeframe zone guide draft · 2026-12-18
+
+Created a local Pine v6 study and detailed guide based on the Jooviers review. It shows confirmed daily, 4-hour and 1-hour zones, selectable wick-to-body or pivot-ATR boundaries, and closed-bar rejection and break-retest candidates. Frozen waits, expiry, cancellation, source times and preview-only levels are explained in the panel. Overlapping bands use an explicit timeframe priority. The study has no order commands. The source and guide are preserved in HANDOFF.md. They have not been compiled, rendered, compared with Python or evaluated with users. No new tests, uploads, alerts, orders or repository trading-script changes were made.
