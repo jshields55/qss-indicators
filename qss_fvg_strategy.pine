@@ -467,7 +467,7 @@ if barstate.islast and show_dashboard
     color state_bg = (not in_open_trade and not pending_active) ? color.new(color.gray, 60) : (active_side == 1 ? color.new(color.green, 55) : color.new(color.red, 55))
 
     table.cell(tab, 0, 0, "QSS FVG Strat", bgcolor=color.gray, text_color=color.white)
-    table.cell(tab, 1, 0, syminfo.ticker + " · " + timeframe.period + " (Sig " + signal_tf + ")", bgcolor=color.gray, text_color=color.white)
+    table.cell(tab, 1, 0, syminfo.tickerid + " · " + timeframe.period + " (Sig " + signal_tf + ")", bgcolor=color.gray, text_color=color.white)
 
     table.cell(tab, 0, 1, "State", bgcolor=state_bg, text_color=color.white)
     table.cell(tab, 1, 1, state_txt, bgcolor=state_bg, text_color=color.white)
