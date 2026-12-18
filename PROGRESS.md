@@ -341,3 +341,12 @@
 - Reframed the 55% win-rate objective as an unmet aspiration.
 - Replaced the vague chart check with ordered next steps: define fill semantics, compile/replay, bar-by-bar parity, visual review, novice comprehension, paper reconciliation.
 - Updated `HANDOFF.md` for the current cross-chat workflow.
+
+
+
+## Update 2026-12-17 (AI-assisted candidate search workflow)
+
+- Reviewed AI Pathways' *How To Actually Find A Profitable Strategy With Claude* using the video's YouTube auto-caption transcript through a public transcript mirror. TubeAlfred had insufficient credits for the transcript request in this pass; this source limitation is documented in `TRADINGVIEW_AI_RESEARCH.md`.
+- Added practical process lessons: predefine the market, timeframe, data, exact rules, and pass criteria; log every variant; preserve a sealed out-of-sample window; model costs and next-bar/no-lookahead execution; assess a separate stress era and nearby settings; and set portfolio correlation, sizing, leverage, and shutoff limits.
+- Kept creator performance claims separate from evidence. The reported candidate survival rate and portfolio results are not independently reproducible from the presented detail and do not validate QSS.
+- QSS already has TRAIN/HOLDOUT separation, multi-market research, and cost scenarios. Next remains the current implementation gate: define fill/exit semantics, compile and replay Pine, then reconcile event-level Pine/Python behavior before any later holdout evaluation. No code, trading rules, or results changed; no tests or TradingView runs were performed.
