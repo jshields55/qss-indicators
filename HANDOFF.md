@@ -11389,3 +11389,142 @@ aa610c317aed4a1183a7d10df3de744015b1bacb596bc2f6e135bc3ad7578886  qss_first_sess
 bc44c60f745da12f49e5f391b09f893e416f0b92d79f974b00c345b9fc9c5c18  qss_zone_first_session_draft.pine
 c93663ad2e58ddc3367a799c0fb4ec354615667fddd775065db760ab585fca68  qss_zone_first_session_guide.html
 ```
+
+## Zone selected-band plot receipt · 2026-12-18
+
+A static review found that the panel can name a frozen, newly confirmed or lower-priority band with no current plot even when its prices are nearby. The Zone First Session draft now compares the selected range with the current source and highest-priority wait plot series. It explains an unavailable display range, an out-of-range band or a selected band with no current plot. An isolated plot-series value may still lack a visible line segment.
+
+This is a display-only change to the same local draft. The decision, plot and alert blocks before the panel were compared as text and remain unchanged. Compilation and visual behavior remain unverified. The prior TradingView approval request named Zone First Session and C2a First Session. The Zone First Session source was revised after that request, so confirm the scope of any response before sending the revised source. No source was sent to TradingView during this work.
+
+The previous source was Git blob 7d90fbf900aa3dea6e576e20d77863761a318c43 and SHA-256 bc44c60f745da12f49e5f391b09f893e416f0b92d79f974b00c345b9fc9c5c18. The updated source is Git blob 3829efb3b4ab6d5548147c72e2c496df90f133ad and SHA-256 cde69abec1a74160fe7bcc56f8bbb22f9e9b56470105fbf09c3b814e234af39a.
+
+To reconstruct the updated package, save the patch below alongside the four previously embedded files and apply it with patch -p0. Replace FILES.sha256 with the updated manifest below. The patch was checked against the previous copies and reproduced the updated files exactly. The local ZIP was rebuilt and its contents verified. No trading tests, replays, alerts, strategy runs or orders were initiated.
+
+### qss_zone_band_receipt.patch
+
+```diff
+--- qss_zone_first_session_draft.pine
++++ qss_zone_first_session_draft.pine
+@@ -468,9 +468,23 @@
+         headerNote += "\nSource labels hidden"
+     if panelView == "Detail"
+         headerNote := standardSymbol + " · " + boundary + "\n" + headerNote
+-    bool focusHidden = usable and not na(focusLo) and not na(focusHi) and not f_near(focusLo, focusHi, displayPrice, displayAtr)
++    // A selected frozen band can be absent from the plots even when nearby.
++    // Compare its edges with the source and highest-priority wait plot series.
++    bool focusExists = usable and not na(focusLo) and not na(focusHi)
++    bool focusInRange = focusExists and f_near(focusLo, focusHi, displayPrice, displayAtr)
++    bool focusOnPlot = false
++    if focusInRange
++        array<bool> sourcePlots = array.from(v0, v1, v2, v3, v4, v5)
++        for i = 0 to 5
++            if array.get(sourcePlots, i) and array.get(lows, i) == focusLo and array.get(highs, i) == focusHi
++                focusOnPlot := true
++        if pendingLane >= 0
++            if f_near(array.get(frozenLo, pendingLane), array.get(frozenHi, pendingLane), displayPrice, displayAtr) and array.get(frozenLo, pendingLane) == focusLo and array.get(frozenHi, pendingLane) == focusHi
++                focusOnPlot := true
++    bool displayRangeReady = showAllBands or (not na(displayPrice) and not na(displayAtr) and displayAtr > 0)
++    string focusNote = not focusExists ? "" : not displayRangeReady ? "\nChart display range unavailable" : not focusInRange ? "\nOutside chart band display range" : not focusOnPlot ? "\nSelected band has no current plot" : ""
+     if panelView == "First use"
+-        string firstBand = bandText + (focusHidden ? "\nOutside chart band display range" : "")
++        string firstBand = bandText + focusNote
+         string firstHeader = usable ? "Study only · " + (exampleInputs ? "example inputs" : "custom inputs") + "\nConfirm regular 5-minute candles" : "Paused · select regular 5-minute candles"
+         table.cell(panel, 0, 0, "QSS Zone · first use", bgcolor=head, text_color=color.white, text_halign=text.align_left)
+         table.cell(panel, 1, 0, f_wrap(firstHeader, 38), bgcolor=head, text_color=color.white, text_halign=text.align_left)
+@@ -501,7 +515,7 @@
+         table.cell(panel, 0, 3, "What to watch", bgcolor=head, text_color=color.white)
+         table.cell(panel, 1, 3, f_wrap(usable ? watchText : "Select regular candles and the 5-minute interval.", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
+         table.cell(panel, 0, 4, "Band", bgcolor=head, text_color=color.white)
+-        string bandDisplayText = bandText + (focusHidden ? "\nOutside chart band display range" : "")
++        string bandDisplayText = bandText + focusNote
+         table.cell(panel, 1, 4, f_wrap(usable ? bandDisplayText : "Paused", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
+         table.cell(panel, 0, 5, "Preview only", bgcolor=head, text_color=color.white)
+         table.cell(panel, 1, 5, f_wrap(usable ? previewText : "Paused", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
+--- qss_zone_first_session_guide.html
++++ qss_zone_first_session_guide.html
+@@ -63,7 +63,7 @@
+ </ol>
+ <p class="note">The new source has not been compiled or visually checked in TradingView. A stop can execute beyond its planned price. This lesson does not establish an expected return.</p>
+ <details><summary>When the chart differs</summary>
+-<p>Check the symbol, feed, interval, candle style and settings. A standard-chart flag can also accept other standard styles. Nearby mode can hide a distant band while the panel still names it. Check the Band row and the display settings. The panel describes the latest closed bar and does not follow your cursor.</p>
++<p>Check the symbol, feed, interval, candle style and settings. A standard-chart flag can also accept other standard styles. Nearby mode can hide a distant band. A selected frozen band can also have no current plot when its source changes or another wait has chart priority. Check Which band for its prices and the display note. The panel describes the latest closed bar and does not follow your cursor.</p>
+ </details>
+ <details><summary>Explore the separate C2a study</summary>
+ <p>C2a uses a higher-timeframe three-candle gap and a volume check. It has a separate <a href="qss_first_session_guide.html">first-session guide</a>. Its source and the zone source are independent proposals.</p>
+--- README_qss_zone_first_session.md
++++ README_qss_zone_first_session.md
+@@ -12,7 +12,7 @@
+ 
+ 1. **Bar closed** identifies the last closed five-minute chart bar used by the study. Times use the symbol's exchange time zone.
+ 2. **Now** names the selected candidate, break, ended wait or current waiting state. A direction conflict selects no candidate. A candidate is a rule match on a closed chart candle.
+-3. **Which band** gives the selected event's range and its pivot and confirmation times. When no event is selected, it can describe an active wait or the nearest eligible band. A selected band may be outside the chart's nearby display range. The panel identifies that case.
++3. **Which band** gives the selected event's range and its pivot and confirmation times. When no event is selected, it can describe an active wait or the nearest eligible band. A selected band may be outside the chart's nearby display range. The panel identifies that case. It also identifies a selected band with no current plot, which can happen when a frozen band is no longer a current source band or another wait has chart priority.
+ 4. **Next check** explains the next condition. A break starts a wait. A retest needs a later candle to overlap the frozen band and close on the breakout side and beyond its own open in the same direction. A wait can cancel or expire.
+ 5. **Preview only** shows a hypothetical close, stop and target when a candidate has a usable preview distance. One R is the price distance from the preview close to the planned stop. The preview is not a position or a broker order.
+ 6. **Chart marks** identifies triangles as rejection candidates and circles as retest candidates. Below a bar indicates long and above indicates short. Yellow identifies the highest-priority active wait. The selected event can belong to another band.
+@@ -25,7 +25,7 @@
+ 
+ The script applies its existing overlap priority. It tracks a break and freezes that band's edges for a possible later retest. A break above resistance can start a long wait. A break below support can start a short wait. A later retest requires a range overlap and a directional close beyond the appropriate edge and candle open. The wait can cancel on a close beyond the opposite edge or expire after the configured age. Rejection is a separate same-bar rule. Multiple directions can conflict, in which case no candidate is selected.
+ 
+-Nearby mode uses the last closed price and chart ATR to hide distant drawings. It leaves the decision engine's eligible bands intact. A band can remain relevant even when it is not drawn. The proposed six-ATR display threshold has no demonstrated optimum. Chart scale, other indicators and existing drawings can also influence readability.
++Nearby mode uses the last closed price and chart ATR to hide distant drawings. It leaves the decision engine's eligible bands intact. A band can remain relevant even when it is not drawn. The panel compares the selected price range with the current source and highest-priority wait plot series. A nearby selected range can have no current plot after its source changes or when a different wait has priority. A plot-series value does not guarantee a visible line segment on an isolated bar. The proposed six-ATR display threshold has no demonstrated optimum. Chart scale, other indicators and existing drawings can also influence readability.
+ 
+ ## Use the guide
+ 
+@@ -36,14 +36,14 @@
+ ## Review plan
+ 
+ 1. Review the exact source and settings. With separate authorization, add this revision to a fresh unsaved TradingView editor. Adding it creates a temporary draft. Preserve the layout and restore any changed autosave setting.
+-2. Inspect First use, Guided and Detail on regular five-minute candles. Check whether the panel fits the screen, whether hidden bands are explained, and whether the selected band remains clear when another wait exists. Record cases that are not visible.
++2. Inspect First use, Guided and Detail on regular five-minute candles. Check whether the panel fits the screen and whether the selected band remains clear when another wait exists. Inspect a newly confirmed band, an older frozen band, and a lower-priority wait when those cases are available. Confirm the panel explains a selected band with no current plot. Record cases that are not visible.
+ 3. Observe first-time readers identifying a candle, the band and confirmation time, a break, a later retest, a no-touch wait and an ended wait. Ask what the preview can establish. Record prompts and errors before offering help. Revise any wording that leads readers to infer an order or guaranteed outcome.
+ 4. With separate authorization for behavioral comparisons, compare event times, directions, band edges and alert conditions on identical data and settings. Include conflicts, newly confirmed pivots, missing or zero-width bands, cancellation and expiry. No such comparison has been performed for this revision.
+ 5. Evaluate performance and execution assumptions separately if authorized. A stop can execute beyond its planned price. Source-level similarity and a readable panel do not establish profitability or real fills.
+ 
+ ## Implementation and source identity
+ 
+-The decision block and plot/alert block were compared as text against the Zone View base. They are unchanged apart from the added first-use wording block after the decision calculations. The new source has Git blob `7d90fbf900aa3dea6e576e20d77863761a318c43` and SHA-256 `bc44c60f745da12f49e5f391b09f893e416f0b92d79f974b00c345b9fc9c5c18`. The base has Git blob `76f78faeebc1f8ae06e3402be5a723bc8cd622d5`. Text comparison does not establish runtime equivalence.
++The decision block and plot/alert block were compared as text against the Zone View base. They are unchanged apart from the added first-use wording block after the decision calculations. The new source has Git blob `3829efb3b4ab6d5548147c72e2c496df90f133ad` and SHA-256 `cde69abec1a74160fe7bcc56f8bbb22f9e9b56470105fbf09c3b814e234af39a`. The base has Git blob `76f78faeebc1f8ae06e3402be5a723bc8cd622d5`. Text comparison does not establish runtime equivalence.
+ 
+ The guide's JavaScript syntax, unique IDs and local links were checked statically. Its visual appearance and interactions remain unverified. The Pine source still contains candidate alert conditions. No alert was created.
+ 
+--- REVIEW_STATUS.md
++++ REVIEW_STATUS.md
+@@ -12,7 +12,7 @@
+ | --- | --- | --- |
+ | First-time reader understands a candle | The start page supplies an annotated fictional candle and a quick check. | Observe an uncoached reader identify open, high, low, close and the limits of a wick. |
+ | Reader understands zone lifecycle | The zone guide has separate break, wait, retest, rejection, cancellation and expiry examples. The indicator proposes a First use panel. | Observe readers identify the band, source confirmation, next condition and why a wait ended. Record help needed and misunderstandings. |
+-| Readable chart | Nearby-band filtering and symbol-first markers are in the zone source. Earlier inspection found crowded labels and distant bands. | Compile the exact revision and inspect regular candles on more than one screen size. Check hidden bands, simultaneous waits and marker meanings. The six-ATR display setting has no measured optimum. |
++| Readable chart | Nearby-band filtering and symbol-first markers are in the zone source. Earlier inspection found crowded labels and distant bands. | Compile the exact revision and inspect regular candles on more than one screen size. Check hidden or unplotted selected bands, simultaneous waits and marker meanings. The six-ATR display setting has no measured optimum. |
+ | C2a state clarity | The panel distinguishes the latest source from the source of an active setup. The lesson includes a historical observation and fictional cases. | Compile and inspect this revision. Observe readers distinguish a waiting setup, a modeled fill and a broker record. |
+ | Rule and event fidelity | Zone decision and plot/alert blocks match the Zone View base as text. C2a changes were intended to preserve model logic. | With separate authorization, compare event times, directions and prices on identical data. Cover missing inputs, simultaneous events, cancellation and expiry. Text similarity cannot prove runtime parity. |
+ | Execution and risk | Previews show hypothetical levels. The execution contract records open questions. Earlier C2a source comparisons identified differences in bracket anchoring and same-bar handling. | Reconcile indicator, strategy and Python event ledgers under frozen assumptions, including gaps, cost, sizing, rejection and partial exits. Review reclaim mode separately. |
+@@ -35,7 +35,7 @@
+ 
+ ## Source identity
+ 
+-- Zone source Git blob 7d90fbf900aa3dea6e576e20d77863761a318c43, SHA-256 bc44c60f745da12f49e5f391b09f893e416f0b92d79f974b00c345b9fc9c5c18.
++- Zone source Git blob 3829efb3b4ab6d5548147c72e2c496df90f133ad, SHA-256 cde69abec1a74160fe7bcc56f8bbb22f9e9b56470105fbf09c3b814e234af39a.
+ - C2a source Git blob 373f79956d1e293ff99164aaed051db1a132d8a7, SHA-256 0d4e3b2320c1300b58d18226de054e9ebab289afa46eda14c7077419bb5e847e.
+ - FILES.sha256 lists the included file hashes. Research reports describe their own dates and assumptions. Older reports may refer to other files in the project repository. Historical findings do not validate the included revisions.
+ 
+```
+
+### FILES.sha256
+
+```text
+9ce07712edeccf67a2787da349a7d893df2950853a9aa8f57647c0e19a2f2a0d  EXECUTION_CONTRACT_DRAFT.md
+670d440aca30c414a05f2d6d583dab52c492f2b5e93cd3d0c5be4dcd5aa952f2  QSS_START_HERE.html
+32a9f66405bf68c782cb5215421914760427d9eb3b10e1020d1c1ad1aab9d2ec  README_jooviers_gems_five_video_review.md
+e7066026ee6ab4350b0767cf8abfc391102a65854e5097498507a3e67a939888  README_qss_first_session.md
+99e8e9be39e9618fc3e7f68d0a72f7f73af890f89b5b8b73f06c600ad9bf1ebd  README_qss_novice_research.md
+de5028f53e501d5b71c82e2641467b825baf1cefc1fdf2e07f2ec10d780c2888  README_qss_public_model_comparison.md
+1599e34a4d786d0a0737540a8f429516784a1d1915f3c66f387c4865715c589b  README_qss_zone_first_session.md
+3c6a7683b4f84fac21e655a533ddf39688b87c3bc59ea9a7e9dc654a4cab65f3  README_qss_zone_tutorial_comparison.md
+03a4c2fe53b389f5356de408bc6c1cc57227cbb19523a79931eade2ffa6df419  REVIEW_STATUS.md
+4df79bd447597b7d1d138c4c2c4956091bd45a966d45e4a86235d511c8da0f9e  TRADINGVIEW_AI_RESEARCH.md
+aa610c317aed4a1183a7d10df3de744015b1bacb596bc2f6e135bc3ad7578886  qss_first_session_guide.html
+0d4e3b2320c1300b58d18226de054e9ebab289afa46eda14c7077419bb5e847e  qss_fvg_first_session_draft.pine
+cde69abec1a74160fe7bcc56f8bbb22f9e9b56470105fbf09c3b814e234af39a  qss_zone_first_session_draft.pine
+cd59e71a6261345fccec6b2a8bc8428102634927620c7e812aee47ba4bca0ef8  qss_zone_first_session_guide.html
+```
