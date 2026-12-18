@@ -621,8 +621,8 @@ if barstate.islast and show_dashboard
     table.cell(tab, 0, 10, "Alerts", bgcolor=color.black, text_color=color.white)
     table.cell(tab, 1, 10, "Messages only. An alert does not place an order.", bgcolor=color.black, text_color=color.white)
 
-    table.cell(tab, 0, 11, "Research snapshot", bgcolor=color.black, text_color=color.silver)
-    table.cell(tab, 1, 11, "Prior research: ~33–36% wins at 2.5R. Pine/Python parity pending.", bgcolor=color.black, text_color=color.silver)
+    table.cell(tab, 0, 11, "Evidence status", bgcolor=color.black, text_color=color.silver)
+    table.cell(tab, 1, 11, "Historical simulation only; Pine/Python parity and live results unverified.", bgcolor=color.black, text_color=color.silver)
 
 // ==========================================
 // --- F. BAR-CONFIRMED ALERTS
