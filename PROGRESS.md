@@ -468,3 +468,11 @@ TubeAlfred's latest search remained unavailable at 0 credits. The TradeIQ/FXStre
 ## Update 2026-12-18 (next quality gate)
 
 The immediate next step is TradingView compile/render of `qss_fvg.pine` and `qss_fvg_strategy.pine` as unsaved scripts on a standard 5-minute OHLC chart, followed by the named execution-contract replay cases and event/price comparison with Python. The contract draft and source audits are present; compilation, replay, and parity are not. Preserve exact revisions/settings and keep performance interpretation behind parity. No save, publish, alert creation, or order placement belongs in this gate. Existing approval to send source to TradingView covered the zone-retest script only, so separate approval is required before sending the C2a pair. Continue broad tutorial/model research through Firecrawl; do not retry TubeAlfred per user instruction.
+
+
+## Update 2026-12-18 (open-source strategy-tool research)
+
+- Firecrawl inspected Pine v6 source and methodology disclosures from SignalCheckerHQ's open-source TradingView tools plus a beginner EMA strategy template.
+- Recorded transferable novice design ideas: show open P&L beside closed-only bot profit, use matched buy-and-hold baselines, explain payoff break-even win rate, stop-vs-noise, liquidation-vs-stop, costs, and ambiguous OHLC handling; keep in-sample/out-of-sample selection visible.
+- Added a caution to the QSS null-control gate: the reviewed random-entry implementation samples bars with replacement, potentially overlapping trades and losing signal clustering/regime/exposure structure; a percentile rank is not a p-value or correction for multiple testing.
+- These are self-published tool examples, not independently validated profitable strategies. No Pine code, strategy rule, or performance result changed. Continue with C2a TradingView verification once separate approval is provided; continue research through Firecrawl without using TubeAlfred.
