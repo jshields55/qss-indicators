@@ -428,3 +428,10 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Source review found both dashboard scripts exposed a configurable signal timeframe while hard-coding the risk/volume row labels to “1h.” Changed those display strings to use a timeframe label derived from `signal_tf`.
 - The indicator already had the label helper; the Strategy Tester copy now uses the same display formatting. Signal rules, values, orders, and sizing calculations are unchanged.
 - This is a static display correction only. Pine compilation and TradingView layout review are still required.
+
+
+
+## Fill-bar exit timing question — 2026-12-17
+- Static review of `qss_fvg.pine` found that the passive-entry fill bar checks for a same-bar stop, then moves to OPEN if that stop was not hit. The TP2 check is only in the later open-trade branch, so TP2 is not reported on the fill bar.
+- OHLC does not resolve the order of the entry touch and target touch. Specify behavior for fill-bar stop, TP2-only, both stop and TP2, and entry/exit gaps; then make Python and Pine follow the same stated execution model.
+- Do not call this a demonstrated backtest discrepancy yet; no parity run has been made. Static code review only.
