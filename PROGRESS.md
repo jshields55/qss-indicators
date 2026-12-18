@@ -59,6 +59,7 @@
 - [ ] Compile both Pine scripts in TradingView; replay confirmed HTF setup, pending/fill, better-price gap fill, invalidation/expiry, fill-bar stop/target, same-bar stop+target, and alerts.
 - [ ] Compare event timestamps, fill prices, stop/target levels, and per-trade R bar by bar against Python on matching feed/data. Document every mismatch; do not interpret Strategy Tester P&L until assumptions and event semantics match.
 - [ ] Render the dashboard at typical chart sizes and check the new gap-size diagnostic text; after code parity, conduct the first-use novice comprehension review.
+- [ ] Verify USD and non-USD position sizing against TradingView's currency conversion, then confirm point value, broker multiplier, minimum, and increment for target feeds.
 - [ ] Paper-forward one frozen script/settings revision and reconcile alerts/model events; define a pause condition before any automation discussion.
 
 ---
@@ -449,3 +450,11 @@
 - Reconciled older static-review wording in TRADINGVIEW_AI_RESEARCH.md and HANDOFF.md with the new idle gap-size diagnostic.
 - The dashboard now shows the latest completed signal-bar up/down gap sizes, minimum, and a reminder that direction and volume filters still apply. The volume row separately reports missing or low volume.
 - Remaining UX questions are exact middle-candle filter diagnosis, text fit, and whether beginners understand waiting versus a failed filter. No Pine behavior/results changed in this documentation correction; no compile, replay, or user review was run.
+
+
+## Update 2026-12-17 (Quote-currency sizing audit)
+
+- Static audit found indicator and Strategy Tester sizing did not convert point-value risk from the chart symbol's currency to the account currency.
+- Added official TradingView currency conversion: indicator size estimates convert to USD and fail closed when no rate is available; Strategy Tester sizing uses its selected account currency and skips if conversion fails.
+- Clarified multiplier versus FX conversion in Pine tooltips and START_HERE.md. Strategy P&L and starting capital now display the selected account currency.
+- Added quote-currency conversion as a required verification case alongside broker point value, multiplier, min lot, and size increment. No compile, replay, or backtest was run; these changes remain unverified.
