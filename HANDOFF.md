@@ -260,3 +260,7 @@ Current presentation gaps confirmed from the code: IDLE does not say why there i
 - No tests were run and the Pine script was not compiled or rendered in TradingView during this pass. Treat the UI as an implementation draft until the Pine Editor confirms it compiles and the table is visually checked at 5m on desktop and a smaller chart.
 - The dashboard is intentionally explanatory and currently has 16 rows; verify that the text does not crowd the chart. If it is too tall, keep the plain-language status, next condition, risk estimate, and alert caveat visible, then move definitions and research detail into collapsible inputs or the guide.
 - Next: verify compile/render and every state string in TradingView replay; add chart-timeframe and symbol/feed compatibility warnings; compare indicator event/price sequences with the Python reference on named feeds; verify broker-specific sizing and fresh alerts; paper-forward. Keep this separate from any C2a rule experiment and do not claim beginner readiness before those gates.
+
+
+### Compatibility warning added
+- The dashboard now marks whether the chart timeframe is 5m and the signal timeframe is 1h, the C2a default timeframe pair. Other combinations are labeled custom with a note that baseline research may not apply. The script still runs on custom intervals; this is a warning, not a blocking guard or proof that the current market/feed is supported.
