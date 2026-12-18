@@ -278,3 +278,11 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - This is a documentation/UX improvement. No Pine logic, alert behavior, or backtest changed. No compile, replay, backtest, or novice test was run. The corrected instructions have not been tried in a rendered chart UI.
 - Next verification: confirm the new beginner copy renders clearly; continue to hold novice testing until the C2a execution contract and source parity gates are addressed.
 
+
+
+## Update 2026-12-18 (Bar Replay versus Replay Trading)
+
+- Official TradingView support pages distinguish ordinary Bar Replay from Replay Trading. During ordinary replay, Paper Trading or connected broker orders continue against real-time data; Replay Trading is the separate manual historical-order simulator, and its results remain in that session rather than Paper Trading history.
+- Added a beginner-facing mode table and explicit no-order caution to `START_HERE.md`; clarified the existing no-order exercise in `QSS_REFERENCE.md`. Updated `TRADINGVIEW_AI_RESEARCH.md`, `QUALITY_GAP_MATRIX.md`, and the staged novice walkthrough in `HANDOFF.md` with the finding and source links.
+- No Pine or strategy behavior changed. The copy is not yet checked in a rendered chart UI; no compile, replay, backtest, or novice study was run.
+
