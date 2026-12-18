@@ -589,3 +589,8 @@ Created a separate local zone study with pivot confirmation timestamps, explicit
 ## First chart practice lesson · 2026-12-18
 
 Completed a local interactive lesson for the zone-retest foundation. It covers candle prices, confirmed pivots, breaks, touches, candidate and cancellation paths, mirrored long/short examples, and hypothetical gap and cost arithmetic. It includes a local observation worksheet and warns that TradingView broker and Paper Trading orders use real-time data during Bar Replay. The full HTML and source links are in [HANDOFF.md](HANDOFF.md). The lesson has not been rendered or evaluated with beginners. No tests, compilation or broker actions were performed.
+
+
+## Guided no-setup reasons · 2026-12-18
+
+Reviewed selective-classification research and the existing dashboard. Created a separate local decision-guide draft that explains unusable source history, a nonmatching gap or direction, a blocking volume check and a skipped qualifying signal. The draft is intended to preserve model rules. The research guide separates coverage and accuracy from net trading outcomes and outlines an untouched-period evaluation. The patch and guide are in [HANDOFF.md](HANDOFF.md). No compilation, performance test, beginner evaluation, upload or broker action was performed. The repository indicator remains unchanged.
