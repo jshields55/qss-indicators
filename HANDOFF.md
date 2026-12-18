@@ -575,3 +575,12 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - The line also displays the configured minimum and says candle-direction and volume filters still apply; it is a diagnostic snapshot, not a future signal.
 - Updated START_HERE.md to explain the new message and its limits.
 - No setup/entry/exit rule changed. Pine compilation, live rendering, text fit, and higher-timeframe behavior remain unverified; no tests or replay were run.
+
+
+## Update 2026-12-17 (Quote-currency sizing audit)
+
+- Compared both current Pine sizing formulas with TradingView's docs for syminfo.currency, syminfo.pointvalue, request.currency_rate(), and strategy.convert_to_account().
+- Found the scripts used point value times stop distance without converting quote-currency risk into account currency. Added automatic symbol-currency-to-USD conversion to qss_fvg.pine; unavailable FX data now disables the indicator size estimate.
+- Added Strategy Tester account-currency conversion before quantity sizing in qss_fvg_strategy.pine. Unavailable conversion now skips the candidate regardless of the below-minimum override. P&L/capital labels use the selected account currency.
+- Clarified that the manual multiplier represents broker contract/lot units, not an FX rate. Updated START_HERE.md.
+- Static source change only. No Pine compile, TradingView test/replay, or backtest was run. Broker point value, multiplier, and lot rules remain feed/broker-specific.
