@@ -100,3 +100,10 @@ The unresolved product blockers are still behavioral parity and evidence: indica
 A broader TubeAlfred YouTube search was retried 2026-12-18; both requests were rejected before running because 0 credits are available. No new videos were directly consumed in that retry. Do not imply otherwise; the independent continuation used TradingView's primary documentation and Deflated Sharpe Ratio literature.
 
 **Next concrete task remains:** settle the execution contract, then compile and replay both scripts and reconcile event/price/risk parity against Python. After technical parity, inspect dashboard fit and conduct the uncoached novice walkthrough. Do not add an AI model or claim beginner readiness until these evidence gates pass.
+
+
+## Additional model/product benchmarks (2026-12-18)
+
+The research report now includes three further examples: LuxAlgo's Universal Signal Backtester as a performance-metric UX reference (not proof; its own optimizer can differ from TradingView and costs default off), a Pine-to-MT5 trade-by-trade case study as an audit-ledger format (not profitability evidence), and Gold AI's self-authored TradingView backtest report as an example of fuller risk disclosure (not an independent audit; proprietary rules, omissions, and regime dependence noted). The resulting roadmap keeps the indicator dashboard focused on current state/risk, separates full strategy performance review, requires exact trade-by-trade mismatch causes and bar/session identity, and defers account-wide bot risk controls and alert/broker reconciliation until later. TradingView's alert snapshot behavior is documented and must be part of paper-forward setup.
+
+No signal or script behavior changed. Updated research: TRADINGVIEW_AI_RESEARCH.md. TubeAlfred was still unavailable at zero credits; outside sources were reviewed as written descriptions/reports, not claimed as watched videos.
