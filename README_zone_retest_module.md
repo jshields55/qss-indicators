@@ -169,7 +169,7 @@ At a break, the strategy saves the old zone's top and bottom as the role-reversa
 
 Static review found that the original state machine armed a retest on the breakout bar and immediately evaluated the retest condition on that same bar. A normal breakout candle can overlap the zone and close beyond it, so one candle could count as both break and retest, contrary to the documented break-then-later-retest sequence. The Pine script and Python port now both require the retest bar index to be strictly greater than the saved breakout bar index.
 
-The chart now plots the four frozen boundaries the pending state actually tests and shows a WAIT RT+ or WAIT RT- badge on the latest bar while waiting. Current active zones remain separate; their ATR width can move as volatility changes. These are draft review aids. They do not add confirmation rules or change the expiry/invalidation thresholds.
+The chart now plots the four frozen boundaries the pending state actually tests and shows a WAIT RT+ or WAIT RT- badge on the latest bar while waiting. In the current source revision, active pivot zones also keep their pivot-bar ATR width until a new confirmed pivot replaces them. These are draft review aids. They do not add confirmation rules or change the expiry/invalidation thresholds.
 
 This changes which bars qualify and invalidates direct comparison with the previous zone_retest_lab results. Treat those previous draft metrics as historical records of the old implementation only. Re-run the exact-draft and upgraded variants after the rule is frozen before drawing any performance conclusion. No compile, replay, or backtest was run for this edit.
 
