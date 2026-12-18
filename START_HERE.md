@@ -61,7 +61,7 @@ The default account and risk inputs are example settings, not personal advice or
 
 ## Alerts
 
-Create alerts separately in TradingView from the chart's alert control. Choose the QSS FVG C2a script and the event you need, such as a setup being armed, a modeled fill, TP2, or a stop. An **armed** alert means “a setup is waiting”; it does not mean a fill. A fill alert is still an indicator message, not broker confirmation.
+Create alerts separately in TradingView from the chart's alert control. Choose the QSS FVG C2a script and the event you need, such as a setup being armed, a modeled fill, TP2, or a stop. An **armed** alert means “a setup is waiting”; it does not mean a fill. A fill alert is still an indicator message, not broker confirmation. For one alert containing the detailed dynamic messages for arm, fill, TP2/stop, expiry, and invalidation events, choose **Any alert() function call**. The named alert conditions provide shorter event-specific messages. Avoid enabling both paths for the same event unless you want duplicate notifications.
 
 TradingView alerts use a snapshot of the script, its inputs, and chart context from when the alert was created. Recreate relevant alerts after changing the script, its settings, symbol, or timeframe. Check the alert message and run it in paper/replay before relying on notifications.
 
