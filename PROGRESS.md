@@ -569,3 +569,8 @@ Reviewed a U.S. equity opening-range research paper and a separate QuantConnect 
 ## FVG last-ended setup receipt · 2026-12-18
 
 The local display draft now retains a single latest ended or replaced setup receipt with direction, chart-bar time, outcome, planned entry and modeled levels when applicable. It explains cancellation, expiry and replacement and carries selected timing notes. Model decisions and alerts remain unchanged. The incremental patch and updated guide are in [HANDOFF.md](HANDOFF.md). The draft remains uncompiled and unreviewed in TradingView. No tests or broker actions were run.
+
+
+## C2a reconciliation export drafts · 2026-12-18
+
+Created separate local indicator and strategy diagnostic drafts with Data Window plots for standard OHLC, source time, signals, arms, cancellations, fills and exits. TradingView documents CSV export of plot values. The strategy copy adds exit-comment metadata. Existing model/emulator differences remain and no parity is established. The reconstruction builder and comparison guide are in [HANDOFF.md](HANDOFF.md). Neither draft was compiled, replayed or exported. No performance test or broker action was run.
