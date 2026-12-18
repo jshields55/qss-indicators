@@ -725,3 +725,7 @@ Added eight fictional original-band paths with eighteen frames and a band calcul
 ## Original-zone pivot confirmation timing · 2026-12-18
 
 The local signal reference now shows the pivot time and confirming source close, including for frozen waits. The fictional lesson adds editable pivot and ATR values and a source timeline. Local source, interaction, archive and patch checks passed. Browser policy blocked opening the local file, so visual review remains unverified. The Pine revision is uncompiled and uninspected in TradingView. No trading test, replay, alert or order was run. The reference still assumes flat for wait consumption. Details are in [HANDOFF.md](HANDOFF.md).
+
+## Pivot methods and systematic-model evidence · 2026-12-18
+
+Reviewed two official TradingView pivot tutorials and documented the distinction between swing and formula-based pivots. The original-zone reference now labels the swing pivot. Added a worked lesson and a report covering the New York Fed’s historical FX study and the AQR Managed Futures Strategy Fund’s SEC-filed results. The fund is a different model and does not validate QSS profitability. Static checks and the 24-file archive and portable patch passed. The Pine revision remains uncompiled and uninspected. No trading test, replay, alert or order was run. Details are in [HANDOFF.md](HANDOFF.md).
