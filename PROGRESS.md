@@ -206,3 +206,11 @@
 - Default parent-passive TP2.5: ALL9 n=2,319, 33.76% wins, +0.1334R net 1x / +0.0851R net 2x, 10.74 trades/market/month, 7/9 markets positive at 2x. CORE5 n=1,356, 35.91% wins, +0.2126R net 1x / +0.1681R net 2x, 11.30/mo, 5/5 positive.
 - Compared with the old eligibility run, the aggregate change was modest. GPT reclaim is near the passive result on TRAIN; no selection conclusion is drawn.
 - Full table and limitations are in HANDOFF.md. Results are not TradingView parity and do not include current realtime behavior. Temporary CSVs were not committed; repository result tables remain stale. 2026 HOLDOUT untouched.
+
+
+## Update 2026-12-17 (Broader tutorial research and next quality gates)
+- Reviewed auto-caption transcripts from AI Pathways' three-hour Claude trading-system course, Michael Automates' Pine strategy workflow, TC Trading's TradingView backtest tutorial, and The Art of Trading's repainting tutorial; added a source-by-source synthesis to `TRADINGVIEW_AI_RESEARCH.md`.
+- The tutorials reinforce our existing direction: explicit rules, data and risk gates, realistic fees/slippage, controlled iteration, confirmed realtime signals, and separate proof from implementation. They do not verify that any advertised indicator is profitable.
+- Compared those lessons with current QSS: the beginner dashboard/guide and Python research already cover several concepts, while Pine compilation/replay, event-level Pine/Python parity, alert snapshot behavior, broker-specific sizing, paper-forward behavior, and novice comprehension remain unverified.
+- Next: resolve runtime/parity on the frozen profile, regenerate TRAIN, then evaluate untouched 2026 holdout once; afterwards validate alerts/sizing, paper-forward, and assess whether beginners understand no-setup reasons. Do not tune rules against the holdout. Keep zone retest separate.
+- No Pine rules changed and no compile, replay, or test was run in this research update.
