@@ -134,3 +134,8 @@ See [QUALITY_GAP_MATRIX.md](QUALITY_GAP_MATRIX.md) for the prioritized mapping f
 ## Execution-contract next step clarified (2026-12-18)
 
 The existing `EXECUTION_CONTRACT_DRAFT.md` already has a recommended first parity contract; review that recommendation rather than restarting the design discussion. It proposes matching the documented standard-OHLC TradingView emulator for the initial comparison, using planned bracket levels while disclosing planned versus realized risk, separating a one-tick limit-fill sensitivity, and excluding reclaim mode. Current TradingView docs support the core emulator assumptions, but the exact-distance OHLC path tie is not specified in the cited docs. These are documented simulation conventions, not proof of QSS behavior or live execution. Next: compile and replay the listed cases, then compare event records across Pine and Python. No such validation was done in this documentation update. See [QUALITY_GAP_MATRIX.md](QUALITY_GAP_MATRIX.md).
+
+
+## Beginner validation protocol (2026-12-18)
+
+[NOVICE_VALIDATION_PLAN.md](NOVICE_VALIDATION_PLAN.md) now specifies the formative user-study tasks, neutral facilitation, session context to record, severity levels, and iteration criteria. This makes the novice gate actionable. No sessions have been run, and the plan should only be used once the chart/script state is stable enough to reproduce. Small qualitative sessions can identify problems; they cannot certify population-wide usability or profitability. The broader roadmap remains in [QUALITY_GAP_MATRIX.md](QUALITY_GAP_MATRIX.md).
