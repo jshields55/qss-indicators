@@ -1,0 +1,87 @@
+# QSS Quality Gap Matrix
+
+**Updated:** 2026-12-18  
+**Purpose:** Turn the accumulated strategy research, TradingView/Pine lessons, existing QSS design, and beginner-use goal into a traceable build and evidence plan. This is a research/quality plan, not a claim of profitability, readiness, or financial advice.
+
+## Executive finding
+
+QSS already has a meaningful beginner-facing foundation: a short getting-started route, a full chart reference, plain-language dashboard states, modeled-fill labels, an alert explanation, a run-record template, a separate Strategy Tester, a separate zone-retest scaffold, and a substantial source review. The main gap is no longer a shortage of indicator ideas. It is proving that the user-facing chart study, Strategy Tester, and research results refer to the same well-defined events under stated data and fill assumptions, then checking that a new user can understand those events.
+
+The next work should reduce uncertainty in this order:
+
+1. Freeze a precise, testable C2a event and execution contract.
+2. Compile and inspect the indicator and Strategy Tester in TradingView; replay every named boundary case.
+3. Reconcile Pine chart events with Strategy Tester/Python on identical bars and settings, trade by trade.
+4. Review the rendered workflow with a novice and fix comprehension/layout failures.
+5. Run preregistered, cost-aware robustness and forward-observation work only after implementation parity.
+6. Consider additional signal families or automation only when their separate evidence gates are met.
+
+Adding another model, filter, or optimizer before steps 1–3 risks improving a backtest for behavior that the chart tool does not actually implement.
+
+## Evidence labels
+
+- **Present in source/docs:** The code or written instructions contain the behavior or explanation.
+- **Static finding:** Identified by reading source; not verified in TradingView.
+- **Unverified:** Needs compile, render, replay, data comparison, or user observation.
+- **Research result:** Applies only to the stated historical dataset, revision, and assumptions.
+- **Missing gate:** A required control or proof artifact does not yet exist.
+
+## Quality matrix
+
+| Priority | Quality requirement | Current evidence | Gap / status | Proof required to clear |
+|---|---|---|---|---|
+| P0 | One canonical definition of a setup, arm, fill, cancel, expiry, stop, target, and R | `EXECUTION_CONTRACT_DRAFT.md` proposes the C2a 1h FVG + RVOL / standard 5m OHLC scope and calls out open design choices. | **Draft only.** Planned-limit versus realized-fill bracket/R basis, same-bar entry/invalidation precedence, stop/target ordering, and exact emulator assumptions are not approved or replay-verified. | Choose and document each convention; link it to the observable TradingView broker-emulator behavior; version the contract with the script revision. Keep ambiguous OHLC-path cases explicitly labeled. |
+| P0 | Pine compiles and actually renders in the intended chart context | The two Pine v6 source files and onboarding docs exist. | **Unverified.** Neither script has a confirmed compile or visual review. Prior UI observation found Pine Editor unavailable and a mismatch between the URL symbol parameter and rendered symbol; this was not resolved. | Open a known standard-candle 5m chart for the intended exchange-prefixed feed; verify symbol, timeframe, script revision, input values, table/labels/plots, and Strategy Tester title. Record compile errors or a clean compile and capture the exact run context. |
+| P0 | No look-ahead or historical/realtime signal drift | Source review records confirmed higher-timeframe values using prior HTF values with `lookahead_on`; docs say the HTF candle must be complete. | **Static review only.** Historical/realtime behavior after reload and at every 1h-to-5m boundary is not replay-verified. | Replay across HTF boundaries, then reload the chart and compare signal timestamps and values. Record feed, timezone/session, warm-up range, and bar timestamps. |
+| P0 | Indicator, Strategy Tester, and Python describe the same trade | Research notes identify differences: indicator brackets/risk recalculate around modeled realized fill while Strategy Tester sizing/exits use planned limit; pending invalidation/entry precedence differs; same-bar exit treatment differs. | **Known static conflicts.** Prior Python studies are not proof of current Pine parity. | Use one frozen input dataset/revision. Compare every event’s signal/arm/fill/cancel/exit timestamp, side, planned and actual fill, stop, targets, quantity, planned and realized risk, R, and exit reason. Classify every mismatch; do not summarize as parity until unexplained differences are zero or explicitly bounded. |
+| P0 | Beginner can tell a model event from a real order | `START_HERE.md` and `QSS_REFERENCE.md` explain “modeled fill,” stops/targets, alerts, and no broker order. Indicator alert text labels modeled events. | **Present in docs/source; fit and comprehension unverified.** Existing alerts retain their creation-time snapshot. | Render on the intended chart; confirm labels are legible without zoom hunting. Have a first-time chart user explain what each state does and does not mean without coaching. Recreate and inspect alerts after wording changes. |
+| P1 | New user can set up a chart and make sense of “nothing happening” | `START_HERE.md` gives a first-session route; `QSS_REFERENCE.md` covers candles, chart setup, states, conditions, and no-order replay. The idle dashboard reports latest confirmed setup checks. | **Written onboarding exists; usability test missing.** The number of rows/options may still overwhelm a first-time user. | Observe a novice completing first chart setup and one replay. Record where they hesitate, misunderstand feed/timeframe/conditions, or change inputs to force signals. Fix the highest-impact confusion, then repeat with a fresh user. |
+| P1 | Performance is interpretable, reproducible, and not sold by headline win rate | `BACKTEST_RUN_TEMPLATE.md` records revision, feed, costs, fill assumptions, search size, holdout exposure, and results. Strategy Tester says simulation-only and notes zero-cost defaults; small-sample context is surfaced in source/docs. | **Good disclosure foundation; rendered prominence and reproducibility unverified.** The 55% winners at 2:1 aspiration is not established and must not be tuned into a requirement. | Report net expectancy/R, profit factor, drawdown, losing streaks, trade count, cost assumptions, period, feed, and all attempted variants together. Preserve negative windows and selection history. Rerun from the run template against a frozen revision. |
+| P1 | Costs, gaps, and instrument units are handled honestly | Docs state zero commission/slippage defaults and that size is an estimate. Existing research shows material feed and gap differences in earlier instruments. | **Default costs can make results optimistic; live fill and contract-size behavior are unverified.** Cross-symbol point value, minimum size, tick size, spread, and session behavior can differ. | Use realistic instrument/feed-specific spread, commission, slippage, point value, minimum quantity, and session settings. Inspect gap-through-stop cases and compare planned loss to modeled realized loss. Never describe a plotted risk amount as a guaranteed maximum loss. |
+| P1 | Alerts are dependable as notifications | Alert messages are documented as model events, not broker orders; existing alerts snapshot the script at creation. | **Delivery and lifecycle untested.** A user may have stale alert logic/message or misunderstand webhook reach. | Create test alerts for each event type, verify trigger timing and payload, recreate after script changes, test duplicate/stale handling in a non-trading destination, and document failure behavior. |
+| P1 | Evidence survives strategy selection and multiple testing | The research report records many strategy variants, train/holdout boundaries, negative results, and source caveats. Deflated Sharpe / selection bias is discussed. | **Research discipline is documented, but future experiments can still leak or overfit.** Previously inspected periods are not fresh holdouts. | Preregister hypothesis, parameter grid, market set, train/validation/holdout dates, costs, and pass/fail rule before runs. Preserve every variant. Use untouched forward data for any final evaluation; adjust inference for search breadth. |
+| P2 | AI/ML adds value beyond a simple baseline | Research surveys retail model families (for example, classifiers, nearest-neighbor, adaptive filters, and regime approaches) and academic time-series momentum/trend following. | **No reviewed model has independent evidence of profitability for QSS.** The academic examples are mostly diversified, longer-horizon futures systems and do not transfer directly to intraday 5m rules. QSS C2a itself is deterministic; do not call it AI-powered. | Keep the baseline deterministic. If proposing a model, specify inputs, target, training window, leakage controls, latency, retraining, and failure states. Compare against a simple baseline out of sample after costs and report ablations. |
+| P2 | Zone-retest remains a valuable separate learning/research path | `zone_retest_module.pine` and its README capture HTF zones, rejection, and role-reversal retests as a rough scaffold. | **Not validated; mechanical draft results were weak after costs and fusion reduced frequency/performance in the recorded study.** OHLC pivots do not recreate discretionary level selection, footprint/delta, or targeting. | Keep separate from C2a. Only reopen with a separately preregistered hypothesis, clear multi-zone rules, realistic stop/cost assumptions, and independent out-of-sample evidence. Do not merge because it is a favorite concept. |
+| P3 | Automation is safe and observable | Current docs say alerts do not place or manage broker orders. | **Missing for a real bot:** account-wide exposure, daily/overall loss locks, position reconciliation, partial fills, rejects, stale/duplicate alerts, reconnect behavior, kill switch, and human override. | Treat broker automation as a separate project after chart and strategy parity. Build a paper-trading adapter with idempotent event IDs, broker acknowledgements, position reconciliation, hard risk limits, logs, and manual shutdown; test outages and rejected orders. |
+
+## What the broader model review actually contributes
+
+The useful inspiration from tutorials and existing model families is the workflow around a model, not a magic indicator name:
+
+- Write down what is observable, what triggers a decision, and when that information becomes available.
+- Keep signal generation, execution assumptions, risk sizing, user explanation, and performance reporting distinct.
+- Compare against a simple baseline and account for costs, market coverage, sample size, and parameter search.
+- Treat a backtest result as conditional evidence, not a promise. Historical studies of trend following provide examples of explicit market universes, horizons, diversification, volatility scaling, and costs; their monthly futures findings do not validate this 5m intraday setup.
+- Make failure states visible: no signal, waiting, invalidated, modeled fill, model exit, alert delivery, and broker state are different things.
+
+Retail “AI” labels and vendor screenshots are ideas to inspect, not proof. A model is not ready for QSS because it is popular or marketed as profitable.
+
+## Recommended sequence and completion artifacts
+
+### Gate 1 — Freeze behavior
+Resolve the decisions in `EXECUTION_CONTRACT_DRAFT.md`. Deliver an approved event table and a named replay matrix. Do not optimize rules during this stage.
+
+### Gate 2 — Verify the Pine implementation
+Compile both scripts and inspect the rendered standard 5m chart. Replay the contract’s HTF boundary, pending-order, gap, fill, invalidation, expiry, stop/target, and alert cases. Save exact source revision and settings.
+
+### Gate 3 — Prove parity
+Run the same bars through Pine, Strategy Tester, and Python. Produce a trade-by-trade difference report with unexplained mismatches called out. Correct behavior before interpreting performance.
+
+### Gate 4 — Test novice use
+Use the onboarding docs as the task script. Have a novice select the feed/timeframe, interpret the dashboard, and rehearse one setup in Bar Replay without placing an order. Improve confusing language/layout and repeat.
+
+### Gate 5 — Evaluate the strategy
+Freeze candidate rules before evaluating new periods. Include realistic costs and instrument details, negative periods, market variation, risk and drawdown, and sample/search context. Observe forward paper signals before any claim of dependable operation.
+
+### Gate 6 — Expand carefully
+Only then decide whether to test zone-retest separately, add a model filter, or prototype bot execution. Each addition gets its own hypothesis and evidence record. The signal must justify its complexity.
+
+## Source map
+
+- Product and execution source of truth: `HANDOFF.md`, `PROGRESS.md`, `EXECUTION_CONTRACT_DRAFT.md`, `BACKTEST_RUN_TEMPLATE.md`.
+- Beginner path: `START_HERE.md`, `QSS_REFERENCE.md`.
+- Current indicator and Strategy Tester: `qss_fvg.pine`, `qss_fvg_strategy.pine`.
+- Separate zone research: `zone_retest_module.pine`, `README_zone_retest_module.md`.
+- Video, model-family, TradingView mechanics, execution, and evidence source review: `TRADINGVIEW_AI_RESEARCH.md`.
+
+The research report links the primary source pages and labels vendor-authored, hypothetical, or indirect evidence. TubeAlfred searches previously returned zero credits, so do not describe inaccessible videos as freshly watched.
