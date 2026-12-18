@@ -377,3 +377,12 @@
 - Clarified that family-level averages and surviving configurations do not establish a tradable product or validate QSS. No strategy selection changed.
 - Updated `START_HERE.md`: TradingView's Strategy Tester report applies to the current chart symbol/feed and chart timeframe; it is not a pooled multi-market result. Compare instruments separately under consistent assumptions.
 - No signal logic changed. No tests or TradingView runs were performed.
+
+
+
+## Update 2026-12-17 (Public TradingView model and selection-process review)
+
+- Added PineTester's eight-script TradingView study to `TRADINGVIEW_AI_RESEARCH.md`, including examples of a Hull/Kaufman/Supertrend cloud breakout and RSI+EMA mean-reversion rules, the parameter-selection protocol, and limitations.
+- The vendor reports +108% average for hindsight-best settings versus +2% for settings chosen walk-forward; five of eight lost and none beat same-period Bitcoin buy-and-hold. This is one vendor-authored BTC/USDT 4h study with nine walk-forward windows, not proof about other markets or QSS.
+- Added a research/reporting recommendation: when the exact QSS profile is frozen and parity is established, distinguish hindsight-best results from historical choices that could have been made in real time, and compare against a same-period benchmark under matching assumptions.
+- No Pine strategy logic or metrics changed. No TradingView tests/replay were run; do not use the 2026 holdout for further tuning.
