@@ -488,7 +488,7 @@ cash_risk_str = na(estimated_cash_risk) ? "—" : (rounded_units < min_lot ? "Be
 // ==========================================
 
 if barstate.islast and show_dashboard
-    var table tab = table.new(position.top_right, 2, 15, border_width=1)
+    var table tab = table.new(position.top_right, 2, 16, border_width=1)
 
     string status_txt = ""
     string next_txt = ""
@@ -519,7 +519,7 @@ if barstate.islast and show_dashboard
             int bars_left = math.max(0, mit_bars - htf_bars_waiting)
             next_txt := "Waiting for price to touch or cross entry. " + str.tostring(bars_left) + " signal bars remain."
         else if reclaim_armed
-            next_txt := "Entry touched; next chart bar must open near the level."
+            next_txt := "Entry touched; next chart bar must open inside the allowed band."
         else
             next_txt := "Waiting for entry touch, then a close back to the trade side."
     else
@@ -568,19 +568,21 @@ if barstate.islast and show_dashboard
     table.cell(tab, 0, 10, "1h volume check", bgcolor=vol_bg, text_color=color.white)
     table.cell(tab, 1, 10, vol_txt, bgcolor=vol_bg, text_color=color.white)
 
-    int hist_closed = hist_wins + hist_losses
     string hist_txt = str.tostring(hist_armed) + " setups • " + str.tostring(hist_filled) + " model fills • " + str.tostring(hist_wins) + " targets / " + str.tostring(hist_losses) + " stops"
     table.cell(tab, 0, 11, "Chart history", bgcolor=color.black, text_color=color.white)
     table.cell(tab, 1, 11, hist_txt, bgcolor=color.black, text_color=color.white)
 
     table.cell(tab, 0, 12, "Terms", bgcolor=color.black, text_color=color.white)
-    table.cell(tab, 1, 12, "FVG = 3-candle gap; RVOL = volume vs average;\\nATR = typical movement; 1R = entry-to-stop distance.", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 12, "FVG = 3-candle gap; RVOL = volume vs average;\\nATR = recent movement; 1R = entry-to-stop distance; TP1 = reference target; TP2 = main target.", bgcolor=color.black, text_color=color.white)
 
-    table.cell(tab, 0, 13, "Alerts", bgcolor=color.black, text_color=color.white)
-    table.cell(tab, 1, 13, "Messages only. An alert does not place an order.", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 0, 13, "Chart price basis", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 13, "Calculations use standard OHLC, even on Heikin Ashi charts.", bgcolor=color.black, text_color=color.white)
 
-    table.cell(tab, 0, 14, "Research snapshot", bgcolor=color.black, text_color=color.silver)
-    table.cell(tab, 1, 14, "~33–36% wins at 2.5R in prior research; not a forecast.", bgcolor=color.black, text_color=color.silver)
+    table.cell(tab, 0, 14, "Alerts", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 14, "Messages only. An alert does not place an order.", bgcolor=color.black, text_color=color.white)
+
+    table.cell(tab, 0, 15, "Research snapshot", bgcolor=color.black, text_color=color.silver)
+    table.cell(tab, 1, 15, "~33–36% wins at 2.5R in prior research; not a forecast.", bgcolor=color.black, text_color=color.silver)
 
 // ==========================================
 // --- F. BAR-CONFIRMED ALERTS
