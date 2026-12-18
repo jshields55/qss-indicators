@@ -382,3 +382,10 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Found the shared Python RMA helper starts EWM from the first value, while Pine ta.rma uses an SMA seed before Wilder recursion. This affects ATR-at-pivot band widths and the 5m/15m stop/reference ATRs during warm-up.
 - Added a local Pine-style SMA-seeded RMA in zone_retest_lab.py and used it for source, 5m, and 15m ATR series.
 - Results before frozen-band and ATR-seed changes are stale for the current draft. Formula-level static alignment only: no backtest, TradingView compile, replay, or series comparison was run.
+
+## Update 2026-12-18 (frozen pivot zone lifecycle)
+
+- Resolved the moving-band design for this rough-draft revision: Pine stores ATR from each pivot bar, freezes the resulting zone center/width until a newer confirmed pivot replaces it, and ignores a replacement bar for breakout detection.
+- Mirrored frozen pivot ATR/timestamp series and replacement-bar suppression in the Python signal port and multi-zone event widths. Added a zone-local SMA-seeded Wilder RMA for Pine-style ATR warm-up.
+- Updated the README, handoff, quality matrix, and research notes to separate the previous moving-band audit from the current frozen-pivot source.
+- Static edits only. No Pine compile, chart replay, bar-by-bar parity comparison, or new backtest was run. All previous zone result cells predate this version and are stale for the current draft.
