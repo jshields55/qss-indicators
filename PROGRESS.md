@@ -313,3 +313,10 @@
 - Static read of `qss_fvg.pine` found an execution detail for the Pine/Python parity spec: the passive fill bar checks stop touch, but TP2 is checked only on subsequent bars. A target touched on the fill bar is not reported as reached by the indicator.
 - OHLC may not establish whether target was touched before or after entry, so document an explicit sequencing rule for same-bar stop, TP2, both, and gaps before parity review.
 - This is a code-reading observation, not a measured mismatch. No code/tests/results changed.
+
+
+
+## First-use chart orientation — 2026-12-17
+- Added an introductory chart-reading section to `START_HERE.md` for people new to candlesticks and chart timeframes. It explains the axes, candle body/wicks, default 5m chart versus 1h signal, and QSS states from idle to modeled exit.
+- Repeats that a setup, line touch, modeled fill, or alert is not a broker order, and recommends following one setup in replay/paper observation before creating alerts.
+- Added the change and remaining novice-comprehension caveat to `TRADINGVIEW_AI_RESEARCH.md`. This is documentation only; no user study or TradingView layout review has occurred.
