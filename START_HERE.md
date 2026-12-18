@@ -26,7 +26,19 @@ Use these chart labels as a sequence:
 
 If the chart shows no setup, read **What is happening?** and **Next condition** in the dashboard. The latest confirmed signal-timeframe checks now show whether the up/down gap reaches its minimum, whether the middle candle has the required green/red direction, and whether the RVOL check passes, is below its minimum, is turned off, or is unavailable. This is a diagnostic of the latest completed candle, not a prediction; all enabled checks must pass for a setup. Do not change settings just to make a marker appear.
 
-Before creating alerts, rehearse at least one complete example using the no-order Bar Replay routine below. An alert is only a notification. It does not place or manage an order.
+After completing **First chart setup** below, rehearse at least one complete example using the no-order Bar Replay routine. Create alerts only after this practice; an alert is only a notification and does not place or manage an order.
+
+## First chart setup
+
+1. Open a TradingView chart and choose the exact market feed you intend to study. The QSS dashboard header shows the exchange-prefixed ticker identity (for example, `EXCHANGE:SYMBOL`) so you can tell which data feed the chart uses. This identifies the chart feed; it does not mean that feed has been validated for QSS.
+2. Set the chart to **5 minutes**. The default setup is evaluated on a **1-hour** signal timeframe and processed on the chart timeframe.
+3. Use regular candles while learning. The script calculates with standard OHLC prices even if the chart is displayed as Heikin Ashi, so a smoothed candle can look different from the prices used by the script.
+4. Open Pine Editor, paste or open `qss_fvg.pine`, save it, and add it to the chart.
+5. Keep the default C2a settings for a first look. Hover or tap the setting labels to read the new explanations before changing anything. Changing a signal rule, timeframe, entry, stop, target, or volume filter changes the banner to CUSTOM; baseline research may not apply. Display-only changes do not alter the model. Sizing inputs change the quantity estimate and must be checked against your broker.
+6. Read the dashboard before acting. If volume is unavailable, the default fail-closed filter pauses new setups. A market feed can report different volume from another broker, especially for CFDs and other markets where volume is tick-based.
+7. Use replay or paper observation first. Confirm the chart symbol, timeframe, price feed, volume, contract value, multiplier, minimum unit, and order increment before relying on any size estimate.
+
+The research project has data for NAS100, US30, SPX500, DAX, XAUUSD, XAGUSD, USDJPY, GBPUSD, and BTCUSD. This is a list of researched markets, not a guarantee that every broker symbol, feed, contract, or timeframe is supported. The dashboard flags a custom profile when the chart is not 5 minutes, the signal timeframe is not 1 hour, or a research-relevant setting changes. The script stops with an error if the chart timeframe is equal to or higher than the signal timeframe. Other custom lower chart intervals still calculate but are unverified. Use the 5-minute chart and 1-hour signal timeframe for the intended setup.
 
 ## Practice one setup in Bar Replay (no orders)
 
@@ -46,19 +58,6 @@ Use this compact log for each example:
 |  |  | 5m / 1h |  |  |  |  |
 
 A single replay example teaches the state labels; it does not estimate performance. To assess performance, use a defined sample and record every eligible setup, including missed, cancelled, losing, and ambiguous cases, with the same feed and cost assumptions.
-
-
-## First chart setup
-
-1. Open a TradingView chart and choose the exact market feed you intend to study. The QSS dashboard header shows the exchange-prefixed ticker identity (for example, `EXCHANGE:SYMBOL`) so you can tell which data feed the chart uses. This identifies the chart feed; it does not mean that feed has been validated for QSS.
-2. Set the chart to **5 minutes**. The default setup is evaluated on a **1-hour** signal timeframe and processed on the chart timeframe.
-3. Use regular candles while learning. The script calculates with standard OHLC prices even if the chart is displayed as Heikin Ashi, so a smoothed candle can look different from the prices used by the script.
-4. Open Pine Editor, paste or open `qss_fvg.pine`, save it, and add it to the chart.
-5. Keep the default C2a settings for a first look. Hover or tap the setting labels to read the new explanations before changing anything. Changing a signal rule, timeframe, entry, stop, target, or volume filter changes the banner to CUSTOM; baseline research may not apply. Display-only changes do not alter the model. Sizing inputs change the quantity estimate and must be checked against your broker.
-6. Read the dashboard before acting. If volume is unavailable, the default fail-closed filter pauses new setups. A market feed can report different volume from another broker, especially for CFDs and other markets where volume is tick-based.
-7. Use replay or paper observation first. Confirm the chart symbol, timeframe, price feed, volume, contract value, multiplier, minimum unit, and order increment before relying on any size estimate.
-
-The research project has data for NAS100, US30, SPX500, DAX, XAUUSD, XAGUSD, USDJPY, GBPUSD, and BTCUSD. This is a list of researched markets, not a guarantee that every broker symbol, feed, contract, or timeframe is supported. The dashboard flags a custom profile when the chart is not 5 minutes, the signal timeframe is not 1 hour, or a research-relevant setting changes. The script stops with an error if the chart timeframe is equal to or higher than the signal timeframe. Other custom lower chart intervals still calculate but are unverified. Use the 5-minute chart and 1-hour signal timeframe for the intended setup.
 
 ## Read the dashboard
 
