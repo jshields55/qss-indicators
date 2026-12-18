@@ -48,11 +48,11 @@ skip_below_min  = input.bool(true, "Skip Trade If Size < Min Lot? (Recommended)"
 
 // Visual UX (Preserved Golden Zone + TP1/TP2 Style)
 grp_ux = "5. Golden Zone & Dashboard UX"
-golden_color_long  = input.color(color.new(color.green, 85), "Golden Zone Long", group=grp_ux)
-golden_color_short = input.color(color.new(color.red, 85), "Golden Zone Short", group=grp_ux)
-line_extend_bars   = input.int(12, "TP/SL Line Extend Bars", minval=0, maxval=60, group=grp_ux)
-show_tp1_line      = input.bool(true, "Show TP1 Line", group=grp_ux)
-show_dashboard     = input.bool(true, "Show Top-Right Dashboard?", group=grp_ux)
+golden_color_long  = input.color(color.new(color.green, 85), "Golden Zone Long", group=grp_ux, tooltip="Changes the long setup zone's chart color only. It does not change Strategy Tester rules.")
+golden_color_short = input.color(color.new(color.red, 85), "Golden Zone Short", group=grp_ux, tooltip="Changes the short setup zone's chart color only. It does not change Strategy Tester rules.")
+line_extend_bars   = input.int(12, "TP/SL Line Extend Bars", minval=0, maxval=60, group=grp_ux, tooltip="How far the stop/target drawings extend to the right. Display only; it does not extend an order or change its validity.")
+show_tp1_line      = input.bool(true, "Show TP1 Line", group=grp_ux, tooltip="Shows or hides the TP1 drawing. If a partial-exit mode is selected, hiding the line does not disable the TP1 exit.")
+show_dashboard     = input.bool(true, "Show Top-Right Dashboard?", group=grp_ux, tooltip="Show or hide the explanatory Strategy Tester panel. This does not change orders or calculations.")
 
 // ==========================================
 // --- B. STANDARD OHLC & HTF C2a ENGINE
