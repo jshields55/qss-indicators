@@ -69,3 +69,38 @@ This changes which Strategy Tester setups produce orders; it does not change the
 ## Follow-up UX change: explain the confirmed volume gate
 
 The idle dashboard now surfaces the most recent confirmed signal-timeframe RVOL and the configured threshold when volume is the known blocking filter. It also says that a qualifying price gap is still required. If the feed volume is unavailable under fail-closed settings, the existing feed warning remains. This is a display-only change, and the longer text needs a visual-fit check in TradingView.
+
+
+
+## Follow-up source audit: AI-assisted scanner, Pine backtest, and automation workflow
+
+### Source and scope
+
+Added Humbled Trader's *I Built an AI Trading System With Claude + TradingView* (June 6, 2026), reviewed through the original video and a public-caption transcript mirror because TubeAlfred transcript access was unavailable during this follow-up. The transcript mirror is a secondary caption source; details below are attributed to the video and should be read with possible caption errors in mind. This expands the curated sample; it is not a review of every TradingView strategy or a verification of the creator's live trading.
+
+- [Original YouTube video](https://www.youtube.com/watch?v=IqvnryFzZD4)
+- [Public-caption transcript mirror](https://youtube2text.diguardia.org/v/i-built-an-ai-trading-system-with-claude-tradingview-IqvnryFzZD4)
+
+### What the workflow usefully demonstrates
+
+The video starts from a trader-defined setup and turns it into explicit scanner criteria: run after 10 a.m.; price above the previous day's high; previous close above the 200-day moving average; price above premarket high; and price above the current high of day. It then connects candidate discovery, Pine Strategy Tester review, a Python expansion across a watchlist, scheduled scans, and phone/Telegram notifications. The useful design lesson is to write down the human rule first, make each condition inspectable, and automate repeatable checks and notifications.
+
+The creator also repeatedly frames AI as an assistant to existing trading knowledge rather than a source of automatic profitability. This matches the QSS design direction: deterministic, visible rules, with AI assisting research and explanation rather than making opaque trade decisions.
+
+### What the presented numbers do not establish
+
+The transcript reports approximately $1,200 P&L and 2.48 profit factor over 14 trades for one stock, using $1,000 starting capital; the presenter explicitly notes that the displayed test assumes 100% equity per trade and is limited. The next TradingView screen is a selected set of large technology stocks on a 15-minute chart; the presenter says the strategy is selective, the tested ticker set is limited, and testing across the full watchlist is still in progress. A later Python example spans 32 tickers but only the last 30 days, with a reported 54% win rate on a $10,000 account.
+
+These are workflow demonstrations and provisional snapshots, not proof of a stable profitable model. The very short period, small or changing sample, concentration in related technology stocks, all-equity sizing in the initial example, and no independently reproducible cost/slippage specification in the transcript leave important uncertainty. A win rate alone also cannot establish expectancy without the loss size, payoff distribution, trade overlap/capital assumptions, fees, slippage, and drawdown. The presenter’s own caveats should be retained alongside any metrics.
+
+### Design implications for QSS
+
+1. **Make the rule legible before showing the score.** A beginner should be able to tell which conditions passed, which are still pending, and which condition prevented a setup. The present dashboard explains the basic wait state and volume gate but does not yet give a complete per-condition reason breakdown.
+2. **Keep the research evidence attached to each result.** Record timeframe, exact symbol/feed, date range, sample size, position sizing, commission, slippage, margin, and execution assumptions with every Strategy Tester export. Compare identical settings across feeds and instruments.
+3. **Separate candidate discovery from evidence of edge.** A scanner that correctly identifies the coded pattern establishes rule implementation; it does not establish profitability. Keep a frozen configuration and time-based holdout, and do not promote a candidate because it looks good on a short curated watchlist.
+4. **Measure more than win rate.** Include expectancy after costs, profit factor, drawdown, losing streaks, trade frequency, return dispersion by market and year, and baseline/control comparisons. Report per-market outcomes as well as pooled totals so a few correlated symbols cannot hide failures.
+5. **Treat a strategy report as a simulation.** TradingView says each Pine strategy runs on one symbol at a time and its broker emulator infers fills from chart data; default intrabar path assumptions can affect entry/exit outcomes. Exported, reproducible multi-market research and bar-by-bar runtime checks remain necessary. See [TradingView strategy concepts and broker-emulator assumptions](https://www.tradingview.com/pine-script-docs/concepts/strategies/) and [TradingView strategy FAQ](https://www.tradingview.com/pine-script-docs/faq/strategies/).
+6. **Keep automation and order execution as separate product stages.** Alerts should clearly say whether they represent a detected setup, a modeled fill, or an exit condition. The video itself distinguishes Pine backtesting from a separate broker-API automation layer. QSS remains an educational charting/research tool until live/paper execution, alert delivery, and reconciliation are separately designed and verified.
+
+This strengthens the current gap diagnosis: QSS has deeper historical research than the video’s showcased snapshots, but beginner readiness depends on completing the unverified TradingView compile/replay/parity gate and first-use comprehension review. Adding more filters or an AI-generated strategy is not the next quality step.
+
