@@ -159,3 +159,9 @@
 - Added plain-language tooltips for the principal signal, volume, entry, expiry, stop/target, and account-sizing inputs. They explain terms, default assumptions, and broker-specific sizing fields without changing input values or trade calculations.
 - Updated START_HERE.md and HANDOFF.md.
 - Pine compile/render, UI crowding, replay state coverage, event-price parity, alert snapshots, and broker sizing validation remain pending. No tests were run.
+
+
+## Update 2026-12-17 (Custom-profile disclosure)
+- The dashboard now compares research-relevant signal, volume, timeframe, entry, stop, target, and overlap inputs with the C2a defaults. It labels matching 5m/1h defaults “C2a research settings” and flags departures as CUSTOM, with a note that baseline results may not apply.
+- Clarified in START_HERE.md and HANDOFF.md that sizing inputs change the estimate and require broker checks, while display-only changes do not alter the strategy profile.
+- No trade calculations were changed. Pine compile/render and behavioral verification remain outstanding; no tests were run.
