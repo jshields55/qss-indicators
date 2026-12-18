@@ -765,6 +765,8 @@ alertcondition(shortCandidate, "Short zone candidate", "QSS Zone Guide: short ca
 
 The study is derived from the repository's `zone_retest_module.pine` at blob `2a0728db2ae9bbbb152b9c9f6879cdb392d717f0`. It is a review draft. It has not been compiled or replayed in TradingView, and no profitability or beginner-comprehension claim has been established.
 
+For a step-by-step example from the original strategy's temporary replay, open the [beginner chart walkthrough](qss_zone_retest_beginner_walkthrough.html). It uses the replay's illustrative 15-minute zone settings.
+
 ## First look
 
 1. Open a regular, time-based candlestick chart. The original concept was designed for a 5-minute chart with 4-hour zones. Choose the exact symbol and feed you intend to inspect.
@@ -1294,4 +1296,99 @@ plot(showBracket and strategy.position_size != 0 ? requestedTarget : na, "Open s
 )
 
 (ROOT / "outputs/qss_zone_retest_strategy_draft.pine").write_text(source)
+```
+
+
+## Zone retest beginner walkthrough
+
+The local `outputs/qss_zone_retest_beginner_walkthrough.html` turns the approved original-strategy replay into a step-by-step chart lesson with a comprehension question. Open it locally in a browser. The guided study README links to it. The source below allows another chat to reconstruct it.
+
+The lesson uses the displayed OANDA:XAUUSD five-minute bars from December 11, 2026, with temporary 15-minute zones and 1/1 pivots. It illustrates the 4:20 PM break, waiting, the 4:45 touch without confirmation, and the 4:50 RT+ confirmation. The times are chart display times. No broker or Paper Trading orders were placed. The historical example has no predictive or performance claim. The HTML has not been rendered in a browser or evaluated with novice participants.
+
+### Reconstruct qss_zone_retest_beginner_walkthrough.html
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QSS Zone Retest | Guided chart walkthrough</title>
+<style>
+:root{color-scheme:dark;--bg:#101722;--card:#192434;--line:#384b60;--ink:#f1f5fa;--muted:#b6c6d7;--blue:#8fc7ff;--gold:#f3c66d;--up:#62dfad;--down:#ff8c94}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,sans-serif}main{max-width:1120px;margin:auto;padding:30px 18px 48px}h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(30px,5vw,46px);line-height:1.1;letter-spacing:-.035em}h2{font-size:24px}h3{font-size:18px}.eyebrow{color:var(--blue);font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:750}.muted,small,footer{color:var(--muted)}.card{margin-top:20px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}.notice{margin:16px 0 0;border-left:3px solid var(--gold);padding:7px 14px;color:var(--muted)}.layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(235px,.8fr);gap:18px;align-items:start}.chart{display:block;width:100%;height:auto;background:#111a26;border-radius:10px}.legend,.controls,.steps,.choices{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.legend{font-size:13px;color:var(--muted);margin:10px 0}.key{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px}.up{background:var(--up)}.down{background:var(--down)}.gold{background:var(--gold)}button{font:inherit;color:var(--ink);background:#26364a;border:1px solid #52677d;border-radius:9px;padding:8px 13px;cursor:pointer}button:disabled{opacity:.45;cursor:default}button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}.primary{background:#185b96;border-color:#75b8fa}.steps{margin:14px 0}.steps button{font-size:13px;padding:6px 10px}.steps button[aria-current=step]{background:#195e9e;border-color:var(--blue)}.controls{justify-content:space-between;margin-top:12px}.status{display:inline-block;color:var(--blue);font-size:13px;font-weight:700;background:#263a50;border-radius:20px;padding:4px 10px;margin-bottom:10px}.facts{margin:0}.facts div{padding:8px 0;border-bottom:1px solid var(--line)}.facts dt{font-size:13px;color:var(--muted)}.facts dd{margin:0;font-weight:650}.choices{align-items:stretch}.choices button{text-align:left}.feedback{margin:12px 0 0;color:var(--blue);min-height:1.5em}.terms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.term{border:1px solid var(--line);border-radius:10px;padding:12px}.term p{color:var(--muted);font-size:14px;margin:0}footer{font-size:13px;margin-top:20px}svg text{font-family:system-ui,-apple-system,sans-serif}@media(max-width:760px){.layout,.terms{grid-template-columns:1fr}.card{padding:14px}main{padding:20px 12px 35px}}
+</style>
+</head>
+<body>
+<main>
+<header><p class="eyebrow">QSS learning guide</p><h1>Follow a zone break and retest</h1><p class="muted">Step through a real OANDA gold chart example. See why a close through a zone, a touch, and a confirmed retest are different events. <a href="#words" style="color:var(--blue)">Read the chart words</a>.</p></header>
+<p class="notice">This historical teaching excerpt comes from Bar Replay of the original zone strategy. It used a 5-minute chart, 15-minute zones and 1/1 pivots. No broker or Paper Trading orders were placed. The example does not establish profitability or an executable fill.</p>
+<section class="card" aria-labelledby="chart-title">
+<p class="eyebrow">Chart walkthrough</p><h2 id="chart-title">December 11, 2026 · OANDA:XAUUSD</h2>
+<div id="steps" class="steps" aria-label="Walkthrough steps"></div>
+<div class="layout"><div>
+<svg id="chart" class="chart" viewBox="0 0 740 350" role="img" aria-label="Historical five-minute candles and frozen zone band"></svg>
+<div class="legend"><span><i class="key up"></i>Close above open</span><span><i class="key down"></i>Close below open</span><span><i class="key gold"></i>Frozen zone</span></div>
+<div class="controls"><button id="prev" type="button">Previous</button><span id="progress" class="muted"></span><button id="next" type="button" class="primary">Next step</button></div>
+</div><div aria-live="polite"><span id="status" class="status"></span><h3 id="heading"></h3><p id="description"></p><dl id="facts" class="facts"></dl></div></div>
+</section>
+<section class="card"><p class="eyebrow">If the setup changes</p><h2>What can end the wait?</h2><p>A long retest can be cancelled when a later candle closes below the band’s lower edge. Here that edge was 3,704.816. A close inside the band can leave the setup pending.</p><p class="muted">The original script also expires a pending retest when its age exceeds the configured maximum of 20 chart bars. An opposite break can replace the pending direction. An accepted entry clears the corresponding pending state.</p></section>
+<section class="card"><p class="eyebrow">Check your understanding</p><h2>Why did the 4:45 bar remain pending?</h2><p class="muted">Choose the explanation that matches the chart rules.</p>
+<div id="choices" class="choices"><button type="button" data-answer="a">It touched the band but closed inside it.</button><button type="button" data-answer="b">It closed above the band with an upward body.</button><button type="button" data-answer="c">The price never approached the band.</button></div><p id="feedback" class="feedback" aria-live="polite"></p></section>
+<section class="card" id="words"><p class="eyebrow">Chart words</p><h2>Three things to recognize</h2><div class="terms">
+<div class="term"><h3>Candle</h3><p>Each candle summarizes five minutes. Its body spans the open and close. Its thin lines show the high and low.</p></div>
+<div class="term"><h3>Zone</h3><p>A price band around a confirmed swing level. In this example, resistance was 3,704.816–3,709.614 before the break.</p></div>
+<div class="term"><h3>RT+</h3><p>A long break-retest pattern on a later candle. The original strategy can request a simulated entry when its other conditions allow it.</p></div>
+</div></section>
+<footer>Chart times are the displayed bar times from the replay. The original script and its settings were inspected in TradingView. The guided drafts still need their own compilation and replay. This guide uses a short historical excerpt and does not predict what happens next.</footer>
+</main>
+<script>
+const bars=[
+ ['4:15 PM',3705.615,3710.910,3704.645,3709.125],
+ ['4:20 PM',3709.065,3719.915,3708.065,3718.065],
+ ['4:25 PM',3718.010,3720.860,3711.530,3711.850],
+ ['4:30 PM',3712.070,3716.705,3710.360,3711.655],
+ ['4:35 PM',3711.605,3714.500,3710.255,3714.360],
+ ['4:40 PM',3714.415,3715.035,3710.190,3711.665],
+ ['4:45 PM',3711.730,3711.840,3707.555,3708.890],
+ ['4:50 PM',3708.920,3711.705,3707.190,3711.365]
+];
+const band=[3704.816,3709.614];
+const stages=[
+ {label:'Before the break',end:0,status:'Resistance',title:'A wick crosses the edge',text:'The 4:15 candle reached above 3,709.614, but closed at 3,709.125. The close stayed below the top of the band, so this was not a confirmed upward break.'},
+ {label:'Break',end:1,status:'Pending long retest',title:'The close moves above the band',text:'The 4:20 close was 3,718.065. The previous close was at or below the top edge. The model froze the broken band and waited for a later bar.'},
+ {label:'Wait',end:5,status:'Still pending',title:'Price stays above the band',text:'The next four candles stayed above the frozen band at their lows. The model continued waiting for a later overlap.'},
+ {label:'Touch',end:6,status:'Pending after a touch',title:'A touch alone is insufficient',text:'At 4:45 the low reached 3,707.555 and the close was 3,708.890, inside the band. The candle closed below its open. The pending setup remained valid because the close stayed above the lower edge.'},
+ {label:'Confirm',end:7,status:'RT+ confirmed',title:'A later candle closes back above',text:'At 4:50 the low was 3,707.190 and the close was 3,711.365. The candle overlapped the band and closed above both the top and its open. The original script marked RT+ and cleared the pending band.'}
+];
+const el=id=>document.getElementById(id),price=v=>v.toLocaleString('en-US',{minimumFractionDigits:3,maximumFractionDigits:3});
+let stage=0;
+function draw(end){
+ const left=56,right=622,top=20,bottom=297,min=3703,max=3723,dx=(right-left)/bars.length;
+ const y=v=>top+(max-v)/(max-min)*(bottom-top),x=i=>left+dx*(i+.5);
+ let s='';
+ for(const v of [3704,3708,3712,3716,3720]){let p=y(v);s+='<line x1="'+left+'" x2="'+right+'" y1="'+p+'" y2="'+p+'" stroke="#344355"/><text x="49" y="'+(p+4)+'" font-size="12" text-anchor="end" fill="#b6c6d7">'+v.toLocaleString('en-US')+'</text>';}
+ const edge=x(end)+dx/2;
+ s+='<rect x="'+left+'" y="'+y(band[1])+'" width="'+(edge-left)+'" height="'+(y(band[0])-y(band[1]))+'" fill="#f3c66d" opacity=".20"/>';
+ for(const [v,label] of [[band[1],'Top'],[band[0],'Bottom']]){let p=y(v);s+='<line x1="'+left+'" x2="'+right+'" y1="'+p+'" y2="'+p+'" stroke="#f3c66d" stroke-dasharray="5 4"/><text x="629" y="'+(p-2)+'" font-size="12" fill="#f3c66d">'+label+'</text><text x="629" y="'+(p+12)+'" font-size="12" fill="#f3c66d">'+price(v)+'</text>';}
+ s+='<rect x="'+(x(end)-dx/2+3)+'" y="'+top+'" width="'+(dx-6)+'" height="'+(bottom-top)+'" rx="4" fill="#8fc7ff" opacity=".09"/>';
+ for(let i=0;i<=end;i++){let [time,o,h,l,c]=bars[i],px=x(i),color=c>=o?'#62dfad':'#ff8c94';s+='<line x1="'+px+'" x2="'+px+'" y1="'+y(h)+'" y2="'+y(l)+'" stroke="'+color+'" stroke-width="2"/><rect x="'+(px-14)+'" y="'+Math.min(y(o),y(c))+'" width="28" height="'+Math.max(2,Math.abs(y(o)-y(c)))+'" rx="2" fill="'+color+'"/><text x="'+px+'" y="322" font-size="12" text-anchor="middle" fill="#b6c6d7">'+time.replace(' PM','')+'</text>';}
+ s+='<text x="'+left+'" y="342" font-size="11" fill="#b6c6d7">Chart time · PM</text>';
+ el('chart').innerHTML=s;
+}
+function render(){
+ const st=stages[stage],b=bars[st.end];draw(st.end);
+ el('steps').innerHTML=stages.map((v,i)=>'<button type="button" data-step="'+i+'" '+(i===stage?'aria-current="step"':'')+'>'+(i+1)+'. '+v.label+'</button>').join('');
+ el('status').textContent=st.status;el('heading').textContent=st.title;el('description').textContent=st.text;
+ el('progress').textContent='Step '+(stage+1)+' of '+stages.length;el('prev').disabled=stage===0;el('next').disabled=stage===stages.length-1;
+ el('facts').innerHTML=[['Selected candle',b[0]],['Open / high',price(b[1])+' / '+price(b[2])],['Low / close',price(b[3])+' / '+price(b[4])]].map(v=>'<div><dt>'+v[0]+'</dt><dd>'+v[1]+'</dd></div>').join('');
+}
+el('steps').addEventListener('click',e=>{let b=e.target.closest('button[data-step]');if(b){stage=Number(b.dataset.step);render();el('steps').querySelector('[data-step="'+stage+'"]').focus();}});
+el('prev').addEventListener('click',()=>{stage=Math.max(0,stage-1);render()});
+el('next').addEventListener('click',()=>{stage=Math.min(stages.length-1,stage+1);render()});
+el('choices').addEventListener('click',e=>{let b=e.target.closest('button[data-answer]');if(b)el('feedback').textContent=b.dataset.answer==='a'?'Correct. The close stayed inside the band, so the required close above the top had not happened.':'Look at the 4:45 close and compare it with the band’s top. The low entered the band, but the close stayed inside it.';});
+render();
+</script>
+</body>
+</html>
 ```
