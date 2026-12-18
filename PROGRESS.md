@@ -127,3 +127,9 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Read-only inspection found TradingView open on the `QSS` layout with `CRYPTO:BTCUSD`, 1-hour Heikin Ashi, and `QSS Refined` visible; the Pine Editor showed a C2a Strategy script title that differs from the current repository title `QSS FVG C2a Strategy Tester [Simulation Only]`.
 - This confirms the visible workspace is not yet the intended 5-minute standard-OHLC validation configuration and the editor may have an older copy. No repo script was pasted, saved, published, or compiled in TradingView.
 - Next validation setup must identify the exact current source revision in a separate test copy, use standard OHLC on 5m, and record feed/settings before compile/replay. The current code-level parity questions remain in `EXECUTION_CONTRACT_DRAFT.md`.
+
+## Update 2026-12-18 (recommended emulator-parity trial)
+
+- Proposed preserving the C2a signal hypothesis and passive limit while aligning the chart indicator and Python trace to the TradingView Strategy Tester broker emulator on standard 5m OHLC.
+- The proposal flags bars with both entry and pending invalidation as emulator-assumed chronology, separates planned sizing risk from actual fill-to-stop distance, tests 1-tick limit verification as a separate sensitivity, and excludes reclaim mode from this parity pass.
+- This is a documented proposal, not a frozen contract or implemented behavior. No source code, compile, replay, parity, or backtest was changed/run. Details and TradingView references are in EXECUTION_CONTRACT_DRAFT.md.
