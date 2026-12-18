@@ -685,3 +685,7 @@ Created a local C2a First Session draft and standalone beginner guide. The panel
 ## Zone First Session and tutorial comparison · 2026-12-18
 
 Reviewed three additional public transcripts covering support/resistance reactions, backtester assumptions and higher-timeframe displays. Added a local Zone First Session display proposal, a fictional step-by-step guide and an anonymous facilitator review form. The decision and plot/alert blocks match the prior source as text. HTML syntax and local references were checked statically. Pine compilation, chart appearance, guide interactions and novice comprehension remain unverified. No trading tests, replays, alerts, strategy runs or orders were initiated. Existing repository trading files remain unchanged. Full portable files and research notes are in [HANDOFF.md](HANDOFF.md).
+
+## QSS Study Starter package · 2026-12-18
+
+Assembled a local 15-file starter ZIP with a chart primer, Zone Retest and separate C2a guides and source drafts, research, and a review-status checklist. Archive integrity, file hashes and local HTML links were checked. The checklist preserves the limits of historical reported results. The exact new Pine revisions remain uncompiled and uninspected. TradingView approval was requested previously and remains pending. No trading tests, replays, alerts, strategy runs or orders were initiated. Repository trading files remain unchanged. Reconstruction notes and the package entry files are in [HANDOFF.md](HANDOFF.md).
