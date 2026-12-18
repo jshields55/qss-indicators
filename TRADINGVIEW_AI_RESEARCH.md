@@ -1066,3 +1066,30 @@ The risk profile is more informative than its PF: the creator reports about 40% 
 **QSS lessons:** (1) present tail dependence, longest losing streak, and time-under-water alongside win rate/PF; (2) compare the entry signal against the same exit structure with a baseline/random control; (3) report each instrument separately, including failures; (4) test costs and nearby parameter ranges before selection; and (5) keep this NQ trend model as an independent future hypothesis, not a filter for C2a until the current C2a contract/parity gate is cleared. Its 5-minute timing, futures contract, regular-session logic, and trend-day dependence do not transfer automatically to QSS's 1-hour FVG + 5-minute model across CFD/spot feeds.
 
 Sources: [Algovibes video](https://www.youtube.com/watch?v=vP9YNnrftiA); [creator's video/description and stated metrics](https://www.youtube.com/watch?v=vP9YNnrftiA); [third-party transcript mirror reviewed](https://sozai.app/transcript/viewer-built-day-trading-strategy-couldnt-break/). The transcript/description disagreement on S&P performance remains unresolved; no code or data from the presenter was run.
+
+
+## Broad indicator and exit benchmark review (2026-12-18)
+
+### Algovibes: 362 indicator signals across U.S. stocks
+
+Reviewed the public listing for [I Tested All of Technical Analysis on 17,768 Stocks](https://www.youtube.com/watch?v=KsymcEPU7hQ). The listing says the creator evaluated 362 signals across 32 indicator families on 17,768 Nasdaq-listed U.S. stock histories from May 2018 through October 2026, including delisted companies, using roughly 12 million daily bars. Signal was read at the close, entered at the next open, and held for two weeks; one-week and one-month holding periods were also checked. The listing advertises an indicator lab, a random-twin comparison, and a look-ahead test, with the analysis code/infrastructure available through the creator's paid community.
+
+TubeAlfred has zero credits and rejected the search, video-detail, and transcript requests before running. I therefore reviewed the public YouTube listing only; I did not consume the full video or obtain the result tables/transcript in this pass. No precise claim about which of its 362 signals won or lost is recorded here. The public listing is useful as a model for breadth, survivorship-aware coverage, next-open timing, and explicit placebo/look-ahead controls, but those are creator-described methods and not independently reproduced QSS results.
+
+### Companion: 152 exit rules and a corrected placebo
+
+The public transcript mirror for [I Tested 152 Exit Strategies on 17,768 Stocks](https://www.youtube.com/watch?v=0RRXFUA-72M) describes 100,000 randomly chosen stock/day entries over the same 17,768 U.S. names and 2018–2026 daily sample. It compares 152 exits, entering at the next open and exiting at the next open after a rule fires, or after one year if it never fires. The creator says historical results included modeled costs. The companion [transcript](https://sozai.app/transcript/tested-152-exit-strategies-17768-stocks/) reports an important methodological failure: an initial benchmark shuffled holding durations across trades. Random sell signals then appeared to beat that benchmark by up to 0.8% per trade, exposing a stock/delisting-duration mismatch. The creator replaced it with a within-stock, same-signal-count timing randomization. Under that corrected comparison, 81/152 rules beat their random timing, the typical difference was 0.03% per trade, and no individual rule survived the stated correction for testing 152 rules.
+
+The transcript says the creator's after-the-fact grouping of exits into “sell into strength” and “sell into weakness” produced a tentative contrast, but explicitly says it needs fresh data. It reports that the grouping was made after seeing results, so it is a hypothesis for preregistered follow-up, not a discovered default for QSS. The result is daily U.S. single-stock evidence; it does not test intraday futures, CFDs, crypto, QSS's FVG entries, or a zone-retest system.
+
+### Concrete requirements carried into QSS research
+
+1. **Validate the benchmark before trusting the strategy.** Add a placebo or negative control that should land at the expected null. If it appears profitable, stop and repair the comparison before reading the strategy result. For zone retest, preserve a matched breakout-only or rejection baseline with the same markets, dates, risk basis, exit logic, cost model, and eligibility constraints.
+2. **Match the comparison to the process that generated the signals.** Random controls should preserve relevant structure such as instrument, signal count/frequency, and holding-time or exposure distribution. A generic shuffled return series can create a biased control.
+3. **Count and disclose all searched variants.** Correct inference for the entire family/parameter search; do not promote a category selected after seeing results without a fresh validation sample.
+4. **Make negative controls and null results visible.** A false positive in the first benchmark is useful evidence about the harness, not a result to omit.
+5. **Keep the indicator study's scope attached to its result.** Large daily-stock universe breadth and delisting coverage do not establish transfer to five-minute index CFDs, spot crypto, futures, or another broker feed.
+
+These additions strengthen the existing testing workflow. They do not change the C2a or zone-retest rules, and they do not establish profitability.
+
+Sources: [Algovibes indicator-study listing and data/method description](https://www.youtube.com/watch?v=KsymcEPU7hQ); [Algovibes exit-study listing](https://www.youtube.com/watch?v=0RRXFUA-72M); [public exit-study transcript mirror](https://sozai.app/transcript/tested-152-exit-strategies-17768-stocks/). The video-description evidence is limited to the listing; reported exit-study details are transcript-derived and creator-reported, not independently replicated.
