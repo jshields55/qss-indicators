@@ -42,55 +42,77 @@ def _in_ny_hm(idx: pd.DatetimeIndex, a: int, b: int) -> np.ndarray:
 
 def build_pine_zone_series(
     df_5m: pd.DataFrame, zone_tf: str, left: int = 3, right: int = 3, atr_len: int = 14
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[tuple[pd.Timestamp, float, float, int]]]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, list[tuple[pd.Timestamp, float, float, int]]]:
     """
-    Intended zero-lookahead timing port of f_latestLevels(): the Pine source offsets each returned HTF series by one source bar and calls request.security(..., lookahead_on). The shift(1) + forward-fill below maps that prior confirmed HTF bar onto the chart bars. Static mapping only; TradingView replay parity is not proven.
-    - Pivots on source-TF confirm ONLY after `right` source-TF bars complete.
-    - Mapped onto 5m via shift(1).reindex(df_5m.index, method="ffill").
-    Also returns raw confirmed source-TF pivot events [(confirm_ts, px, src_atr, side)]
-    for building causal multi-zone pools.
+    Port of the Pine confirmed-pivot zone series with band width frozen from
+    ATR at the pivot bar. A pivot becomes visible only after the source bar
+    carrying its right-side confirmation has completed. The 5m mapping uses
+    shift(1) + forward-fill to mirror the prior completed HTF request.
+
+    Returns separate latest pivot centers, pivot-bar ATRs, and pivot timestamps
+    for resistance/support, plus confirmed events for the multi-zone variants.
+    Timestamp arrays are integer nanoseconds (NaN before the first pivot).
     """
     df_src = qb.resample_ohlcv(df_5m, rule=zone_tf) if zone_tf != "5min" else df_5m
     h_s = df_src["high"].to_numpy(dtype=float)
     l_s = df_src["low"].to_numpy(dtype=float)
-    c_s = df_src["close"].to_numpy(dtype=float)
-    ns = len(c_s)
+    ns = len(h_s)
 
-    eps_s = max(float(np.median(c_s)) * 1e-7, 1e-9)
+    eps_s = max(float(np.median(df_src["close"].to_numpy(dtype=float))) * 1e-7, 1e-9)
     atr_src = qb.rma(qb.true_range(df_src), atr_len).clip(lower=eps_s).to_numpy(dtype=float)
-
     is_sh, is_sl = confirmed_swing_pivots(h_s, l_s, left=left, right=right)
+
     latest_h = np.full(ns, np.nan)
     latest_l = np.full(ns, np.nan)
-    cur_h = np.nan
-    cur_l = np.nan
+    high_atr = np.full(ns, np.nan)
+    low_atr = np.full(ns, np.nan)
+    high_time = np.full(ns, np.nan)
+    low_time = np.full(ns, np.nan)
+    cur_h = cur_l = cur_h_atr = cur_l_atr = np.nan
+    cur_h_time = cur_l_time = np.nan
     events = []
-
     idx_s = df_src.index
+
     for j in range(left + right, ns):
         if is_sh[j]:
-            cur_h = float(h_s[j - right])
-            events.append((idx_s[j], cur_h, float(atr_src[j]), -1))
+            pivot_j = j - right
+            cur_h = float(h_s[pivot_j])
+            cur_h_atr = float(atr_src[pivot_j])
+            cur_h_time = float(idx_s[pivot_j].value)
+            events.append((idx_s[j], cur_h, cur_h_atr, -1))
         if is_sl[j]:
-            cur_l = float(l_s[j - right])
-            events.append((idx_s[j], cur_l, float(atr_src[j]), 1))
+            pivot_j = j - right
+            cur_l = float(l_s[pivot_j])
+            cur_l_atr = float(atr_src[pivot_j])
+            cur_l_time = float(idx_s[pivot_j].value)
+            events.append((idx_s[j], cur_l, cur_l_atr, 1))
         latest_h[j] = cur_h
         latest_l[j] = cur_l
+        high_atr[j] = cur_h_atr
+        low_atr[j] = cur_l_atr
+        high_time[j] = cur_h_time
+        low_time[j] = cur_l_time
 
-    # Zero look-ahead onto 5m: shift(1) completed source-TF bar + ffill
     if zone_tf != "5min":
-        sh_5m = pd.Series(latest_h, index=idx_s).shift(1).reindex(df_5m.index, method="ffill").to_numpy(dtype=float)
-        sl_5m = pd.Series(latest_l, index=idx_s).shift(1).reindex(df_5m.index, method="ffill").to_numpy(dtype=float)
-        atr_5m = pd.Series(atr_src, index=idx_s).shift(1).reindex(df_5m.index, method="ffill").to_numpy(dtype=float)
+        def completed_map(values: np.ndarray) -> np.ndarray:
+            return pd.Series(values, index=idx_s).shift(1).reindex(df_5m.index, method="ffill").to_numpy(dtype=float)
+        sh_5m = completed_map(latest_h)
+        sl_5m = completed_map(latest_l)
+        high_atr_5m = completed_map(high_atr)
+        low_atr_5m = completed_map(low_atr)
+        high_time_5m = completed_map(high_time)
+        low_time_5m = completed_map(low_time)
     else:
-        sh_5m, sl_5m, atr_5m = latest_h, latest_l, atr_src
+        sh_5m, sl_5m = latest_h, latest_l
+        high_atr_5m, low_atr_5m = high_atr, low_atr
+        high_time_5m, low_time_5m = high_time, low_time
 
-    return sh_5m, sl_5m, atr_5m, events
-
+    return sh_5m, sl_5m, high_atr_5m, low_atr_5m, high_time_5m, low_time_5m, events
 
 def run_pine_draft_signals(
     O: np.ndarray, H: np.ndarray, L: np.ndarray, C: np.ndarray,
-    sh: np.ndarray, sl: np.ndarray, src_atr: np.ndarray,
+    sh: np.ndarray, sl: np.ndarray, sh_atr: np.ndarray, sl_atr: np.ndarray,
+    sh_time: np.ndarray, sl_time: np.ndarray,
     zone_atr_width: float = 0.20, retest_bars: int = 20,
     use_zr: bool = True, use_rt: bool = True,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
@@ -114,13 +136,14 @@ def run_pine_draft_signals(
     flip_res_top = np.nan
 
     for i in range(1, n):
-        if not (np.isfinite(src_atr[i]) and np.isfinite(sh[i]) and np.isfinite(sl[i])):
+        if not (np.isfinite(sh[i]) and np.isfinite(sl[i]) and np.isfinite(sh_atr[i]) and np.isfinite(sl_atr[i])):
             continue
-        hw = src_atr[i] * zone_atr_width
-        res_bot = sh[i] - hw
-        res_top = sh[i] + hw
-        sup_bot = sl[i] - hw
-        sup_top = sl[i] + hw
+        res_hw = sh_atr[i] * zone_atr_width
+        sup_hw = sl_atr[i] * zone_atr_width
+        res_bot = sh[i] - res_hw
+        res_top = sh[i] + res_hw
+        sup_bot = sl[i] - sup_hw
+        sup_top = sl[i] + sup_hw
 
         in_sup = L[i] <= sup_top and H[i] >= sup_bot
         in_res = H[i] >= res_bot and L[i] <= res_top
@@ -132,8 +155,10 @@ def run_pine_draft_signals(
         # the CURRENT bar's boundary (resistanceTop/supportBottom), not [1].
         # This preserves source parity but the boundary itself can move when the
         # confirmed HTF ATR or latest pivot changes; see the zone audit notes.
-        brk_above = np.isfinite(res_top) and C[i] > res_top and C[i - 1] <= res_top
-        brk_below = np.isfinite(sup_bot) and C[i] < sup_bot and C[i - 1] >= sup_bot
+        new_res_zone = np.isfinite(sh_time[i]) and (not np.isfinite(sh_time[i - 1]) or sh_time[i] != sh_time[i - 1])
+        new_sup_zone = np.isfinite(sl_time[i]) and (not np.isfinite(sl_time[i - 1]) or sl_time[i] != sl_time[i - 1])
+        brk_above = (not new_res_zone) and np.isfinite(res_top) and C[i] > res_top and C[i - 1] <= res_top
+        brk_below = (not new_sup_zone) and np.isfinite(sup_bot) and C[i] < sup_bot and C[i - 1] >= sup_bot
 
         if use_rt and brk_above:
             wait_l = True
@@ -328,13 +353,13 @@ def prepare_market_phase7(market: str, data_dir: Path) -> dict:
     zone_pools_for_c2a = {}
 
     for ztf, ztd in [("4h", pd.Timedelta(hours=4)), ("1h", pd.Timedelta(hours=1)), ("15min", pd.Timedelta(minutes=15))]:
-        sh, sl, satr, events = build_pine_zone_series(df_5m, ztf, left=3, right=3, atr_len=14)
-        sig_both, is_zr, is_rt, far_both = run_pine_draft_signals(o, h, l, c, sh, sl, satr, use_zr=True, use_rt=True)
+        sh, sl, sh_atr, sl_atr, sh_time, sl_time, events = build_pine_zone_series(df_5m, ztf, left=3, right=3, atr_len=14)
+        sig_both, is_zr, is_rt, far_both = run_pine_draft_signals(o, h, l, c, sh, sl, sh_atr, sl_atr, sh_time, sl_time, use_zr=True, use_rt=True)
         sig_zr = np.where(is_zr & (~is_rt), sig_both, 0).astype(np.int8)
         sig_rt = np.where(is_rt, sig_both, 0).astype(np.int8)
         # Note: separate ZR-only and RT-only passes match Pine toggles useRejections/useBreakRetest
-        sig_zr_only, _, _, far_zr = run_pine_draft_signals(o, h, l, c, sh, sl, satr, use_zr=True, use_rt=False)
-        sig_rt_only, _, _, far_rt = run_pine_draft_signals(o, h, l, c, sh, sl, satr, use_zr=False, use_rt=True)
+        sig_zr_only, _, _, far_zr = run_pine_draft_signals(o, h, l, c, sh, sl, sh_atr, sl_atr, sh_time, sl_time, use_zr=True, use_rt=False)
+        sig_rt_only, _, _, far_rt = run_pine_draft_signals(o, h, l, c, sh, sl, sh_atr, sl_atr, sh_time, sl_time, use_zr=False, use_rt=True)
 
         packs[f"pine_{ztf}_both"] = (sig_both, far_both)
         packs[f"pine_{ztf}_zr"] = (sig_zr_only, far_zr)
@@ -343,7 +368,7 @@ def prepare_market_phase7(market: str, data_dir: Path) -> dict:
         if ztf in ("4h", "1h"):
             mz_sig, mz_far = run_multizone_pool_signals(df_5m.index, o, h, l, c, events, ztd, max_pool=4, use_zr=True, use_rt=True)
             packs[f"mz4_{ztf}_both"] = (mz_sig, mz_far)
-            zone_pools_for_c2a[ztf] = (sh, sl, satr, mz_sig)
+            zone_pools_for_c2a[ztf] = (sh, sl, sh_atr, mz_sig)
 
     # C2a parent 1h FVGs (exact Phase 6 / Phase 5 rule)
     df_1h = qb.resample_ohlcv(df_5m, "1h")
