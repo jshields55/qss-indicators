@@ -615,3 +615,17 @@ The beginner-facing payoff is practical: visible dashboard states can be backed 
 ### Current status and next action
 
 This review inspected public repository documentation only. It did not compile Pine, reproduce that project's tests, inspect every internal algorithm detail, test QSS, or run a new QSS backtest. QSS's Pine compile, chart replay, rendered dashboard, and Pine/Python event-price parity remain pending. The next step is to resolve the open items in `EXECUTION_CONTRACT_DRAFT.md`, then build the first same-data QSS reference export and mismatch ledger before using Strategy Tester numbers as product evidence.
+
+
+## Follow-up source audit: C2a execution semantics (2026-12-17)
+
+A static line-by-line review of the current indicator, Strategy Tester, and Python exit helper confirmed that the execution contract is not ready to freeze. The current sources differ in four material ways:
+
+1. **Pending cancellation versus limit fill.** The indicator checks opening invalidation before a marketable opening fill. The Strategy Tester has already submitted a resting limit; at bar close, it enters its open-position branch if the emulator filled during the bar, so its pending-cancel logic no longer runs. A 5m bar opening through both the limit and invalidation can therefore be treated differently. Range bars with both entry and invalidation also cannot be given a “first intrabar event wins” claim from the current code.
+2. **Better-price fill risk.** The indicator rebases stop/target distances around the modeled fill. The Strategy Tester sizes and attaches brackets from planned limit levels when the setup arms. A better fill can increase or decrease actual stop distance depending on direction and structure. Quantity is fixed before the fill, so the two versions have different realized account risk and R basis.
+3. **Same-bar exits.** The indicator checks for a stop on the fill bar but does not check target-only outcomes on that bar. Strategy Tester brackets can fill on that bar under TradingView's inferred OHLC path. The Python `_resolve_trade()` checks stop before target and does not traverse that path. Win/loss outcomes can diverge even if entry detection agrees.
+4. **Reclaim mode.** The indicator and Strategy Tester both model a next-bar market entry after a reclaim, but their bracket calculations are anchored to different moments (actual next open versus signal-bar close); keep this mode out of parity claims until separately defined.
+
+The draft execution contract now lists three viable design paths for the pending-invalidation ambiguity: accept fill-wins-per-bar and update the indicator/Python, redesign timing to confirm before a later-bar entry, or explicitly flag and exclude ambiguous bars from parity/performance claims. It also labels the planned-level bracket approach as an unresolved design choice rather than a settled recommendation.
+
+This review supports the diagnosis that implementation consistency is the main disconnect before beginner-facing claims. It does not establish that any alternative is more profitable. No Pine compile, replay, parity export, or backtest was run. The next gate is to choose and freeze the semantics, change all affected implementations, then verify them against TradingView before reading more into performance. See `EXECUTION_CONTRACT_DRAFT.md` for the replay matrix and detailed run identity requirements.
