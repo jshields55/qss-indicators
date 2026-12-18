@@ -245,7 +245,7 @@ Current presentation state confirmed from the code and guide: the idle dashboard
 |---|---|---|
 | Explain chart setup and basic terms | `START_HERE.md` has a chart primer, default 5m/1h setup, OHLC price basis, FVG/RVOL/ATR/R definitions, and warnings for custom intervals. | Written; user comprehension not observed. |
 | Explain why the latest setup did or did not qualify | Dashboard reports latest confirmed gap size/minimum, middle-candle direction, and RVOL state. | Source implemented; Pine compile, display fit, and bar-by-bar diagnostic correctness not verified. It is a latest-bar diagnostic, not a history of every rejected setup. |
-| Explain armed, modeled fill, and finished states | Dashboard distinguishes waiting and modeled fill; status and guide cover expiry, invalidation, stop, and main target. | Source/documented; replay through every transition not verified. |
+| Explain armed, modeled fill, and finished states | Pending dashboard shows entry wait, bars remaining, exact zone-edge/extension cancellation prices, and labels the planned post-fill stop separately. Guide explains pending fill/cancellation OHLC ordering, modeled fill, expiry, invalidation, stop, and target. | Source/documented; replay through every transition not verified. |
 | Keep model events distinct from alerts and broker actions | Dashboard and guide say alerts are messages and do not place orders; guide separates external automation and broker acknowledgement. | Written; alert snapshots/event delivery not verified with fresh TradingView alerts. |
 | Explain cash-risk estimate and assumptions | Indicator displays an intended budget and conditional size/stop-loss estimate; unavailable FX conversion disables sizing; guide says pre-cost and broker rules must be checked. | Source/documented; broker symbol specifications and live account sizing not verified. |
 | Preserve research profile / flag custom inputs | Dashboard compares the default C2a profile and chart interval; custom settings are flagged. | Source implemented. Exact symbol/feed support is not detected; guide calls the tested market list a research scope, not a support guarantee. |
@@ -630,3 +630,11 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Added to `START_HERE.md` that historical OHLC bars do not reveal the true intrabar order of touches; the indicator model resolves stop/target on one bar by counting the stop first and does not credit a target on the fill bar.
 - Recorded this distinction in `TRADINGVIEW_AI_RESEARCH.md`. It applies to the indicator state machine only; Strategy Tester and broker execution remain separate and unverified.
 - No trade logic or results changed. No compile, replay, or tester parity check was run.
+
+
+## Update 2026-12-17 (Pending setup invalidation made visible)
+
+- Static comparison against the beginner spec found that a pending setup could be cancelled at a zone-edge or price-extension level, but the dashboard only described waiting for entry and expiry. Those pre-fill cancellation levels were not visible, and the displayed planned trade stop could be confused with cancellation.
+- Updated the indicator dashboard to display both exact pre-fill cancellation prices in the pending “Next condition” message, preserve bars remaining for expiry, and label the separate planned stop “Stop if filled.” No setup, fill, invalidation, expiry, or exit logic changed.
+- Updated `START_HERE.md` to explain the open-first and entry-touch-priority convention and distinguish pre-fill cancellation from the post-fill stop.
+- This closes a source/document visibility gap only. Text fit, Pine compile, replay through cancellation/tie cases, and novice comprehension remain unverified.
