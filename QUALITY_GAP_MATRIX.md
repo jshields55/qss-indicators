@@ -182,3 +182,7 @@ Static code comparison found the Python port previously required both latest piv
 ## Zone Pine/Python parity: accepted-entry state clearing (2026-12-18)
 
 Static source review found that Pine clears an armed retest only after the strategy is flat and its stop distance passes the symbol minimum-tick check. The Python signal port clears the pending state as soon as it emits a one-sided signal and does not receive position or order-eligibility state. This can affect later events when an entry is blocked by an open position or a too-tight stop. Add exact replay cases for each applicable blocked-entry path, compare subsequent pending flags/signals, and define the port's position-state contract before trusting new zone results. No runtime mismatch or performance effect has been measured.
+
+## Zone module compile/render gate (2026-12-18)
+
+The current Pine source compiled when added to a fresh, standard-candle 5-minute BATS:AAPL chart with the default 240-minute zone source. The strategy title and active zone plots appeared, and no compile/runtime error was shown. Script and chart were not saved. This clears only the syntax/basic-render gate for this exact blob and chart context; it does not clear replay, Python/Pine event parity, order acceptance, performance, or novice-comprehension gates. Next tests should target the separately documented position/minimum-tick pending-state mismatch and zone lifecycle boundaries.
