@@ -431,3 +431,10 @@ A source review of the live `qss_fvg.pine` dashboard found that its idle explana
 The quick-start guide now describes those checks and says all enabled checks must pass. This makes the waiting state easier to inspect without adding another table row. The diagnostic describes the latest completed evaluation, not a full history of every rejected candidate, and it is not a prediction. Its text fit and novice comprehension are not verified; no Pine compile, chart render, or user session was run. TradingView's [table guide](https://www.tradingview.com/pine-script-docs/concepts/tables/) notes that table size and available chart space affect whether text remains visible, so visual fit remains a required UI gate.
 
 The next concrete verification remains Pine compile/render plus replay of the idle and pending states; then review the text with a novice and check that every reported gate matches the code on supported feeds. Keep the existing C2a rules fixed during that review. This is a usability explanation, not an edge improvement.
+
+
+## Beginner documentation: indicator OHLC same-bar convention — 2026-12-17
+
+The quick-start guide now explicitly says historical chart candles do not reveal the order of intrabar touches. In the indicator state machine, a bar that reaches both the stop and main target is resolved stop-first; the modeled fill bar checks for a stop but does not credit a target until a subsequent chart bar. This documents the indicator's current OHLC convention only. The separate Strategy Tester implementation still has its own broker-emulator timing and parity limitations documented above; this statement must not be generalized to it or to broker execution.
+
+No signal logic or reported performance changed. The guide explains an existing model assumption. No Pine compile, chart replay, Strategy Tester comparison, or user-comprehension review was run.
