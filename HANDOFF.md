@@ -1,6 +1,6 @@
 # QSS Algo: Handoff for any AI agent
 
-Last updated: 2026-12-17. Read this file first, then PROGRESS.md and `TRADINGVIEW_AI_RESEARCH.md`. The connected GitHub `main` branch is the shared source of truth; local data and generated results may not be present in every chat.
+Last updated: 2026-12-17. Read this file first, then `START_HERE.md` for the short novice path, `QSS_REFERENCE.md` for the full user guidance, `PROGRESS.md`, and `TRADINGVIEW_AI_RESEARCH.md`. The connected GitHub `main` branch is the shared source of truth; local data and generated results may not be present in every chat.
 
 ## 1. Who and how to work with them
 - The user trades TradingView indicators on a Mac (zsh, Homebrew, Terminal). TradingView is on the free plan.
