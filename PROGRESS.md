@@ -627,3 +627,7 @@ Both current Pine v6 files compiled and appeared on a temporary chart after Add 
 ## C2a volume clarity research · 2026-12-18
 
 The current indicator displays a hardcoded 20-bar average and does not identify that the default reading is the higher of the latest and previous ratios. A local display-only patch uses the configured length and labels the basis. It has not been applied or compiled. A fictional interactive example and research note are included in HANDOFF.md. TradingView's support example uses preceding bars, while C2a includes each source bar in its own average. A Bitcoin rule study and an MNQ preprint offer limited, market-specific evidence for evaluating costs and out-of-sample results. No new tests, uploads, orders or trading-script changes were made.
+
+## Jooviers Gems five-video review · 2026-12-18
+
+Reviewed the newest five uploads on the channel's Videos tab using English automatic captions. The support/resistance tutorial explains higher-timeframe zone selection, wick-to-body boundaries and separate confirmation. The current zone source uses symmetric pivot-ATR bands and closed-bar rules. A separate breakout example uses a one-minute YM opening window and has distinct execution assumptions. Creator-reported results and firm terms were not independently verified. The detailed review, source links, limitations, QSS design mapping and portable fictional-price visual lesson are in HANDOFF.md. No trading script was changed, no new tests were run and no orders were placed.
