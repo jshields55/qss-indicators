@@ -164,3 +164,7 @@ The Python zone lab reports R-normalized outcomes and point-cost deductions, but
 ## Zone lab exit and tick-size parity gate
 
 The current zone lab imports `_resolve_trade`, which prioritizes stop before target on any bar containing both. TradingView's broker emulator instead follows its inferred standard-OHLC path. The lab also accepts positive stop distances below `syminfo.mintick`, while Pine skips those. This can produce different exits and entries even when signal timestamps match. Add instrument-specific tick size and use/reconcile an emulator-path resolver before claiming Strategy Tester outcome parity. Refer to [TradingView's broker emulator documentation](https://www.tradingview.com/pine-script-docs/concepts/strategies/#broker-emulator).
+
+## Zone ATR seed parity requirement
+
+The Python zone lab now uses a local SMA-seeded Wilder RMA for source, 5m, and 15m ATR rather than the shared EWM helper that starts at the first value. This better matches Pine ta.rma during warm-up, but exact ATR values and resulting bands/stops remain unverified on identical TradingView bars. Compare the full relevant series after a named warm-up window before clearing ATR/event parity. Results generated before this formula change are stale for the frozen-band draft.
