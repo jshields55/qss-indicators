@@ -8781,3 +8781,189 @@ The local signal reference now displays the pivot time and the confirming source
  8ba799fdef527fac4d331af82ec3abfaba5635bb851a957b2e5723d06dfe2996  qss_zone_selected_band_preview.html
  43f9faa375419aa02e5bea68498d61824e5b18e3b6a6d69c846dd1701c08aaed  qss_zone_transfer_practice.html
 ```
+
+## Pivot methods and systematic-model evidence · 2026-12-18
+
+Reviewed two official TradingView tutorial transcripts and help pages. Swing pivots require right-side confirmation, while Standard Pivot Points uses period-price formulas. The original reference now labels its pivot as a swing pivot. New SHA-256 `c36790479e999eb14b176c7f658727e3ae18bdb183127c51c1f8b9d768d18860`. The lesson adds a worked comparison. The new report also describes the scope of the New York Fed’s historical FX level study and the AQR Managed Futures Strategy Fund’s SEC-filed results. Neither validates QSS profitability. The label change is text-only. Static source, lesson, archive and patch checks passed. The Pine revision remains uncompiled and uninspected in TradingView. No trading test, replay, alert or order was run. The starter contains 24 files. The patch below updates the previous starter.
+
+```diff
+--- QSS_START_HERE.html
++++ QSS_START_HERE.html
+@@ -67,7 +67,7 @@
+ </section>
+ <section class="card">
+ <h2>For the project reviewer</h2>
+-<p>Read the <a href="REVIEW_STATUS.md">review status and evidence checklist</a>, then the <a href="README_qss_zone_tutorial_comparison.md">tutorial comparison</a> and <a href="README_qss_luxalgo_mtf_source_comparison.md">LuxAlgo source comparison</a>. Broader research is in <a href="TRADINGVIEW_AI_RESEARCH.md">TradingView and AI research</a> and the <a href="README_jooviers_gems_five_video_review.md">Jooviers review</a>.</p>
++<p>Read the <a href="REVIEW_STATUS.md">review status and evidence checklist</a> and the <a href="README_qss_model_evidence.md">pivot and systematic-model evidence review</a>, then the <a href="README_qss_zone_tutorial_comparison.md">tutorial comparison</a> and <a href="README_qss_luxalgo_mtf_source_comparison.md">LuxAlgo source comparison</a>. Broader research is in <a href="TRADINGVIEW_AI_RESEARCH.md">TradingView and AI research</a> and the <a href="README_jooviers_gems_five_video_review.md">Jooviers review</a>.</p>
+ <p class="muted">All included guides work locally. Research links open external pages when selected. The package contains indicators and documentation, with no broker connection.</p>
+ </section>
+ </main></body></html>
+--- README_qss_zone_original_reference.md
++++ README_qss_zone_original_reference.md
+@@ -11,7 +11,7 @@
+ The comparison uses [the repository module at the inspected commit](https://github.com/jshields55/qss-indicators/blob/02ecf9e660d6e51b94a8a489af51f64fd3786ee7/zone_retest_module.pine).
+ 
+ - Repository source Git blob `2a0728db2ae9bbbb152b9c9f6879cdb392d717f0`, SHA-256 `caceeb769002d66e6568b6029888de4f5473688d48cabb3502db2d5802de388f`.
+-- Local signal reference SHA-256 `83ca9267fb625cd40a92875afb2f0716af93b30a3a7ce12bb645529bcfb50ddd`.
++- Local signal reference SHA-256 `c36790479e999eb14b176c7f658727e3ae18bdb183127c51c1f8b9d768d18860`.
+ - The separate [Zone Selected Band draft](qss_zone_selected_band_draft.pine) is based on the multi-timeframe First Session draft. Its source SHA-256 is `3ea76d1d3fe751e89ad27355ed6cb23ac0f30e15772b6f17ae4dfcbd35facf54`.
+ 
+ ## What the original does
+@@ -46,6 +46,10 @@
+ 
+ These are hand-calculated fictional examples of rule differences. They are not market observations, trade simulations or performance results. Choosing Pivot ± ATR in the multi-timeframe draft can align the width for a matched pivot. It leaves the other differences in the table.
+ 
++## Distinguish pivot methods
++
++The panel calls the source a swing pivot. TradingView’s Standard Pivot Points uses a different formula and source period. See [the model evidence review](README_qss_model_evidence.md) for worked values, tutorial timestamps, the scope of the New York Fed study and a disclosed systematic fund example. None establishes QSS profitability.
++
+ ## Learn the original band rules
+ 
+ Open [the interactive original-band lesson](qss_zone_original_lesson.html) after extracting the starter folder. It uses eight fictional paths and eighteen closed-candle examples. Change the example pivot, ATR and width to see how the band is calculated. Move through a path one candle at a time, then answer the question about the current state. Examples cover rejection, a break followed by a later retest, cancellation, expiry, an opposite break and a newly confirmed band.
+--- qss_zone_original_signal_reference.pine
++++ qss_zone_original_signal_reference.pine
+@@ -106,7 +106,7 @@
+ f_time(int t) =>
+     na(t) ? "unavailable" : str.format_time(t, "yyyy-MM-dd HH:mm", syminfo.timezone)
+ f_source(int pivot, int confirmed) =>
+-    "Pivot " + f_time(pivot) + "\nConfirmed at source close " + f_time(confirmed)
++    "Swing pivot " + f_time(pivot) + "\nConfirmed at source close " + f_time(confirmed)
+ f_tf() =>
+     float minutes = str.tonumber(zoneTf)
+     string tfText = zoneTf
+--- qss_zone_original_lesson.html
++++ qss_zone_original_lesson.html
+@@ -16,6 +16,13 @@
+ <p>Learn the single-timeframe ATR band and the original break/retest sequence using fictional prices.</p>
+ <p class="note">Each example supplies the known band and previous wait state. This lesson has no market or broker connection. A candidate is a rule match. It does not establish an order or fill.</p>
+ <section class="card">
++<h2>Two meanings of pivot</h2>
++<p><strong>Swing pivot</strong> looks for a high or low with surrounding bars. QSS waits for the bars on the right to close, then sizes a band around the swing using source ATR.</p>
++<p><strong>Standard Pivot Points</strong> calculates levels from a previous period. With fictional high 104, low 96 and close 100, the Traditional method gives P = 100, R1 = 104 and S1 = 96. A separate QSS swing high of 104 with ATR 4 and width 0.20 gives a band of 103.2–104.8.</p>
++<details><summary>Check the difference</summary><p>Which method needs later bars to confirm the swing? The QSS swing method. The Standard example uses the previous period’s prices.</p></details>
++<p><a href="README_qss_model_evidence.md">Read the source comparison</a> for the tutorial and evidence limits.</p>
++</section>
++<section class="card">
+ <h2>See how the band is sized</h2>
+ <p>A pivot at 104.0 with a source ATR of 4.0 and a width multiplier of 0.20 has a half-width of 0.8. The band is 103.2–104.8. ATR summarizes recent price movement on the source interval.</p>
+ <div class="inputs">
+--- /dev/null
++++ README_qss_model_evidence.md
+@@ -0,0 +1,75 @@
++# QSS model evidence and pivot terminology
++
++## Main finding
++
++A useful beginner indicator needs a traceable explanation of its levels, the time those levels became known, and the difference between a rule match and an execution. Public tutorials teach several different meanings of “pivot.” QSS’s original Zone Retest uses confirmed swing highs and lows with an ATR band. The Standard Pivot Points tool uses formulas based on the selected period’s prices. The two can produce different levels even with the same symbol and interval.
++
++This review adds two official TradingView tutorials, an empirical study of published foreign-exchange levels, and a real systematic fund’s filed performance disclosure. These sources answer different questions. None establishes that the QSS draft is profitable or that a particular public TradingView indicator has a verified profitable live record.
++
++## What the tutorials teach
++
++### Pivot Points High Low Indicator
++
++[TradingView’s tutorial](https://www.youtube.com/watch?v=XLVBBLpt1nk) was published in July 2026. The English auto-generated captions were retrieved on December 18, 2026. They can misrecognize speech. The review used the captions and public help text. The visual sequence was not independently viewed.
++
++- Around 0:00–0:52 the presenter introduces the indicator and adds it through the indicator menu.
++- Around 0:52–2:05 the presenter explains separate left and right lengths for highs and lows. The example uses ten bars on each side. Shorter settings identify more short-term swings, while longer settings require more surrounding bars.
++- Around 2:05–3:00 the presenter changes label appearance and discusses visibility settings. Around 3:00–4:45 the presenter uses swing sequences as market-structure references and explains that the pivot is confirmed after the turning point.
++- The [official High Low help page](https://www.tradingview.com/support/solutions/43000589195-pivot-points-high-low/) describes lower highs on either side of a high pivot and higher lows on either side of a low pivot.
++
++QSS uses this kind of swing concept. Its original default uses three source bars to the right. On a continuous four-hour example, those three bars span twelve hours after the pivot bar closes. A session gap can make the elapsed clock time longer. The source request uses completed values, so the next available chart bar can arrive later still. A marker plotted back on the pivot bar would not make the information available at that earlier time.
++
++### Standard Pivot Points
++
++[TradingView’s Standard Pivot Points tutorial](https://www.youtube.com/watch?v=pnITIxt9ZTQ) was published in July 2025. The English auto-generated captions were retrieved on December 18, 2026. The review used captions and the [official calculation guide](https://www.tradingview.com/support/solutions/43000521824-pivot-points-standard/).
++
++- Around 0:00–2:00 the presenter opens the Standard tool and points to its calculation documentation.
++- Around 2:00–5:30 the presenter illustrates P, R and S levels and cautions that price can move through levels.
++- Around 5:30–10:00 the presenter changes pivot type and source period. Around 10:00–12:30 the presenter discusses daily-based values and labels. Around 12:30–end the presenter adjusts visibility and the number of levels.
++- The official Traditional formula uses the previous source period’s high, low and close to calculate P. R1 and S1 are then derived from P and the previous low and high. Other calculation types use different formulas. The tool’s daily-based setting and the session can affect inputs.
++
++For a fictional previous period with high 104, low 96 and close 100, Traditional P is 100, R1 is 104 and S1 is 96. Separately, suppose a confirmed swing high is 104 and its source ATR is 4. The QSS original band at width 0.20 is 103.2–104.8. The matching value of 104 is coincidental. These calculations use different inputs and confirmation rules. Neither example predicts the next price.
++
++## Evidence from an empirical level study
++
++Carol Osler’s [New York Fed Economic Policy Review article](https://www.newyorkfed.org/medialibrary/media/research/epr/00v06n2/0007osle.pdf) studied levels published by six firms from January 1996 through March 1998. It used one-minute indicative quotes for the dollar against the German mark, Japanese yen and British pound during the New York day. The study compared observed trend interruptions at published levels with outcomes at 10,000 sets of artificial levels.
++
++The author reported more interruptions at published levels than at the comparison levels, with differences across firms and currencies. The published strength rankings did not consistently predict which levels would interrupt trends. The study did not establish the net return of a QSS break-and-retest strategy. Its levels, period, currencies, quote data and outcome definition differ from QSS. An interruption can be too small or too late to cover costs.
++
++A separate [New York Fed staff report](https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr125.pdf) examined conditional currency orders from one bank and proposed an explanation involving the clustering of stop and take-profit orders. That evidence does not reveal the order book behind a present-day QSS chart. Avoid labeling a candle as proof of institutional orders.
++
++## A real systematic strategy with disclosed results
++
++The [AQR Managed Futures Strategy Fund summary prospectus filed with the SEC](https://www.sec.gov/Archives/edgar/data/1444822/000119312526198087/d24166d497k.htm), dated May 1, 2026, describes a proprietary systematic process using price and fundamental data across commodities, currencies, equities and fixed income. It may take long and short exposures through futures, forwards, swaps and other instruments. The filing describes leverage, model and data risk, trading costs and high turnover.
++
++The Class I shares, AQMIX, reported the following returns before investor taxes for periods ending December 31, 2025. The five- and ten-year figures are annualized. The prospectus states its table includes applicable fees and sales charges.
++
++| Period | AQMIX | ICE BofA US 3-Month Treasury Bill Index |
++| --- | ---: | ---: |
++| One year | 14.63% | 4.18% |
++| Five years | 11.13% | 3.17% |
++| Ten years | 3.58% | 2.18% |
++
++The comparison index excludes fees and taxes and has different risks. The filing’s annual-return table also shows negative calendar years, including −8.88% in 2018. These are historical fund-share returns, not the return of a single signal. The [SEC filing’s annual-return table](https://www.sec.gov/Archives/edgar/data/1444822/000119312526185725/R142.htm) provides the calendar-year figures.
++
++The fund is evidence that a systematic process has a disclosed operating history. Its rules are proprietary, and the disclosure does not provide a reproducible Pine strategy or prove a TradingView indicator’s profitability. An SEC filing is a disclosure, not an endorsement. The reported performance cannot be transferred to a five-minute QSS setup.
++
++The [CMT Association’s due-diligence discussion](https://cmtassociation.org/technically_speaking/technically-speaking-january-2016/) explains why independent account records and separated model records matter. A signal timestamp alone cannot verify a fill or net return. This report has not independently audited the fund’s underlying trades.
++
++## What QSS should carry forward
++
++| Finding | Product change | Evidence needed |
++| --- | --- | --- |
++| Pivot terminology can refer to distinct algorithms. | Label the QSS band as a swing band and show its pivot and confirmation times. Keep the source interval visible. | Inspect the exact draft on a standard five-minute chart and ask readers to explain the distinction. |
++| A source can be confirmed after the point shown on a chart. | Show the source close and explain the next available chart bar. Keep the frozen band’s original source time. | Review session gaps and a replacement while a wait is active. |
++| Published levels showed some predictive information in an older FX study. | Treat rejection and later retest as separate hypotheses. Explain that a level can fail. | If separately authorized, predefine hit, bounce and retest outcomes, compare matched arbitrary levels, then evaluate net results with costs. |
++| A real systematic fund uses multiple markets and risk controls. | Keep portfolio, execution and data assumptions visible in any future performance report. | Require reproducible rules, cost assumptions, exposure, drawdown, sample period and untouched evaluation data. |
++| A published performance number has a specific scope. | Label model candidates, hypothetical previews, modeled fills and actual broker records separately. | Reconcile source events and costs before making claims about a particular model. |
++
++## Immediate decision
++
++Keep the original single-source Zone Retest and the multi-timeframe teaching draft separately named. The original reference now calls its pivot a swing pivot. The lesson compares the two pivot methods using fictional prices. The change leaves signal expressions unchanged as text. It has not been compiled or inspected in TradingView.
++
++The prior QSS training summary reported weak net results for the original mechanical zone variants and stronger results for C2a under its stated assumptions. Those historical reports do not validate either current draft. The underlying ledgers were not reproduced in this review. The zone remains the user’s chosen learning foundation. Evaluate any economic hypothesis separately under an authorized plan.
++
++No market backtest, replay, alert or order was run for this review. Public tutorial coverage is selective. No profitability claim is made for the current QSS indicator or strategy.
+--- REVIEW_STATUS.md
++++ REVIEW_STATUS.md
+@@ -75,3 +75,7 @@
+ ## Pivot confirmation and source timing
+ 
+ The original-zone reference now shows both the pivot time and the close of its confirming source bar. Frozen waits retain their own confirmation time. A separate fictional timeline demonstrates the three right-side bars and the next source interval. The band calculator accepts a pivot price, ATR and width. Static source and simplified interaction checks passed. A local browser attempt was blocked by the browser’s file-URL policy, so visual layout and assistive-technology behavior remain unverified. The Pine revision remains uncompiled and uninspected in TradingView. No trading test, replay, alert or order was run.
++
++## Pivot methods and systematic-model evidence
++
++Two TradingView tutorial transcripts and official help pages distinguish swing pivots from formula-based Standard Pivot Points. The local reference now labels its source “Swing pivot.” The original lesson compares fictional calculations. The new evidence review also covers the scope of the New York Fed’s historical FX study and the AQR Managed Futures Strategy Fund’s SEC-filed performance disclosure. Fund results do not establish a QSS or TradingView indicator’s profitability. The exact Pine revision remains uncompiled. No trading test, replay, alert or order was run. See README_qss_model_evidence.md for sources and limitations.
+--- FILES.sha256
++++ FILES.sha256
+@@ -1,22 +1,23 @@
+ 9ce07712edeccf67a2787da349a7d893df2950853a9aa8f57647c0e19a2f2a0d  EXECUTION_CONTRACT_DRAFT.md
+-918cdbadbe3cd97dc12cb2c4b3d2b0eabbb4d628e7f3541759ce45bc4f690453  QSS_START_HERE.html
++cb1b937049bfe764d19c68e4e66f327398557b30f9c0666158bc007f5ccafe72  QSS_START_HERE.html
+ 32a9f66405bf68c782cb5215421914760427d9eb3b10e1020d1c1ad1aab9d2ec  README_jooviers_gems_five_video_review.md
+ e7066026ee6ab4350b0767cf8abfc391102a65854e5097498507a3e67a939888  README_qss_first_session.md
+ 5bcbee0c7b5916ed096cf7eb641c184f9c46e4f9db28e35525ef15941f85aba5  README_qss_luxalgo_mtf_source_comparison.md
++1a5325c01b5bb87a801831e659cfb1a6371152b92b5e2c692e10a761b290b0c2  README_qss_model_evidence.md
+ 99e8e9be39e9618fc3e7f68d0a72f7f73af890f89b5b8b73f06c600ad9bf1ebd  README_qss_novice_research.md
+ de5028f53e501d5b71c82e2641467b825baf1cefc1fdf2e07f2ec10d780c2888  README_qss_public_model_comparison.md
+ 9d251a707ec1ca4252ec86b59ee7112a7b5b82391fb440855a8de8ef54e95f0c  README_qss_zone_first_session.md
+-1e0d2537a488234a5903673cc0bb84b352207f5d6646871733cecacad569d157  README_qss_zone_original_reference.md
++58be618c18a3e7eb799506350b734b42503e3015f79dde497d8332cfce0172ce  README_qss_zone_original_reference.md
+ f8c0ed7678b95d48a02735658751ac6270444e4ff57bebd9521c2d61b88fe235  README_qss_zone_selected_band.md
+ 3c6a7683b4f84fac21e655a533ddf39688b87c3bc59ea9a7e9dc654a4cab65f3  README_qss_zone_tutorial_comparison.md
+-f77171f3529372d6a072561eca6e129e164133a80fc547b24b3cdab34d535501  REVIEW_STATUS.md
++fa5cb32ca5cee174c0eecb974f5d453d8f120fbedf9dbb5ad52c6084fac5921d  REVIEW_STATUS.md
+ 4df79bd447597b7d1d138c4c2c4956091bd45a966d45e4a86235d511c8da0f9e  TRADINGVIEW_AI_RESEARCH.md
+ aa610c317aed4a1183a7d10df3de744015b1bacb596bc2f6e135bc3ad7578886  qss_first_session_guide.html
+ 0d4e3b2320c1300b58d18226de054e9ebab289afa46eda14c7077419bb5e847e  qss_fvg_first_session_draft.pine
+ cde69abec1a74160fe7bcc56f8bbb22f9e9b56470105fbf09c3b814e234af39a  qss_zone_first_session_draft.pine
+ b020b03d13b87f3c21c38e419a8a1870ca5040b857e7bbb09eb2314ff277573b  qss_zone_first_session_guide.html
+-ac83b79782d1258cf1a9dc686c1b35da4aa3fed5b0e5300a31dcbd04db65c8be  qss_zone_original_lesson.html
+-83ca9267fb625cd40a92875afb2f0716af93b30a3a7ce12bb645529bcfb50ddd  qss_zone_original_signal_reference.pine
++a210172d6658048d7ccee8568ecad66b21962c121b050a633b2c22b1f4d3cac5  qss_zone_original_lesson.html
++c36790479e999eb14b176c7f658727e3ae18bdb183127c51c1f8b9d768d18860  qss_zone_original_signal_reference.pine
+ 3ea76d1d3fe751e89ad27355ed6cb23ac0f30e15772b6f17ae4dfcbd35facf54  qss_zone_selected_band_draft.pine
+ 8ba799fdef527fac4d331af82ec3abfaba5635bb851a957b2e5723d06dfe2996  qss_zone_selected_band_preview.html
+ 43f9faa375419aa02e5bea68498d61824e5b18e3b6a6d69c846dd1701c08aaed  qss_zone_transfer_practice.html
+```
