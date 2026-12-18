@@ -495,3 +495,8 @@ The updated source patch is in [HANDOFF.md](HANDOFF.md). The review copy remains
 ## Beginner chart walkthrough
 
 Created a local, self-contained interactive HTML walkthrough alongside the guided dashboard draft. It illustrates a confirmed 1-hour bullish gap and the 5-minute model's pending, modeled fill, stop, target and pre-fill cancellation states. The example uses synthetic prices and default settings. The detailed numbers and local file location are in [HANDOFF.md](HANDOFF.md). No Pine logic changed. The HTML has not been validated with novice users, and the C2a TradingView compile and replay remain pending approval.
+
+
+## Zone retest guided study draft
+
+Created a separate local visual study and detailed guide for the zone-retest foundation. The study exposes confirmed bands, pending retest state, candidate markers and preview levels. It pauses candidates on synthetic-price charts and makes no orders. It can diverge from the original strategy because it has no position state. The original strategy is unchanged. The complete draft source and guide are recorded in [HANDOFF.md](HANDOFF.md). TradingView compilation, replay, parity and novice comprehension remain unverified.
