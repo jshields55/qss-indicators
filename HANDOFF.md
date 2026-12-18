@@ -2445,6 +2445,12 @@ The default **Guided** view gives the current state, the next condition to watch
 
 The **Last qualifying signal** row records how the model handled the most recent signal and the opening time of its chart bar in the exchange time zone. A signal can arm a setup, replace a waiting setup, or be skipped while a setup or modeled fill is active. Signals on a model exit bar are skipped. The row describes the last signal even if the current state has since changed.
 
+The **Last closed source** row shows the opening time of the latest completed signal-timeframe candle, the upward and downward gap sizes, and the middle candle's direction. The size check and direction check are separate. A size pass alone does not create a setup. The **Volume gate** row shows the selected reading, threshold, and whether the filter passed, blocked, or was turned off. These rows describe the latest completed source candle. An active setup may have been armed earlier.
+
+For example, suppose the upward gap is 0.32 ATR and the minimum is 0.30 ATR. The size check passes. If the middle candle closed below its open, the upward pattern still fails. If the volume setting uses the higher of two readings, a current 1.1× and previous 1.7× select 1.7×. A passing volume check alone cannot create a setup. These figures are illustrative.
+
+The signal engine checks a newly available completed source candle on a confirmed chart bar. The dashboard shows rounded values for readability. Pass and fail labels use the underlying values, so a value displayed near the threshold can look equal after rounding. Missing or unusable current volume follows the configured blocking setting. If the previous reading is unusable, the current reading is used when the current one is usable.
+
 ## Full detail
 
 Choose **Full detail** in the dashboard settings to show the individual gap and volume checks, stop distance, terms, alert explanation, and evidence status. The volume row identifies whether the displayed RVOL is the higher of two readings or the latest reading alone. The averaging length comes from the current input. The row also distinguishes a disabled volume filter from missing volume that blocks or permits setups.
@@ -2465,9 +2471,106 @@ TradingView describes [symbol point values and minimum contracts](https://www.tr
 
 The setup, entry, stop, target, sizing, alert, and state transition calculations are copied from the source revision. The added signal note records a display value when the existing signal and eligibility conditions are evaluated. No performance was calculated.
 
-The size formatting, unavailable-data explanation and alert wording are display changes. The underlying size calculation and signal conditions remain unchanged. The precision display is limited to ten decimal places.
+The size formatting, unavailable-data explanation, alert wording and source-check rows are display changes. The underlying size calculation and signal conditions remain unchanged. The precision display is limited to ten decimal places. The source-check rows use additional completed-source values returned alongside the existing signal data.
 
 This draft has not been compiled or viewed in TradingView. Text fit, chart readability, and runtime behavior remain unverified. The guided wording is a design proposal and has not been observed with a novice.
 
 For review, inspect the guided and full views at normal chart size. Pay particular attention to waiting, skipped signals, missing volume, and the distinction between a modeled fill and a broker order. The repository handoff contains the patch for recreating this draft from the source blob.
+```
+
+
+## FVG source-check explanations · 2026-12-18
+
+The local dashboard draft now shows the last completed source candle's gap-size checks, middle-candle direction, and volume gate. The volume display distinguishes current and prior readings, unavailable data, and the selected threshold. An active setup may come from an earlier source candle. The signal conditions remain unchanged. The additional source values use completed source bars. Compilation, chart readability and novice comprehension remain unverified.
+
+After applying the FVG dashboard precision patch above, apply this supplemental patch from the workspace root with `patch -p1`.
+
+### Reconstruct FVG source checks patch
+
+```diff
+--- a/outputs/qss_fvg_dashboard_draft.pine
++++ b/outputs/qss_fvg_dashboard_draft.pine
+@@ -67,6 +67,10 @@
+     bool _v_gate = not _use_rv ? true : (_v_ok ? (_rv_eff >= _rv_thr) : (not _fc_vol))
+     float _bgap = bar_index >= 2 ? (low - high[2]) : 0.0
+     float _sgap = bar_index >= 2 ? (low[2] - high) : 0.0
++    // These independent checks explain the same source conditions used below.
++    bool _bull_gap_ok = bar_index >= 2 and _bgap >= _min_atr * _atr
++    bool _bear_gap_ok = bar_index >= 2 and _sgap >= _min_atr * _atr
++    bool _gap_history_ok = bar_index >= 2
+     bool _bull = bar_index >= 2 and (_bgap >= _min_atr * _atr) and (close[1] > open[1]) and _v_gate
+     bool _bear = bar_index >= 2 and (_sgap >= _min_atr * _atr) and (close[1] < open[1]) and _v_gate
+     float _zt = _bull ? low : (_bear ? low[2] : na)
+@@ -77,9 +81,9 @@
+     float _bear_gap_atr = math.max(_sgap, 0.0) / _atr
+     bool _bull_middle_dir = close[1] > open[1]
+     bool _bear_middle_dir = close[1] < open[1]
+-    [time[1], _bull[1], _bear[1], _zt[1], _zb[1], _anc[1], _atr[1], _rv_eff[1], _v_ok[1], close[1], _bull_gap_atr[1], _bear_gap_atr[1], _bull_middle_dir[1], _bear_middle_dir[1]]
++    [time[1], _bull[1], _bear[1], _zt[1], _zb[1], _anc[1], _atr[1], _rv_eff[1], _v_ok[1], close[1], _bull_gap_atr[1], _bear_gap_atr[1], _bull_middle_dir[1], _bear_middle_dir[1], _bull_gap_ok[1], _bear_gap_ok[1], _rv_now[1], _rv_prev[1], _v_ok[2], _gap_history_ok[1]]
+ 
+-[htf_t, htf_bull, htf_bear, htf_zt, htf_zb, htf_anc, htf_atr, htf_rvol, htf_vol_ok, htf_close, htf_bull_gap_atr, htf_bear_gap_atr, htf_bull_middle_dir, htf_bear_middle_dir] = request.security(std_sym, signal_tf, f_htf_fvg(fvg_min_atr, atr_len, vol_len, rvol_thresh, rvol_lookback2, use_rvol, fail_closed_vol, sl_buffer_atr), lookahead=barmerge.lookahead_on)
++[htf_t, htf_bull, htf_bear, htf_zt, htf_zb, htf_anc, htf_atr, htf_rvol, htf_vol_ok, htf_close, htf_bull_gap_atr, htf_bear_gap_atr, htf_bull_middle_dir, htf_bear_middle_dir, htf_bull_gap_ok, htf_bear_gap_ok, htf_rv_now, htf_rv_prev, htf_prev_vol_ok, htf_gap_history_ok] = request.security(std_sym, signal_tf, f_htf_fvg(fvg_min_atr, atr_len, vol_len, rvol_thresh, rvol_lookback2, use_rvol, fail_closed_vol, sl_buffer_atr), lookahead=barmerge.lookahead_on)
+ 
+ if timeframe.in_seconds(timeframe.period) >= timeframe.in_seconds(signal_tf)
+     runtime.error("Chart timeframe must be lower than the signal timeframe. Default: 5m chart with 1h signal.")
+@@ -516,8 +520,8 @@
+ // ==========================================
+ 
+ if barstate.islast and show_dashboard
+-    var table tab = table.new(position.top_right, 2, dashboard_detail == "Guided" ? 9 : 13, border_width=1)
+-    string rvol_basis_txt = rvol_lookback2 ? "Higher of last 2 RVOL readings" : "Last RVOL reading"
++    var table tab = table.new(position.top_right, 2, dashboard_detail == "Guided" ? 11 : 14, border_width=1)
++    string rvol_basis_txt = rvol_lookback2 ? (htf_prev_vol_ok ? "Higher of last 2 RVOL readings" : "Current RVOL, prior unavailable") : "Last RVOL reading"
+ 
+     string status_txt = ""
+     string next_txt = ""
+@@ -602,7 +606,27 @@
+     size_risk_txt := size_risk_txt + "\nConfigured step " + str.tostring(lot_step, "#.##########") + " and minimum " + str.tostring(min_lot, "#.##########") + ". Rounded down from zero in step increments. Verify the broker's unit, point value and size rules. Costs and gaps can change losses."
+ 
+     color vol_bg = not use_rvol ? color.black : (not htf_vol_ok ? (fail_closed_vol ? color.new(color.red, 35) : color.new(color.orange, 35)) : (htf_rvol >= rvol_thresh ? color.new(color.green, 55) : color.black))
+-    string vol_txt = not htf_vol_ok ? (use_rvol ? (fail_closed_vol ? "Volume unavailable. Setups blocked" : "Volume unavailable. Volume gate allows setups") : "Volume unavailable. Filter off") : (rvol_basis_txt + " " + str.tostring(htf_rvol, "#.##") + "×" + (rvol_lookback2 ? " (each vs " : " (vs ") + str.tostring(vol_len) + "-bar average)" + (use_rvol ? (". Needs " + str.tostring(rvol_thresh, "#.#") + "×") : ". Filter off"))
++    string vol_txt = ""
++    if not use_rvol
++        vol_txt := "Volume filter off."
++    else if not htf_vol_ok
++        vol_txt := fail_closed_vol ? "Current volume or average unusable. Filter blocks setups." : "Current volume or average unusable. Filter permits setups."
++    else
++        string current_rv = str.tostring(htf_rv_now, "#.####") + "×"
++        string prior_rv = htf_prev_vol_ok ? str.tostring(htf_rv_prev, "#.####") + "×" : "unavailable"
++        vol_txt := "Current " + current_rv + " vs " + str.tostring(vol_len) + "-bar average"
++        if rvol_lookback2
++            vol_txt += "\nPrevious " + prior_rv + (htf_prev_vol_ok ? " · higher reading used" : " · current used")
++        vol_txt += "\nSelected " + str.tostring(htf_rvol, "#.####") + "× · needs " + str.tostring(rvol_thresh, "#.####") + "× · " + (htf_rvol >= rvol_thresh ? "pass" : "below minimum")
++    string source_checks_txt = "Waiting for enough confirmed source bars."
++    if not htf_gap_history_ok
++        source_checks_txt := "Waiting for three confirmed source candles."
++    else if not na(htf_t) and not na(htf_bull_gap_atr) and not na(htf_bear_gap_atr)
++        string middle_dir = htf_bull_middle_dir ? "up" : htf_bear_middle_dir ? "down" : "flat"
++        source_checks_txt := "Source bar opened " + str.format_time(htf_t, "yyyy-MM-dd HH:mm", syminfo.timezone) + " " + syminfo.timezone
++        source_checks_txt += "\nUp gap " + str.tostring(htf_bull_gap_atr, "#.####") + " / " + str.tostring(fvg_min_atr, "#.####") + " ATR · " + (htf_bull_gap_ok ? "size pass" : "below minimum")
++        source_checks_txt += "\nDown gap " + str.tostring(htf_bear_gap_atr, "#.####") + " / " + str.tostring(fvg_min_atr, "#.####") + " ATR · " + (htf_bear_gap_ok ? "size pass" : "below minimum")
++        source_checks_txt += "\nMiddle candle " + middle_dir
+     string terms_txt = "FVG = 3-candle gap; RVOL = volume vs average; ATR = recent movement; 1R = entry-to-stop; TP1 = reference, TP2 = main.\nCalculations use standard OHLC, even on Heikin Ashi charts."
+ 
+     string last_signal_txt = na(last_candidate_time) ? last_candidate_note : last_candidate_note + " · Chart bar opened " + str.format_time(last_candidate_time, "yyyy-MM-dd HH:mm", syminfo.timezone) + " " + syminfo.timezone
+@@ -650,6 +674,10 @@
+         table.cell(tab, 1, 7, last_signal_txt, bgcolor=color.black, text_color=color.silver)
+         table.cell(tab, 0, 8, "Model only", bgcolor=color.black, text_color=color.white)
+         table.cell(tab, 1, 8, "Chart estimates only. Alerts do not place orders.", bgcolor=color.black, text_color=color.silver)
++        table.cell(tab, 0, 9, "Last closed source", bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 1, 9, source_checks_txt, bgcolor=color.black, text_color=color.silver)
++        table.cell(tab, 0, 10, "Volume gate", bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 1, 10, vol_txt, bgcolor=vol_bg, text_color=color.white)
+     else
+         table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=header_bg, text_color=color.white)
+         table.cell(tab, 1, 0, syminfo.tickerid + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint, bgcolor=header_bg, text_color=color.white)
+@@ -688,6 +716,8 @@
+         table.cell(tab, 1, 11, "Historical simulation only; Pine/Python parity and live results unverified.", bgcolor=color.black, text_color=color.silver)
+         table.cell(tab, 0, 12, "Last qualifying signal", bgcolor=color.black, text_color=color.white)
+         table.cell(tab, 1, 12, last_signal_txt, bgcolor=color.black, text_color=color.silver)
++        table.cell(tab, 0, 13, "Last closed source", bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 1, 13, source_checks_txt, bgcolor=color.black, text_color=color.silver)
+ 
+ // ==========================================
+ // --- F. BAR-CONFIRMED ALERTS
 ```
