@@ -575,3 +575,10 @@
 - Added a simplified state-flow diagram to START_HERE.md: setup checks pass → waiting → modeled fill → stop/main target, with cancellation/expiry returning to no setup.
 - The modeled-fill node is explicitly marked “not a broker order”; the guide points to the detailed rule text for candle sequencing and cancellation behavior.
 - Markdown change only. Diagram rendering and novice comprehension have not been verified.
+
+
+## Update 2026-12-17 (quick start/reference split)
+
+- Moved the full 3,500-word first-use guide into QSS_REFERENCE.md, retaining chart basics, detailed setup/replay instructions, dashboard meanings, risk sizing, alerts, Strategy Tester assumptions, and evidence limits.
+- Replaced START_HERE.md with a short first-session page, a five-step setup, a basic state diagram, the most important limitations, and links to the full reference, reproducible run template, handoff, and progress log.
+- Static file fetch confirms the two documents were saved. Link-target and diagram rendering review, novice comprehension, and all TradingView runtime checks remain outstanding.
