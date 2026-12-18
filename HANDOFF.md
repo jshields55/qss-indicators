@@ -33,7 +33,8 @@ Bar Magnifier is not a required validation dependency; the user previously recor
 
 - `START_HERE.md`: short first-session onboarding.
 - `QSS_REFERENCE.md`: full user guide.
-- `BACKTEST_RUN_TEMPLATE.md`: per-run assumptions, evidence, results, and selection-history record.\n- `EXECUTION_CONTRACT_DRAFT.md`: proposed shared C2a timing/fill/exit rules and required parity replay cases; unverified.
+- `BACKTEST_RUN_TEMPLATE.md`: per-run assumptions, evidence, results, and selection-history record.
+- `EXECUTION_CONTRACT_DRAFT.md`: proposed shared C2a timing/fill/exit rules and required parity replay cases; unverified.
 - `TRADINGVIEW_AI_RESEARCH.md`: selected video/tutorial/model research, source limitations, and release gates.
 - `PROGRESS.md`: concise current state and next steps.
 - `PROGRESS_ARCHIVE.md`: preserved chronological experiment/progress history.
