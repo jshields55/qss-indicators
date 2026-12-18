@@ -495,3 +495,10 @@
 - Compared the current implementation against the beginner spec and found pending invalidation levels hidden from the dashboard; the visible stop could be confused with a pre-fill cancellation boundary.
 - Dashboard now shows exact zone-edge and extension cancellation prices while pending, retains expiry bars, and labels the separate planned stop as “Stop if filled.” Updated START_HERE with the open-first / entry-touch-priority OHLC convention.
 - No trade rules or results changed. No compile, render, replay, or novice review was run; longer table text needs visual review.
+
+
+## Update 2026-12-17 (Pine input-help completeness)
+
+- Added explanations to previously undocumented stop-distance clamp, overlapping-pending-signal, and display controls in both Pine scripts.
+- Static scan: 29/29 indicator inputs and 34/34 Strategy Tester inputs now include tooltips. Signal settings explain effects; cosmetic settings identify themselves as display-only.
+- No rule/default/metric changes. No Pine compile or TradingView tooltip-panel review was run; rendered help still needs UI review.
