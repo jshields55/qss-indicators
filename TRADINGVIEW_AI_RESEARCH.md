@@ -922,3 +922,51 @@ The article's continuous-futures section is not directly applicable to QSS's cur
 - Keep the execution contract ahead of strategy search; a trade-log match cannot rescue inconsistent event/fill semantics.
 
 This reinforces, rather than changes, the existing next action: settle the execution contract, then compile/replay its cases and reconcile Pine indicator, Strategy Tester, and Python records. No Pine code or results changed in this source review.
+
+## Focused zone-retest benchmark: the pattern is a hypothesis, not an edge (2026-12-18)
+
+This section is directly relevant to the separate zone-retest module and the user's interest in break-and-retest setups. The reviewed examples show that “support/resistance retest” covers materially different algorithms, and their results do not establish that waiting for a retest improves expectancy.
+
+### A transparent multi-market comparison: breakout versus retest
+
+BacktestingMax publishes a [support/resistance breakout study](https://www.backtestingmax.com/backtests/support-and-resistance-breakout) with explicit rules and a two-period selection process. Its rule defines pivot highs/lows using three completed candles on each side and says the pivot is only available three bars later. It groups at least two pivots from the last 100 bars if adjacent levels are within 0.5 ATR, with zones extending 0.25 ATR either side. A close beyond the zone triggers an entry at the next bar's open. It tests a retest variant that waits up to ten bars for price to come back to the far boundary and close back outside the zone; it enters next open, uses the zone as invalidation, and targets 2R.
+
+The publisher reports 10 markets (FX pairs, gold, S&P/Nasdaq, DAX) on 1h, 4h, and daily data, January 2014–December 2025, with spreads/costs included. It selected changes on 2014–2021 and checked 2022–2025 separately. In its report, the breakout baseline made money in both periods in 5/30 market-timeframe cells, with 3 cells passing all four of its quality checks. Waiting for the retest made money in both periods in 2/30 cells and passed 0/30 checks. The retest variant produced the same aggregate win share (33.5%) while taking fewer trades. The 1h baseline lost money on all ten markets, and **the study includes no 5m test**. These are the publisher's reported results, not an independent rerun. Still, the explicit same-rule comparison is a valuable counterexample to the assumption that a retest automatically improves a breakout.
+
+The main QSS lesson is not “drop retests.” This is a different zone definition, entry, stop, target, asset/feed set, and time horizon. The lesson is to compare a clearly specified retest rule against its matched breakout/rejection baseline with the same dates, costs, risk basis, and sample. Treat the retest as its own hypothesis; do not choose it because it looks cleaner on selected charts.
+
+### A popular-looking public implementation: audit the headline
+
+A public GitHub project, [Breakout Strategy Backtester](https://github.com/abTuring13/breakout-tester), advertises 588 trades, 56.1% wins, and +72R at 1:1 over 60 days of 15m bars across eight instruments. Its README describes a support/resistance breakout, return into the broken level, a stop entry above/below the breakout candle, and a stop beyond the retest wick. This gives a concrete visual pattern and candidate state sequence.
+
+A static read of its [Python source](https://github.com/abTuring13/breakout-tester/blob/main/backtest.py) finds material limits to that headline:
+
+- The source downloads only 60 days of 15-minute bars with yfinance; the README says its Nasdaq and DAX series are ETF proxies. It does not model spread, commissions, or slippage. The “+72R” is therefore a short-sample gross estimate on mixed proxies, not a comparable net return or verified broker result.
+- Pivot detection uses highs/lows from bars on both sides of the candidate pivot, so the right-side bars are needed to confirm a swing. Yet the scanner starts after the pivot's bar index (last_touch + 1) rather than after that right-side confirmation window. In a causal simulation, a level cannot be used before enough subsequent bars have printed to confirm its last pivot. The source therefore has a potential future-information leak around level availability. This is a static source observation; I did not run or repair the code.
+- For outcome simulation, the source checks stop/target only from the bar after the entry-trigger bar. It does not resolve a same-bar stop/target outcome on the entry-trigger bar. That can omit material risk when entry and stop levels are both crossed within a single 15m candle.
+- The report aggregates trade outcomes into a single total but does not show a predeclared holdout or cost-adjusted results.
+
+This is an example of why a clear signal sequence and an attractive multi-symbol win rate still need causal timing, same-bar handling, realistic costs, more history, and a genuine evaluation split before being treated as evidence.
+
+### What empirical S/R research supports—and what it does not
+
+The paper [“Evidence and Behaviour of Support and Resistance Levels in Financial Time Series”](https://arxiv.org/abs/2101.07410) reports statistically significant temporary reversal/bounce behavior for its discovered intraday levels; more prior bounces were associated with higher bounce probability, and predictive behavior decayed with time. It uses a particular heuristic and a limited set of series, and studies bounce probability rather than a fully costed QSS-style trading strategy. An older empirical study of horizontal S/R on US equities reported that support levels helped predict interruptions but did not produce excess returns versus buy-and-hold. These results can coexist: a price feature may have conditional predictive information without yielding an executable net edge after costs, timing, and risk.
+
+Thus, touch count and zone age are reasonable **registered variables to study**, not rules to hard-code as “stronger level” or “stale zone” filters without QSS-specific evidence. Keep the zone boundaries frozen at the time they become knowable; record confirmed touch count, zone age, break distance, retest depth, close/hold confirmation, and whether price returns through the far boundary. Evaluate those definitions separately so that a failure of one retest style is not mistaken for failure of all S/R methods.
+
+### Direct comparison with QSS's own module evidence
+
+QSS's separate rough zone-retest module has already been backtested in the repo's recorded Python study. The exact draft did not produce a positive net cell across its tested markets/timeframes at the stated costs; an upgraded multi-zone/wider-stop/RVOL/session configuration had only a small and statistically weak positive CORE5 result in its best cell, while C2a remained materially stronger in that research. Those prior numbers are themselves research outputs, not live validation, and their assumptions should be kept with the result. This third-party review does not change them or justify fusing the module into C2a.
+
+### Recommended QSS experiment, only after the current parity gate
+
+When work reaches a new zone-retest experiment, pre-register matched candidates rather than search loosely:
+
+1. Baseline: trade the confirmed zone breakout or zone rejection without a post-break retest wait.
+2. Retest A: close through zone, revisit a defined boundary within a fixed bar limit, close back on the breakout side, then enter at the next available price.
+3. Retest B: same setup, but require a separate stop trigger at a defined price after the retest.
+4. Matched controls: identical level engine, market/feed, dates, cost, stop/risk basis, session, and maximum holding period. Change only the retest rule.
+5. Log failures too: no retest before expiry, invalidated by close through the zone, stop entry never triggered, and ambiguous same-bar stop/target.
+6. Report per-market trades/month, net expectancy in R, PF, drawdown, cost sensitivity, holding time, missed-breakout count, and the exact train/holdout exposure. Keep 5m results separate from 1h/4h research.
+
+The existing immediate next step does not change: first resolve and verify the C2a execution contract and implementation parity. Do not expand zone scope before that foundation is stable. This review performed no QSS backtest and did not run the external GitHub script.
