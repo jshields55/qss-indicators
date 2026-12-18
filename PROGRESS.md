@@ -197,3 +197,10 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Conclusion: the highest-value next step is to settle the C2a execution contract, then compile/replay and reconcile Pine indicator, Strategy Tester, and Python events trade by trade. Current static mismatches make additional signal filters premature.
 - Existing beginner onboarding and disclosure are useful foundations but have not been rendered/novice-tested. The zone-retest module remains a separate unvalidated scaffold; prior recorded mechanical results weakened after costs and when fused with C2a.
 - No signal/model changed. No compile, replay, novice session, or new backtest was performed in this update. Model-family inspiration is documented as evaluation workflow; no model is independently validated for QSS.
+
+
+## Update 2026-12-18 (execution contract source recheck)
+
+- Re-read the current `EXECUTION_CONTRACT_DRAFT.md`: it already contains a proposed first parity contract. Immediate next step is review/replay of that proposal, not drafting the choices from scratch.
+- Rechecked TradingView's current Pine strategy and broker-emulator docs. They document the nearer-extreme OHLC path, favorable limit fills, interbar-gap fills at the next open, and a one-tick limit-fill verification option. The exact equal-distance path tie is not specified in the cited public docs.
+- Added that distinction to the execution draft, quality matrix, and handoff. Emulator documentation is not QSS compile/replay evidence. No code compile, replay, backtest, or parity comparison was performed.
