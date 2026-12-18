@@ -486,9 +486,8 @@ The immediate next step is TradingView compile/render of `qss_fvg.pine` and `qss
 - Proposed QSS improvement: add deterministic, hand-calculable planted-edge cases to the Python research harness (fees, next-bar timing, exit precedence, gaps, empty/no-trade inputs) before trusting research metrics. This has not been implemented or run.
 - No Pine logic or performance result changed. C2a still needs its separately approved TradingView compile/render, replay, and parity gate.
 
+## C2a dashboard guided draft
 
-## C2a dashboard display draft
+Expanded the local display draft with a default **Guided** view and optional **Full detail**. The guided view shows the current state, next condition, entry, stop, targets, estimated risk, the last qualifying signal decision and the model-only boundary. The signal note records whether the existing rule armed, replaced, or skipped a setup and labels the chart bar time in the exchange time zone. The full view retains the individual checks and explanations. Both views clarify the RVOL basis and missing-volume behavior.
 
-Prepared a separate local review copy of the C2a indicator from blob `0e97c398a4d33ce88e453f4d4fbd02f962cd8d80`. It labels the selected RVOL averaging length and whether the value is the higher of two readings, explains disabled or unavailable volume, and distinguishes the last model outcome from the current idle state. It uses the distinct title **QSS FVG C2a [Display Draft]**. The patch is recorded in [HANDOFF.md](HANDOFF.md) for use across chats.
-
-The repository's Pine source is unchanged. The draft has not been compiled or viewed in TradingView, and long text may wrap. No performance result changed. The existing C2a compile and replay approval request remains separate from any future submission of this draft.
+The updated source patch is in [HANDOFF.md](HANDOFF.md). The review copy remains in the Codex workspace. The repository's Pine source and trade calculations are unchanged. TradingView compilation, chart fit, and novice comprehension remain unverified.
