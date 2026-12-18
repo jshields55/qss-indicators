@@ -20,19 +20,24 @@ bool useRejections  = input.bool(true, "Enable zone rejection entries")
 bool useBreakRetest = input.bool(true, "Enable break-and-retest entries")
 bool showZones      = input.bool(true, "Show current zones")
 
-// ── Confirmed higher-timeframe swing levels ──────────────────────────────
-// Pivot values become available only after pivotRight bars have elapsed
-// on the source timeframe. Return the prior completed source bar so levels
-// and zone width remain stable on historical and realtime chart bars.
+// ── Confirmed higher-timeframe swing levels with frozen bands ────────────
+// A pivot is recognized only after pivotRight source bars confirm it. Store
+// ATR from the pivot bar, then expose the completed source bar's values.
+// This keeps each zone's center and width fixed until a newer pivot replaces it.
 f_latestLevels() =>
     float ph = ta.pivothigh(high, pivotLeft, pivotRight)
     float pl = ta.pivotlow(low, pivotLeft, pivotRight)
+    float srcAtr = ta.atr(atrLength)
     float latestHigh = ta.valuewhen(not na(ph), ph, 0)
     float latestLow  = ta.valuewhen(not na(pl), pl, 0)
-    float srcAtr = ta.atr(atrLength)
-    [latestHigh[1], latestLow[1], srcAtr[1]]
+    float latestHighAtr = ta.valuewhen(not na(ph), srcAtr[pivotRight], 0)
+    float latestLowAtr  = ta.valuewhen(not na(pl), srcAtr[pivotRight], 0)
+    int latestHighTime = ta.valuewhen(not na(ph), time[pivotRight], 0)
+    int latestLowTime  = ta.valuewhen(not na(pl), time[pivotRight], 0)
+    [latestHigh[1], latestHighAtr[1], latestHighTime[1],
+     latestLow[1], latestLowAtr[1], latestLowTime[1]]
 
-[swingHigh, swingLow, sourceAtr] = request.security(
+[swingHigh, swingHighAtr, swingHighTime, swingLow, swingLowAtr, swingLowTime] = request.security(
      syminfo.tickerid, zoneTf, f_latestLevels(),
      gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
 
@@ -40,11 +45,14 @@ f_latestLevels() =>
 if timeframe.in_seconds() >= timeframe.in_seconds(zoneTf)
     runtime.error("Zone source timeframe must be higher than the chart timeframe.")
 
-float halfWidth = sourceAtr * zoneAtrWidth
-float resistanceBottom = swingHigh - halfWidth
-float resistanceTop    = swingHigh + halfWidth
-float supportBottom    = swingLow - halfWidth
-float supportTop       = swingLow + halfWidth
+float resistanceHalfWidth = swingHighAtr * zoneAtrWidth
+float supportHalfWidth = swingLowAtr * zoneAtrWidth
+float resistanceBottom = swingHigh - resistanceHalfWidth
+float resistanceTop    = swingHigh + resistanceHalfWidth
+float supportBottom    = swingLow - supportHalfWidth
+float supportTop       = swingLow + supportHalfWidth
+bool newResistanceZone = not na(swingHighTime) and (na(swingHighTime[1]) or swingHighTime != swingHighTime[1])
+bool newSupportZone = not na(swingLowTime) and (na(swingLowTime[1]) or swingLowTime != swingLowTime[1])
 float chartAtr = ta.atr(atrLength)
 
 // ── Touch and rejection logic ────────────────────────────────────────────
@@ -68,8 +76,10 @@ var float flippedResistanceTop = na
 var float flippedSupportBottom = na
 var float flippedSupportTop = na
 
-bool brokeAboveResistance = not na(resistanceTop) and close > resistanceTop and close[1] <= resistanceTop
-bool brokeBelowSupport = not na(supportBottom) and close < supportBottom and close[1] >= supportBottom
+// A zone replacement updates the reference, not a price breakout. Wait for a
+// later confirmed close to cross the now-stable edge.
+bool brokeAboveResistance = not newResistanceZone and not na(resistanceTop) and close > resistanceTop and close[1] <= resistanceTop
+bool brokeBelowSupport = not newSupportZone and not na(supportBottom) and close < supportBottom and close[1] >= supportBottom
 
 if useBreakRetest and brokeAboveResistance
     waitLongRetest := true
