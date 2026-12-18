@@ -584,3 +584,8 @@ Reviewed W3C color and contrast guidance and TradingView text/shape tools. The l
 ## Zone lifecycle and pivot provenance · 2026-12-18
 
 Created a separate local zone study with pivot confirmation timestamps, explicit frozen-band waiting conditions and a latest-ended-wait receipt. It records when a rejection candidate clears a same-direction wait under the existing rules. Candidate and alert conditions are unchanged by design. The patch and guide are in [HANDOFF.md](HANDOFF.md). The draft has not been compiled or reviewed in TradingView. No tests or broker actions were run.
+
+
+## First chart practice lesson · 2026-12-18
+
+Completed a local interactive lesson for the zone-retest foundation. It covers candle prices, confirmed pivots, breaks, touches, candidate and cancellation paths, mirrored long/short examples, and hypothetical gap and cost arithmetic. It includes a local observation worksheet and warns that TradingView broker and Paper Trading orders use real-time data during Bar Replay. The full HTML and source links are in [HANDOFF.md](HANDOFF.md). The lesson has not been rendered or evaluated with beginners. No tests, compilation or broker actions were performed.
