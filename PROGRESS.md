@@ -10,7 +10,7 @@
 
 - [START_HERE.md](START_HERE.md) — short first-session path for a beginner.
 - [QSS_REFERENCE.md](QSS_REFERENCE.md) — full chart, dashboard, risk-size, alerts, and Strategy Tester guide.
-- [BACKTEST_RUN_TEMPLATE.md](BACKTEST_RUN_TEMPLATE.md) — exact source/configuration, costs, fill assumptions, search size, holdout exposure, evidence, and results record.
+- [BACKTEST_RUN_TEMPLATE.md](BACKTEST_RUN_TEMPLATE.md) — exact source/configuration, costs, fill assumptions, search size, holdout exposure, evidence, and results record.\n- [EXECUTION_CONTRACT_DRAFT.md](EXECUTION_CONTRACT_DRAFT.md) — proposed shared C2a event timing/fill/exit rules and replay matrix; not yet verified.
 - [qss_fvg.pine](qss_fvg.pine) — Pine v6 C2a chart indicator.
 - [qss_fvg_strategy.pine](qss_fvg_strategy.pine) — separate Pine v6 Strategy Tester draft.
 - [zone_retest_module.pine](zone_retest_module.pine) and [README_zone_retest_module.md](README_zone_retest_module.md) — separate favorite 5m zone/retest research scaffold.
@@ -33,7 +33,7 @@ Detailed Python experiment inventories, tables, and historical result entries re
 
 ## Next steps
 
-1. Freeze a written execution contract shared by the indicator, Strategy Tester, and Python. Resolve better-price passive fills and bracket anchoring, fill-bar stop/target ordering, same-bar stop/target behavior, and bars touching both entry and invalidation.
+1. Review/resolve the proposals in `EXECUTION_CONTRACT_DRAFT.md`, then compile both Pine scripts, replay its named boundary cases, and reconcile event/price parity with Python. Static source audit found differences in pending entry/invalidation order, better-price bracket anchoring, and same-bar stop/target handling.
 2. Compile both Pine scripts in TradingView and replay the exact boundary cases on a standard 5-minute chart, with source revision, exchange-prefixed symbol, timeframe, and settings recorded.
 3. Compare Pine and Python event times, fills, stop/target prices, and per-trade R on matching symbol/feed data. Explain mismatches before using Strategy Tester performance.
 4. Review dashboard fit, feed-specific volume, and broker-specific size inputs. Then run an uncoached novice comprehension walkthrough and record observed confusion without changing signal rules to improve the result.
@@ -68,3 +68,4 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Compared the existing QSS workflow against current TradingView strategy/repaint/broker-emulator guidance and a large historical study of 888 algorithmic strategies. The useful lesson is to treat Strategy Tester output as per-symbol simulation, record exact fills/cost settings and search history, and avoid promoting a best-looking backtest cell.
 - No new signal/filter was added. The immediate next milestone is a frozen, shared C2a execution contract across the Pine indicator, Strategy Tester, and Python lab, followed by compile, boundary-case replay, and event/price parity on the same standard-OHLC data.
 - The broader review is curated, not exhaustive. TubeAlfred transcript access was unavailable in this pass; no new video is claimed as directly consumed. No compile, replay, backtest, or novice comprehension study was run.
+\n\n## Update 2026-12-17 (execution-contract source audit)\n\n- Added `EXECUTION_CONTRACT_DRAFT.md` with proposed standard-OHLC timing, passive entry, bracket, exit, expiry, evidence, and replay rules. It remains a draft pending TradingView verification.\n- Static source comparison found three parity gaps: pending entry versus invalidation ordering, better-price fill bracket anchoring, and same-bar stop/target ordering. These are code-path observations, not measured trade mismatches.\n- No Pine logic changed. No compile, replay, backtest, or parity run was performed.\n
