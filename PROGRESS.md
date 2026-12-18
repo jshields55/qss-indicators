@@ -211,3 +211,11 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Added [NOVICE_VALIDATION_PLAN.md](NOVICE_VALIDATION_PLAN.md): a repeatable 30–45 minute formative study with neutral tasks for chart setup, idle/waiting/modeled-fill states, risk, Strategy Tester assumptions, and alerts.
 - The plan distinguishes qualitative discovery from population-level metrics, records task-level confusion and severity, and blocks “clear onboarding” claims after critical misunderstandings. It requires a stable, reproducible chart before sessions begin.
 - Updated [QUALITY_GAP_MATRIX.md](QUALITY_GAP_MATRIX.md) and [HANDOFF.md](HANDOFF.md) to point to the protocol. No participants were recruited and no sessions were run.
+
+
+## Update 2026-12-18 (reclaim-mode static parity audit)
+
+- Compared the current reclaim branches in `qss_fvg.pine` and `qss_fvg_strategy.pine` line by line.
+- Found three distinct mismatches: band checked against next-bar open in the indicator vs touch-bar close in Strategy Tester; expiry is suspended after indicator reclaim arming vs Strategy Tester can expire an aged watcher; bracket calculations use next-open modeled fill vs reclaim close before the Strategy Tester market fill.
+- Recorded this in `EXECUTION_CONTRACT_DRAFT.md`, `QUALITY_GAP_MATRIX.md`, `TRADINGVIEW_AI_RESEARCH.md`, and this handoff trail. Keep reclaim mode outside parity and beginner-facing performance claims until unified and replayed.
+- Static review only: no Pine compile, replay, backtest, or event-level outcome comparison was run.
