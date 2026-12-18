@@ -396,3 +396,10 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Extended NOVICE_VALIDATION_PLAN.md with zone-module tasks: read mechanical support/resistance bands, understand rejection markers, distinguish breakout arming from a later retest, explain pending invalidation/expiry, and separate modeled risk/fills from broker execution.
 - The study is explicitly deferred until the Pine revision compiles/renders and its zone, signal, and pending-state events are reconciled against Python. Missing pending age/countdown and exact invalidation display are identified as a product gap, not something to coach around.
 - No participant sessions or script verification were run. TubeAlfred search was retried for new tutorials and returned insufficient_credits (0 available); the request was not executed. The existing research report records alternate-source evidence and its limitations.
+
+
+## Update 2026-12-18 (independent support/resistance evaluation)
+
+- Static comparison found the Python zone state-machine port skipped every bar unless both support and resistance pivot/ATR series existed. Pine evaluates each side separately and continues pending expiry/invalidation logic regardless of whether the opposite active zone exists.
+- Updated run_pine_draft_signals to evaluate support and resistance independently and continue pending-state checks on all bars. Removed the exact bar-by-bar claim from its docstring; runtime parity remains unproven.
+- The correction changes candidate events, so all previous zone metrics remain stale. No tests, compile, replay, or backtest were run. Next gate is the unsaved TradingView compile/replay request (awaiting permission to send the source to TradingView), then same-data event reconciliation.
