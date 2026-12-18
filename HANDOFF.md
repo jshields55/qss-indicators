@@ -1,7 +1,7 @@
 <!-- QSS-COMPACTION-GUIDE -->
 # Handoff archive guide
 
-Older large source and patch blocks are stored losslessly in expandable history blocks to keep this handoff below GitHub's content-size threshold. The surrounding notes and the most recent material remain readable. Each archived block contains a gzip-compressed, base64-encoded copy of the original Markdown block and its SHA-256. The full original handoff can be reconstructed with Python 3. Save this file as `HANDOFF.md` and run the following in the same directory. It writes a separate `HANDOFF.restored.md` file.
+Older large source and patch blocks are stored losslessly in expandable history blocks to keep this handoff below GitHub's content-size threshold. The surrounding notes and the most recent material remain readable. Each archived block contains a gzip-compressed, base64-encoded copy of the original Markdown block and its SHA-256. The historical blocks can be expanded with Python 3 while keeping current updates. Save this file as `HANDOFF.md` and run the following in the same directory. It writes a separate `HANDOFF.restored.md` file.
 
 ```python
 import base64, gzip, hashlib, re
@@ -21,17 +21,60 @@ def restore(match):
 
 text = re.sub(pattern, restore, text)
 text = re.sub(
-    r"\A<!-- QSS-COMPACTION-GUIDE -->[\s\S]*?<!-- /QSS-COMPACTION-GUIDE -->
+    r"\A<!-- QSS-COMPACTION-GUIDE -->[\s\S]*?<!-- /QSS-"
+    r"COMPACTION-GUIDE -->\n\n",
+    "", text, count=1,
+)
+Path("HANDOFF.restored.md").write_bytes(text.encode("utf-8"))
+```
+
+The expanded file retains the current updates. Save it separately from the connected handoff.
+<!-- /QSS-COMPACTION-GUIDE -->
+
+# QSS Algo — Current Handoff
+
+Last updated: 2026-12-18. Read this briefing, then use [PROGRESS.md](PROGRESS.md) for current work/next steps and [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md) for source-based research. The previous long handoff is preserved in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md); do not load it unless a historical detail is needed. The connected `main` branch is the shared source of truth.
+
+
+## Zone Linked Band — temporary chart review
+
+The exact local draft `qss_zone_linked_band_draft.pine` (SHA-256 `fa3f87d16a4a5495ce73cde7dd0f57f192013f621e4d96726b934b3942792c32`) compiled and displayed without a visible error on a temporary FX:SPX500 (FXCM) regular five-minute chart. The market was closed. The four-hour source used three right-side confirmation bars. Compact at bottom-right/Normal showed six rows, no candidate and resistance 7198.13–7220.77. A small dashed yellow rectangle appeared at the right end of that band. The source confirmation was 2026-12-18 06:00 in the exchange timezone. Detail showed nine rows and the separate pivot time, 2026-12-17 14:00. Turning the outline off removed the rectangle and changed the panel message.
+
+The temporary tab was closed without saving and autosave was restored and visually confirmed on in the original layout. No script save, publish, alert, replay, strategy run, order or performance test was initiated. The fresh QSS tab initially showed an older Zone Ref while the original tab showed its existing QSS studies. The cause and persisted layout state were not established. No manual layout save was selected.
+
+The check did not observe a live wait, retest, cancellation or changing source. Smaller-screen readability, offscreen behavior, runtime parity, accessibility, novice comprehension and profitability remain unverified. Next, observe first-time readers locating the band and explaining the next condition and candidate status. Separately check the remaining chart states and define any performance evaluation before running it.
+
+The following portable documentation patch updates the preceding 30-file starter package with the chart review. It changes only the start page, review status, design notes and checksum manifest. Save this handoff as `HANDOFF.md`, then run the following in that directory. Apply the resulting patch with `patch -p0 -i qss_zone_linked_chart.patch` inside the unpacked preceding starter folder.
+
+```python
+import base64, gzip, hashlib, re
+from pathlib import Path
+
+text = Path("HANDOFF.md").read_text()
+match = re.search(r"<!-- QSS-LINKED-CHART-PATCH -->\s*```text\n([A-Za-z0-9+/=\n]+)\n```", text)
+raw = gzip.decompress(base64.b64decode(match[1]))
+assert hashlib.sha256(raw).hexdigest() == "c5c0affb60500900d4d6f6d9fe6a182ce68bf481f967c70a5d4bd4b4c399de6d"
+Path("qss_zone_linked_chart.patch").write_bytes(raw)
+```
+
+<!-- QSS-LINKED-CHART-PATCH -->
+```text
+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
+```
+
+
+
+
 
 ## December 18, 2026 — Zone Linked Band local proposal
 
 The Compact chart review left a connection gap. A reader can see a band number in the panel while several chart bands are visible, and a frozen retest can refer to an older band than the latest pivot. The separate local Linked Band draft outlines the panel’s selected range near the latest bar and adds its role and source confirmation time to Compact. The outline can be hidden or offscreen. The panel reports the last closed bar. The signal rules and existing plots were preserved as text after removing display-only assignments.
 
-Source SHA-256 `fa3f87d16a4a5495ce73cde7dd0f57f192013f621e4d96726b934b3942792c32`. Local source comparisons and seven fictional preview cases passed static and interaction checks. The new source has not been compiled or inspected in TradingView. No strategy, replay, alert, order or performance test was run. The previous Compact chart check does not validate this revision.
+Source SHA-256 `fa3f87d16a4a5495ce73cde7dd0f57f192013f621e4d96726b934b3942792c32`. Local source comparisons and seven fictional preview cases passed static and interaction checks. The exact source was subsequently compiled and inspected on one closed-market chart, as recorded above. No strategy, replay, alert, order or performance test was run.
 
 The design notes add a limited review of Mussweiler and Schneller’s chart experiments and Lui and Chong’s chart exercise. The former found effects of salient highs and lows on judgments in experimental settings. The latter compared volunteers grouped by prior knowledge. Neither validates the QSS panel. The preview includes neutral reading checks. Actual uncoached reader comprehension remains unmeasured.
 
-Next, obtain permission for the exact draft’s temporary TradingView compile and display review. Check a frozen wait with a newer pivot, a cancellation, hidden zones, an offscreen band and paused settings. Observe first-time readers before claiming beginner readiness. Event parity and profitability require separate evidence.
+The temporary compile and display review is recorded above. Check a frozen wait with a newer pivot, a cancellation, hidden zones, an offscreen band and paused settings in a future authorized review. Observe first-time readers before claiming beginner readiness. Event parity and profitability require separate evidence.
 
 The following gzip/base64 payload contains the complete portable documentation-and-draft patch for the preceding 27-file starter package. The verified new archive has 30 files. To recover the patch from this handoff, save it as HANDOFF.md and run the following in the same directory with Python 3. Then run `patch -p0 -i qss_zone_linked_band.patch` inside the unpacked preceding starter directory.
 
@@ -383,20 +426,7 @@ The temporary tab was closed and autosave was restored to on in the original QSS
 
 The starter archive was rebuilt and its 24 files, checksums, local links and JavaScript syntax were checked. The following incremental patch updates only the two review documents and the checksum manifest in the previous starter folder. It does not change Pine source. Run `patch -p0 < qss_zone_chart.patch` inside that folder after saving the fenced block as the patch file.
 
-Chart review patch follows at the end of this file.
-
-\n\n",
-    "", text, count=1,
-)
-Path("HANDOFF.restored.md").write_bytes(text.encode("utf-8"))
-```
-
-Original Git blob `ca1b2cb6497dab5c8fb1bef87be6afe435a378a9` and SHA-256 `bac3534669b53c6018d8e497ddea814f2bbe795c1ac46853eea8981bebd3c741`. The restored file reproduces the handoff as it existed immediately before this archive guide was added. Later updates remain in the current handoff.
-<!-- /QSS-COMPACTION-GUIDE -->
-
-# QSS Algo — Current Handoff
-
-Last updated: 2026-12-18. Read this briefing, then use [PROGRESS.md](PROGRESS.md) for current work/next steps and [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md) for source-based research. The previous long handoff is preserved in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md); do not load it unless a historical detail is needed. The connected `main` branch is the shared source of truth.
+The chart review patch is included in the preceding section.
 
 ## Goal and working instructions
 
