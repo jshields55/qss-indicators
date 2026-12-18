@@ -311,3 +311,12 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Added a warm-up sensitivity requirement to the quality matrix and handoff: same event window/settings, more pre-window history, compare ATR/RVOL/gap gates and events, and ensure key bullish/bearish/volume/no-gap paths actually trigger.
 - No code or external Freqtrade runs were performed. QSS was not compiled, replayed, or backtested.
 
+
+
+## Update 2026-12-18 (five-minute evidence and NQ model benchmark)
+
+- Added two evidence-based sections to `TRADINGVIEW_AI_RESEARCH.md`: (1) peer-reviewed 5-minute/intraday rule studies illustrating the effect of transaction costs and multiple testing, with explicit sample/age limits; (2) a recent creator-rebuilt NQ 5m trend-breakout case with its stated rules, claimed stress tests, market-specific results, concentrated-return profile, and unresolved discrepancy between the video description and transcript on S&P performance.
+- The NQ case is not treated as independently verified profitability: original strategy PDF/raw trade data/code were not available, the creator's implementation is a reported rebuild, and TubeAlfred still had no credits. A third-party transcript mirror and the creator's public video description were reviewed and identified as such.
+- Updated `QUALITY_GAP_MATRIX.md` to require tail contribution (best 1%/5%, including excluded sensitivity), longest losing streak, and longest time below an equity high alongside standard metrics. Added a concise caveat to `HANDOFF.md`; kept the NQ trend system separate from C2a.
+- No QSS code or backtest changed. No QSS/third-party code was executed; no compile, replay, or novice study was performed.
+
