@@ -405,3 +405,12 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Main unverified comprehension gap: the idle dashboard reports that it is waiting for a confirmed gap and volume check, but does not show what the gap scan measured against the minimum or distinguish no pattern from a candidate failing gap size. A novice may not know whether the script is waiting, filtering, or malfunctioning.
 - This is a static text/code review only; dashboard fit/rendering has not been checked in TradingView. Consider a compact “Why no setup?” diagnostic only if a first-use review confirms the confusion; do not add noise speculatively.
 - Next product step after compile/replay and parity: have an unfamiliar user explain the armed/fill/stop/target/expiry/size/alert states without coaching; revise only observed comprehension failures. No Pine behavior changed.
+
+
+
+## Backtest-to-paper execution case study — 2026-12-17
+- Added Humbled Trader's *Claude + IBKR API: Complete AI Trading Bot Guide* to `TRADINGVIEW_AI_RESEARCH.md`. The creator's original video and a public transcript mirror are linked. TubeAlfred was not used for this follow-up transcript.
+- Creator reports the API demonstration began in a paper account and later says bot results were “very meh” compared with the backtest; cited limited symbol/timeframe tests and discretionary execution decisions not fully specified as code. Treat this as a self-reported case study, not independent performance evidence.
+- Added a four-gate QSS framework: research evidence -> Pine/Python parity -> TradingView simulated execution -> paper-forward alert/order reconciliation. Passing one stage does not establish the next.
+- QSS Pine compile/replay/parity and paper-forward reconciliation remain unverified. The indicator remains a chart/alert tool; do not treat connectivity, a marker, a modeled fill, or Strategy Tester output as proof of a broker fill or edge.
+- No Pine code or trade rules changed.
