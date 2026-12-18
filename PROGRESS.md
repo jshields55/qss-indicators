@@ -476,3 +476,12 @@ The immediate next step is TradingView compile/render of `qss_fvg.pine` and `qss
 - Recorded transferable novice design ideas: show open P&L beside closed-only bot profit, use matched buy-and-hold baselines, explain payoff break-even win rate, stop-vs-noise, liquidation-vs-stop, costs, and ambiguous OHLC handling; keep in-sample/out-of-sample selection visible.
 - Added a caution to the QSS null-control gate: the reviewed random-entry implementation samples bars with replacement, potentially overlapping trades and losing signal clustering/regime/exposure structure; a percentile rank is not a p-value or correction for multiple testing.
 - These are self-published tool examples, not independently validated profitable strategies. No Pine code, strategy rule, or performance result changed. Continue with C2a TradingView verification once separate approval is provided; continue research through Firecrawl without using TubeAlfred.
+
+
+## Update 2026-12-18 (Firecrawl transcript review)
+
+- Firecrawl live-scraped the YouTube pages for AI Pathways' three-hour AI trading bot course and Michael Automates' AI/Pine strategy tutorial; transcript text was available for both. No TubeAlfred call was made.
+- AI Pathways' worked example is a daily QQQ/gold rotation plus portfolio sleeves, not QSS's intraday Pine strategy. The transcript describes a planted-edge test for the backtest engine, explicit next-open execution, costs, look-ahead/survivorship checks, candidate logging, nearby settings, double-cost stress, walk-forward, shuffled-trade drawdown, and paper comparison. Its 44-to-7 funnel and 28.7% annualized result are creator-reported and not independently reproduced.
+- Michael Automates' transcript demonstrates using chart-marked examples to create a candidate rule, then editing after inspecting losses. It treats multi-crypto transfer as a basic overfit check; it reports very large drawdowns, does not disclose cost assumptions in the transcript/description, and asserts no repainting without demonstrating a replay/reload test in this video.
+- Proposed QSS improvement: add deterministic, hand-calculable planted-edge cases to the Python research harness (fees, next-bar timing, exit precedence, gaps, empty/no-trade inputs) before trusting research metrics. This has not been implemented or run.
+- No Pine logic or performance result changed. C2a still needs its separately approved TradingView compile/render, replay, and parity gate.
