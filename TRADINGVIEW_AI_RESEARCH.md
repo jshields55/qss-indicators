@@ -888,3 +888,37 @@ The videos reinforce process quality more than signal novelty. They do not revea
 5. Treat each additional rule as a pre-registered hypothesis with logged trials, realistic costs, robust nearby settings, untouched evaluation data, and later forward observation.
 
 No Pine code or trading rules were changed from this transcript review. No compilation, replay, backtest, broker test, or novice study was run. Current public TradingView documentation also warns that strategy settings and intrabar assumptions affect historical/live behavior; see [Strategies FAQ](https://www.tradingview.com/pine-script-docs/faq/strategies), [strategy execution concepts](https://www.tradingview.com/pine-script-docs/concepts/strategies/), and [repainting concepts](https://www.tradingview.com/pine-script-docs/concepts/repainting/).
+
+## Third tutorial benchmark: Zerodha trade-log workflow (2026-12-18)
+
+### Source and review depth
+
+Reviewed the public [video and chapter description](https://www.youtube.com/watch?v=K31xH-6g9Vc) for *How to Backtest a Trading Strategy (Step-by-Step Guide)* by In The Money by Zerodha, plus the creator's detailed [companion article](https://inthemoneybyzerodha.substack.com/p/how-to-backtest-a-trading-strategy). The source material is a practical TradingView + Claude walkthrough; this note reviews its article and chapter outline rather than claiming an independent audit of the video's code, data, or reported performance.
+
+### Concrete practices worth adopting
+
+The tutorial's most valuable step is not the AI-generated Pine code. It is the reconciliation step after exporting TradingView's List of Trades: ask the model to extract recent rows, then manually match timestamps, direction, prices, and P&L with the corresponding chart markers before allowing further analysis. For QSS, this becomes a provenance check: every aggregated report must trace back to the underlying event rows, and discrepancies stop the analysis.
+
+It then demonstrates using a trade ledger for cumulative P&L, drawdown, year/month breakdowns, and other custom statistics. This can help beginners see time clustering and changing behavior that a single total-P&L figure hides. For QSS, retain the *questions* these reports answer (when did losses cluster, how long did recovery take, did long/short or session cohorts behave differently) and use deterministic calculations with formulas and reproducible inputs. An LLM can summarize/export the results, but generated metrics need independent arithmetic checks.
+
+The article also makes a useful boundary explicit: standard TradingView strategy reports are per symbol; they do not by themselves provide a combined portfolio test. QSS's cross-market Python harness is therefore important for aggregate equity, combined drawdown, and exposure. Per-symbol Strategy Tester results cannot establish portfolio risk, especially when the markets move together.
+
+### Limitations and QSS safeguards
+
+The author recommends trying multiple timeframes and modifying parameters. This is useful exploratory work but can create a hidden search across variants. For QSS, every timeframe, threshold, filter, and stop variant should be logged before selection; choosing the best-looking row after seeing results makes that same sample part of model selection. Repeatedly slicing by year/month also creates many opportunities to cherry-pick a flattering subgroup. Treat subgroup views as diagnostics, not as fresh validation.
+
+The article says TradingView does not offer a native in-sample/out-of-sample or walk-forward workflow in the described context, and suggests splitting periods and analyzing them separately. A manual split is useful only when dates are predeclared and the holdout is not reused to change the rules; after any adjustment based on the holdout, another untouched period or forward observation is required.
+
+The tutorial's walkthrough uses bar-close execution settings in at least one example. That choice can be appropriate only if the modeled order timing corresponds to the intended real execution. TradingView documents that a close-generated order normally fills on the next available tick (commonly the next bar's open), while same-close processing changes that assumption. It must be stated and separately justified, not copied as a convenience. See TradingView's [strategy execution documentation](https://www.tradingview.com/pine-script-docs/concepts/strategies/) and [strategy properties](https://www.tradingview.com/support/solutions/43000628599-strategy-properties/).
+
+The article's continuous-futures section is not directly applicable to QSS's current OANDA CFD / spot-symbol comparisons, but it is a clear future data-quality requirement if futures are added: understand roll stitching and adjustment because they can alter price history and backtest signals.
+
+### QSS changes reinforced by this example
+
+- Retain trade/event-level outputs so each reported trade can be matched to its chart event and modeled fill.
+- Keep the Python harness as the portfolio view; identify the symbol, feed, and sample on any per-market result.
+- Add reproducible time-slice and cohort summaries only as diagnostics, with all slices/searches recorded.
+- Require an independent calculation path for summary metrics rather than trusting an AI-generated report.
+- Keep the execution contract ahead of strategy search; a trade-log match cannot rescue inconsistent event/fill semantics.
+
+This reinforces, rather than changes, the existing next action: settle the execution contract, then compile/replay its cases and reconcile Pine indicator, Strategy Tester, and Python records. No Pine code or results changed in this source review.
