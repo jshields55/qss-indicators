@@ -242,3 +242,12 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Audited a public 15m, 60-day S/R retest GitHub example at source level. Its advertised 56.1% win rate / +72R omits costs, uses ETF proxies for some indices, appears to trade symmetric pivots before right-side confirmation is complete, and skips same-bar stop/target handling on the entry-trigger bar. No code was run; headline treated as unverified.
 - Added an empirical research note: prior touches and zone age may affect bounce probabilities, but that is not proof of net strategy expectancy. Documented a matched breakout-vs-retest test design for later QSS work.
 - Updated research, quality matrix, handoff, and progress. Current immediate milestone remains C2a execution-contract parity; no Pine logic/backtest changed.
+
+
+## Update 2026-12-18 (zone module source/documentation audit)
+
+- Compared zone_retest_module.pine, README_zone_retest_module.md, and zone_retest_lab.py against the documented Pine HTF request semantics.
+- Corrected two stale descriptions that said lookahead_off; the Pine source offsets HTF outputs by one source bar and uses lookahead_on, the documented confirmed-value pattern. This is static reading only; TradingView compile/replay remains outstanding.
+- Found a beginner-facing chart gap: the breakout freezes a retest band, but current plots show only moving active zones. Zone width follows latest completed HTF ATR, so it can shift while the pivot center stays unchanged. The pending band, waiting age/expiry, and invalidation are not drawn/labeled.
+- Recorded the needed visual-state requirement and rough-draft distinctions (single latest pivot per side, OHLC-only, close-based execution, zero commission) in the module README, research report, quality matrix, and handoff.
+- Updated the Python lab docstring to describe the intended HTF timing mapping; changed no research logic. No compile, replay, or backtest was run.
