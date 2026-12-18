@@ -11,6 +11,7 @@
 
 - `START_HERE.md` — concise novice first-session path (~390 words).
 - `QSS_REFERENCE.md` — full chart, dashboard, risk-sizing, alert, and Strategy Tester guide.
+- `HANDOFF.md` — concise current briefing; long-form historical copy is in `HANDOFF_ARCHIVE.md`.
 - `BACKTEST_RUN_TEMPLATE.md` — reproducible per-run record including candidate-search and holdout-exposure fields.
 - `qss_fvg.pine` — TradingView Pine Script v6 (`QSS FVG Momentum [C2a]`): C2a research implementation for confirmed `1h` `FVG_MIT` + `rvol15` (`max(rvol[0], rvol[1]) >= 1.5`), with an `IDLE -> PENDING -> OPEN` state machine, fail-closed volume guard, preserved Golden Zone + SL + TP1/TP2 UX, and example-account sizing dashboard. TradingView compile/replay and Pine/Python parity remain pending.
 - `qss_ultimate.pine` — TradingView Pine Script v6 (`Quant-Scored Scalper [Ultimate]`, legacy).
@@ -585,3 +586,10 @@
 - Moved the full 3,500-word first-use guide into QSS_REFERENCE.md, retaining chart basics, detailed setup/replay instructions, dashboard meanings, risk sizing, alerts, Strategy Tester assumptions, and evidence limits.
 - Replaced START_HERE.md with a short first-session page, a five-step setup, a basic state diagram, the most important limitations, and links to the full reference, reproducible run template, handoff, and progress log.
 - Static file fetch confirms the two documents were saved. Link-target and diagram rendering review, novice comprehension, and all TradingView runtime checks remain outstanding.
+
+
+## Update 2026-12-17 (concise handoff and archive)
+
+- Preserved the former approximately 16,700-word handoff in HANDOFF_ARCHIVE.md with a warning that it is historical reference.
+- Replaced HANDOFF.md with a concise current briefing: product goal, exact current verification status, unresolved fill/parity gates, holdout cautions, user authorization, file map, and research access limits.
+- Current Pine status remains unchanged: compile, replay, rendering, parity, and novice comprehension are not verified. This organization change does not validate strategy behavior.
