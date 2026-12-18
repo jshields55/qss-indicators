@@ -584,3 +584,10 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Added Strategy Tester account-currency conversion before quantity sizing in qss_fvg_strategy.pine. Unavailable conversion now skips the candidate regardless of the below-minimum override. P&L/capital labels use the selected account currency.
 - Clarified that the manual multiplier represents broker contract/lot units, not an FX rate. Updated START_HERE.md.
 - Static source change only. No Pine compile, TradingView test/replay, or backtest was run. Broker point value, multiplier, and lot rules remain feed/broker-specific.
+
+
+### Currency conversion edge case
+
+- TradingView documents that syminfo.currency may be NONE for non-monetary datasets and that request.currency_rate(..., true) returns na when it cannot convert.
+- Current sizing logic uses that missing value to disable indicator sizing; Strategy Tester sizing also requires a valid converted amount. Treat “unavailable” as no estimate, never as zero risk.
+- This is a source/docs check only; TradingView compile and runtime behavior remain unverified.
