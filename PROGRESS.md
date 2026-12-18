@@ -361,3 +361,10 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - The current zone band moves because the latest completed HTF ATR changes while the pivot center can stay fixed; the active pivot can also be replaced. Recommended the next draft freeze zone center/edges from ATR at the pivot bar once confirmed, and prevent a zone update from registering as a breakout by itself.
 - Added the proposed lifecycle and sequenced proof requirements to the README, quality matrix, and handoff. This is an explainability/reproducibility recommendation; Pine logic and the strategy hypothesis did not change.
 - Zone path after rule definition: Pine/Python parity, compile/render/replay, event-level reconciliation, then matched breakout/rejection baselines plus null placebo and realistic costs. No test/backtest was run and 2026 holdout remains sealed.
+
+
+## Update 2026-12-18 (zone lab versus executable sizing)
+
+- Static audit found the Python zone lab calculates R-normalized outcomes and cost-to-stop ratios but does not model TradingView's default one-unit order size, account capital, contract/point value, quantity increments, or capital/margin rejection.
+- Added a separate order-eligibility and quantity reconciliation requirement: signal/outcome parity is not the same as Strategy Tester order acceptance or account-currency risk.
+- This is documentation/static source review only. No code, tests, or backtest changed.
