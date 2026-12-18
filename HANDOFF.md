@@ -421,3 +421,10 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - `TRADINGVIEW_AI_RESEARCH.md` now contains a six-gate acceptance table: Pine compile/replay; Python/Pine parity; Strategy Tester assumptions; frozen evidence and variant registry; visual and novice comprehension; and paper-forward event reconciliation.
 - All are explicitly marked against current evidence. Compile/replay and parity are pending; visual fit/usability and paper-forward reconciliation are not evidenced. Treat the scripts as research drafts until the relevant gates pass.
 - This is a documentation/specification change. No code or results changed and no tests were run.
+
+
+
+## Static Pine label correction — 2026-12-17
+- Source review found both dashboard scripts exposed a configurable signal timeframe while hard-coding the risk/volume row labels to “1h.” Changed those display strings to use a timeframe label derived from `signal_tf`.
+- The indicator already had the label helper; the Strategy Tester copy now uses the same display formatting. Signal rules, values, orders, and sizing calculations are unchanged.
+- This is a static display correction only. Pine compilation and TradingView layout review are still required.
