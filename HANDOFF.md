@@ -468,3 +468,12 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Updated the opening notes to reflect the connected GitHub workflow and the current cross-chat source-of-truth documents.
 - Reframed the 55% win-rate target as unmet; replaced unqualified “undefeated” language with the scope and limits of the Phase 5 candidate result.
 - Added the current code-level parity decisions and novice-release gate status above.
+
+
+
+## Update 2026-12-17 (AI-assisted candidate search workflow)
+
+- Reviewed AI Pathways' *How To Actually Find A Profitable Strategy With Claude* from its YouTube auto-caption transcript via a public transcript mirror. TubeAlfred returned insufficient credits, so it could not supply this transcript during this pass. Source, transcript limitation, and relevant sections are recorded in `TRADINGVIEW_AI_RESEARCH.md`.
+- Transferable method: define market/timeframe/data and exact rules up front; log every candidate; use a sealed newer test window, realistic costs, and no-lookahead execution; then check a distinct stress era and nearby parameter/family consistency. For a portfolio, include correlation, sizing, leverage caps, and explicit shutoff conditions.
+- The video's roughly 3% survival rate and displayed portfolio results are self-reported and not independently reproducible from the presented details. Filtering many candidates does not eliminate selection bias.
+- QSS already has a TRAIN/HOLDOUT split, multi-market studies, and cost scenarios. Current priority remains fixing and verifying Pine/Python event and fill parity before scoring any new candidate or using later holdout evidence. Zone retest stays separate; its tested mechanical variants and fusions were negative after costs.
