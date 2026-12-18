@@ -344,3 +344,10 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Added an on-chart reminder and expanded `START_HERE.md` to explain the example $10k initial capital, margin, fee/slippage settings, and simulated-fill limits.
 - This changes the Strategy Tester’s default simulation constraints. It does not change the signal or exit rules, but can change which trades the simulator accepts. No compile, replay, or strategy results were run after the change. Recheck the tester after the runtime gate; do not compare its output with prior results until settings are matched.
 - Source: [TradingView Pine declaration statements](https://www.tradingview.com/pine-script-docs/language/declaration-statements/) and [strategy concepts](https://www.tradingview.com/pine-script-docs/concepts/strategies/).
+
+
+## Reclaim-mode entry/bracket mismatch — 2026-12-17
+- Static audit of `qss_fvg_strategy.pine` found that 5m Reclaim Confirm computes `r_sl`, `r_tp1`, and `r_tp2` from `std_c` of the signal bar, then submits a market `strategy.entry()`. The strategy uses `process_orders_on_close=false`, so TradingView's broker emulator can first fill that order at the next bar's open. A gap can make the bracket distances differ from the actual simulated entry.
+- Added an input tooltip and a `START_HERE.md` warning that this optional Strategy Tester mode is experimental; the passive-limit research default is not changed.
+- Required before relying on reclaim-mode results: define the intended execution semantics, calculate/attach protective levels consistently with the actual fill, and replay/compare entry, stop, target, and same-bar behavior. Do not treat the tooltip as a fix or as validation.
+- Reference: [TradingView strategy order timing](https://www.tradingview.com/pine-script-docs/concepts/strategies/#process_orders_on_close) documents that with `process_orders_on_close=false`, orders created at bar close can fill at the next bar's open.
