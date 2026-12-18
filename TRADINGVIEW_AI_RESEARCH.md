@@ -351,3 +351,21 @@ TradingView's current official publication guidance is useful as an external pro
 - Current status: QSS is a research draft and has not been checked against these rules through TradingView publication review. Existing gaps remain compile/replay, event/price parity, execution assumptions, alert lifecycle, beginner comprehension, and paper-forward reconciliation.
 
 This is a documentation/research addition only. No Pine logic, settings, or performance results changed; no TradingView run or test was performed.
+
+
+## Follow-up source audit: actual-fill and same-bar parity across the three implementations
+
+A fresh read of the current qss_fvg.pine, qss_fvg_strategy.pine, and m5_mtf_c2a_lab.py confirms two distinct implementation gaps:
+
+1. **Passive limit fill and bracket anchoring.** The indicator and Python parent-passive model use the bar open when price opens through the limit; otherwise they model a touch at the limit. Both derive stop distance and targets from that modeled fill relative to the structural stop anchor (bounded by the configured signal-ATR minimum and maximum). The Strategy Tester submits the passive limit and pre-attaches exits calculated from the requested limit price. It does not visibly recalculate these exits from the broker emulator's average fill price.
+2. **Pending bar touching both entry and invalidation.** The indicator and Python model inspect the open first, then give the limit touch priority over same-bar intrabar invalidation; if the fill bar reaches the structural stop, they count the stop, and TP is eligible only from the following bar. The Strategy Tester instead checks the entire pending bar for any invalidation touch before representing the passive order fill, so a bar containing both a valid limit touch and an invalidation extreme can be cancelled without the corresponding fill/stop sequence.
+
+These are source-level findings, not quantified differences in trade count or P&L. No matching-bar TradingView replay has been performed. The indicator and Python behavior is an explicit OHLC sequencing convention; OHLC alone cannot reveal the true intrabar order of touches.
+
+A tempting fix is to enable calc_on_order_fills=true and rebuild the Strategy Tester bracket from strategy.position_avg_price. TradingView's [strategy FAQ](https://www.tradingview.com/pine-script-docs/faq/strategies/) and [strategy execution documentation](https://www.tradingview.com/pine-script-docs/concepts/strategies/) explain that this enables immediate recalculation and exposes updated average entry price, but also warn that historical post-fill recalculations can see final OHLC values unavailable at the time and can yield unrealistic/misleading results. Therefore it must not be enabled as a blanket parity fix without gating every post-fill path and proving behavior in TradingView.
+
+### Required parity decision
+
+Before claiming the Strategy Tester represents the same C2a model as the indicator/Python, explicitly choose and implement one common contract for (a) opening-gap limit fills, (b) structural stop distance after a better fill, (c) entry-bar stop/target ordering, and (d) a bar touching both limit and invalidation. Preserve the current indicator/Python convention unless an evidence-backed change is chosen; do not compare their results to the present Strategy Tester as if execution is identical. Then compile/replay identical bars and compare event timestamps, entry prices, stop/target prices, exits, and size assumptions.
+
+This audit changed no Pine code, Python logic, trade rules, or metrics. No compile/replay/test was run.
