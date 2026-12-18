@@ -225,7 +225,7 @@ Current presentation gaps confirmed from the code: IDLE does not say why there i
 - Every visible state answers “What happened?”, “What is the indicator waiting for?”, and “What price/event changes the state?” when that information is knowable. No internal enum (IDLE, PENDING, OPEN) is the only explanation.
 - Signal, armed setup, simulated/model fill, TradingView alert, and broker order are named distinctly in UI and documentation.
 - Risk display includes the currency amount at risk, stop distance, sizing assumptions, and a conspicuous “estimate—verify with your broker” label. It warns when required price/volume/contract data is missing or when estimated size is below the configured minimum. No size is presented as guaranteed maximum loss.
-- Defaults remain locked to the researched C2a profile during this pass. Any changed setting is marked as custom/deviating from baseline; do not imply that a custom combination inherits the baseline research.
+- Defaults remain locked to the researched C2a profile during this pass. Signal rules, timeframe, entry, stop, target, and volume changes are marked CUSTOM when they depart from the researched configuration. Display-only changes do not alter that profile; sizing inputs change the estimate and must remain visibly broker-dependent. Do not imply that a custom strategy combination inherits baseline research.
 - The screen remains readable on common chart sizes and in grayscale/color-vision simulation; every plotted direction/status also has text, shape, or line-style encoding.
 - Help text and the setup guide disclose the evidence boundary: Python research is not TradingView parity or forward results, and the roughly one-third win rate at 2.5R is not a promise or a target. Report costs, drawdown, frequency, sample size, and markets alongside return metrics.
 - Before any “ready for beginners” label: audit higher-timeframe confirmation/repainting behavior on realtime and historical bars; compare Pine events and prices with the Python reference bar by bar on named feeds; validate size against broker contract rules for each supported market; verify all alert types from fresh alerts; and complete a paper-forward comparison. Record failures and limits.
@@ -269,3 +269,8 @@ Current presentation gaps confirmed from the code: IDLE does not say why there i
 ### Input help added
 - Added beginner-oriented tooltips to core signal, entry-mode, expiry, target, and risk-sizing inputs in qss_fvg.pine. They explain key terms and the effect of changing a setting, including that the 16-bar pending timeout counts signal-timeframe bars.
 - START_HERE.md now tells users to read the setting explanations before editing inputs. Defaults and calculation expressions remain unchanged.
+
+
+### Research-profile flag
+- The dashboard's top banner now compares the chart timeframe and signal/volume/entry/stop/target/overlap inputs with the C2a default profile. It displays “C2a research settings” only when those values match and the chart is 5m; otherwise it flags CUSTOM and says the baseline may not apply.
+- Account-size, risk-percent, contract multiplier, minimum-unit, and lot-step settings affect the estimate rather than the signal profile. Tooltips and the risk rows explain these as configurable broker-dependent assumptions; they are not part of the C2a signal-profile comparison.
