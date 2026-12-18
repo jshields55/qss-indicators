@@ -539,3 +539,8 @@ Created a separate local guided study with optional gray reference bands for old
 ## Closed-bar explanations · 2026-12-18
 
 Added a **Why this bar** row to the separate context study. It explains the last closed bar's candidate, waiting, cancellation, conflict or preview outcome. The guided and strategy drafts remain unchanged. The current context source, guide and builder are recorded in [HANDOFF.md](HANDOFF.md). Platform compilation and novice review remain unverified.
+
+
+## Interactive context lesson · 2026-12-18
+
+Created a local walkthrough with hypothetical candles, two possible retest endings, a glossary and a comprehension question. It distinguishes the latest band from older reference bands. The lesson has not been rendered or evaluated with beginners. Its full HTML and the updated guide are in [HANDOFF.md](HANDOFF.md).
