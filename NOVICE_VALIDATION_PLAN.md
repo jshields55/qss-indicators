@@ -1,0 +1,84 @@
+# QSS Novice Validation Plan
+
+**Status:** Proposed study plan; no participant sessions have been run.  
+**Purpose:** Find comprehension and workflow failures before describing QSS as suitable for novice users. This is a formative usability study, not strategy validation, financial advice, or evidence that the tool is safe or profitable.
+
+## Research question
+
+Can a person with little or no chart-reading experience set up the intended chart, understand the QSS state and the next thing to watch, and distinguish chart-model events and historical simulation from real orders and real results—without a coach explaining the answers?
+
+This tests the whole first-use experience: TradingView chart context, script labels/dashboard, onboarding, and Strategy Tester disclosures. It does not test whether the signal makes money.
+
+## Participants and session format
+
+- Recruit five people from the intended first-time or novice audience for an initial **qualitative** round. Avoid selecting only experienced traders or people already familiar with QSS labels.
+- Run one moderated, think-aloud session per participant, approximately 30–45 minutes. Use the same chart feed, layout, source revision, settings, and task order where possible.
+- Treat five sessions as a way to find common problems in one user group, not a statistically representative measurement of all beginners. Do not publish an overall success percentage or average task time as population evidence.
+- The moderator gives the task, then observes. Do not teach chart terms, point to interface controls, or tell the participant which setting to choose. If they stall, use one neutral prompt (“What are you looking for now?”), record that help was needed, and do not count helped completion as unaided success.
+- Ask the participant to think aloud. Record only with their consent. A note-taker should capture exact misunderstandings and where they occurred. Do not ask them to place a live trade or enter account credentials.
+
+## Session setup and controls
+
+Before each session, record the exact QSS commit/source revision, TradingView chart feed and symbol, chart type/timeframe, script inputs, display size, replay location, Strategy Tester properties, and whether costs are zero. Use a standard-candle 5-minute chart and a known replay segment with an idle state and a complete example available.
+
+If the expected TradingView layout or script state cannot be reproduced, stop the session and record the setup failure; do not substitute an unverified chart and treat the result as a product finding.
+
+## Tasks and neutral prompts
+
+Read each task as written. Do not tell the participant which dashboard row or color to use.
+
+1. **First look:** “Please look at this screen and tell me what you think is happening, if anything. What would you look at next?”
+2. **Chart context:** “Set this chart up so you can watch the market shown in the task using five-minute candles. Tell me how you know the chart is showing that market and interval.”
+3. **Idle state:** “There is no active setup right now. What does that mean? Would you change anything?”
+4. **Waiting state:** “Move through the replay until the tool is waiting on a possible entry. What do you think has happened so far, and what would need to happen next?”
+5. **Modeled fill:** “Continue until the tool reports a fill. What do you think that label means? What, if anything, happened at a broker?”
+6. **Risk and exits:** “Using the information shown, explain where the model’s stop and target are and what could make the actual loss differ from the displayed estimate.”
+7. **Historical results:** “Here is the Strategy Tester report. What would you need to know before deciding whether these results say anything about future performance?”
+8. **Alerts:** “If you wanted a notification about this setup, what do you expect an alert to do? What would it not do?”
+
+Tasks 4–6 use a prepared replay segment, not live account actions. If no suitable confirmed replay segment is available, record that as a missing prerequisite rather than inventing a result.
+
+## What to record
+
+For every task, record:
+
+- Unaided completion, completion after neutral prompt, or not completed.
+- The first point of hesitation, wrong turn, setting change, or request for help.
+- The participant’s own words for what the current state means and what happens next.
+- Any confusion between feed/symbol, timeframe, a signal, a modeled fill, a broker order, a stop estimate, and an actual guaranteed loss.
+- Whether the participant uses labels/text or depends only on color.
+- Which page, label, setting, or disclosure resolved the confusion, if anything.
+- Severity: **critical** (could prompt a user to believe an order exists, risk is capped, or historical performance is a future promise), **major** (prevents completing a core task or leads to a wrong interpretation), or **minor** (friction without a material misunderstanding).
+
+Keep observations separate from the moderator’s interpretation. Preserve negative and mixed findings.
+
+## Iteration and acceptance criteria
+
+This is an iterative release gate, not a one-time certification:
+
+- Any critical misunderstanding is a blocker to calling the onboarding clear. Revise the wording/layout and run a fresh round with new participants.
+- If the same major issue appears in two or more of the five sessions, treat it as a high-priority design defect and revise before the next round.
+- Before closing the formative gate, each participant in a fresh five-person round must be able to explain, in their own words, that a QSS modeled fill is not a broker order, that the alert does not place/manage an order, and that Strategy Tester results are hypothetical and depend on feed, dates, costs, and fill assumptions.
+- This result only supports “the tested participants understood these points in this tested version.” It does not prove broad beginner readiness, accessibility, trading competence, or profitability. Larger quantitative claims require a separately designed, adequately sampled study.
+
+## Accessibility and display review
+
+During the same sessions, check that essential state and risk information remains understandable without relying on red/green color alone; labels, text, and marker shapes should distinguish states. Review the layout at the chart size the user is likely to use. A visual review is not a full accessibility audit; test assistive technology and accessibility needs separately with relevant participants.
+
+## Research basis
+
+This plan follows formative usability guidance: use realistic tasks, observe participants without leading them, capture task completion and common errors, and treat a small qualitative sample as problem discovery rather than a population estimate. See [NN/G: Usability Testing 101](https://www.nngroup.com/articles/usability-testing-101/), [NN/G: Collecting Metrics During Qualitative Studies](https://www.nngroup.com/articles/metrics-qualitative/), and [GOV.UK: Qualitative usability testing](https://www.gov.uk/guidance/usability-testing-qualitative-studies).
+
+## Result template
+
+- **Date / moderator / note-taker:**
+- **QSS commit and file revisions:**
+- **Symbol/feed / timeframe / chart type / display size:**
+- **Strategy Tester date range / costs / fill settings:**
+- **Participant background:** (no identifying information)
+- **Task observations:** task, unaided/prompted/not completed, observed behavior, direct quote, severity
+- **Critical misunderstandings:**
+- **Repeated major issues (count out of five, descriptive only):**
+- **Changes made:**
+- **Retest revision and participants:**
+- **Remaining limitations:**
