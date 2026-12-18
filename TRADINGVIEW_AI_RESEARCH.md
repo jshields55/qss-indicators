@@ -50,3 +50,10 @@ A static review after the tutorial comparison found that `qss_fvg_strategy.pine`
 This is a safer generic simulation default, not a broker-specific leverage recommendation. Users must change it to match the actual account only after understanding the implications. TradingView commission and slippage remain zero unless set in Properties. This edit can change accepted orders and Strategy Tester results; no new results have been generated, and the scripts still need compile/replay and parity checks.
 
 Reference: [TradingView Pine declaration statements](https://www.tradingview.com/pine-script-docs/language/declaration-statements/) documents the zero-margin and commission/slippage behavior.
+
+
+## Follow-up source audit: reclaim-mode bracket timing
+
+The Strategy Tester’s optional `5m Reclaim Confirm` branch calculates stop and target prices from the signal bar’s close, then submits a market entry. The script has `process_orders_on_close=false`; TradingView documents that a market order created on the closing tick can fill at the next bar’s open. A gap can therefore make the bracket distances differ from the actual simulated entry.
+
+The input tooltip and `START_HERE.md` now disclose this and mark the mode experimental. The passive-limit C2a default and signal rules were not changed. The reclaim branch still needs an explicitly defined fill/bracket rule and replay verification before its Strategy Tester results can be relied on. See [TradingView strategy order timing](https://www.tradingview.com/pine-script-docs/concepts/strategies/#process_orders_on_close).
