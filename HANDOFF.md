@@ -449,3 +449,7 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Static source comparison: the indicator models a limit crossed at the bar open at that better open price, then recalculates its stop/targets from the modeled fill. The Strategy Tester submits the passive limit at `eff_lim` with exits calculated from that requested price; the passive branch does not visibly rebase the bracket from the later average fill.
 - TradingView's broker emulator can fill limit orders at the requested price or better, and price orders crossed across an opening gap can fill at the bar open. Linked official docs and line-level context are in `TRADINGVIEW_AI_RESEARCH.md`.
 - Before parity can be claimed, select the planned-price or actual-fill bracket rule, align both implementations and sizing semantics, and replay long/short opening gaps. This is static analysis, not a measured mismatch or revised performance result.
+
+
+### Python baseline comparison
+- Follow-up source inspection confirmed `m5_mtf_c2a_lab.py` also records a passive opening-gap fill at the bar open, calculates risk distance from that fill, and derives targets from the fill price in `_resolve_trade()`. This makes the Strategy Tester bracket anchoring the distinct implementation; it remains a source-level difference until matching-bar replay quantifies its impact.
