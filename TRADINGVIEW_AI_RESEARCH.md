@@ -555,6 +555,11 @@ These are static source findings, not measured trade discrepancies. The draft pr
 
 ## Beginner diagnostic refinement: keep all signal checks visible — 2026-12-17
 
-A source review found an inconsistent idle-state explanation: if RVOL was missing or below its threshold, the status row named volume as the blocker and the next-condition row omitted the latest up/down gap sizes and middle-candle directions. A novice could not see whether the pattern checks also failed. Updated `qss_fvg.pine` so the status row can still prioritize the volume warning while the next-condition row always shows the latest confirmed up-gap/minimum, middle-green result, down-gap/minimum, middle-red result, and RVOL state whenever enough confirmed bars exist.
+A source review found an inconsistent idle-state explanation: if RVOL was missing or below its threshold, the next-condition row omitted the latest up/down gap sizes and middle-candle directions. Updated `qss_fvg.pine` so those values remain visible alongside RVOL even when volume blocks. A follow-up wording pass labels each gap as pass, below minimum, or no gap and states whether the required middle candle color is present.
 
 No signal or trade logic changed. This is a source-level wording/layout change only. Pine compilation, rendered fit, and novice comprehension remain unverified.
+
+
+## Beginner diagnostic wording: show pass/fail in plain labels — 2026-12-17
+
+Refined the idle dashboard checks to show each directional gap as `pass`, `below min`, or `no gap`, and each required middle-candle color as `yes` or `no`. The RVOL label uses `pass`, `below min`, `off`, or `unavailable; blocks`. This reduces the need for a new chart user to infer what a ratio means. The message is longer; visual fit and comprehension remain unverified. No signal/trade logic or historical results changed.
