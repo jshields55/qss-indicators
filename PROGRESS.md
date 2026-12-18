@@ -558,3 +558,10 @@
 - Expanded BACKTEST_RUN_TEMPLATE.md to record rule freeze timing/revision, strategy-family/candidate ID, the number of variants explored, candidate selection method, the split role, and whether the test window or results were previously viewed during development.
 - This addresses repeated-search and holdout-contamination risks already documented in TRADINGVIEW_AI_RESEARCH.md. It does not retroactively correct prior search exposure or re-evaluate any candidate.
 - No new backtest or holdout run was performed.
+
+
+## Update 2026-12-17 (first-session path)
+
+- Added a five-step short path at the top of START_HERE.md: exact feed, 5m standard candles, add qss_fvg.pine with defaults, understand the basic dashboard states, then practice a full setup in no-order Bar Replay before configuring alerts.
+- The short path points true chart beginners to the chart-literacy section and the full reference for detail.
+- Static document flow only. No first-time user comprehension review or TradingView runtime review was performed.
