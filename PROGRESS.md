@@ -463,3 +463,8 @@ TubeAlfred's latest search remained unavailable at 0 credits. The TradeIQ/FXStre
 - Added primary-source guidance: historical broker-emulator fills are based on OHLC assumptions by default; Bar Magnifier can add lower-timeframe historical detail but is still simulated; default zero commission can overstate results; selection bias and overfitting require diverse datasets and an untouched holdout; forward evidence is useful but sample-limited.
 - Applied this to QSS as a reporting and research protocol: record feed/chart/timeframe/range, fill model, Bar Magnifier, costs, sizing, and open P&L; freeze candidate rules before holdout; keep all variants and failed markets; separate code/render, event parity, costed backtest, holdout, and forward gates.
 - No Pine code, strategy rules, or performance claims changed. The zone retest's pending lifecycle, min-tick case, and Pine/Python parity remain unresolved; C2a compile/render remains a separate gate.
+
+
+## Update 2026-12-18 (next quality gate)
+
+The immediate next step is TradingView compile/render of `qss_fvg.pine` and `qss_fvg_strategy.pine` as unsaved scripts on a standard 5-minute OHLC chart, followed by the named execution-contract replay cases and event/price comparison with Python. The contract draft and source audits are present; compilation, replay, and parity are not. Preserve exact revisions/settings and keep performance interpretation behind parity. No save, publish, alert creation, or order placement belongs in this gate. Existing approval to send source to TradingView covered the zone-retest script only, so separate approval is required before sending the C2a pair. Continue broad tutorial/model research through Firecrawl; do not retry TubeAlfred per user instruction.
