@@ -192,3 +192,10 @@
 - ALL9: trades 2,321 -> 2,324; win rate 33.52% -> 33.73%; net 1x +0.1255R -> +0.1324R; net 2x +0.0778R -> +0.0841R. Seven of nine markets were positive at 2x costs in both scenarios.
 - Market-level net 2x outcomes and caveats are in HANDOFF.md. Shifting start times altered the non-overlap scheduler and selected parent zones, so this is timing sensitivity, not a matched trade-by-trade impact estimate.
 - This did not test current Pine HTF behavior or establish parity; the unoffset realtime HTF request is still unresolved. 2026 HOLDOUT remains untouched.
+
+
+## HTF/arming-bar remediation draft 2026-12-17
+- Updated qss_fvg.pine and qss_fvg_strategy.pine to offset each requested HTF tuple field by one HTF bar and pair it with lookahead_on. Added a runtime guard requiring chart timeframe < signal timeframe.
+- Updated m5_mtf_c2a_lab.py to begin passive/reclaim/sweep parent entry checks on the 5m bar after arming, matching the Pine state machine's existing pending-fill timing.
+- Updated START_HERE.md and the dashboard to state that Pine/Python parity remains pending. Existing saved Phase 6 metrics/CSVs are stale for this revised entry timing.
+- Changes are draft-only and uncompiled; no tests were run. Next: TradingView compile/replay, regenerate TRAIN results, then one sealed HOLDOUT evaluation and bar-by-bar Pine/Python parity.
