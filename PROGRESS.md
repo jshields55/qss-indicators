@@ -677,3 +677,7 @@ A separate local Zone Readable proposal adds a display-only nearby-band filter a
 ## Public model comparison · 2026-12-18
 
 Reviewed three public indicator descriptions and sources on execution assumptions and backtest overfitting. The comparison identifies opposing zones, visit history and retirement as possible separate studies. No third-party code was incorporated or run, and no new backtest was run. HANDOFF includes the full review.
+
+## C2a First Session proposal · 2026-12-18
+
+Created a local C2a First Session draft and standalone beginner guide. The panel separates the latest source check from the active setup, explains the next condition and labels chart marks. The guide includes fictional practice and the earlier observed waiting state. Static checks found valid JavaScript syntax and working local file references. Browser visual inspection was blocked by the URL policy. The new Pine revision remains uncompiled and unrendered. No tests, replays, alerts, strategy runs or orders were initiated. Existing trading files remain unchanged. Full portable source, guide and notes are in [HANDOFF.md](HANDOFF.md).
