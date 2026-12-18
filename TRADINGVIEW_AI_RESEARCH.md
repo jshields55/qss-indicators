@@ -498,3 +498,12 @@ A recent [TraSignal Pine Script v6 tutorial](https://www.youtube.com/watch?v=ExM
 The repo has a long-lived handoff and a detailed research report, but it did not yet provide one standardized record for the exact Pine revision, symbol/feed, timeframe, date range, input values, Strategy Properties, costs, fills, trade list, and interpretation associated with each TradingView report. Without that, a screenshot, a number copied into chat, or an AI summary can lose the assumptions that gave the result meaning. Added BACKTEST_RUN_TEMPLATE.md as a repeatable record. It asks the reviewer to label unknown values as missing, separate facts from inference, record evidence locations, and avoid tuning during the review. It also warns against committing private account credentials or identifiers.
 
 This is a reproducibility aid, not an edge improvement or a test result. It does not require uploading screenshots; record available report values and keep/export the trade-list CSV where appropriate. The next eventual TradingView run should use this template before its results are interpreted or passed between chats.
+
+
+## Run-record refinement: search size and holdout exposure — 2026-12-17
+
+A second audit of `BACKTEST_RUN_TEMPLATE.md` against QSS's own repeated-search history found that the initial template captured the final run's trades and settings but not the number of candidate variants that led to it or whether the test window had already influenced selection. That omission would make a single attractive result look more independent than it is. The existing source review cites TradingView's strategy documentation and Bailey et al.'s [Probability of Backtest Overfitting](https://www.davidhbailey.com/dhbpapers/backtest-prob.pdf) for this multiple-search concern.
+
+The template now records the candidate/family ID, total variants explored, selection method, frozen-spec time/revision, evaluation role (development/validation/sealed holdout/forward), and whether the run window or its outcomes were previously viewed during strategy development. This makes the record useful for distinguishing a candidate chosen before evaluation from one selected after inspecting many results. Unknown history must be marked unknown; it cannot be retroactively called untouched.
+
+This is a research-process guardrail only. It does not repair prior exposure or change results, and no new backtest/holdout was run.
