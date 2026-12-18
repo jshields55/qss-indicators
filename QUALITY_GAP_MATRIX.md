@@ -172,3 +172,8 @@ The Python zone lab now uses a local SMA-seeded Wilder RMA for source, 5m, and 1
 ## Zone Retest module novice-study gate (2026-12-18)
 
 The general novice plan has been extended with zone-specific tasks for reading support/resistance bands, interpreting a rejection marker, distinguishing breakout arming from a later retest, identifying expiry/invalidation, and explaining modeled risk/fill limitations. This extension is explicitly deferred until the zone draft compiles/renders and Pine/Python events have been replay-reconciled. The pending state currently lacks visible age/countdown and exact invalidation price, so the study must treat that as an interface defect if it prevents uncoached understanding. See [NOVICE_VALIDATION_PLAN.md](NOVICE_VALIDATION_PLAN.md). No participant sessions have been run.
+
+
+## Zone Pine/Python parity: independent active sides
+
+Static code comparison found the Python port previously required both latest pivot zones on each 5-minute bar before evaluating anything. Pine gates support and resistance conditions independently and continues expiry/invalidation checks for armed retests each bar. The port has been corrected to mirror that shape. This matters near warm-up and whenever one side lacks a confirmed pivot; previous Python metrics used a signal set that could omit one-sided events. Required evidence remains an event-by-event TradingView replay on named data, including support-only and resistance-only availability and pending expiry while the opposite zone is absent. No runtime comparison has been performed.
