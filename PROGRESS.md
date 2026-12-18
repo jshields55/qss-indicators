@@ -428,3 +428,10 @@
 - TradingView's official docs warn that post-fill recalculation can expose historical final OHLC and create unrealistic results; do not use calc_on_order_fills as an unexamined workaround.
 - Required next gate: define and implement common behavior for gaps, bracket anchoring, same-bar exits, and entry+invalidation touches; then TradingView compile/replay and event/price comparison against Python.
 - No code/results changed and no compile, replay, or test was run.
+
+
+## Update 2026-12-17 (Bar Magnifier plan constraint)
+
+- Recorded TradingView's current Bar Magnifier behavior and its plan requirement in the shared research report.
+- Since the current handoff says the user has Free plan, the validation path must work with standard OHLC broker-emulator assumptions. Bar Magnifier can be an optional comparison if plan access changes, but it cannot be a required gate.
+- This does not resolve actual-fill bracket parity; that remains an explicit source-level gap. No code or results changed; no TradingView test was run.
