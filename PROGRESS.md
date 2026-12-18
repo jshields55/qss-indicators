@@ -27,7 +27,7 @@ Detailed Python experiment inventories, tables, and historical result entries re
 - Indicator alert titles/messages now say “MODEL” and “MODELED FILL (NOT BROKER)” for model events; existing alerts retain their creation-time snapshot and should be recreated to use new text. Alert delivery remains unverified.
 - The Strategy Tester starts with **zero commission and zero slippage** unless the user changes Strategy Properties. Its dashboard now makes the default visible. Record actual properties using the run template before interpreting results.
 - The prior Phase 5 frozen 2026 result (`+0.1263 R` net 1x / `+0.0882 R` net 2x) applies only to its preregistered candidate and assumptions. It does not verify current Pine behavior or later experiments. Previously inspected periods are not fresh holdout evidence.
-- The mechanical zone-retest draft did not survive the recorded post-cost comparisons and weakened C2a fusion; keep it separate unless a new, preregistered hypothesis justifies a separate experiment.
+- The pre-correction mechanical zone-retest draft did not survive the recorded post-cost comparisons and weakened C2a fusion; a later-bar guard has since changed the source, so no current performance conclusion is available until rerun.
 - Onboarding now has a short start page, a full reference, a no-order replay walkthrough, an OHLC/state diagram, and a per-run evidence template. No novice comprehension review has been performed.
 - TubeAlfred recently returned `insufficient_credits` with zero credits. Selected previous video/tutorial work and alternate-source limitations are documented in the research report; don't claim a video was directly consumed when only its companion page or transcript mirror was available.
 
@@ -195,7 +195,7 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 
 - Added [QUALITY_GAP_MATRIX.md](QUALITY_GAP_MATRIX.md), mapping beginner-facing needs and model research to current repo evidence, unresolved gaps, and specific proof required to clear each gate.
 - Conclusion: the highest-value next step is to settle the C2a execution contract, then compile/replay and reconcile Pine indicator, Strategy Tester, and Python events trade by trade. Current static mismatches make additional signal filters premature.
-- Existing beginner onboarding and disclosure are useful foundations but have not been rendered/novice-tested. The zone-retest module remains a separate unvalidated scaffold; prior recorded mechanical results weakened after costs and when fused with C2a.
+- Existing beginner onboarding and disclosure are useful foundations but have not been rendered/novice-tested. The zone-retest module remains a separate unvalidated scaffold; prior pre-correction mechanical results weakened after costs and when fused with C2a. A later-bar guard subsequently changed the entry events, and those results have not been rerun.
 - No signal/model changed. No compile, replay, novice session, or new backtest was performed in this update. Model-family inspiration is documented as evaluation workflow; no model is independently validated for QSS.
 
 
