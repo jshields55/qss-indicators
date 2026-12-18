@@ -678,3 +678,10 @@ This improves instruction, not the signal or evidence. No Pine compile, chart re
 Static inspection found `qss_fvg_strategy.pine` does not declare commission or slippage, so the Strategy Tester starts at zero for both until the user configures them under Properties. Its dashboard previously said only “Set fees/slippage”; it now explicitly says those costs default to zero. `START_HERE.md` now asks the beginner to record capital/currency/margin, commission/slippage, limit-fill mode, execution delay, and standard OHLC assumptions before interpreting a result. TradingView's [Broker Emulator guide](https://www.tradingview.com/support/solutions/43000786181-broker-emulator/) documents these controls and their effect on simulated fills.
 
 This does not select correct broker costs or guarantee realistic fills. Costs are symbol-, venue-, order-, and size-dependent, and settings remain unverified until viewed in TradingView. No compile, chart render, Strategy Tester run, or fill comparison was performed. Next: runtime-check the dashboard fit and match a few controlled bar sequences against the documented Python/indicator contract after the common fill rules are frozen.
+
+
+## Reproducible Strategy Tester records — 2026-12-17
+
+Added BACKTEST_RUN_TEMPLATE.md, based on the AI-assisted TradingView tutorial workflow and QSS's cross-chat handoff need. It records exact source revision, symbol/feed, chart and signal timeframes, tested dates, inputs, Strategy Properties, fills/cost assumptions, trade list, report metrics, per-market results, parity, unknown evidence, and a skeptical review outcome. It avoids requiring screenshots when values can be transcribed and warns against committing sensitive account data. START_HERE.md links it for each future Strategy Tester run.
+
+The referenced [TraSignal tutorial](https://www.youtube.com/watch?v=ExMAvhWmvms) was discovered through its indexed companion page, not directly consumed in full; use it only as process inspiration. Its workflow reinforces the distinction between a compiling strategy and an evidence-backed result. No TradingView run or test was performed for this update.
