@@ -483,6 +483,18 @@ estimated_cash_risk = not na(rounded_units) and not na(loss_per_unit) ? rounded_
 size_str = na(rounded_units) ? "Unavailable" : (rounded_units < min_lot ? "Below broker minimum" : str.tostring(rounded_units, "#.##") + " units (estimate)")
 cash_risk_str = na(estimated_cash_risk) ? "—" : (rounded_units < min_lot ? "Below minimum; check broker rules" : "$" + str.tostring(estimated_cash_risk, "#.##") + " before costs")
 
+f_timeframe_label(string _tf) =>
+    int tf_sec = timeframe.in_seconds(_tf)
+    string tf_label = _tf
+    if not na(tf_sec)
+        if tf_sec >= 86400 and tf_sec % 86400 == 0
+            tf_label := str.tostring(int(tf_sec / 86400)) + "d"
+        else if tf_sec >= 3600 and tf_sec % 3600 == 0
+            tf_label := str.tostring(int(tf_sec / 3600)) + "h"
+        else if tf_sec >= 60 and tf_sec % 60 == 0
+            tf_label := str.tostring(int(tf_sec / 60)) + "m"
+    tf_label
+
 // ==========================================
 // --- E. BEGINNER-FACING DASHBOARD
 // ==========================================
@@ -512,7 +524,7 @@ if barstate.islast and show_dashboard
             next_txt := "Check this feed's volume; the filter pauses new setups."
         else
             status_txt := idle_result_txt
-            next_txt := "Waiting for a confirmed " + signal_tf + " gap and volume check."
+            next_txt := "Waiting for a confirmed " + f_timeframe_label(signal_tf) + " gap and volume check."
     else if state == 1
         status_txt := active_side == 1 ? "Long setup waiting" : "Short setup waiting"
         if entry_mode == "Passive Limit (Recommended)"
@@ -534,7 +546,7 @@ if barstate.islast and show_dashboard
     string stop_dist_txt = na(trade_risk_atr) ? "—" : str.tostring(trade_risk_atr, "#.##") + " × 1h ATR"
 
     table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=color.gray, text_color=color.white)
-    table.cell(tab, 1, 0, syminfo.ticker + " • chart " + timeframe.period + " / signal " + signal_tf, bgcolor=color.gray, text_color=color.white)
+    table.cell(tab, 1, 0, syminfo.ticker + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf), bgcolor=color.gray, text_color=color.white)
 
     table.cell(tab, 0, 1, "What is happening?", bgcolor=state_bg, text_color=color.white)
     table.cell(tab, 1, 1, status_txt, bgcolor=state_bg, text_color=color.white)
