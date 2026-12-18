@@ -242,3 +242,21 @@ Current presentation gaps confirmed from the code: IDLE does not say why there i
 - Humbled Trader, [I Built an AI Trading System With Claude + TradingView](https://www.youtube.com/watch?v=IqvnryFzZD4): emphasizes that AI is a coding/planning aid rather than a source of trading expertise or guaranteed profitability; useful as a caution on workflow and automation claims.
 - Michael Automates’ strategy-building lesson and AI Pathways’ Claude course are recorded in the prior research section. Their workflow ideas support explicit rules, staged coding, proof, hardening, and careful adaptation; creator performance claims are not independent evidence.
 - TradingView Pine documentation: [Strategies](https://www.tradingview.com/pine-script-docs/concepts/strategies/), [Repainting](https://www.tradingview.com/pine-script-docs/concepts/repainting/), [Alerts](https://www.tradingview.com/pine-script-docs/concepts/alerts/), [Alert FAQ](https://www.tradingview.com/pine-script-docs/faq/alerts/), and [Strategy FAQ](https://www.tradingview.com/pine-script-docs/faq/strategies/). Use these as implementation references for simulation, realtime behavior, alert snapshots, and sizing/execution caveats.
+
+
+## Beginner UX implementation pass — 2026-12-17
+
+### Changed on main
+- Replaced the dashboard's internal-only IDLE/PENDING/OPEN labels with plain-language status and next-condition text. It distinguishes an idle/no-setup state, missing volume under fail-closed settings, a waiting long/short setup, a model-detected fill, expiry, invalidation, same-bar fill/stop, stop, and main target outcomes.
+- Made chart and signal timeframes read as minutes/hours/days (for example 5m / 1h) instead of TradingView's raw period values.
+- Renamed dashboard fields, explained the FVG, relative-volume, ATR, R, TP1, and TP2 terms, and disclosed that calculations use standard OHLC even on Heikin Ashi charts.
+- Clarified the size and cash-risk display as estimates, shows an estimated loss at the stop before costs when the calculated size meets the configured minimum, and notes that an alert does not place an order.
+- Reworded the hard-coded C2a performance line as a prior research snapshot, not a forecast.
+- Added START_HERE.md with first-chart setup, state reading, glossary, risk-estimate checks, alert instructions, paper/replay guidance, and evidence limits.
+- Trading rules, C2a thresholds, entry/stop/target logic, and alert conditions were not changed. The formatted size string also appears in dynamic alert messages, so the message now calls the quantity an estimate.
+
+### Verification boundary and next work
+- Changes were committed to main in commits 541f7b5 (dashboard), ea2e96e / c471974 (dashboard wording and escaped line break), 2d4b545 (readable timeframe labels), and f7bbfaa (START_HERE.md).
+- No tests were run and the Pine script was not compiled or rendered in TradingView during this pass. Treat the UI as an implementation draft until the Pine Editor confirms it compiles and the table is visually checked at 5m on desktop and a smaller chart.
+- The dashboard is intentionally explanatory and currently has 16 rows; verify that the text does not crowd the chart. If it is too tall, keep the plain-language status, next condition, risk estimate, and alert caveat visible, then move definitions and research detail into collapsible inputs or the guide.
+- Next: verify compile/render and every state string in TradingView replay; add chart-timeframe and symbol/feed compatibility warnings; compare indicator event/price sequences with the Python reference on named feeds; verify broker-specific sizing and fresh alerts; paper-forward. Keep this separate from any C2a rule experiment and do not claim beginner readiness before those gates.
