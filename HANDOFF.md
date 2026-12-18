@@ -638,3 +638,10 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Updated the indicator dashboard to display both exact pre-fill cancellation prices in the pending “Next condition” message, preserve bars remaining for expiry, and label the separate planned stop “Stop if filled.” No setup, fill, invalidation, expiry, or exit logic changed.
 - Updated `START_HERE.md` to explain the open-first and entry-touch-priority convention and distinguish pre-fill cancellation from the post-fill stop.
 - This closes a source/document visibility gap only. Text fit, Pine compile, replay through cancellation/tie cases, and novice comprehension remain unverified.
+
+
+## Update 2026-12-17 (Pine input-help completeness pass)
+
+- A static scan found several indicator settings without explanations: minimum/maximum stop-distance clamping, pending-signal replacement, and display preferences. Added help to those and the remaining visual controls in both Pine scripts.
+- Static source scan now finds help text on all 29 `input.*` declarations in `qss_fvg.pine` and all 34 in `qss_fvg_strategy.pine`. The new explanations distinguish signal-affecting risk/overlap settings from drawing-only controls and clarify that hiding the Strategy Tester TP1 line does not disable its partial exit.
+- No defaults, signal rules, order logic, or results changed. Pine compilation and actual tooltip rendering/readability in TradingView remain unverified.
