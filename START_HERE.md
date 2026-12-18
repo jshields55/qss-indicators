@@ -6,6 +6,8 @@ QSS FVG C2a is a chart indicator that marks a researched 1-hour price-gap setup 
 
 The indicator can show a modeled fill when its price rules say an entry would have filled. That is a chart calculation, not proof that a broker accepted an order or that you could have received the same price. Alerts send messages; they do not place orders.
 
+Historical chart candles show only open, high, low, and close, so the true order of price touches inside a candle is unknown. In this indicator's model, if both the stop and main target are touched in the same chart candle, it counts the stop first. It also checks the stop on the modeled fill candle but does not count a target until a later chart candle. This is a stated OHLC modeling convention, not a claim about the actual intrabar path or broker execution.
+
 Use `qss_fvg.pine` for the chart indicator. `qss_fvg_strategy.pine` is a separate TradingView strategy script for Strategy Tester research. The two scripts have different jobs; do not read an indicator marker as a Strategy Tester trade or broker fill.
 
 ## If this is your first time looking at a chart
