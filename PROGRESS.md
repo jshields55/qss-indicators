@@ -673,3 +673,7 @@ The local READMEs and [HANDOFF.md](HANDOFF.md) contain the observations and limi
 With approval, the exact Zone Focus and C2a Guided Decision drafts appeared on temporary 5-minute FX:SPX500 regular candles with no visible compile errors. Zone Focus showed its band and source receipt, while repeated rejection words overlapped and distant bands occupied much of the vertical range. Existing drawings were present. C2a Guided showed a waiting 11:00 setup, a 14:00 latest source with no qualifying gap, and 1.27× latest versus 1.76× previous volume against 1.50×. The plan was illustrative. Temporary tabs were closed without saving and autosave was restored to on. No script was saved to the library or published. No alerts, orders, replay or new strategy runs were initiated.
 
 A separate local Zone Readable proposal adds a display-only nearby-band filter and symbol-first markers. Its proposed 6 ATR threshold is unvalidated. It has not been compiled or visually inspected. The intended decision logic remains unchanged, with event equivalence and performance unverified. HANDOFF contains the patch, exact hashes and notes. Only the handoff and progress documents are updated in the repository.
+
+## Public model comparison · 2026-12-18
+
+Reviewed three public indicator descriptions and sources on execution assumptions and backtest overfitting. The comparison identifies opposing zones, visit history and retirement as possible separate studies. No third-party code was incorporated or run, and no new backtest was run. HANDOFF includes the full review.
