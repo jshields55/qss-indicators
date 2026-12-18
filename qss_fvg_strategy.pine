@@ -79,9 +79,13 @@ f_htf_fvg(float _min_atr, int _atr_n, int _vol_n, float _rv_thr, bool _rv2, bool
     float _zt = _bull ? low : (_bear ? low[2] : na)
     float _zb = _bull ? high[2] : (_bear ? high : na)
     float _anc = _bull ? (low[1] - _sl_buf * _atr) : (_bear ? (high[1] + _sl_buf * _atr) : na)
-    [time, _bull, _bear, _zt, _zb, _anc, _atr, _rv_eff, _v_ok, close]
+    // Return only completed signal-timeframe values; paired with lookahead_on below.
+    [time[1], _bull[1], _bear[1], _zt[1], _zb[1], _anc[1], _atr[1], _rv_eff[1], _v_ok[1], close[1]]
 
-[htf_t, htf_bull, htf_bear, htf_zt, htf_zb, htf_anc, htf_atr, htf_rvol, htf_vol_ok, htf_close] = request.security(std_sym, signal_tf, f_htf_fvg(fvg_min_atr, atr_len, vol_len, rvol_thresh, rvol_lookback2, use_rvol, fail_closed_vol, sl_buffer_atr))
+[htf_t, htf_bull, htf_bear, htf_zt, htf_zb, htf_anc, htf_atr, htf_rvol, htf_vol_ok, htf_close] = request.security(std_sym, signal_tf, f_htf_fvg(fvg_min_atr, atr_len, vol_len, rvol_thresh, rvol_lookback2, use_rvol, fail_closed_vol, sl_buffer_atr), lookahead=barmerge.lookahead_on)
+
+if timeframe.in_seconds(timeframe.period) >= timeframe.in_seconds(signal_tf)
+    runtime.error("Chart timeframe must be lower than the signal timeframe. Default: 5m chart with 1h signal.")
 
 bool is_new_htf = ta.change(htf_t) != 0
 bool raw_sig_bull = barstate.isconfirmed and is_new_htf and htf_bull
