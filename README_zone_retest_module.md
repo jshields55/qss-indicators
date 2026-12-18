@@ -205,3 +205,14 @@ This recommendation favors a chart level that stays where it was drawn and an ev
 ## Lab-to-Strategy sizing boundary (2026-12-18)
 
 The Python zone lab reports outcomes in R and deducts modeled round-trip cost as a point-cost-to-stop-distance ratio. It does not model TradingView's default one-unit order quantity, the $10,000 strategy account, broker contract value/point value, quantity increments, or capital/margin rejection. Therefore, an R result from the Python lab does not establish that the current Strategy Tester would accept the same order or have the same return in account currency. Before claiming Pine/Python trade parity, compare whether every order is eligible and what quantity is simulated under one named symbol/feed and account configuration. Resolve risk sizing, min size/step, costs, and capital constraints together; keep per-trade R as a separate normalized analysis.
+
+
+## Zone lab outcome-parity caveats (2026-12-18)
+
+The Pine signal state-machine port and the Python trade outcome model are not yet a complete Strategy Tester replica:
+
+- **Same-bar exits:** `zone_retest_lab.py` calls the shared `_resolve_trade`, which checks the active stop before any target whenever both price ranges are touched on the same bar. TradingView's standard broker emulator instead infers whether the path was open→high→low→close or open→low→high→close based on the open's distance from each extreme. When the same bar reaches both stop and target, exit ordering may differ. These code-defined R results are a conservative stop-first approximation, not Strategy Tester parity. See [TradingView broker emulator rules](https://www.tradingview.com/pine-script-docs/concepts/strategies/#broker-emulator).
+- **Minimum stop distance:** Pine submits orders only if stop distance is greater than `syminfo.mintick`; the Python variant presently requires only a positive distance. Without the exact chart symbol/feed minimum tick, the lab can include a sub-tick stop that Pine would skip.
+- **Order acceptance and P&L units:** The Python lab is R-normalized and does not model the Strategy Tester's fixed one-unit order, account balance, contract/point value, quantity increments, or capital/margin rejection (see the sizing caveat above).
+
+The lab's "Pine draft" group should therefore be read as a signal-port comparison with a conservative R outcome model and explicit cost sensitivities. Before using it as an exact-draft performance result, resolve these cases with symbol-specific metadata and event-level comparison against a compiled/replayed TradingView Strategy Tester. No backtest or Pine replay was run for this static audit.
