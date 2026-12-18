@@ -389,3 +389,11 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - The video's reported 14-trade single-stock result and later 30-day/32-stock example are provisional demonstrations. The presenter flags the first as limited and based on 100% equity per trade, and says broader testing was still in progress. The transcript does not provide a fully reproducible cost/slippage specification.
 - Product implications: expose condition-level reasons; attach dataset, feed, dates, sample size, sizing and cost assumptions to every result; emphasize expectancy/drawdown/losing streaks beside win rate; distinguish detection, simulated fill, and broker execution.
 - Current critical gate remains unchanged: Pine compile, TradingView replay, and bar-by-bar event/price parity with Python on matching data, followed by frozen holdout and novice comprehension review. No Pine edits or tests were made in this research update.
+
+
+
+## Repeated-search / selection-bias note — 2026-12-17
+- The project records many hundreds of variants across repeated strategy labs on 2024–2025 TRAIN. Some feature audits use Benjamini–Hochberg false-discovery control; an experiment-wide correction across all later variant searches is not documented in the handoff.
+- Added a caveat and safeguard recommendations to `TRADINGVIEW_AI_RESEARCH.md`, with TradingView's strategy documentation and Bailey et al.'s *The Probability of Backtest Overfitting* as references.
+- The existing frozen Phase 5 holdout is evidence only for its preregistered candidate set. Keep 2026 sealed for the later Phase 6–7 candidates until one exact candidate and its evaluation criteria are frozen. A top TRAIN cell is exploratory evidence, not proof.
+- No strategy rules, results, or source code changed in this note.
