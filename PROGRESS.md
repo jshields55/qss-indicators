@@ -481,3 +481,10 @@
 - Updated `START_HERE.md`, the research report, and handoff. Setup rules, entry/exit behavior, size formulas, and performance results did not change.
 - This helps a beginner see why the latest evaluation may not form a setup. It does not explain every past rejected candidate. No Pine compile, chart render/replay, or novice comprehension session was run; table text fit still needs review.
 - Next: compile/render and replay on 5m chart / 1h signal, inspect every dashboard state and each diagnostic against the script conditions, then conduct a novice walkthrough before changing any signal logic.
+
+
+## Update 2026-12-17 (Document indicator same-bar OHLC convention)
+
+- Updated the first-use guide to explain the indicator's same-bar tie-break: stop wins if the stop and main target are both touched on one chart bar; a target is not credited on the fill bar. Historical candles do not reveal the intrabar path.
+- Clarified that this assumption applies to the indicator model only, not the separate Strategy Tester or broker fills. Added the distinction to the research report and handoff.
+- Documentation-only change. No Pine compile/replay or strategy parity review was run.
