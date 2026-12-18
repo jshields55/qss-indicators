@@ -129,3 +129,8 @@ The research report now contrasts retail AI-indicator mechanics with academic ti
 ## Beginner-quality roadmap (2026-12-18)
 
 See [QUALITY_GAP_MATRIX.md](QUALITY_GAP_MATRIX.md) for the prioritized mapping from existing evidence to missing quality gates. The central gap is verified behavioral consistency: the C2a indicator, Strategy Tester, and Python evidence still do not share a replay-confirmed event/fill/risk definition. The next step is to resolve `EXECUTION_CONTRACT_DRAFT.md`, then compile/replay the scripts and reconcile trades before expanding signal scope. Beginner onboarding exists in `START_HERE.md` and `QSS_REFERENCE.md`, but has not been observed with a novice. The broad AI/model review produced no independently verified model to add; keep the zone-retest scaffold separate, and do not call the deterministic C2a system AI-powered or profitable.
+
+
+## Execution-contract next step clarified (2026-12-18)
+
+The existing `EXECUTION_CONTRACT_DRAFT.md` already has a recommended first parity contract; review that recommendation rather than restarting the design discussion. It proposes matching the documented standard-OHLC TradingView emulator for the initial comparison, using planned bracket levels while disclosing planned versus realized risk, separating a one-tick limit-fill sensitivity, and excluding reclaim mode. Current TradingView docs support the core emulator assumptions, but the exact-distance OHLC path tie is not specified in the cited docs. These are documented simulation conventions, not proof of QSS behavior or live execution. Next: compile and replay the listed cases, then compare event records across Pine and Python. No such validation was done in this documentation update. See [QUALITY_GAP_MATRIX.md](QUALITY_GAP_MATRIX.md).
