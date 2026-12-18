@@ -465,3 +465,11 @@
 - Checked TradingView's official docs: syminfo.currency can be NONE for datasets that do not represent currency amounts; request.currency_rate with ignore_invalid_currency=true returns na when no conversion is available.
 - Confirmed by source inspection that the indicator fails closed on an unavailable rate and the Strategy Tester requires a positive converted loss per unit. Added this limitation to the research report and handoff.
 - This does not verify Pine compilation or runtime behavior. No tests or replay were run.
+
+
+## Update 2026-12-17 (Confirmed HTF zone source and novice roadmap)
+
+- Corrected `zone_retest_module.pine` to use prior completed source-timeframe pivot/ATR values with TradingView's documented offset + `lookahead_on` pattern; added a runtime guard requiring the source timeframe to exceed the chart timeframe.
+- Updated the zone README, full research report, and handoff. Next product work is a state-by-state beginner UX spec, after compile/replay and execution-parity checks. Include plain-language setup status, missing condition, invalidation/expiry, hypothetical entry/risk/target, and alert versus broker action.
+- TubeAlfred could not run the broader tutorial search because the account returned zero credits. Official TradingView docs were used for the HTF source audit; prior broader video/model findings remain documented.
+- No tests, Pine compile, replay, backtest, or comprehension review were run. The source change needs TradingView validation and may shift signal timing.
