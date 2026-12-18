@@ -1099,7 +1099,9 @@ Sources: [Algovibes indicator-study listing and data/method description](https:/
 
 This section documents the earlier moving-band implementation and the Pine/Python comparison it prompted. The Python port was corrected to compare the previous close with the current edge, matching Pine's series expression. A follow-up source revision changed the lifecycle: each confirmed pivot now retains the ATR measured on its pivot bar, and the bar that installs a new pivot cannot itself arm a break-and-retest. Thus the old concern about a changing ATR boundary is resolved in source for the current draft; a replacement pivot can still move the center/edge at its confirmation boundary by design.
 
-The current source has not been compiled/replayed in TradingView or matched event by event against Python. Earlier result metrics predate the frozen-band revision and do not test this current rule. The next gate is event/series parity, not a performance interpretation.\n\n## Zone module beginner-readiness audit (2026-12-18)
+The current source has not been compiled/replayed in TradingView or matched event by event against Python. Earlier result metrics predate the frozen-band revision and do not test this current rule. The next gate is event/series parity, not a performance interpretation.
+
+## Zone module beginner-readiness audit (2026-12-18)
 
 The current `zone_retest_module.pine` is a strategy scaffold rather than a beginner-ready indicator workflow. Static inspection: it does not calculate risk-based quantity; because no `qty` is supplied and no `default_qty_*` values are declared, TradingView's documented defaults make each entry one fixed unit/share/lot/contract. Commission is 0% in the declaration, and unspecified slippage defaults to zero ticks. The omitted margin setting currently defaults to 100% (1:1). The code has no plain-language state table/cancel-price guidance and no 5m chart guard; it only enforces that the zone timeframe exceeds the chart timeframe.
 
