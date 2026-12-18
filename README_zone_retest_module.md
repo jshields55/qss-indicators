@@ -89,9 +89,9 @@ The setup is cleared if:
 - more than the configured number of chart bars pass; or
 - price closes beyond the far side of the saved zone, invalidating the role-reversal idea.
 
-While a setup is armed, the script checks for a later bar whose range overlaps the saved band and whose close is beyond the expected edge with matching candle direction. That produces a retest signal. The order of events is therefore intended to be: break close, later retest overlap, then confirmation close.
+While a setup is armed, only a bar after the break bar can qualify. That later bar must overlap the saved band and close beyond the expected edge with matching candle direction. The order is therefore: break close, at least one later bar, then retest overlap and confirmation close. The breakout bar is excluded even if its wick crosses back into the zone. The Python port uses the same later-bar guard.
 
-This is a small state machine, but it still omits several practical decisions: whether a wick through a zone counts as a break, whether multiple closes are required, whether a retest can occur on the same bar as the break, whether a zone remains valid after multiple retests, and how to handle a new break while another setup is armed.
+This is a small state machine, but it still omits several practical decisions: whether a wick through a zone counts as a break, whether multiple closes are required, whether a zone remains valid after multiple retests, and how to handle a new break while another setup is armed.
 
 ### 5. Entry and risk placeholders
 
@@ -107,6 +107,7 @@ The four zone-boundary plots show the current active pivot-derived support and r
 
 - `ZR+` / `ZR-`: bullish or bearish zone rejection;
 - `RT+` / `RT-`: bullish or bearish break-and-retest.
+- Cyan/orange thicker bands: the frozen pending zone being watched after a break; the matching `WAIT RT+` / `WAIT RT-` badge appears on the latest bar while the retest is pending.
 
 These drawings are intended to make the rule path reviewable on a chart, not to imply that the levels are objectively correct or historically available before confirmation.
 
@@ -161,4 +162,13 @@ This draft is a starting artifact to review together with the user’s own judgm
 
 ### Pending retest visualization still needed
 
-At a break, the strategy saves the old zone's top and bottom as the role-reversal band. The current zone plots show only the latest support/resistance bands, whose ATR width can change and whose center can later be replaced by another confirmed pivot. The saved retest band is not separately drawn, and there is no explicit “waiting for retest” marker or countdown. A beginner may therefore see a current zone that differs from the exact frozen band the state machine is watching. Before novice use, draw the pending band's frozen boundaries and label the state, age/expiry, and invalidation level; clear those visuals when the setup expires, invalidates, or triggers. This is a visual/specification gap, not a recommendation to change the underlying signal rule before it is agreed.
+At a break, the strategy saves the old zone's top and bottom as the role-reversal band. The current zone plots show the latest support/resistance bands, while separate cyan/orange plots now show the frozen band watched by a pending retest. A WAIT RT+ or WAIT RT- badge appears on the latest bar while that state is active. Expiry age and invalidation level are still not displayed. These visuals are review aids and do not change the underlying trigger/expiry rules.
+
+
+## Same-bar retest correction and pending-band display (2026-12-18)
+
+Static review found that the original state machine armed a retest on the breakout bar and immediately evaluated the retest condition on that same bar. A normal breakout candle can overlap the zone and close beyond it, so one candle could count as both break and retest, contrary to the documented break-then-later-retest sequence. The Pine script and Python port now both require the retest bar index to be strictly greater than the saved breakout bar index.
+
+The chart now plots the four frozen boundaries the pending state actually tests and shows a WAIT RT+ or WAIT RT- badge on the latest bar while waiting. Current active zones remain separate; their ATR width can move as volatility changes. These are draft review aids. They do not add confirmation rules or change the expiry/invalidation thresholds.
+
+This changes which bars qualify and invalidates direct comparison with the previous zone_retest_lab results. Treat those previous draft metrics as historical records of the old implementation only. Re-run the exact-draft and upgraded variants after the rule is frozen before drawing any performance conclusion. No compile, replay, or backtest was run for this edit.
