@@ -509,3 +509,11 @@
 - Changed both dashboard headers from ticker-only to `syminfo.tickerid` so the exchange/feed prefix is visible. Updated the indicator's named and dynamic alert messages to include exchange plus ticker; TradingView documents the `{{exchange}}:{{ticker}}` placeholders.
 - Updated START_HERE, handoff, and research report. Identity helps users distinguish data feeds but does not validate a feed or symbol for QSS.
 - Display/message-only changes; no compile, render, or alert-delivery check was run. Exact feed compatibility remains open.
+
+
+## Update 2026-12-17 (Evidence class made explicit in chart panels)
+
+- Broader review distinguished historical backtests, platform-verified account records, independent audits, and customer outcomes. Seller-owned verified account results can still exclude customer software and trading costs and do not prove transferability.
+- Replaced the indicator's bare win-rate number with “Historical simulation only; Pine/Python parity and live results unverified.” Strategy Tester dashboard now labels “Simulated trades” and “Simulated Net P&L.” Detailed historical results remain in the guide/research docs with scope caveats.
+- Updated START_HERE, handoff, and TRADINGVIEW_AI_RESEARCH.md with the evidence ladder and source limitations. No strategy rules or metrics changed.
+- No Pine compile/render, Strategy Tester run, alert check, or live/paper record was generated. Current dashboard text and runtime remain unverified.
