@@ -120,3 +120,10 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Compared current Pine indicator, Strategy Tester, and Python helper source. Confirmed differences in same-bar pending cancellation/fills, planned-price versus actual-fill bracket risk, and same-bar stop/target handling.
 - Corrected `EXECUTION_CONTRACT_DRAFT.md`: first-event OHLC semantics and the planned-level bracket choice are no longer described as if current code already supports or approves them. Three design paths are recorded for the pending invalidation ambiguity.
 - This was a static review only. No compile, TradingView replay, parity export, or backtest was run. The contract is not freezeable until semantics are selected, implemented across systems, and verified. Any rule change requires fresh research while preserving the previously inspected holdout boundary.
+
+
+## Update 2026-12-18 (TradingView workspace state)
+
+- Read-only inspection found TradingView open on the `QSS` layout with `CRYPTO:BTCUSD`, 1-hour Heikin Ashi, and `QSS Refined` visible; the Pine Editor showed a C2a Strategy script title that differs from the current repository title `QSS FVG C2a Strategy Tester [Simulation Only]`.
+- This confirms the visible workspace is not yet the intended 5-minute standard-OHLC validation configuration and the editor may have an older copy. No repo script was pasted, saved, published, or compiled in TradingView.
+- Next validation setup must identify the exact current source revision in a separate test copy, use standard OHLC on 5m, and record feed/settings before compile/replay. The current code-level parity questions remain in `EXECUTION_CONTRACT_DRAFT.md`.
