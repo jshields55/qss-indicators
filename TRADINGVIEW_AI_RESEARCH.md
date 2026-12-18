@@ -823,3 +823,68 @@ A line-level comparison of the current indicator and Strategy Tester found addit
 - Therefore the optional branches can differ on which setups qualify, whether an aged setup remains pending, the entry price, and the stop/target/R basis. Similar names and default inputs do not imply parity.
 
 **QSS consequence:** Keep reclaim mode out of shared indicator/Strategy Tester/Python performance comparisons and out of beginner-facing recommendations until one common state machine is chosen, implemented across each version, and replayed. Either unify (a) whether the band applies to the touch-bar close or next-bar open, (b) expiry after reclaim arming, and (c) bracket/quantity basis, or label the branches as separate experiments. Current source anchors: [indicator reclaim block](https://github.com/jshields55/qss-indicators/blob/main/qss_fvg.pine#L234-L260), [indicator pending expiry](https://github.com/jshields55/qss-indicators/blob/main/qss_fvg.pine#L335-L351), [Strategy Tester reclaim/expiry block](https://github.com/jshields55/qss-indicators/blob/main/qss_fvg_strategy.pine#L270-L352). The details are also in [EXECUTION_CONTRACT_DRAFT.md](EXECUTION_CONTRACT_DRAFT.md).
+
+## Full tutorial transcript review: workflow lessons and evidence limits (2026-12-18)
+
+### What was reviewed
+
+TubeAlfred was unavailable for this pass: both requested video queries returned an insufficient-credits response (0 credits available). I instead opened the public YouTube pages and reviewed their English auto-generated transcript exports directly. Captions can contain transcription errors, so the timestamped videos remain the primary references:
+
+- [AI Pathways — How To Actually Build an AI Trading Bot With Claude (3 Hour Course)](https://www.youtube.com/watch?v=gJLKVsIqiTE), published 2026-11-07; the video is approximately 3 hours 8 minutes. Relevant chapters in the creator's description: Architecture (5:36), Logic (34:24), Proof & Backtesting (1:10:53), AI Layer (1:49:21), Harness (1:56:46), Risk & Safety (2:07:46), Adapt (2:25:14), and review/bonus material (2:34:30 onward).
+- [Michael Automates — All Steps to Creating a GREAT Trading Strategy with AI (TradingView + PineScript + ChatGPT o3)](https://www.youtube.com/watch?v=PIc8yzBm4yo), published 2025-07-02; approximately 29 minutes.
+
+This is a review of the teaching content and workflow, not an audit of either creator's code, data, broker fills, or performance. Both videos include community, product, or service promotions. Treat their performance numbers as creator-reported examples, not independent evidence that the systems are profitable.
+
+### AI Pathways: the transferable system workflow
+
+The course organizes development as **ALPHA**: Architecture, Logic, Proof, Harness, Adapt. Its strongest transferable lesson is that a trading bot is a system around a strategy, not just a signal generator. The course explicitly separates market data, exact rules, test harness, risk checks, execution, logs/alerts, and ongoing review.
+
+Useful practice to carry into QSS:
+
+1. **Architecture:** keep settings, rules, data assumptions, code, test records, logs, and change history explicit. Ask for reproducible outputs that can be compared with stated expectations. Never treat a prompt or generated Pine code as proof that a rule is correct.
+2. **Logic:** define the instrument, timeframe, data source, setup, filters, entry timing, exit, invalidation/stop, and size before coding. In the course's vocabulary these are the parts of a rule, not details for the AI to invent. For QSS, each chart event should say what condition occurred, what price/time is used, what cancels the setup, and what a plotted risk level means.
+3. **Proof:** check the test mechanism itself with known-answer examples, include fees/slippage from the start, use feasible execution timing, set minimum sample and robustness checks, record all tried variants, and preserve a genuinely unseen evaluation period. A holdout ceases to be unseen once results influence changes. Use walk-forward or new forward data after that point.
+4. **Harness:** compare the intended event and fill with what the platform or broker actually records; detect stale/missing data and duplicate actions; log why an event was accepted, rejected, expired, or changed. The tutorial uses the backtest-to-paper comparison as an operational check, not as a substitute for a good strategy.
+5. **Adapt:** define review and kill criteria before observing outcomes, keep rule changes in a proposal/test path, and preserve a change log. Separate code maintenance from a discretionary change to the trading hypothesis.
+
+The course's **alert → approve → automate** ladder is especially relevant to a future beginner product: a clear signal and explanation should come before any execution automation. QSS is currently a TradingView indicator/Strategy Tester project, not a broker bot; the course's account plumbing, API operations, and automated-order controls are future scope, not features to imply today.
+
+### AI Pathways: limits in the demonstration
+
+The creator reports strong historical returns for a long-term ETF/core-plus-sleeves portfolio, but the reviewed video is not independent verification. Its advertised “locked test” framing is not enough on its own: the course also explores many candidate strategies, filters, and refinements, and later discusses results on test periods. Any period repeatedly inspected to select ideas is research data, even if it was initially named a holdout. A later untouched period or prospective forward sample is needed for a clean final check.
+
+The course describes testing more than a thousand filter combinations and a large candidate funnel. This is useful as an example of logging search breadth, but selection across many trials creates multiple-testing and selection-bias risk. Neighboring parameter checks and a cost stress test help; they do not erase a search process that reused the evaluation data. Creator-reported P&L, drawdown, thresholds, and sample counts are not imported into QSS as target metrics.
+
+The AI/news layer is presented as an optional qualitative overlay on a slow-moving core. The creator acknowledges model variation and that the AI decisions are not cleanly backtestable. For QSS, keep the signal engine deterministic and explainable. An AI assistant can help describe or review a setup, but should not silently change a signal, fabricate a historical decision, or be presented as a proven trading edge.
+
+One security lesson needs stricter handling than the tutorial's prompt-based setup: an instruction telling an AI agent not to read a secrets file is not a technical access boundary when that agent can access the folder. If QSS ever adds broker connections, secrets need actual isolation, least-privilege keys, and withdrawals disabled where supported. No credentials or automated brokerage behavior are part of the present QSS work.
+
+### Michael Automates: useful interaction design, weak evidence if copied literally
+
+The tutorial starts by marking desired entries/exits on a chart, then selects a baseline indicator, spells out entry/exit logic, converts source to a strategy with AI, and inspects individual trades. That “show the intended behavior first, then compare” pattern is valuable for QSS because it makes disagreements visible to a learner and reviewer.
+
+The transcript also demonstrates why visual inspection must be paired with predeclared rules. The creator manually examines large losing trades and iterates on filters and exit conditions. That is a legitimate hypothesis-generation activity, but changing rules after studying individual losers is a classic path to fitting historical noise. Every such change should be recorded as a new hypothesis and evaluated on fresh data; the same sample used to invent the filter cannot independently validate it.
+
+The creator applies unchanged settings to several crypto symbols and describes this as a simple overfitting check. Cross-market testing is useful, but a profitable result on a few related crypto assets does not establish generality: assets share market regimes, and the demonstration reports very large drawdowns on some symbols. The transcript says the strategy is not repainting, but defers the actual check to the viewer and a separate video. The backtest screenshots and reported returns are therefore not independent validation of repaint safety or execution quality.
+
+### What this means for QSS's novice-facing quality bar
+
+The videos reinforce process quality more than signal novelty. They do not reveal a validated indicator model that should simply be added. For a person new to charts, the missing product work is to make every state understandable and every claim auditable:
+
+- A **setup lifecycle** in plain language: what created the zone/setup, what “waiting” means, what counts as a confirmed break or retest, when it expires, and what cancels it.
+- **Separate event, order, and fill concepts.** A plotted trigger is not a guaranteed fill. Show the trigger bar/time and modeled fill convention; disclose spread/slippage, same-bar ambiguity, gaps, and any dependence on Heikin Ashi versus standard OHLC.
+- **Risk that is tied to the actual entry basis.** Label planned versus realized entry, stop, target, and R. Do not imply a stop caps losses through gaps or fast markets. Keep account-level exposure distinct from per-signal risk.
+- **Reasons and non-signals.** Explain in plain text why a setup is active, rejected, expired, or filtered, and provide a calm “no setup / wait” state. Novices need to distinguish no signal from a broken chart or missing data.
+- **A truthful evidence panel and onboarding.** State symbol/feed/timeframe, sample dates/trade count, costs, fill assumptions, mode, and validation status. Walk a first-time user through the chart without implying profitability or personalized advice.
+- **Parity before breadth.** The existing QSS reclaim-mode source audit already found behavior differences between the indicator and Strategy Tester. A polished explanation cannot compensate for inconsistent semantics. First settle the execution contract, then compile/replay known cases and reconcile indicator, Strategy Tester, and Python event records before extending the model.
+- **Formative novice observation.** Use the existing NOVICE_VALIDATION_PLAN.md only after the chart/script state is stable. Record where beginners misunderstand a trigger, fill, risk unit, waiting state, or historical result; revise the interface around observed errors.
+
+### Recommended order from this review
+
+1. Review and settle the existing EXECUTION_CONTRACT_DRAFT.md, with explicit event, fill, bracket, expiry, and invalidation definitions.
+2. Implement only the agreed parity corrections; validate by compilation and the named replay cases when that work is authorized. Compare Pine indicator, Strategy Tester, and Python event logs on identical data.
+3. Then refine onboarding, state labels, risk explanations, and the no-signal experience around that stable behavior.
+4. Run the planned formative novice sessions; fix critical misunderstandings before adding further filters or combining zone retest with C2a.
+5. Treat each additional rule as a pre-registered hypothesis with logged trials, realistic costs, robust nearby settings, untouched evaluation data, and later forward observation.
+
+No Pine code or trading rules were changed from this transcript review. No compilation, replay, backtest, broker test, or novice study was run. Current public TradingView documentation also warns that strategy settings and intrabar assumptions affect historical/live behavior; see [Strategies FAQ](https://www.tradingview.com/pine-script-docs/faq/strategies), [strategy execution concepts](https://www.tradingview.com/pine-script-docs/concepts/strategies/), and [repainting concepts](https://www.tradingview.com/pine-script-docs/concepts/repainting/).
