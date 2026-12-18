@@ -502,3 +502,10 @@
 - Added explanations to previously undocumented stop-distance clamp, overlapping-pending-signal, and display controls in both Pine scripts.
 - Static scan: 29/29 indicator inputs and 34/34 Strategy Tester inputs now include tooltips. Signal settings explain effects; cosmetic settings identify themselves as display-only.
 - No rule/default/metric changes. No Pine compile or TradingView tooltip-panel review was run; rendered help still needs UI review.
+
+
+## Update 2026-12-17 (Exchange-prefixed feed identity)
+
+- Changed both dashboard headers from ticker-only to `syminfo.tickerid` so the exchange/feed prefix is visible. Updated the indicator's named and dynamic alert messages to include exchange plus ticker; TradingView documents the `{{exchange}}:{{ticker}}` placeholders.
+- Updated START_HERE, handoff, and research report. Identity helps users distinguish data feeds but does not validate a feed or symbol for QSS.
+- Display/message-only changes; no compile, render, or alert-delivery check was run. Exact feed compatibility remains open.
