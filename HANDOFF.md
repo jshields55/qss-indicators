@@ -6673,3 +6673,482 @@ render();
 </body>
 </html>
 ```
+
+## QSS multi-timeframe zone guide draft · 2026-12-18
+
+Created a separate local Pine v6 indicator draft based on the Jooviers review. It uses confirmed daily, 4-hour and 1-hour pivot zones, offers wick-to-body and pivot-ATR boundary definitions, and explains closed-bar rejection, break, retest, expiry and cancellation. Overlaps prioritize the higher source interval. Frozen waits survive replacement of their source pivot. It is a study with preview levels and optional alert conditions, and contains no order commands.
+
+The new draft is uncompiled, unrendered and unevaluated. Its wick-to-body rule uses one pivot candle, and does not reproduce discretionary multi-candle selection, Heikin Ashi confirmation or footprint entries. The original repository strategy remains unchanged. Save the portable sources below as separate local files if needed.
+
+### README_qss_zone_multitimeframe_guide.md
+
+```text
+# QSS Zone Retest Guide — local research draft
+
+## Purpose and status
+
+The companion [Pine draft](qss_zone_multitimeframe_guide_draft.pine) turns the zone-retest foundation into a guided chart study. It displays confirmed source zones, separates rejection from break-and-retest, and explains the last closed five-minute bar. It contains no order commands and does not track positions.
+
+The draft is inspired by the [Jooviers Gems zone tutorial](https://www.youtube.com/watch?v=giarA_jcHDY) and the [five-video review](README_jooviers_gems_five_video_review.md). It is an approximation of selected ideas. The original [zone module](https://github.com/jshields55/qss-indicators/blob/main/zone_retest_module.pine) remains unchanged. This draft has not been compiled or rendered in TradingView, compared with Python, or evaluated by beginners. It has no measured performance.
+
+## What a first-time reader sees
+
+1. Use a standard-price 5-minute chart and select regular candlesticks in TradingView. The draft pauses candidates on nonstandard-price charts or other intervals. TradingView's standard-chart flag can also be true for other standard-price display styles.
+2. Look for the colored bands. A D label means daily, 4h means four hours, and 1h means one hour. R means a resistance pivot and S means a support pivot. The colors identify the source interval. They do not indicate a probability of success.
+3. Read **Last closed bar** and **What happened**. A candidate is an observation at a completed chart candle, not an order, fill or recommendation.
+   ZR+ and ZR− mark long and short rejection candidates. RT+ and RT− mark long and short break-retest candidates.
+4. Read **What to watch** and **Band**. A break starts a wait for a later touch and close on the breakout side. The yellow band is the highest-priority frozen wait. It can remain after the latest source pivot changes.
+5. Read **Preview only** if a candidate occurred on that closed bar. The preview identifies the candidate's source band and uses the chart close, a recent swing stop with ATR padding, and a fixed target multiple. One R is a price distance. It does not guarantee a fill or maximum loss.
+6. Switch from **Guided** to **Detail** for the watched band's pivot and confirmation times, all active waits, and the latest ended-wait receipt. Times use the symbol's exchange time zone. A receipt can describe an older wait.
+
+The panel reports the last confirmed chart bar. It does not decide from the still-forming candle. Source intervals and chart intervals are different. A daily pivot can take three completed daily bars on its right to become known with the default settings.
+
+## How source zones are formed
+
+The default pivot requires three source bars to the left and three to the right. The source time is the opening time of the pivot candle. The confirmation time is the close of the source candle that completes the right-side requirement. The request offsets source results by one source bar and uses TradingView's higher-timeframe lookahead pattern. The zone becomes available on a subsequent chart bar when the completed source value is delivered. A session gap can delay delivery.
+
+The draft offers two distinct boundary definitions.
+
+- **Wick to body** uses the pivot candle's high and upper body edge for resistance. For support it uses the pivot candle's low and lower body edge. This single-candle rule approximates the tutorial's manual drawing. It does not identify a multi-candle cluster or judge the strength of a departure.
+- **Pivot ± ATR** places a band around the pivot price using the source ATR from the pivot candle. The default half-width is 0.20 ATR. This matches the original module's band shape. The rest of this draft's multi-timeframe and selection rules differ from the original module.
+
+The latest confirmed high and low are retained for each of the three source intervals. A band narrower than one minimum price tick is ineligible. In wick-to-body mode a candle with no wick on that side can therefore be ineligible. The draft does not silently widen it.
+
+If bands overlap, the display and new-candidate rules prioritize daily, then 4-hour, then 1-hour. Within an interval, resistance precedes support when they overlap. The lower-priority band is suppressed in full. This is a display and selection convention, and has no proven relationship to future reactions. Existing frozen waits continue even if their original band is replaced or suppressed. Detail view lists all active waits.
+
+The script uses a standard ticker for source requests. Verify the chart symbol, feed and session settings when interpreting the study. Source and chart sessions can differ. No additional volume, footprint, cross-market or Heikin Ashi confirmation is calculated.
+
+## Rejection and break-retest rules
+
+For a resistance band from 101.2 to 104.0, a rejection candidate needs a chart bar that overlaps the band, closes below 101.2, and closes below its open. The support version reverses these comparisons. A touch alone is insufficient.
+
+A long break starts when the close crosses above the resistance band's upper edge from at or below it. A short break crosses below the support band's lower edge from at or above it. The first chart bar receiving a new pivot is excluded from new events. This avoids treating a change of band as a price break.
+
+The break freezes the band and starts a separate wait. A later long retest must overlap the frozen band, close above its upper edge and close above its open. A short retest must overlap and close below the lower edge and below its open. The break bar cannot also be the retest.
+
+A long wait cancels on a close strictly below the frozen lower edge. A short wait cancels on a close strictly above the upper edge. At the default limit, age 20 chart bars can still qualify. At age 21 the wait expires before a retest is considered. A waiting lane does not start a second break or rejection until its existing wait ends. Other source lanes can have independent waits.
+
+Each lane is one source interval and one pivot side. If multiple events occur, candidates take display priority over breaks, then ended waits. Within an event class, higher source intervals take priority. The panel reports an event count when it selects among several. Opposite-direction candidates on the same bar produce a conflict with no selected candidate or alert. The study does not maintain a position or impose a one-trade-per-day rule.
+
+When several same-direction candidates occur together, the marker and preview describe the selected candidate. The alert conditions indicate the direction of at least one candidate.
+
+## A worked example
+
+Assume a confirmed resistance pivot has a high of 104.0 and an upper body edge of 101.2. The illustrative wick-to-body band is 101.2–104.0. With a source ATR of 4 and a half-width of 0.20, the ATR band is 103.2–104.8. The same pivot produces different boundaries.
+
+Suppose a later five-minute candle closes at 102.5, then the next candle closes at 105.3. If the band was already available and no other rule blocks it, either boundary definition can start a long wait. A subsequent candle with an open of 104.9, high of 105.8, low of 103.7 and close of 105.2 overlaps both bands and closes above its open. It can qualify as a retest under either definition.
+
+A later close below the frozen lower edge cancels a long wait. If price never returns and the age exceeds the limit, the wait expires. The boundaries can produce different outcomes on other candles. All numbers are fictional and do not establish a profitable rule.
+
+## What to review before considering release
+
+1. Check the code in a separately authorized TradingView session and inspect the intended 5-minute display. Record the exact source revision, feed, session, settings and chart type. This draft has not been uploaded or compiled.
+2. Compare the source pivot time, confirmation time, band edges and each event with the same standard-price data. Include zero-width wicks, overlaps, a new pivot, a frozen older wait, an expired wait, a cancellation and simultaneous opposing candidates.
+3. Ask a first-time reader to explain a missing zone, a touch without confirmation, a break, a later retest, an old ended wait and the difference between a preview and a broker fill. Record errors and help needed. No user study has been conducted.
+4. If research testing is later authorized, compare the frozen original band rule and the wick-to-body variant using matched data and cost assumptions. Track skipped cases, multiple searches, untouched periods and drawdown. This draft has no strategy results.
+
+TradingView explains [confirmed higher-timeframe requests](https://www.tradingview.com/pine-script-docs/concepts/other-timeframes-and-data/). The offset pattern addresses developing source bars. It does not validate the complete draft or its trading results.
+
+## Alerts and limits
+
+The script defines optional long and short candidate alert conditions. An alert must be created separately in TradingView. Hiding candidate markers does not disable those conditions. No alert was created. The script does not submit orders, simulate fills or provide footprint data.
+
+The chart can contain fewer bands than the source history because only the latest pivot per side is kept and overlapping lower-priority bands are suppressed. Labels can overlap on a compressed chart. The original tutorial's discretionary level selection, Heikin Ashi confirmation and intrabar footprint decisions are outside this draft. The existing C2a FVG model remains separate.
+```
+
+### qss_zone_multitimeframe_guide_draft.pine
+
+```pine
+//@version=6
+indicator("QSS Zone Retest Guide [Research Draft]", shorttitle="QSS Zone Guide", overlay=true, max_labels_count=12)
+
+// Local research draft. No orders, position tracking, or performance claims.
+// Standard-price zones from completed higher-timeframe candles only.
+
+string boundary = input.string("Wick to body", "Zone boundaries", options=["Wick to body", "Pivot ± ATR"], tooltip="Wick to body is a proposed single-pivot approximation. Pivot ± ATR follows the original module's band shape.")
+int leftBars = input.int(3, "Pivot bars on each left side", minval=1, maxval=20)
+int rightBars = input.int(3, "Pivot confirmation bars on the right", minval=1, maxval=20)
+int atrLength = input.int(14, "ATR length", minval=1, maxval=100)
+float widthAtr = input.float(0.20, "ATR band half-width", minval=0.01, step=0.01)
+int waitLimit = input.int(20, "Maximum 5-minute bars after break", minval=1, maxval=100)
+int stopBars = input.int(5, "Preview stop lookback", minval=1, maxval=100)
+float stopPad = input.float(0.10, "Preview stop padding in chart ATR", minval=0, step=0.05)
+float targetR = input.float(2.0, "Preview target in R", minval=0.25, step=0.25)
+string panelView = input.string("Guided", "Panel view", options=["Guided", "Detail"])
+bool showMarkers = input.bool(true, "Show candidate markers", tooltip="Display only. Hiding markers does not turn off candidate alert conditions.")
+bool showZoneLabels = input.bool(true, "Label source zones")
+
+// A pivot becomes known only after rightBars source candles close.
+// Each returned value is offset one source bar with lookahead_on.
+f_levels() =>
+    float ph = ta.pivothigh(high, leftBars, rightBars)
+    float pl = ta.pivotlow(low, leftBars, rightBars)
+    float a = ta.atr(atrLength)
+    float rLoAtPivot = boundary == "Wick to body" ? math.max(open[rightBars], close[rightBars]) : ph - a[rightBars] * widthAtr
+    float rHiAtPivot = boundary == "Wick to body" ? high[rightBars] : ph + a[rightBars] * widthAtr
+    float sLoAtPivot = boundary == "Wick to body" ? low[rightBars] : pl - a[rightBars] * widthAtr
+    float sHiAtPivot = boundary == "Wick to body" ? math.min(open[rightBars], close[rightBars]) : pl + a[rightBars] * widthAtr
+    float rLo = ta.valuewhen(not na(ph), rLoAtPivot, 0)
+    float rHi = ta.valuewhen(not na(ph), rHiAtPivot, 0)
+    int rTime = ta.valuewhen(not na(ph), time[rightBars], 0)
+    int rKnown = ta.valuewhen(not na(ph), time_close, 0)
+    float sLo = ta.valuewhen(not na(pl), sLoAtPivot, 0)
+    float sHi = ta.valuewhen(not na(pl), sHiAtPivot, 0)
+    int sTime = ta.valuewhen(not na(pl), time[rightBars], 0)
+    int sKnown = ta.valuewhen(not na(pl), time_close, 0)
+    [rLo[1], rHi[1], rTime[1], rKnown[1], sLo[1], sHi[1], sTime[1], sKnown[1]]
+
+string standardSymbol = ticker.standard(syminfo.tickerid)
+[dRL, dRH, dRT, dRK, dSL, dSH, dST, dSK] = request.security(standardSymbol, "1D", f_levels(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+[hRL, hRH, hRT, hRK, hSL, hSH, hST, hSK] = request.security(standardSymbol, "240", f_levels(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+[mRL, mRH, mRT, mRK, mSL, mSH, mST, mSK] = request.security(standardSymbol, "60", f_levels(), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+
+// Regular-price, 5-minute charts are the review configuration.
+// chart.is_standard also accepts some non-candlestick styles. Select candles.
+bool usable = chart.is_standard and timeframe.isminutes and timeframe.multiplier == 5
+
+// Fixed lane order gives daily priority over 4-hour over 1-hour.
+// Within an interval resistance precedes support when bands overlap.
+array<float> lows = array.from(dRL, dSL, hRL, hSL, mRL, mSL)
+array<float> highs = array.from(dRH, dSH, hRH, hSH, mRH, mSH)
+array<int> pivotTimes = array.from(dRT, dST, hRT, hST, mRT, mST)
+array<int> knownTimes = array.from(dRK, dSK, hRK, hSK, mRK, mSK)
+array<string> names = array.from("Daily resistance", "Daily support", "4h resistance", "4h support", "1h resistance", "1h support")
+array<string> tags = array.from("D R", "D S", "4h R", "4h S", "1h R", "1h S")
+
+var array<int> seenPivot = array.new_int(6, na)
+var array<bool> waiting = array.new_bool(6, false)
+var array<int> breakBar = array.new_int(6, na)
+var array<float> frozenLo = array.new_float(6, na)
+var array<float> frozenHi = array.new_float(6, na)
+var array<int> frozenPivot = array.new_int(6, na)
+var array<int> frozenKnown = array.new_int(6, na)
+
+array<bool> visible = array.new_bool(6, false)
+array<bool> fresh = array.new_bool(6, false)
+for i = 0 to 5
+    float lo = array.get(lows, i)
+    float hi = array.get(highs, i)
+    int pt = array.get(pivotTimes, i)
+    int oldPt = array.get(seenPivot, i)
+    array.set(fresh, i, not na(pt) and (na(oldPt) or pt != oldPt))
+    bool eligible = usable and not na(pt) and not na(lo) and not na(hi) and hi - lo >= syminfo.mintick
+    if eligible
+        for j = 0 to 5
+            if j < i and array.get(visible, j)
+                if lo <= array.get(highs, j) and hi >= array.get(lows, j)
+                    eligible := false
+    array.set(visible, i, eligible)
+
+f_price(float p) =>
+    na(p) ? "—" : str.tostring(p, format.mintick)
+
+f_time(int t) =>
+    na(t) ? "unavailable" : str.format_time(t, "yyyy-MM-dd HH:mm", syminfo.timezone)
+
+f_band(float lo, float hi) =>
+    f_price(lo) + "–" + f_price(hi)
+
+float chartAtr = ta.atr(atrLength)
+float swingLow = ta.lowest(low, stopBars)
+float swingHigh = ta.highest(high, stopBars)
+
+var string closedText = "Waiting for a closed 5-minute bar"
+var string eventText = "No event recorded"
+var string watchText = "Waiting for confirmed zones"
+var string bandText = "No visible band"
+var string originText = "No source receipt"
+var string previewText = "No candidate on this closed bar"
+var string endedText = "No wait has ended"
+var string sourceNote = ""
+var string allWaitText = "No active waits"
+bool longCandidateNow = false
+bool shortCandidateNow = false
+int candidatePattern = 0
+
+if barstate.isconfirmed and usable
+    closedText := f_time(time_close) + " " + syminfo.timezone
+    int chosenKind = 0
+    int chosenScore = 0
+    int chosenLane = -1
+    int chosenDir = 0
+    int chosenPattern = 0
+    float chosenLo = na
+    float chosenHi = na
+    int chosenPivot = na
+    int chosenKnown = na
+    string chosenText = ""
+    bool endedThisBar = false
+    int eventCount = 0
+
+    for i = 0 to 5
+        bool resistance = i % 2 == 0
+        bool wasWaiting = array.get(waiting, i)
+        float lo = array.get(lows, i)
+        float hi = array.get(highs, i)
+        int pt = array.get(pivotTimes, i)
+        int known = array.get(knownTimes, i)
+        int kind = 0
+        int direction = 0
+        int pattern = 0
+        string reason = ""
+        float eventLo = lo
+        float eventHi = hi
+        int eventPivot = pt
+        int eventKnown = known
+
+        if wasWaiting
+            float wLo = array.get(frozenLo, i)
+            float wHi = array.get(frozenHi, i)
+            int age = bar_index - array.get(breakBar, i)
+            int side = resistance ? 1 : -1
+            eventLo := wLo
+            eventHi := wHi
+            eventPivot := array.get(frozenPivot, i)
+            eventKnown := array.get(frozenKnown, i)
+            bool cancelled = side == 1 ? close < wLo : close > wHi
+            bool touched = low <= wHi and high >= wLo
+            bool confirmed = side == 1 ? close > wHi and close > open : close < wLo and close < open
+            if age > waitLimit
+                kind := 1
+                reason := "Retest wait expired"
+            else if cancelled
+                kind := 1
+                reason := "Retest wait cancelled beyond the band"
+            else if age > 0 and touched and confirmed
+                kind := 3
+                pattern := 2
+                direction := side
+                reason := side == 1 ? "Long break-retest candidate" : "Short break-retest candidate"
+            if kind > 0
+                array.set(waiting, i, false)
+                if not endedThisBar
+                    endedText := array.get(names, i) + " · " + f_band(wLo, wHi) + " · age " + str.tostring(age) + " · " + reason + " · " + f_time(time_close)
+                    endedThisBar := true
+        else if array.get(visible, i) and not array.get(fresh, i)
+            bool broke = resistance ? close > hi and close[1] <= hi : close < lo and close[1] >= lo
+            bool touched = low <= hi and high >= lo
+            bool rejected = resistance ? touched and close < lo and close < open : touched and close > hi and close > open
+            if broke
+                kind := 2
+                direction := resistance ? 1 : -1
+                reason := direction == 1 ? "Break above · waiting for a later retest" : "Break below · waiting for a later retest"
+                array.set(waiting, i, true)
+                array.set(breakBar, i, bar_index)
+                array.set(frozenLo, i, lo)
+                array.set(frozenHi, i, hi)
+                array.set(frozenPivot, i, pt)
+                array.set(frozenKnown, i, known)
+            else if rejected
+                kind := 3
+                pattern := 1
+                direction := resistance ? -1 : 1
+                reason := direction == 1 ? "Long zone-rejection candidate" : "Short zone-rejection candidate"
+
+        if kind > 0
+            eventCount += 1
+            if kind == 3
+                longCandidateNow := longCandidateNow or direction == 1
+                shortCandidateNow := shortCandidateNow or direction == -1
+            // Candidates first, then breaks, then ended waits.
+            // Within a class the higher source interval is displayed first.
+            int score = kind * 10 + 6 - i
+            if score > chosenScore
+                chosenScore := score
+                chosenKind := kind
+                chosenLane := i
+                chosenDir := direction
+                chosenPattern := pattern
+                chosenLo := eventLo
+                chosenHi := eventHi
+                chosenPivot := eventPivot
+                chosenKnown := eventKnown
+                chosenText := reason
+        array.set(seenPivot, i, pt)
+
+    bool conflict = longCandidateNow and shortCandidateNow
+    previewText := "No candidate on this closed bar"
+    if conflict
+        eventText := "Both directions matched · no candidate selected"
+        previewText := "No preview because directions conflict"
+        longCandidateNow := false
+        shortCandidateNow := false
+    else if chosenLane >= 0
+        eventText := array.get(names, chosenLane) + " · " + f_band(chosenLo, chosenHi) + "\n" + chosenText
+        if eventCount > 1
+            eventText += " · " + str.tostring(eventCount) + " events on this bar"
+        if chosenKind == 3
+            candidatePattern := chosenPattern
+            float stop = chosenDir == 1 ? swingLow - chartAtr * stopPad : swingHigh + chartAtr * stopPad
+            float risk = chosenDir == 1 ? close - stop : stop - close
+            if not na(risk) and risk > syminfo.mintick
+                float target = close + chosenDir * risk * targetR
+                previewText := array.get(names, chosenLane) + " · " + f_band(chosenLo, chosenHi) + "\nClose " + f_price(close) + " · stop " + f_price(stop) + " · target " + f_price(target) + "\n1R = " + f_price(risk) + " in price"
+            else
+                previewText := "Pattern matched · preview distance unavailable"
+    else
+        eventText := "No qualifying event on the last closed bar"
+
+    // Show the highest-priority active wait, even if a newer pivot replaced
+    // its original band. The frozen wait remains independent of display bands.
+    int active = -1
+    for i = 0 to 5
+        if active == -1 and array.get(waiting, i)
+            active := i
+    if active >= 0
+        float wLo = array.get(frozenLo, active)
+        float wHi = array.get(frozenHi, active)
+        bool longWait = active % 2 == 0
+        int age = bar_index - array.get(breakBar, active)
+        watchText := (longWait ? "Wait for a later touch and close above " + f_price(wHi) : "Wait for a later touch and close below " + f_price(wLo))
+        watchText += longWait ? " and above the candle open. Cancels below " + f_price(wLo) : " and below the candle open. Cancels above " + f_price(wHi)
+        watchText += " · age " + str.tostring(age) + "/" + str.tostring(waitLimit) + " bars"
+        bandText := "Frozen " + array.get(names, active) + " · " + f_band(wLo, wHi)
+        originText := "Pivot " + f_time(array.get(frozenPivot, active)) + "\nConfirmed " + f_time(array.get(frozenKnown, active))
+        if chosenLane < 0
+            bool touchedWait = low <= wHi and high >= wLo
+            bool closedOnSide = longWait ? close > wHi : close < wLo
+            eventText := not touchedWait ? "No touch of the watched frozen band" : not closedOnSide ? "Touched the watched band · close has not returned to the breakout side" : "Touched the watched band · candle body has not confirmed the direction"
+    else if chosenLane >= 0
+        bandText := array.get(names, chosenLane) + " · " + f_band(chosenLo, chosenHi)
+        originText := "Pivot " + f_time(chosenPivot) + "\nConfirmed " + f_time(chosenKnown)
+        watchText := chosenKind == 3 ? "Review the candidate and its preview. No order was placed." : "Wait for a new confirmed reaction."
+    else
+        int nearest = -1
+        float distance = na
+        for i = 0 to 5
+            if array.get(visible, i)
+                float lo = array.get(lows, i)
+                float hi = array.get(highs, i)
+                float d = close < lo ? lo - close : close > hi ? close - hi : 0.0
+                if na(distance) or d < distance
+                    nearest := i
+                    distance := d
+        if nearest >= 0
+            float lo = array.get(lows, nearest)
+            float hi = array.get(highs, nearest)
+            bandText := array.get(names, nearest) + " · " + f_band(lo, hi)
+            originText := "Pivot " + f_time(array.get(pivotTimes, nearest)) + "\nConfirmed " + f_time(array.get(knownTimes, nearest))
+            bool isR = nearest % 2 == 0
+            watchText := isR ? "For rejection, touch and close below " + f_price(lo) + " and below the open. A close above " + f_price(hi) + " can start a retest wait." : "For rejection, touch and close above " + f_price(hi) + " and above the open. A close below " + f_price(lo) + " can start a retest wait."
+            if array.get(fresh, nearest)
+                watchText := "This band is newly available. Wait for a later closed bar."
+                eventText := "New confirmed band · first chart bar is excluded from candidates"
+            else if low > hi or high < lo
+                eventText := "No touch of the nearest visible band"
+            else if isR
+                eventText := close >= lo ? "Touched the nearest band · no bearish close below it" : "Closed below the band · candle body was not bearish"
+            else
+                eventText := close <= hi ? "Touched the nearest band · no bullish close above it" : "Closed above the band · candle body was not bullish"
+        else
+            bandText := "No eligible confirmed band"
+            originText := "A pivot needs enough source bars and a nonzero band."
+            watchText := "Wait for a confirmed pivot with a usable band."
+    int countVisible = 0
+    int countWait = 0
+    string waits = ""
+    for i = 0 to 5
+        countVisible += array.get(visible, i) and not array.get(fresh, i) ? 1 : 0
+        if array.get(waiting, i)
+            countWait += 1
+            waits += (waits == "" ? "" : "\n") + array.get(names, i) + " · " + f_band(array.get(frozenLo, i), array.get(frozenHi, i)) + " · age " + str.tostring(bar_index - array.get(breakBar, i))
+    sourceNote := str.tostring(countVisible) + " visible bands · " + str.tostring(countWait) + " active waits"
+    allWaitText := countWait == 0 ? "No active waits" : waits
+
+color dailyColor = color.rgb(151, 119, 222)
+color fourColor = color.rgb(71, 151, 218)
+color hourColor = color.rgb(46, 171, 148)
+bool v0 = array.get(visible, 0) and not array.get(fresh, 0)
+bool v1 = array.get(visible, 1) and not array.get(fresh, 1)
+bool v2 = array.get(visible, 2) and not array.get(fresh, 2)
+bool v3 = array.get(visible, 3) and not array.get(fresh, 3)
+bool v4 = array.get(visible, 4) and not array.get(fresh, 4)
+bool v5 = array.get(visible, 5) and not array.get(fresh, 5)
+p0a = plot(v0 ? dRL : na, "Daily resistance lower", color=dailyColor, style=plot.style_linebr)
+p0b = plot(v0 ? dRH : na, "Daily resistance upper", color=dailyColor, style=plot.style_linebr)
+p1a = plot(v1 ? dSL : na, "Daily support lower", color=dailyColor, style=plot.style_linebr)
+p1b = plot(v1 ? dSH : na, "Daily support upper", color=dailyColor, style=plot.style_linebr)
+p2a = plot(v2 ? hRL : na, "4h resistance lower", color=fourColor, style=plot.style_linebr)
+p2b = plot(v2 ? hRH : na, "4h resistance upper", color=fourColor, style=plot.style_linebr)
+p3a = plot(v3 ? hSL : na, "4h support lower", color=fourColor, style=plot.style_linebr)
+p3b = plot(v3 ? hSH : na, "4h support upper", color=fourColor, style=plot.style_linebr)
+p4a = plot(v4 ? mRL : na, "1h resistance lower", color=hourColor, style=plot.style_linebr)
+p4b = plot(v4 ? mRH : na, "1h resistance upper", color=hourColor, style=plot.style_linebr)
+p5a = plot(v5 ? mSL : na, "1h support lower", color=hourColor, style=plot.style_linebr)
+p5b = plot(v5 ? mSH : na, "1h support upper", color=hourColor, style=plot.style_linebr)
+fill(p0a, p0b, color=color.new(dailyColor, 86), fillgaps=false)
+fill(p1a, p1b, color=color.new(dailyColor, 86), fillgaps=false)
+fill(p2a, p2b, color=color.new(fourColor, 87), fillgaps=false)
+fill(p3a, p3b, color=color.new(fourColor, 87), fillgaps=false)
+fill(p4a, p4b, color=color.new(hourColor, 88), fillgaps=false)
+fill(p5a, p5b, color=color.new(hourColor, 88), fillgaps=false)
+
+int pendingLane = -1
+for i = 0 to 5
+    if usable and pendingLane == -1 and array.get(waiting, i)
+        pendingLane := i
+
+// Separate plots prevent a line connecting unrelated frozen bands when the
+// highest-priority active wait changes source or direction.
+w0a = plot(pendingLane == 0 ? array.get(frozenLo, 0) : na, "Daily resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr)
+w0b = plot(pendingLane == 0 ? array.get(frozenHi, 0) : na, "Daily resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr)
+w1a = plot(pendingLane == 1 ? array.get(frozenLo, 1) : na, "Daily support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr)
+w1b = plot(pendingLane == 1 ? array.get(frozenHi, 1) : na, "Daily support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr)
+w2a = plot(pendingLane == 2 ? array.get(frozenLo, 2) : na, "4h resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr)
+w2b = plot(pendingLane == 2 ? array.get(frozenHi, 2) : na, "4h resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr)
+w3a = plot(pendingLane == 3 ? array.get(frozenLo, 3) : na, "4h support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr)
+w3b = plot(pendingLane == 3 ? array.get(frozenHi, 3) : na, "4h support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr)
+w4a = plot(pendingLane == 4 ? array.get(frozenLo, 4) : na, "1h resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr)
+w4b = plot(pendingLane == 4 ? array.get(frozenHi, 4) : na, "1h resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr)
+w5a = plot(pendingLane == 5 ? array.get(frozenLo, 5) : na, "1h support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr)
+w5b = plot(pendingLane == 5 ? array.get(frozenHi, 5) : na, "1h support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr)
+fill(w0a, w0b, color=color.new(color.yellow, 91), fillgaps=false)
+fill(w1a, w1b, color=color.new(color.yellow, 91), fillgaps=false)
+fill(w2a, w2b, color=color.new(color.yellow, 91), fillgaps=false)
+fill(w3a, w3b, color=color.new(color.yellow, 91), fillgaps=false)
+fill(w4a, w4b, color=color.new(color.yellow, 91), fillgaps=false)
+fill(w5a, w5b, color=color.new(color.yellow, 91), fillgaps=false)
+
+plotshape(showMarkers and longCandidateNow and candidatePattern == 1 and barstate.isconfirmed, title="Long rejection candidate", style=shape.triangleup, location=location.belowbar, color=color.lime, size=size.tiny, text="ZR+")
+plotshape(showMarkers and shortCandidateNow and candidatePattern == 1 and barstate.isconfirmed, title="Short rejection candidate", style=shape.triangledown, location=location.abovebar, color=color.red, size=size.tiny, text="ZR−")
+plotshape(showMarkers and longCandidateNow and candidatePattern == 2 and barstate.isconfirmed, title="Long retest candidate", style=shape.circle, location=location.belowbar, color=color.aqua, size=size.tiny, text="RT+")
+plotshape(showMarkers and shortCandidateNow and candidatePattern == 2 and barstate.isconfirmed, title="Short retest candidate", style=shape.circle, location=location.abovebar, color=color.orange, size=size.tiny, text="RT−")
+alertcondition(longCandidateNow and barstate.isconfirmed, "Zone long candidate", "QSS zone study: long candidate on {{ticker}}. No order placed.")
+alertcondition(shortCandidateNow and barstate.isconfirmed, "Zone short candidate", "QSS zone study: short candidate on {{ticker}}. No order placed.")
+
+var array<label> zoneLabels = array.new<label>(6, na)
+var table panel = table.new(position.top_right, 2, 10, border_width=1, border_color=color.new(color.gray, 60))
+if barstate.islast
+    for i = 0 to 5
+        label prior = array.get(zoneLabels, i)
+        if not na(prior)
+            label.delete(prior)
+        label newLabel = na
+        if usable and showZoneLabels and array.get(visible, i) and not array.get(fresh, i)
+            color c = i < 2 ? dailyColor : i < 4 ? fourColor : hourColor
+            newLabel := label.new(bar_index + 2, (array.get(lows, i) + array.get(highs, i)) / 2, array.get(tags, i), xloc=xloc.bar_index, style=label.style_label_left, color=c, textcolor=color.white, size=size.tiny)
+        array.set(zoneLabels, i, newLabel)
+    color head = color.rgb(38, 51, 68)
+    color body = color.rgb(20, 29, 40)
+    string status = usable ? eventText : "Paused · switch to a regular 5-minute candle chart"
+    table.cell(panel, 0, 0, "QSS Zone Guide", bgcolor=head, text_color=color.white)
+    table.cell(panel, 1, 0, syminfo.tickerid + " · " + boundary + " · draft", bgcolor=head, text_color=color.white)
+    table.cell(panel, 0, 1, "Last closed bar", bgcolor=head, text_color=color.white)
+    table.cell(panel, 1, 1, usable ? closedText : "5-minute standard prices required", bgcolor=body, text_color=color.white)
+    table.cell(panel, 0, 2, "What happened", bgcolor=head, text_color=color.white)
+    table.cell(panel, 1, 2, status, bgcolor=body, text_color=color.white)
+    table.cell(panel, 0, 3, "What to watch", bgcolor=head, text_color=color.white)
+    table.cell(panel, 1, 3, usable ? watchText : "Select regular candles and the 5-minute interval.", bgcolor=body, text_color=color.white)
+    table.cell(panel, 0, 4, "Band", bgcolor=head, text_color=color.white)
+    table.cell(panel, 1, 4, usable ? bandText : "Paused", bgcolor=body, text_color=color.white)
+    table.cell(panel, 0, 5, "Preview only", bgcolor=head, text_color=color.white)
+    table.cell(panel, 1, 5, usable ? previewText : "Paused", bgcolor=body, text_color=color.white)
+    table.cell(panel, 0, 6, "Source", bgcolor=head, text_color=color.white)
+    table.cell(panel, 1, 6, panelView == "Detail" and usable ? originText + "\n" + sourceNote : "D / 4h / 1h · select Detail for pivot and confirmation times", bgcolor=body, text_color=color.silver)
+    table.cell(panel, 0, 7, "Active waits", bgcolor=head, text_color=color.white)
+    table.cell(panel, 1, 7, panelView == "Detail" and usable ? allWaitText : (usable ? sourceNote : "Paused"), bgcolor=body, text_color=color.silver)
+    table.cell(panel, 0, 8, "Last ended wait", bgcolor=head, text_color=color.white)
+    table.cell(panel, 1, 8, panelView == "Detail" and usable ? endedText : "Select Detail for the most recent ended wait", bgcolor=body, text_color=color.silver)
+    table.cell(panel, 0, 9, "Study only", bgcolor=head, text_color=color.white)
+    table.cell(panel, 1, 9, "Markers are candidates. No order or broker fill. Actual losses can differ.", bgcolor=body, text_color=color.silver)
+```
