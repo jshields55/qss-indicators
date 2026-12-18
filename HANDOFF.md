@@ -840,3 +840,458 @@ Carol Osler's [New York Fed Economic Policy Review study](https://www.newyorkfed
 Osler's [2003 Journal of Finance paper](https://ideas.repec.org/a/bla/jfinan/v58y2003i5p1791-1819.html) examines individual currency orders from one bank. It reports clustering of take-profit orders at round numbers and stop-loss orders just beyond round numbers, offered as a possible explanation for reversals at and acceleration beyond levels. The [article text](https://repec.udesa.edu.ar/pub/Finanzas/Journals/Journal%20of%20Finance/58/5/3648174.pdf) describes the data source. These observations do not establish profitability for QSS, a mechanical pivot zone, a break-and-retest entry or today's 5-minute gold/index feeds.
 
 Design consequence. Keep rejection and break-retest as distinct hypotheses. Compare each with a matched arbitrary-level or shifted-level baseline using the same market, time windows, entry/exit rules, cost assumptions and exposure. Fix the zone-generation and expiry rules before the holdout, retain every tried variant, and report trade counts and uncertainty. Check a simple breakout-without-retest baseline separately. A bounce-rate difference alone cannot justify a trade or demonstrate net expectancy. The guided draft explains states and does not alter strategy logic or establish a trading edge.
+
+
+## Paired zone strategy draft and original-script replay
+
+The local `outputs/qss_zone_retest_strategy_draft.pine` pairs with `outputs/qss_zone_retest_guided_draft.pine`. Its source is generated from the guided study and adds TradingView emulator order requests, an open-position bracket display, and request/position explanations. The full source, guide and generator follow for reconstruction. Neither new draft has been compiled or replayed in TradingView. The original repository strategy is unchanged.
+
+The paired scripts use the same candidate rules in source. Both clear a pending direction on an eligible candidate, including one skipped by the strategy while already in a position. The original strategy clears it only after an accepted entry while flat. This can change later opportunities. The strategy requests a close-processed market entry with a bracket based on the candidate close. Its illustrative defaults are one fixed unit, 0.05% commission per side and one tick of slippage. They require instrument-specific review. The open bracket is stored separately from the last candidate preview.
+
+### Order-free replay of the original strategy
+
+With the user's prior approval, the temporary OANDA:XAUUSD 5-minute Bar Replay was inspected using the existing `zone_retest_module.pine` (repository blob `2a0728db2ae9bbbb152b9c9f6879cdb392d717f0`). For this illustrative check only, the zone source was changed to 15 minutes, pivot left/right to 1/1, stop lookback to 1 and stop padding to 0. The other inputs were unchanged. No Paper Trading or broker orders were placed, and the temporary inputs were restored to 4 hours, 3/3, lookback 5 and padding 0.1. Nothing was saved or published.
+
+On the chart's displayed Friday December 11, 2026 window, the frozen pending long band was 3,704.816–3,709.614. At the displayed 4:45 PM bar, the data window showed O 3,711.730, H 3,711.840, L 3,707.555, C 3,708.890 and the waiting band. At 4:50 PM it showed O 3,708.920, H 3,711.705, L 3,707.190, C 3,711.365, `Bullish break retest = 1`, and no pending long band. The marker and emulator's break-retest entry were visible. Times are the chart's displayed bar times. This is one observed sequence with altered settings, with no inference about returns or live fills.
+
+A separate review of the visible sample used the rendered data window with stop lookback 1 and zero padding. Among 139 distinct displayed bar/time and OHLC combinations, 19 had a rejection or retest flag. The smallest observed close-to-swing distance was 1.665 price units. No flagged sample had a distance at or below 0.001, the displayed price increment. The exact `syminfo.mintick` value was not independently verified, and the minimum-tick rejection branch was not exercised. This sample is partial and does not establish behavior on other data or settings.
+
+### Reconstruct qss_zone_retest_strategy_draft.pine
+
+```pine
+//@version=6
+strategy("QSS Zone Retest [Strategy Draft]", shorttitle="Zone BT", overlay=true,
+     initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=1,
+     commission_type=strategy.commission.percent, commission_value=0.05, slippage=1,
+     margin_long=100, margin_short=100, pyramiding=0, calc_on_every_tick=false,
+     calc_on_order_fills=false, process_orders_on_close=true, fill_orders_on_standard_ohlc=true)
+
+// Simulation draft paired with qss_zone_retest_guided_draft.pine.
+// Orders are handled by TradingView's strategy emulator.
+// See README_qss_zone_retest_strategy_draft.md for assumptions and limits.
+
+string zoneTf = input.timeframe("240", "Zone source timeframe", group="Zones")
+int pivotLeft = input.int(3, "Pivot bars left", minval=1, group="Zones")
+int pivotRight = input.int(3, "Pivot confirmation bars right", minval=1, group="Zones", tooltip="A pivot becomes known only after these source bars close.")
+int atrLength = input.int(14, "ATR length", minval=1, group="Zones")
+float zoneAtrWidth = input.float(0.20, "Zone half-width (source ATR)", minval=0.01, step=0.01, group="Zones")
+int retestBars = input.int(20, "Maximum chart bars to wait", minval=1, group="Patterns")
+int stopLookback = input.int(5, "Stop swing lookback", minval=1, group="Preview levels")
+float stopAtrPad = input.float(0.10, "Stop padding (chart ATR)", minval=0.0, step=0.01, group="Preview levels")
+float targetR = input.float(2.0, "Target multiple of stop distance", minval=0.25, step=0.25, group="Preview levels")
+bool useRejections = input.bool(true, "Enable zone rejection candidates", group="Patterns")
+bool useBreakRetest = input.bool(true, "Enable break and retest candidates", group="Patterns")
+bool showZones = input.bool(true, "Show zone bands", group="Display")
+bool showMarkers = input.bool(true, "Show candidate markers", group="Display")
+bool showPanel = input.bool(true, "Show guided panel", group="Display")
+bool showBracket = input.bool(true, "Show open simulated bracket", group="Display")
+
+// Each pivot's band uses the ATR from its own pivot bar. The one-bar offset
+// exposes completed source-timeframe values when used with lookahead_on.
+f_latestLevels() =>
+    float ph = ta.pivothigh(high, pivotLeft, pivotRight)
+    float pl = ta.pivotlow(low, pivotLeft, pivotRight)
+    float srcAtr = ta.atr(atrLength)
+    float hi = ta.valuewhen(not na(ph), ph, 0)
+    float lo = ta.valuewhen(not na(pl), pl, 0)
+    float hiAtr = ta.valuewhen(not na(ph), srcAtr[pivotRight], 0)
+    float loAtr = ta.valuewhen(not na(pl), srcAtr[pivotRight], 0)
+    int hiTime = ta.valuewhen(not na(ph), time[pivotRight], 0)
+    int loTime = ta.valuewhen(not na(pl), time[pivotRight], 0)
+    [hi[1], hiAtr[1], hiTime[1], lo[1], loAtr[1], loTime[1]]
+
+[swingHigh, swingHighAtr, swingHighTime, swingLow, swingLowAtr, swingLowTime] = request.security(
+     syminfo.tickerid, zoneTf, f_latestLevels(),
+     gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+
+if timeframe.in_seconds() >= timeframe.in_seconds(zoneTf)
+    runtime.error("Choose a zone source timeframe higher than the chart timeframe.")
+
+// The guided study pauses candidates on synthetic-price charts.
+bool usableChart = chart.is_standard
+float resistanceTop = swingHigh + swingHighAtr * zoneAtrWidth
+float resistanceBottom = swingHigh - swingHighAtr * zoneAtrWidth
+float supportTop = swingLow + swingLowAtr * zoneAtrWidth
+float supportBottom = swingLow - swingLowAtr * zoneAtrWidth
+bool newResistance = not na(swingHighTime) and (na(swingHighTime[1]) or swingHighTime != swingHighTime[1])
+bool newSupport = not na(swingLowTime) and (na(swingLowTime[1]) or swingLowTime != swingLowTime[1])
+float chartAtr = ta.atr(atrLength)
+
+bool inSupport = not na(supportBottom) and low <= supportTop and high >= supportBottom
+bool inResistance = not na(resistanceBottom) and high >= resistanceBottom and low <= resistanceTop
+bool bullRejection = usableChart and barstate.isconfirmed and useRejections and inSupport and close > supportTop and close > open
+bool bearRejection = usableChart and barstate.isconfirmed and useRejections and inResistance and close < resistanceBottom and close < open
+
+var bool waitLong = false
+var bool waitShort = false
+var int longBreakBar = na
+var int shortBreakBar = na
+var float flippedSupportBottom = na
+var float flippedSupportTop = na
+var float flippedResistanceBottom = na
+var float flippedResistanceTop = na
+var string lastTransition = "None recorded"
+var string transitionTime = ""
+var int lastClosedIndex = na
+string transition = ""
+bool retestEnded = false
+
+bool breakUp = usableChart and barstate.isconfirmed and useBreakRetest and not newResistance and not na(resistanceTop) and close > resistanceTop and close[1] <= resistanceTop
+bool breakDown = usableChart and barstate.isconfirmed and useBreakRetest and not newSupport and not na(supportBottom) and close < supportBottom and close[1] >= supportBottom
+
+if usableChart and barstate.isconfirmed
+    if breakUp
+        waitLong := true
+        longBreakBar := bar_index
+        flippedSupportBottom := resistanceBottom
+        flippedSupportTop := resistanceTop
+        waitShort := false
+        transition := "Long break armed a retest"
+    if breakDown
+        waitShort := true
+        shortBreakBar := bar_index
+        flippedResistanceBottom := supportBottom
+        flippedResistanceTop := supportTop
+        waitLong := false
+        transition := "Short break armed a retest"
+    if waitLong and (bar_index - longBreakBar > retestBars or close < flippedSupportBottom)
+        transition := bar_index - longBreakBar > retestBars ? "Long retest expired" : "Long retest cancelled below band"
+        retestEnded := true
+        waitLong := false
+    if waitShort and (bar_index - shortBreakBar > retestBars or close > flippedResistanceTop)
+        transition := bar_index - shortBreakBar > retestBars ? "Short retest expired" : "Short retest cancelled above band"
+        retestEnded := true
+        waitShort := false
+
+bool longTouch = waitLong and bar_index > longBreakBar and low <= flippedSupportTop and high >= flippedSupportBottom
+bool shortTouch = waitShort and bar_index > shortBreakBar and high >= flippedResistanceBottom and low <= flippedResistanceTop
+bool bullRetest = usableChart and barstate.isconfirmed and useBreakRetest and longTouch and close > flippedSupportTop and close > open
+bool bearRetest = usableChart and barstate.isconfirmed and useBreakRetest and shortTouch and close < flippedResistanceBottom and close < open
+bool longPattern = bullRejection or bullRetest
+bool shortPattern = bearRejection or bearRetest
+
+// Candidate previews use the signal close. Position availability affects
+// the order request below, not the candidate calculation.
+float longStop = ta.lowest(low, stopLookback) - chartAtr * stopAtrPad
+float shortStop = ta.highest(high, stopLookback) + chartAtr * stopAtrPad
+float longRisk = close - longStop
+float shortRisk = shortStop - close
+bool longCandidate = longPattern and not shortPattern and not na(longRisk) and longRisk > syminfo.mintick
+bool shortCandidate = shortPattern and not longPattern and not na(shortRisk) and shortRisk > syminfo.mintick
+bool conflict = longPattern and shortPattern
+
+// Candidate state follows the guided study. Position availability affects
+// only the order request, so both scripts retain the same candidate rules.
+var string lastOrderNote = "No request recorded"
+var string lastOrderTime = ""
+var float requestedStop = na
+var float requestedTarget = na
+if longCandidate or shortCandidate
+    lastOrderTime := str.format_time(time, "yyyy-MM-dd HH:mm", syminfo.timezone)
+    if strategy.position_size == 0
+        if longCandidate
+            requestedStop := longStop
+            requestedTarget := close + longRisk * targetR
+            strategy.entry("Long", strategy.long)
+            strategy.exit("Long bracket", from_entry="Long", stop=requestedStop, limit=requestedTarget)
+            lastOrderNote := "Long request submitted to emulator"
+        else
+            requestedStop := shortStop
+            requestedTarget := close - shortRisk * targetR
+            strategy.entry("Short", strategy.short)
+            strategy.exit("Short bracket", from_entry="Short", stop=requestedStop, limit=requestedTarget)
+            lastOrderNote := "Short request submitted to emulator"
+    else
+        lastOrderNote := "Candidate skipped while position open"
+
+var string lastKind = "None recorded"
+var string lastTime = ""
+var float lastEntry = na
+var float lastStop = na
+var float lastTarget = na
+var string currentState = "Waiting for a confirmed chart bar"
+var string nextCondition = ""
+
+if usableChart and barstate.isconfirmed
+    if longCandidate
+        lastKind := bullRetest ? "Long break retest" : "Long zone rejection"
+        lastTime := str.format_time(time, "yyyy-MM-dd HH:mm", syminfo.timezone)
+        lastEntry := close
+        lastStop := longStop
+        lastTarget := close + longRisk * targetR
+        waitLong := false
+        transition := "Long candidate recorded"
+    if shortCandidate
+        lastKind := bearRetest ? "Short break retest" : "Short zone rejection"
+        lastTime := str.format_time(time, "yyyy-MM-dd HH:mm", syminfo.timezone)
+        lastEntry := close
+        lastStop := shortStop
+        lastTarget := close - shortRisk * targetR
+        waitShort := false
+        transition := "Short candidate recorded"
+    if longCandidate or shortCandidate
+        currentState := "Candidate on last closed bar"
+        nextCondition := "Review the candidate and the emulator request below."
+    else if conflict
+        currentState := "Both directions detected"
+        nextCondition := "No candidate recorded on this bar."
+    else if longPattern or shortPattern
+        currentState := "Pattern without usable stop distance"
+        nextCondition := "No candidate recorded on this bar."
+    else if retestEnded
+        currentState := "Retest ended without a candidate"
+        nextCondition := transition + ". A new break can start another retest."
+    else if waitLong
+        currentState := "Waiting for long retest"
+        nextCondition := "A later bar must touch the frozen band and close above it."
+    else if waitShort
+        currentState := "Waiting for short retest"
+        nextCondition := "A later bar must touch the frozen band and close below it."
+    else if na(supportBottom) and na(resistanceTop)
+        currentState := "Waiting for confirmed zones"
+        nextCondition := "Pivots need source bars on both sides to confirm."
+    else
+        currentState := "No pending retest"
+        nextCondition := "Watch for a zone rejection or a close through a zone."
+    lastClosedIndex := bar_index
+    if transition != ""
+        lastTransition := transition
+        transitionTime := str.format_time(time, "yyyy-MM-dd HH:mm", syminfo.timezone)
+
+color resistanceColor = color.rgb(225, 95, 95)
+color supportColor = color.rgb(55, 170, 120)
+color pendingColor = color.rgb(55, 155, 205)
+bool drawBands = showZones and usableChart
+resTopPlot = plot(drawBands ? resistanceTop : na, "Resistance top", color=color.new(resistanceColor, 20), style=plot.style_linebr)
+resBottomPlot = plot(drawBands ? resistanceBottom : na, "Resistance bottom", color=color.new(resistanceColor, 20), style=plot.style_linebr)
+supTopPlot = plot(drawBands ? supportTop : na, "Support top", color=color.new(supportColor, 20), style=plot.style_linebr)
+supBottomPlot = plot(drawBands ? supportBottom : na, "Support bottom", color=color.new(supportColor, 20), style=plot.style_linebr)
+fill(resTopPlot, resBottomPlot, color=color.new(resistanceColor, 88), title="Resistance band")
+fill(supTopPlot, supBottomPlot, color=color.new(supportColor, 88), title="Support band")
+plot(drawBands and waitLong ? flippedSupportTop : na, "Pending long band top", color=pendingColor, linewidth=2, style=plot.style_linebr)
+plot(drawBands and waitLong ? flippedSupportBottom : na, "Pending long band bottom", color=pendingColor, linewidth=2, style=plot.style_linebr)
+plot(drawBands and waitShort ? flippedResistanceTop : na, "Pending short band top", color=color.orange, linewidth=2, style=plot.style_linebr)
+plot(drawBands and waitShort ? flippedResistanceBottom : na, "Pending short band bottom", color=color.orange, linewidth=2, style=plot.style_linebr)
+
+plotshape(showMarkers and longCandidate and bullRetest, title="Long retest candidate", style=shape.circle, location=location.belowbar, color=pendingColor, size=size.tiny, text="RT+")
+plotshape(showMarkers and shortCandidate and bearRetest, title="Short retest candidate", style=shape.circle, location=location.abovebar, color=color.orange, size=size.tiny, text="RT-")
+plotshape(showMarkers and longCandidate and not bullRetest, title="Long rejection candidate", style=shape.triangleup, location=location.belowbar, color=supportColor, size=size.tiny, text="ZR+")
+plotshape(showMarkers and shortCandidate and not bearRetest, title="Short rejection candidate", style=shape.triangledown, location=location.abovebar, color=resistanceColor, size=size.tiny, text="ZR-")
+
+f_price(float value) =>
+    na(value) ? "—" : str.tostring(value, format.mintick)
+
+var table panel = table.new(position.top_right, 2, 12, border_width=1, border_color=color.new(color.gray, 55))
+if barstate.islast
+    if showPanel
+        color labelBg = color.rgb(34, 43, 55)
+        color valueBg = color.rgb(19, 27, 37)
+        string stateText = usableChart ? currentState : "Paused on synthetic-price chart"
+        string nextText = usableChart ? nextCondition : "Switch to regular candles to review candidates."
+        string bandText = waitLong ? f_price(flippedSupportBottom) + "–" + f_price(flippedSupportTop) : waitShort ? f_price(flippedResistanceBottom) + "–" + f_price(flippedResistanceTop) : "No pending retest band"
+        if waitLong or waitShort
+            int breakIndex = waitLong ? longBreakBar : shortBreakBar
+            bandText += " · " + str.tostring(lastClosedIndex - breakIndex) + "/" + str.tostring(retestBars) + " bars"
+        string lastText = lastKind + (lastTime == "" ? "" : " · " + lastTime + " " + syminfo.timezone)
+        string transitionText = lastTransition + (transitionTime == "" ? "" : " · " + transitionTime + " " + syminfo.timezone)
+        string levelsText = na(lastEntry) ? "No preview yet" : "Entry " + f_price(lastEntry) + " / stop " + f_price(lastStop) + " / target " + f_price(lastTarget)
+        table.cell(panel, 0, 0, "QSS Zone Test", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 0, "Strategy draft · " + timeframe.period + " / source " + zoneTf, bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 0, 1, "Last closed bar", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 1, stateText, bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 2, "What to watch", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 2, nextText, bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 3, "Pending band", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 3, bandText, bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 4, "Last candidate", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 4, lastText, bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 5, "Last preview", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 5, levelsText, bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 6, "Last transition", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 6, transitionText, bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 7, "Markers", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 7, "ZR = rejection · RT = break retest · + long / − short", bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 8, "Simulation only", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 8, "Check Properties for costs and size. Levels use the candidate close.", bgcolor=valueBg, text_color=color.silver)
+        string requestText = lastOrderNote + (lastOrderTime == "" ? "" : " · " + lastOrderTime + " " + syminfo.timezone)
+        string positionText = strategy.position_size > 0 ? "Long · " + str.tostring(strategy.position_size) : strategy.position_size < 0 ? "Short · " + str.tostring(math.abs(strategy.position_size)) : "Flat"
+        table.cell(panel, 0, 9, "Last request decision", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 9, requestText, bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 10, "Emulator position", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 10, positionText, bgcolor=valueBg, text_color=color.white)
+        string bracketText = strategy.position_size == 0 ? "No open position" : "Stop " + f_price(requestedStop) + " / target " + f_price(requestedTarget)
+        table.cell(panel, 0, 11, "Open bracket", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 11, bracketText, bgcolor=valueBg, text_color=color.white)
+    else
+        table.clear(panel, 0, 0, 1, 11)
+
+// These levels belong to the requested bracket for the open emulator position.
+plot(showBracket and strategy.position_size != 0 ? strategy.position_avg_price : na, "Open simulated entry", color=color.aqua, linewidth=2, style=plot.style_linebr)
+plot(showBracket and strategy.position_size != 0 ? requestedStop : na, "Open simulated stop", color=color.red, linewidth=2, style=plot.style_linebr)
+plot(showBracket and strategy.position_size != 0 ? requestedTarget : na, "Open simulated target", color=color.green, linewidth=2, style=plot.style_linebr)
+```
+
+### Reconstruct README_qss_zone_retest_strategy_draft.md
+
+````markdown
+# QSS Zone Retest Strategy Draft
+
+## Purpose
+
+`qss_zone_retest_strategy_draft.pine` is a separate TradingView strategy for reviewing the guided zone study's candidates with the broker emulator. The companion is `qss_zone_retest_guided_draft.pine`. The original `zone_retest_module.pine` remains unchanged.
+
+The strategy was generated from the guided study using `work/build_zone_strategy_draft.py`. The candidate calculation and pending-retest lifecycle are shared in the source. The strategy adds simulated order handling, position and bracket displays. This is a rough draft. Neither file has been compiled or replayed together in TradingView, and no performance result is established.
+
+## First review
+
+1. Use regular, time-based candles with the exact same symbol, feed, chart timeframe and inputs in both drafts. The starting configuration is a 5-minute chart with 4-hour zone pivots.
+2. Keep both pattern types enabled for the first review. `ZR` marks a zone rejection candidate and `RT` marks a later break-and-retest candidate. The sign indicates direction.
+3. Compare the closed-bar candidate markers and pending-band transitions. The strategy's candidate markers describe the pattern even when its emulator already has a position.
+4. In the strategy panel, read **Last request decision**, **Emulator position** and **Open bracket** separately from **Last preview**. The preview can belong to a skipped candidate. A request is not proof of a fill.
+5. Inspect the Strategy Tester trade list and Properties before interpreting any result. Record the symbol, feed, timeframe, inputs, date range and all execution settings.
+
+## Candidate and order lifecycle
+
+| Event | Guided study | Strategy draft |
+| --- | --- | --- |
+| Confirmed zone and pattern | Calculates the candidate on a closed chart bar | Uses the same candidate rules |
+| Candidate while flat | Shows a marker and close-based preview | Requests a market entry and a stop/target bracket from the emulator |
+| Candidate while a position is open | Still shows a candidate | Shows the candidate and records that the order request was skipped |
+| Pending retest | Freezes the broken band and clears the pending direction on an eligible same-direction candidate | Uses the same pending-state rule even when an order is skipped |
+| Open position | Has no position state | Displays the emulator's position and the bracket requested for that position |
+
+The original strategy clears a pending direction after an accepted entry while flat. These paired drafts clear it on the candidate itself. That difference can change later retest opportunities relative to the original strategy. A matching candidate rule is a source-level design choice. Chart and emulator parity still need observation.
+
+## Stops, targets and execution assumptions
+
+The stop preview uses the lowest low for a long or highest high for a short over the configured chart-bar lookback, padded by chart ATR. The target uses the candidate close and the configured stop-distance multiple. With the defaults, the multiple is 2R. A candidate requires a stop distance greater than one minimum tick and is suppressed when both directions qualify on the same bar.
+
+The strategy requests a market entry on the confirmed candidate bar and attaches absolute stop and target prices calculated from that bar's close. `process_orders_on_close=true` allows the emulator to process the entry on the closing tick. This is an optimistic timing assumption for some markets and sessions. The emulator can apply slippage, reject an order, or fill an exit differently across a gap. The realized entry-to-stop distance can differ from the preview. The script does not recalculate the bracket from the eventual fill.
+
+The open-entry plot uses the emulator's average position price. The stop and target plots use the requested bracket prices. These plots appear when the script observes an open position. A close-processed fill may become visible to the script on a later calculation. The panel's last request time is the opening time of the chart bar in the exchange time zone.
+
+## Properties to review
+
+The draft declares 10,000 starting capital, a fixed quantity of one unit, 100% margin, 0.05% commission per side and one tick of slippage. These are illustrative settings for review. They do not represent a verified broker schedule or a risk-per-trade sizing model. A unit's meaning depends on the instrument. Change the Properties to match the intended instrument and account, and record the actual values used.
+
+Slippage in TradingView applies to applicable order types, including market and stop orders. Limit fills, spread, gaps, financing and other costs need separate attention. The default broker emulator uses chart data and assumptions about intrabar price movement. Bar Magnifier and other Properties can change results. The script requests standard OHLC fills for Heikin Ashi where supported and separately pauses candidate detection on synthetic-price charts. Regular candles are the intended comparison context.
+
+This script sends simulated strategy orders to TradingView's emulator. It does not connect to a broker or place live orders. Strategy order-fill alerts can be configured separately in TradingView. Review any alert integration before enabling it.
+
+## Review still needed
+
+Compile both drafts in an unsaved TradingView editor if authorized. Inspect an armed break, a later retest, rejection, cancellation, expiry, conflicting directions and a candidate while a position is open. Compare candidate timestamps and pending transitions on identical bars. Inspect order requests, actual emulator fills, bracket prices and exits separately. Include a gap and a bar that touches both stop and target when reviewing emulator assumptions.
+
+No compile, replay, parity check, novice study or performance test was run for this strategy draft. The [TradingView strategy documentation](https://www.tradingview.com/pine-script-docs/concepts/strategies/) describes order timing, costs and broker-emulator behavior.
+````
+
+### Reconstruct work/build_zone_strategy_draft.py
+
+```python
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parent.parent
+source = (ROOT / "outputs/qss_zone_retest_guided_draft.pine").read_text()
+
+
+def replace_once(before: str, after: str) -> None:
+    global source
+    if source.count(before) != 1:
+        raise ValueError(f"Expected one source section, found {source.count(before)}")
+    source = source.replace(before, after, 1)
+
+
+replace_once(
+    'indicator("QSS Zone Retest [Guided Study Draft]", shorttitle="QSS Zone", overlay=true)',
+    '''strategy("QSS Zone Retest [Strategy Draft]", shorttitle="Zone BT", overlay=true,
+     initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=1,
+     commission_type=strategy.commission.percent, commission_value=0.05, slippage=1,
+     margin_long=100, margin_short=100, pyramiding=0, calc_on_every_tick=false,
+     calc_on_order_fills=false, process_orders_on_close=true, fill_orders_on_standard_ohlc=true)''',
+)
+replace_once(
+    "// Educational candidate study. This script does not submit or simulate orders.\n"
+    "// Derived from zone_retest_module.pine, blob 2a0728db2ae9bbbb152b9c9f6879cdb392d717f0.\n"
+    "// See README_qss_zone_retest_guided_draft.md for differences and limitations.",
+    "// Simulation draft paired with qss_zone_retest_guided_draft.pine.\n"
+    "// Orders are handled by TradingView's strategy emulator.\n"
+    "// See README_qss_zone_retest_strategy_draft.md for assumptions and limits.",
+)
+replace_once(
+    'bool showPanel = input.bool(true, "Show guided panel", group="Display")',
+    'bool showPanel = input.bool(true, "Show guided panel", group="Display")\n'
+    'bool showBracket = input.bool(true, "Show open simulated bracket", group="Display")',
+)
+replace_once(
+    "// These are previews based on the signal close. Position size and actual\n"
+    "// execution are outside this study. No position-availability check is made.",
+    "// Candidate previews use the signal close. Position availability affects\n"
+    "// the order request below, not the candidate calculation.",
+)
+replace_once(
+    'var string lastKind = "None recorded"',
+    '''// Candidate state follows the guided study. Position availability affects
+// only the order request, so both scripts retain the same candidate rules.
+var string lastOrderNote = "No request recorded"
+var string lastOrderTime = ""
+var float requestedStop = na
+var float requestedTarget = na
+if longCandidate or shortCandidate
+    lastOrderTime := str.format_time(time, "yyyy-MM-dd HH:mm", syminfo.timezone)
+    if strategy.position_size == 0
+        if longCandidate
+            requestedStop := longStop
+            requestedTarget := close + longRisk * targetR
+            strategy.entry("Long", strategy.long)
+            strategy.exit("Long bracket", from_entry="Long", stop=requestedStop, limit=requestedTarget)
+            lastOrderNote := "Long request submitted to emulator"
+        else
+            requestedStop := shortStop
+            requestedTarget := close - shortRisk * targetR
+            strategy.entry("Short", strategy.short)
+            strategy.exit("Short bracket", from_entry="Short", stop=requestedStop, limit=requestedTarget)
+            lastOrderNote := "Short request submitted to emulator"
+    else
+        lastOrderNote := "Candidate skipped while position open"
+
+var string lastKind = "None recorded"''',
+)
+replace_once(
+    'nextCondition := "Review the preview levels and pattern. No order was placed."',
+    'nextCondition := "Review the candidate and the emulator request below."',
+)
+replace_once(
+    'var table panel = table.new(position.top_right, 2, 9,',
+    'var table panel = table.new(position.top_right, 2, 12,',
+)
+replace_once('"QSS Zone Guide", bgcolor=labelBg', '"QSS Zone Test", bgcolor=labelBg')
+replace_once('"Study draft · " + timeframe.period', '"Strategy draft · " + timeframe.period')
+replace_once(
+    'table.cell(panel, 0, 8, "Study only", bgcolor=labelBg, text_color=color.white)\n'
+    '        table.cell(panel, 1, 8, "No orders. Preview uses the candidate close.", bgcolor=valueBg, text_color=color.silver)',
+    '''table.cell(panel, 0, 8, "Simulation only", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 8, "Check Properties for costs and size. Levels use the candidate close.", bgcolor=valueBg, text_color=color.silver)
+        string requestText = lastOrderNote + (lastOrderTime == "" ? "" : " · " + lastOrderTime + " " + syminfo.timezone)
+        string positionText = strategy.position_size > 0 ? "Long · " + str.tostring(strategy.position_size) : strategy.position_size < 0 ? "Short · " + str.tostring(math.abs(strategy.position_size)) : "Flat"
+        table.cell(panel, 0, 9, "Last request decision", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 9, requestText, bgcolor=valueBg, text_color=color.white)
+        table.cell(panel, 0, 10, "Emulator position", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 10, positionText, bgcolor=valueBg, text_color=color.white)
+        string bracketText = strategy.position_size == 0 ? "No open position" : "Stop " + f_price(requestedStop) + " / target " + f_price(requestedTarget)
+        table.cell(panel, 0, 11, "Open bracket", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 11, bracketText, bgcolor=valueBg, text_color=color.white)''',
+)
+replace_once('table.clear(panel, 0, 0, 1, 8)', 'table.clear(panel, 0, 0, 1, 11)')
+replace_once(
+    'alertcondition(longCandidate, "Long zone candidate", "QSS Zone Guide: long candidate on a closed chart bar. Study only.")\n'
+    'alertcondition(shortCandidate, "Short zone candidate", "QSS Zone Guide: short candidate on a closed chart bar. Study only.")\n',
+    '''// These levels belong to the requested bracket for the open emulator position.
+plot(showBracket and strategy.position_size != 0 ? strategy.position_avg_price : na, "Open simulated entry", color=color.aqua, linewidth=2, style=plot.style_linebr)
+plot(showBracket and strategy.position_size != 0 ? requestedStop : na, "Open simulated stop", color=color.red, linewidth=2, style=plot.style_linebr)
+plot(showBracket and strategy.position_size != 0 ? requestedTarget : na, "Open simulated target", color=color.green, linewidth=2, style=plot.style_linebr)
+''',
+)
+
+(ROOT / "outputs/qss_zone_retest_strategy_draft.pine").write_text(source)
+```
