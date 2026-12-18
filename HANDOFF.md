@@ -551,3 +551,12 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Captured external quality expectations relevant to QSS: realistic costs and capital use, no repaint/lookahead or misleading chart types, sample-size context (100 trades is a floor, not proof), transparent defaults and performance claims, self-contained newcomer instructions, and a clear purpose for every combined module.
 - Clarified that publication moderation is not an endorsement of profitability. QSS remains a research draft; compile/replay, Pine/Python parity, realistic execution, novice comprehension, alert lifecycle, and paper-forward gates remain open.
 - No Pine code, rules, or metrics changed. No TradingView compile, replay, or tests were performed.
+
+
+## Update 2026-12-17 (Three-way fill and same-bar source audit)
+
+- Re-read current qss_fvg.pine, qss_fvg_strategy.pine, and m5_mtf_c2a_lab.py on main; documented the two concrete source-level differences in TRADINGVIEW_AI_RESEARCH.md.
+- Indicator and Python model better opening-gap fills and re-anchor the structural stop/targets to the modeled fill; the Strategy Tester pre-attaches stop/target orders at the requested limit price.
+- Indicator/Python prioritize a pending limit touch over same-bar intrabar invalidation, then apply stop-first on the fill bar and defer target eligibility until the next bar. Strategy Tester instead uses a bar-wide invalidation check before representing the limit fill.
+- Checked official TradingView guidance: calc_on_order_fills makes average fill available sooner but post-fill historical execution can inspect final OHLC and become misleading. Do not enable it as a casual fix; any use requires a carefully gated implementation and TradingView replay.
+- These are source-level differences, not measured performance discrepancies. No Pine or Python behavior/results changed; no compile/replay/test was run.
