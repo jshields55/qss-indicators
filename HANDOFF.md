@@ -2986,3 +2986,66 @@ This consolidated patch supersedes the earlier FVG dashboard reconstruction patc
 +    string event_text = ev_win_tp2 or ev_loss_sl ? last_event : pending_end_this_bar
 +    alert("QSS FVG MODEL EVENT: " + event_text + " | " + syminfo.tickerid + " | not a broker event" + timing_alert_note, alert.freq_once_per_bar_close)
 ```
+
+
+## Opening range evidence review · 2026-12-18
+
+Reviewed the U.S. equity opening-range breakout research and a separate QuantConnect implementation. The research combines a completed five-minute regular-session range, first-candle direction, and a cross-sectional ranking of opening relative volume. The reported historical portfolio results do not establish profitability for QSS instruments. A single-symbol RVOL threshold cannot reproduce the ranking. The QuantConnect example uses a different sample and platform. The available interview transcript was incomplete.
+
+Keep C2a and the zone retest drafts unchanged. A future separate study would need point-in-time universe membership, session and timing rules, realistic costs and an untouched evaluation period. No tests, compilation, trading or integration were performed in this review.
+
+### Reconstruct README_opening_range_evidence.md
+
+```markdown
+# Opening range breakout evidence for QSS
+
+## Main finding
+
+The opening range breakout is a useful research comparison for QSS. A published U.S. equity study reports a strong historical result after a cross-sectional volume screen. A separate QuantConnect article describes a related implementation. Neither establishes that the strategy works on QSS's gold, index CFD or crypto feeds, or that a beginner can execute it profitably.
+
+The distinctive idea is the combination of a defined session, a completed opening range, a direction check and a ranking of many stocks by unusual opening volume. A single-chart volume threshold cannot reproduce the ranking.
+
+## The U.S. equity study
+
+Carlo Zarattini, Andrea Barbon and Andrew Aziz's 2024 Swiss Finance Institute research paper examines more than 7,000 U.S. stocks over 2016–2023. The [University of St. Gallen copy](https://alexandria.unisg.ch/server/api/core/bitstreams/3c2989c4-688d-4d78-8a71-f02690990d51/content) contains the rules and tables. The [RePEc record](https://ideas.repec.org/p/chf/rpseri/rp2498.html) identifies the paper.
+
+The authors' base screen uses an opening price above $5, average daily volume of at least one million shares over the previous 14 days, and a 14-day ATR above $0.50. ATR measures recent price movement. The opening range is the high and low of the first five minutes of the U.S. regular session. An upward first candle permits a stop entry at the range high when price reaches it after the opening interval. A downward first candle permits a stop entry at the range low. A flat first candle produces no order in the described base rule.
+
+The revised screen compares each stock's first-five-minute volume with the average volume for those same five minutes across the previous 14 trading days. It requires at least average opening volume and selects the 20 highest-ranked stocks. The study describes a stop at 10% of ATR from the executed entry and an end-of-session exit for positions not stopped. It also describes position sizing and a leverage constraint. These are study assumptions, not recommended settings for a beginner.
+
+In Table 2, the authors report a 1,637% total simulated return and 2.81 Sharpe ratio for the volume-screened portfolio, compared with 29% and 0.48 for the base ORB. The period is 2016–2023, starting capital is $25,000, and the stated commission is $0.0035 per share. These are the authors' backtest results. They are not live account returns. The inspected version did not establish a separate spread, slippage or borrow-cost model for this review. The result needs independent reproduction and a genuinely untouched evaluation period. Selecting rules after seeing results can overstate their reliability.
+
+## A separate implementation
+
+[QuantConnect's December 2024 article](https://www.quantconnect.com/research/18444/opening-range-breakout-for-stocks-in-play/) describes a recreation with public C# excerpts. It starts from a liquid U.S. equity universe, ranks opening relative volume at 9:35 a.m. Eastern, and uses stop-market entries at the opening range edge. Its displayed filter uses relative volume greater than one. The article describes a 1,000-stock universe and at most 20 selected names. It reports a 2016 backtest Sharpe of about 2.4. This is a different implementation and period from the paper's eight-year result. It runs on QuantConnect, and it is not a TradingView script.
+
+The article provides implementation detail that can help a reviewer inspect the idea. I did not run its code, inspect a complete independent trade ledger or verify live results. The published article and the paper do not establish a profitable QSS implementation.
+
+## The teaching example
+
+The University of St. Gallen's [short interview](https://www.youtube.com/watch?v=fuk1ZfTKM-M) explains the first five-minute high as a threshold and the idea that unusual volume can indicate new information. The available transcript excerpt also emphasizes trading costs and warns that past results can erode. The transcript ends mid-sentence in the retrieved material, so this is a review of the available excerpt. The paper is the source for the formal rules.
+
+For a beginner, the chart should show the session start, the range as it forms, the moment it becomes fixed, and why a later price crossing qualifies or fails. A volume rank needs an explanation of the comparison universe and the time at which the rank was known. The indicator should say when required data is missing. An opening range still forming cannot supply a confirmed breakout level.
+
+## What another study adds
+
+Christian Lundström's [Day trading returns across volatility states](https://diva-portal.org/smash/get/diva2%3A732318/FULLTEXT02.pdf) studies crude-oil and S&P 500 futures using a different opening-price threshold approach and older daily OHLC data. Its section on trading without prior knowledge of volatility reports mixed results for S&P 500 thresholds. The table explicitly excludes trading costs. The paper's use of the term out-of-sample concerns trading without knowing that day's volatility state in advance. It should not be read as proof of a modern untouched QSS holdout. The threshold construction differs from the five-minute stock opening range above.
+
+## Relationship to QSS
+
+| Question | U.S. equity ORB | Current QSS C2a draft |
+| --- | --- | --- |
+| Reference level | First five-minute regular-session high and low | Confirmed higher-timeframe three-candle FVG |
+| Volume | First five-minute volume relative to the same interval over 14 prior days, ranked across stocks | Higher of current or previous signal-bar RVOL when enabled, using a rolling signal-timeframe average |
+| Entry | Breakout of the opening range in the first candle's direction | A modeled entry at the FVG level or a reclaim condition |
+| Exit | Study stop and session close | Modeled stop and main target, with separate timing assumptions |
+| Universe | Many U.S. stocks and a daily ranking | One chart symbol and its selected feed |
+
+The zone retest module also uses confirmed pivots and later retests. Its rules differ from the ORB breakout. The study does not validate either QSS module.
+
+## Proposed next research step
+
+Keep the existing QSS baseline unchanged. If a separate ORB research track is authorized, first specify the instrument universe, session calendar, time zone and daylight-saving rules. Record the exact time each range and volume rank becomes available. Define how missing opening bars, half days, gaps, simultaneous positions and short availability are handled. A one-symbol overlay can teach the opening range, but it must not claim to reproduce the cross-sectional portfolio.
+
+For a future evaluation, preserve point-in-time universe membership and compare a fixed baseline with the volume-ranked version on the same dates. Include realistic commissions, spreads, slippage and short-side constraints where applicable. Reserve an untouched period, document every variation tried, and report trade count, net results, drawdown and exposure. These are proposed requirements for an authorized study. No backtest, code execution, live trading or strategy integration was performed for this review.
+```
