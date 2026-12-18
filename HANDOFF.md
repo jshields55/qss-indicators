@@ -11576,3 +11576,267 @@ After the preceding portable patch, apply the following incremental patch to the
  aa610c317aed4a1183a7d10df3de744015b1bacb596bc2f6e135bc3ad7578886  qss_first_session_guide.html
  0d4e3b2320c1300b58d18226de054e9ebab289afa46eda14c7077419bb5e847e  qss_fvg_first_session_draft.pine
 ```
+
+
+## Independent zone practice · 2026-12-18
+
+Added a local, offline twelve-example lesson for unfamiliar support and resistance cases, waiting, cancellation, expiry, newly available bands, competing matches, pivot confirmation and the difference between a candidate and a broker fill. The examples are fictional and supply the prior state. A local check verified their classifications and exercised navigation, feedback and summaries using a simplified document model. Browser layout, accessibility and novice comprehension remain unverified. No Pine source changed. No trading test, replay, alert or order was initiated. The TradingView permission request for the revised drafts remains pending.
+
+After the preceding portable patches, apply this incremental patch to the reconstructed starter folder and its FILES.sha256. It adds the practice page and updates the start page, zone guide, notes, review status and manifest. The 16-file archive passed integrity, hash and local link checks.
+
+```diff
+--- QSS_START_HERE.html
++++ QSS_START_HERE.html
+@@ -35,7 +35,7 @@
+ <section class="card">
+ <p class="tag">Step 2 · Zone Retest</p>
+ <h2>Follow a band through a break and later retest</h2>
+-<p>Open the <a href="qss_zone_first_session_guide.html">interactive Zone First Session guide</a>. Move one closed candle at a time. Try the rejection, cancellation and expiry examples too.</p>
++<p>Open the <a href="qss_zone_first_session_guide.html">interactive Zone First Session guide</a>. Move one closed candle at a time. Try the rejection, cancellation and expiry examples too. Then use <a href="qss_zone_transfer_practice.html">Zone practice</a> to check unfamiliar support, resistance and waiting examples.</p>
+ <ol>
+ <li>Identify the price band and when its pivot became known.</li>
+ <li>Read the break, then the later wait and possible retest.</li>
+--- qss_zone_first_session_guide.html
++++ qss_zone_first_session_guide.html
+@@ -68,6 +68,7 @@
+ <details><summary>Explore the separate C2a study</summary>
+ <p>C2a uses a higher-timeframe three-candle gap and a volume check. It has a separate <a href="qss_first_session_guide.html">first-session guide</a>. Its source and the zone source are independent proposals.</p>
+ </details>
++<p>Ready for unfamiliar examples? <a href="qss_zone_transfer_practice.html">Open Zone practice</a> for support and resistance cases, including a newly available band and competing matches.</p>
+ <p><a href="README_qss_zone_first_session.md">Zone design notes and limitations</a></p>
+ </section>
+ <section class="card">
+--- /dev/null
++++ qss_zone_transfer_practice.html
+@@ -0,0 +1,184 @@
++<!doctype html>
++<html lang="en">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width, initial-scale=1">
++<title>QSS Zone Practice</title>
++<style>
++:root{color-scheme:dark;--bg:#101722;--card:#1b2839;--line:#586e83;--ink:#f4f7fa;--muted:#c4d2df;--accent:#9edcff;--gold:#ffdb89}
++*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,sans-serif}main{max-width:880px;margin:auto;padding:24px 16px 48px}h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(2rem,5vw,3rem);line-height:1.15}h2{line-height:1.25}a{color:var(--accent)}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}.note{border-left:4px solid var(--gold);padding:10px 14px;background:#29271f;border-radius:5px}.muted,small{color:var(--muted)}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,1fr);gap:16px;align-items:start}svg{width:100%;height:auto;background:#101b29;border:1px solid var(--line);border-radius:9px}fieldset{border:1px solid var(--line);border-radius:9px;padding:12px;margin:12px 0}legend{font-weight:700}label{display:block;padding:6px 0}input{accent-color:#9edcff}button{font:inherit;color:var(--ink);background:#26394e;border:1px solid #8298ae;border-radius:8px;padding:9px 13px;cursor:pointer}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:3px}.controls{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}.feedback{border-left:4px solid var(--accent);padding:10px 14px;background:#20374a;margin:12px 0}textarea{width:100%;font:inherit;background:#14202e;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px}[hidden]{display:none!important}@media(max-width:650px){.grid{grid-template-columns:1fr}.card{padding:13px}}
++</style>
++</head>
++<body><main>
++<p><a href="QSS_START_HERE.html">Study starter</a> · <a href="qss_zone_first_session_guide.html">Zone lesson</a></p>
++<h1>Zone practice</h1>
++<p>Try unfamiliar examples after the zone lesson. Read the band and the closed candle, then choose what the draft’s rule would identify.</p>
++<p class="note">Every example is fictional and independent. The page has no market connection. A candidate is a rule match. It does not confirm a broker order or a fill.</p>
++<section class="card" aria-labelledby="case-title">
++<p id="position" class="muted" aria-live="polite"></p>
++<h2 id="case-title" tabindex="-1">Example</h2>
++<p id="context"></p>
++<div class="grid">
++<div id="visual">
++<svg id="chart" viewBox="0 0 360 260" role="img" aria-labelledby="chart-title chart-desc">
++<title id="chart-title">Fictional candle and price band</title><desc id="chart-desc"></desc>
++</svg>
++<p class="muted"><small>Shading shows the example bands. Yellow shows a frozen wait. A newly available band is drawn here for explanation and may be hidden on the draft chart.</small></p>
++</div>
++<div><h3>Information available</h3><p id="facts"></p></div>
++</div>
++<form id="quiz">
++<fieldset><legend id="question"></legend><div id="choices"></div></fieldset>
++<button id="submit" type="submit">Check answer</button>
++</form>
++<p id="feedback" class="feedback" role="status" hidden></p>
++<div class="controls"><button id="previous" type="button">Previous</button><button id="next" type="button">Next example</button></div>
++</section>
++<section class="card">
++<h2>Your session</h2>
++<p id="progress">No answers recorded yet.</p>
++<p class="muted">The first answer for each example is kept during this page session. A result is practice feedback and cannot establish trading skill. Reloading clears the session.</p>
++<button id="summary" type="button">Show session summary</button>
++<textarea id="report" rows="9" readonly aria-label="Session summary" hidden></textarea>
++</section>
++<details class="card"><summary>Rule reference</summary>
++<p>A resistance rejection needs a touch and a close below the band and below the candle’s open. A support rejection uses the opposite directions. A break can start a wait when the close crosses the relevant band edge. A retest needs a later touch and a close beyond the breakout edge and the candle’s open in the breakout direction.</p>
++<p>A wait ends when its age exceeds the limit or the close crosses the cancellation edge. The draft checks expiry before cancellation and retest. Newly available bands are excluded on their first chart bar. When multiple eligible bands match, the draft prioritizes candidate events over new waits and ended waits, then the higher source interval within a class.</p>
++<p>This lesson uses the proposed Zone First Session rules and supplied example state. It does not calculate pivots from chart data or reproduce TradingView execution. <a href="README_qss_zone_first_session.md">Read the design notes</a>.</p>
++</details>
++</main>
++<script id="practice-core">
++// Each case supplies a single closed candle and the state known before it.
++// No market data, order logic or performance simulation is used.
++const band=(name,side,lo,hi,rank,extra={})=>({name,side,lo,hi,rank,...extra});
++const examples=[
++ {id:"A",context:"A confirmed support band was already available before this candle.",prev:102,bar:[101.4,102.2,100.5,101.8],bands:[band("4h support","S",100,101,3)],expected:"long",why:"The low touched the support band. The close is above 101 and above the open, so this is a long rejection candidate."},
++ {id:"B",context:"A confirmed support band was already available. No retest wait was active.",prev:100.5,bar:[100.5,100.6,98.9,99.4],bands:[band("4h support","S",100,101,3)],expected:"started",why:"The close crossed below 100 from at or above 100. This starts a short retest wait. A later candle is needed for a retest candidate."},
++ {id:"C",context:"A break below support started a wait on an earlier candle. The frozen band is 100–101.",prev:99.5,bar:[99.6,100.4,98.9,99.2],bands:[band("4h support","S",100,101,3,{wait:{age:1,limit:20}})],expected:"short",why:"This later candle touched the frozen band and closed below 100 and below its open. The result is a short retest candidate."},
++ {id:"D",context:"A break above resistance started a wait earlier. The frozen band is 100–101.",prev:102,bar:[102,102.4,101.2,101.6],bands:[band("4h resistance","R",100,101,2,{wait:{age:2,limit:20}})],expected:"waiting",why:"The low stayed above 101. The wait remains active, but this candle did not touch the band."},
++ {id:"E",context:"A break above resistance started a wait earlier. The frozen band is 100–101.",prev:102,bar:[101.3,101.6,98.8,99.6],bands:[band("4h resistance","R",100,101,2,{wait:{age:1,limit:20}})],expected:"ended",why:"The close fell below 100, the cancellation edge. The wait ends without a retest candidate."},
++ {id:"F",context:"A break below support started a wait. This example uses a two-bar limit, and the current candle is the third later bar.",prev:99.4,bar:[99.5,100.4,98.7,99],bands:[band("4h support","S",100,101,3,{wait:{age:3,limit:2}})],expected:"ended",why:"The age is three and the limit is two. Expiry is checked first, even though the candle touches and closes on the breakout side."},
++ {id:"G",context:"The resistance pivot has just become available on this first chart candle. It was not available on the preceding candle.",prev:100.8,bar:[100.8,102.2,100.7,101.7],bands:[band("4h resistance","R",100,101,2,{fresh:true})],expected:"none",why:"The draft excludes a newly available band on its first chart candle. This candle cannot start a wait or create a rejection candidate for it."},
++ {id:"H",context:"The confirmed resistance band was already available. The prior close was inside the band.",prev:100.8,bar:[101.4,102.2,101.3,101.7],bands:[band("1h resistance","R",100,101,4)],expected:"started",why:"The close crossed above 101. This can start a wait even though this candle never touched the band. A retest still needs a later touch."},
++ {id:"I",context:"The resistance band was already available and no wait was active.",prev:99.8,bar:[100.3,101.5,100.1,100.8],bands:[band("4h resistance","R",100,101,2)],expected:"none",why:"The high reached above 101, but the close remained inside the band. The close did not break above it or reject below it."},
++ {id:"J",context:"Two eligible bands match on the same candle. The frozen 4h resistance wait and the 1h support band are both shown.",prev:102,bar:[102,103.4,100.5,103],bands:[band("4h resistance","R",100,101,2,{wait:{age:1,limit:20}}),band("1h support","S",101.2,101.8,5)],type:"priority",expected:"4h resistance",why:"Both are long candidates. Within the candidate class the 4h retest has priority over the 1h rejection, so its band is selected for the panel."},
++ {id:"K",context:"A 4h pivot uses three bars on each side. The pivot candle has closed, but its three right-side 4h candles have not all closed.",type:"concept",question:"When can the pivot be confirmed?",options:["As soon as the pivot candle closes","After the three right-side 4h candles close","After three 5-minute candles close"],expected:"After the three right-side 4h candles close",why:"The right-side bars are on the 4h source interval. The draft requests completed source values and excludes the first chart bar on which a new band appears."},
++ {id:"L",context:"The panel says “long retest candidate” and shows a hypothetical close, stop and target. No broker record is shown.",type:"concept",question:"What does the panel establish?",options:["A broker filled a long order","The closed candle matched a rule","The target will be reached"],expected:"The closed candle matched a rule",why:"The panel describes a rule match and hypothetical prices. Only a separate broker record can establish an actual fill."}
++];
++const outcomeChoices=[["long","Long candidate"],["short","Short candidate"],["started","A new retest wait started"],["waiting","An existing wait continues"],["ended","The existing wait ended"],["none","No candidate or new wait"]];
++function classify(example){
++ const [o,h,l,c]=example.bar;
++ let chosen=null,active=false;
++ for(const b of example.bands){
++  const touch=l<=b.hi&&h>=b.lo,side=b.side==="R"?1:-1;
++  let kind=0,dir=0;
++  if(b.wait){
++   const cancelled=side===1?c<b.lo:c>b.hi;
++   const confirmed=side===1?c>b.hi&&c>o:c<b.lo&&c<o;
++   if(b.wait.age>b.wait.limit||cancelled)kind=1;
++   else if(b.wait.age>0&&touch&&confirmed){kind=3;dir=side;}
++   else active=true;
++  }else if(!b.fresh){
++   const broke=side===1?c>b.hi&&example.prev<=b.hi:c<b.lo&&example.prev>=b.lo;
++   const rejected=side===1?touch&&c<b.lo&&c<o:touch&&c>b.hi&&c>o;
++   if(broke){kind=2;dir=side;}
++   else if(rejected){kind=3;dir=-side;}
++  }
++  if(kind){const score=kind*10+6-b.rank;if(!chosen||score>chosen.score)chosen={kind,dir,score,name:b.name};}
++ }
++ if(!chosen)return {outcome:active?"waiting":"none",name:null};
++ return {outcome:chosen.kind===3?(chosen.dir===1?"long":"short"):chosen.kind===2?"started":"ended",name:chosen.name};
++}
++</script>
++<script id="practice-ui">
++const $=id=>document.getElementById(id),ns="http://www.w3.org/2000/svg";
++let index=0;
++const answers=new Map();
++function svgNode(tag,attrs,value){
++ const n=document.createElementNS(ns,tag);
++ for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));
++ if(value!==undefined)n.textContent=value;
++ $("chart").append(n);
++}
++function draw(e){
++ const svg=$("chart");while(svg.children.length>2)svg.lastChild.remove();
++ if(!e.bar)return;
++ const [o,h,l,c]=e.bar,levels=[l,h,e.prev,...e.bands.flatMap(b=>[b.lo,b.hi])];
++ const min=Math.min(...levels)-.3,max=Math.max(...levels)+.3;
++ const y=p=>225-(p-min)/(max-min)*200;
++ for(let i=0;i<=4;i++){
++  const p=min+(max-min)*i/4,yy=y(p);
++  svgNode("line",{x1:48,x2:345,y1:yy,y2:yy,stroke:"#34495c"});
++  svgNode("text",{x:44,y:yy+4,fill:"#c4d2df","text-anchor":"end","font-size":12},p.toFixed(1));
++ }
++ for(const b of e.bands){
++  svgNode("rect",{x:48,y:y(b.hi),width:297,height:Math.max(2,y(b.lo)-y(b.hi)),fill:b.wait?"#ffdb89":"#469ad6","fill-opacity":.24,stroke:b.wait?"#ffdb89":"#469ad6","stroke-dasharray":"4 3"});
++ }
++ svgNode("line",{x1:70,x2:115,y1:y(e.prev),y2:y(e.prev),stroke:"#c4d2df","stroke-width":3});
++ svgNode("text",{x:93,y:250,fill:"#c4d2df","text-anchor":"middle","font-size":12},"Prior close");
++ const col=c>=o?"#72d6b5":"#f49ba6";
++ svgNode("line",{x1:228,x2:228,y1:y(h),y2:y(l),stroke:col,"stroke-width":3});
++ svgNode("rect",{x:212,y:Math.min(y(o),y(c)),width:32,height:Math.max(2,Math.abs(y(o)-y(c))),fill:col,rx:2});
++ svgNode("text",{x:228,y:250,fill:"#c4d2df","text-anchor":"middle","font-size":12},"Closed candle");
++ $("chart-desc").textContent="Fictional prior close and current candle. The price ranges are also listed beside the chart.";
++}
++function correctAnswer(e){
++ if(e.type==="concept")return e.expected;
++ const result=classify(e);
++ return e.type==="priority"?result.name:result.outcome;
++}
++function optionList(e){
++ if(e.type==="concept")return e.options.map(v=>[v,v]);
++ if(e.type==="priority")return [...e.bands.map(b=>[b.name,b.name]),["Both equally","Both equally"]];
++ return outcomeChoices;
++}
++function render(focus=false){
++ const e=examples[index],saved=answers.get(e.id);
++ $("position").textContent="Example "+(index+1)+" of "+examples.length;
++ $("case-title").textContent="Example "+e.id;
++ $("context").textContent=e.context;
++ $("visual").hidden=!e.bar;
++ if(e.bar){
++  draw(e);
++  const [o,h,l,c]=e.bar;
++  $("facts").textContent=e.bands.map(b=>b.name+" · "+b.lo.toFixed(2)+"–"+b.hi.toFixed(2)+(b.fresh?" · newly available":"")+(b.wait?" · frozen wait, age "+b.wait.age+" of "+b.wait.limit:"")).join("\n")+"\nPrior close "+e.prev.toFixed(2)+"\nOpen "+o.toFixed(2)+" · High "+h.toFixed(2)+" · Low "+l.toFixed(2)+" · Close "+c.toFixed(2);
++ }else $("facts").textContent="Use the information in the example above.";
++ $("facts").style.whiteSpace="pre-line";
++ $("question").textContent=e.question|| (e.type==="priority"?"Which band does the panel select?":"What does the rule identify?");
++ $("choices").replaceChildren();
++ for(const [value,label] of optionList(e)){
++  const row=document.createElement("label"),input=document.createElement("input");
++  input.type="radio";input.name="choice";input.value=value;input.checked=!!saved&&saved.answer===value;input.disabled=!!saved;
++  row.append(input,document.createTextNode(" "+label));$("choices").append(row);
++ }
++ $("submit").disabled=!!saved;
++ $("feedback").hidden=!saved;
++ if(saved)$("feedback").textContent=(saved.correct?"That matches the rule. ":"Review this example. ")+e.why;
++ $("previous").disabled=index===0;$("next").disabled=index===examples.length-1;
++ $("next").textContent=index===examples.length-1?"Last example":"Next example";
++ if(focus)$("case-title").focus();
++}
++function progress(){
++ const correct=[...answers.values()].filter(a=>a.correct).length;
++ $("progress").textContent=answers.size+" of "+examples.length+" answered · "+correct+" matched on the first try.";
++}
++$("quiz").addEventListener("submit",event=>{
++ event.preventDefault();
++ const e=examples[index],a=document.querySelector('input[name="choice"]:checked');
++ if(answers.has(e.id))return;
++ if(!a){$("feedback").textContent="Choose an answer first.";$("feedback").hidden=false;return;}
++ answers.set(e.id,{answer:a.value,correct:a.value===correctAnswer(e)});
++ render();progress();
++});
++$("previous").addEventListener("click",()=>{if(index>0){index--;render(true);}});
++$("next").addEventListener("click",()=>{if(index<examples.length-1){index++;render(true);}});
++$("summary").addEventListener("click",()=>{
++ const lines=["QSS zone practice","Answered "+answers.size+" of "+examples.length];
++ for(const e of examples){const a=answers.get(e.id);lines.push(e.id+" · "+(!a?"Not answered":a.correct?"Matched":"Review needed"));}
++ lines.push("Practice only. No market data or broker connection.");
++ $("report").value=lines.join("\n");$("report").hidden=false;$("report").focus();$("report").select();
++});
++render();progress();
++</script>
++</body>
++</html>
+--- README_qss_zone_first_session.md
++++ README_qss_zone_first_session.md
+@@ -56,3 +56,11 @@
+ The three higher-timeframe requests each return eight fields, for 24 tuple elements against the documented limit of 127. All eight returned fields are offset by one source bar and each request uses `lookahead_on`. This matches TradingView's documented pattern for requesting confirmed higher-timeframe values. The source also gates decision updates on a confirmed chart bar. These checks do not establish compilation, chart behavior, event parity or profitability.
+ 
+ See TradingView's [Pine limits](https://www.tradingview.com/pine-script-docs/writing/limitations/), [higher-timeframe request guidance](https://www.tradingview.com/pine-script-docs/concepts/other-timeframes-and-data/) and [bar-state documentation](https://www.tradingview.com/pine-script-docs/concepts/bar-states/). Compilation and visual inspection of this exact revision remain outstanding.
++
++## Independent practice
++
++The companion `qss_zone_transfer_practice.html` adds twelve fictional, independent examples after the guided resistance lesson. It covers support rejection and break/retest, waiting, cancellation, expiry, a newly available band, a gap across an edge, a wick that closes inside a band, competing candidates, pivot confirmation and the difference between a candidate and a broker fill. The first answer is retained until the page is reloaded. The optional summary can be copied locally. The page has no market connection or account storage.
++
++The exercise supplies the band and prior wait state. Its small rule checker follows the stated one-candle conditions and priority for these examples. It does not calculate pivots, evaluate a sequence of trades, reproduce all Pine behavior or establish comprehension on a real chart. A local automated check covered the example values, expected classifications and interaction handlers using a simplified document model. Real-browser appearance, assistive-technology behavior and uncoached reader performance remain unverified.
++
++The confirmation example follows TradingView's [pivot plotting explanation](https://www.tradingview.com/pine-script-docs/concepts/plots/). The feedback is designed around clear, nearby form notifications as described in the [W3C form notifications guide](https://www.w3.org/WAI/tutorials/forms/notifications/). These references do not validate the exercise or the indicator.
+--- REVIEW_STATUS.md
++++ REVIEW_STATUS.md
+@@ -51,3 +51,7 @@
+ ## Zone static source audit
+ 
+ The exact Zone First Session source listed above passed local structural checks. It has 24 plot calls, 8 plotshape calls, 12 fills and 2 alert conditions. A conservative estimate is 50 plot counts against the documented limit of 64. The three eight-field higher-timeframe requests use 24 of 127 tuple elements. Every returned field is offset one source bar and the requests use lookahead on. Decision updates require a confirmed chart bar. These findings establish source structure only. The exact revision still needs TradingView compilation and visual inspection. No trading test or order was run. See README_qss_zone_first_session.md for documentation links and limits.
++
++## Independent zone practice
++
++The starter now includes twelve fictional transfer examples covering both support and resistance, waiting and termination, source availability, priority and the limits of a candidate. A local check verified the fixture outcomes and exercised the interaction handlers with a simplified document model. This provides evidence for the examples and handlers only. Browser layout, assistive-technology use and uncoached reader comprehension remain unverified. The exercise does not calculate pivots, run a strategy or use market data.
+--- FILES.sha256
++++ FILES.sha256
+@@ -1,14 +1,15 @@
+ 9ce07712edeccf67a2787da349a7d893df2950853a9aa8f57647c0e19a2f2a0d  EXECUTION_CONTRACT_DRAFT.md
+-670d440aca30c414a05f2d6d583dab52c492f2b5e93cd3d0c5be4dcd5aa952f2  QSS_START_HERE.html
++c0fba2d9cab5c23b9ec77c0f4e312cc9cb373c322fbf65e2a70f60b0165c5425  QSS_START_HERE.html
+ 32a9f66405bf68c782cb5215421914760427d9eb3b10e1020d1c1ad1aab9d2ec  README_jooviers_gems_five_video_review.md
+ e7066026ee6ab4350b0767cf8abfc391102a65854e5097498507a3e67a939888  README_qss_first_session.md
+ 99e8e9be39e9618fc3e7f68d0a72f7f73af890f89b5b8b73f06c600ad9bf1ebd  README_qss_novice_research.md
+ de5028f53e501d5b71c82e2641467b825baf1cefc1fdf2e07f2ec10d780c2888  README_qss_public_model_comparison.md
+-cbe479343652e2318c6cdd1c0484098945e994fbf91abf6568dd662683b9ee6c  README_qss_zone_first_session.md
++9d251a707ec1ca4252ec86b59ee7112a7b5b82391fb440855a8de8ef54e95f0c  README_qss_zone_first_session.md
+ 3c6a7683b4f84fac21e655a533ddf39688b87c3bc59ea9a7e9dc654a4cab65f3  README_qss_zone_tutorial_comparison.md
+-2cf3e084920d20cf326cab22eede5c17f10acb04dc1cc96f185c169977ea9bd0  REVIEW_STATUS.md
++c2415e1da505bcd9fb82c492abc6c23c08942787f2aaf472a5006e52817577ee  REVIEW_STATUS.md
+ 4df79bd447597b7d1d138c4c2c4956091bd45a966d45e4a86235d511c8da0f9e  TRADINGVIEW_AI_RESEARCH.md
+ aa610c317aed4a1183a7d10df3de744015b1bacb596bc2f6e135bc3ad7578886  qss_first_session_guide.html
+ 0d4e3b2320c1300b58d18226de054e9ebab289afa46eda14c7077419bb5e847e  qss_fvg_first_session_draft.pine
+ cde69abec1a74160fe7bcc56f8bbb22f9e9b56470105fbf09c3b814e234af39a  qss_zone_first_session_draft.pine
+-cd59e71a6261345fccec6b2a8bc8428102634927620c7e812aee47ba4bca0ef8  qss_zone_first_session_guide.html
++b020b03d13b87f3c21c38e419a8a1870ca5040b857e7bbb09eb2314ff277573b  qss_zone_first_session_guide.html
++43f9faa375419aa02e5bea68498d61824e5b18e3b6a6d69c846dd1701c08aaed  qss_zone_transfer_practice.html
+```
