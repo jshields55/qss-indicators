@@ -17,7 +17,7 @@ The user has standing approval to read/edit files and commit/push handoff and pr
 - Indicator alert titles/messages now explicitly label setup/exit events as model events and fills as “MODELED FILL (NOT BROKER).” Existing TradingView alerts retain their snapshot, so recreate them to adopt the new wording. Alert delivery is untested.
 - Strategy Tester commissions/slippage default to zero unless entered in Properties. The dashboard says so; use `BACKTEST_RUN_TEMPLATE.md` to record costs, fill assumptions, exact revision, search size, and holdout exposure.
 - The Python labs include multi-market TRAIN research and a Phase 5 frozen 2026 holdout result (`+0.1263 R` net 1x / `+0.0882 R` net 2x for its preregistered candidate). That evidence does not verify the current Pine code, later candidates, or future profitability. Do not reuse previously inspected results as a new untouched holdout.
-- The mechanical zone-retest draft underperformed after costs and weakened C2a when fused in the recorded study. Keep it separate. See `README_zone_retest_module.md` and the Phase 7 sections of the research report.
+- The pre-correction mechanical zone-retest draft underperformed after costs and weakened C2a when fused in the recorded study. A same-bar retest guard has since changed the source, so those metrics do not describe the corrected draft. No updated results exist. Keep it separate. See `README_zone_retest_module.md` and the Phase 7 sections of the research report.
 
 ## Highest-priority unresolved work
 
