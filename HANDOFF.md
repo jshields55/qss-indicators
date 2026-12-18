@@ -692,3 +692,10 @@ The referenced [TraSignal tutorial](https://www.youtube.com/watch?v=ExMAvhWmvms)
 A static read of `START_HERE.md` found its first-use paragraph directed readers to Bar Replay before the guide explained how to install `qss_fvg.pine` on a chart. Reordered the sections so chart setup comes before the replay walkthrough, and clarified that the user should complete setup, rehearse first, and only then create alerts. This removes a novice dead-end without changing the signal or test behavior.
 
 No chart/UI test or novice walkthrough was run. Verify the page flow with a first-time reader when the runtime review is available.
+
+
+## Candidate-search history in run records — 2026-12-17
+
+Updated `BACKTEST_RUN_TEMPLATE.md` to capture candidate/family ID, number of variants explored, selection method, when and where the rule set was frozen, the role of the evaluation period, and whether that period or its outcomes influenced earlier design. This addresses a known QSS multiple-search risk: a well-documented final backtest can still be selected from many attempts or use previously viewed holdout data. See `TRADINGVIEW_AI_RESEARCH.md` → “Follow-up source audit: selection bias across repeated strategy searches” and the new run-record refinement.
+
+This addition cannot retroactively unseal/reseal data or correct prior selection bias. Mark unknown exposure honestly; do not describe Phase 5 or later candidate evaluations as untouched without candidate-specific evidence. No tests or new performance runs were performed.
