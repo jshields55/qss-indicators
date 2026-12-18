@@ -77,6 +77,17 @@ At minimum, record both long and short cases for:
 
 For each case compare Pine indicator, Strategy Tester, and Python: event type, bar/time, fill price, stop/target prices, quantity, planned R denominator, realized R, and close reason. Any unexplained mismatch blocks use of the Strategy Tester report as evidence for the indicator.
 
+## Current TradingView documentation check (2026-12-18)
+
+A fresh read of TradingView's current Pine v6 strategy documentation and broker-emulator settings page confirms these documented simulation behaviors:
+
+- On historical bars without Bar Magnifier, the emulator assumes open → nearer extreme → farther extreme → close. The documentation describes strict closer-than cases but does not specify how to break an exact open-to-high/open-to-low distance tie; retain that as an explicit replay/ambiguity case.
+- Price-based orders can fill at any level inside a bar's range under the inferred path. If a price-based order level is crossed in the gap between bars, the emulator fills at the next bar's open rather than at the order price.
+- A limit order can fill at its requested price or a better favorable price. The Properties setting can require one tick beyond the requested price, which TradingView describes as a conservative limit-fill simulation.
+- Strategies on non-standard charts normally simulate on synthetic prices. TradingView recommends standard charts; `fill_orders_on_standard_ohlc = true` provides actual OHLC fills when a chart is Heikin Ashi.
+
+This confirms the cited emulator mechanics only. It does **not** verify QSS code, prove that the indicator/Python reproduce every emulator state, define a missing tie-break, or show that modeled fills match live execution. The recommendation below remains a proposed contract until compile/replay and event-level comparison.
+
 ## Source references
 
 - [TradingView Pine strategies and broker-emulator assumptions](https://www.tradingview.com/pine-script-docs/concepts/strategies/)
