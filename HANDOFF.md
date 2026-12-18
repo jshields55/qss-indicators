@@ -198,7 +198,7 @@ This is process guidance from creator-reported daily-stock work, not independent
 
 Static source review found the Python draft port compared the prior close with the prior bar's zone boundary, while Pine compares it with the current boundary. Since the active center/width can change at confirmed HTF updates, that mismatch could alter breakout arming. Updated the Python comparison to mirror Pine literally. This is source alignment only, not runtime parity evidence.
 
-Before the next zone run, decide how a moving active boundary should behave: retain the current draft rule, freeze zone edges until a new pivot is selected, or suppress break detection on a zone-update bar. Then verify the chosen Pine/Python behavior bar by bar before regenerating metrics. The previous zone results are pre-correction. No tests/backtests or TradingView compile/replay were run.
+The moving-boundary decision was resolved in the current draft: each confirmed pivot freezes its zone width from pivot-bar ATR, and a zone replacement bar cannot itself count as a breakout. Next, compile/replay these lifecycle cases in TradingView and compare Pine/Python zone and signal events bar by bar before regenerating metrics. All prior zone results predate this revision. Compile/replay, parity, and fresh performance evidence are still missing.
 
 
 ## Zone module beginner-readiness gap (2026-12-18)
