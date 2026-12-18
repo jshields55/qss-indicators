@@ -214,3 +214,9 @@
 - Compared those lessons with current QSS: the beginner dashboard/guide and Python research already cover several concepts, while Pine compilation/replay, event-level Pine/Python parity, alert snapshot behavior, broker-specific sizing, paper-forward behavior, and novice comprehension remain unverified.
 - Next: resolve runtime/parity on the frozen profile, regenerate TRAIN, then evaluate untouched 2026 holdout once; afterwards validate alerts/sizing, paper-forward, and assess whether beginners understand no-setup reasons. Do not tune rules against the holdout. Keep zone retest separate.
 - No Pine rules changed and no compile, replay, or test was run in this research update.
+
+
+## Update 2026-12-17 (Pine confidence-label audit)
+- Corrected stale source labels in both Pine scripts: “Validated C2a Preset” became “C2a research defaults,” the Strategy Tester exit option now says “C2a research default,” and “$10k Funded Account” became “Example Account.”
+- Updated the current-file description in HANDOFF.md to reflect pending TradingView/Python parity. These are wording changes only; entry/exit logic and size formulas were not changed.
+- No compile, replay, or tests run. The scripts remain drafts pending the runtime and parity gates.
