@@ -63,7 +63,7 @@ These values are conveniences for experimentation. They have not been optimized 
 
 ### 2. Zone level detection
 
-The helper function calculates pivot highs and lows on the selected source timeframe. It remembers the most recent confirmed pivot of each type and returns those values together with source ATR. The request now returns the prior completed source-timeframe bar and uses `lookahead_on`, so the pivot values and ATR-based zone width stay fixed across historical and realtime chart bars. This intentionally makes the level available only after its source bar has closed. The script also stops with a clear error if the selected zone timeframe is not higher than the chart timeframe. This follows TradingView's documented confirmed-HTF pattern; it still needs compile/replay review in TradingView.
+The helper function calculates pivot highs and lows on the selected source timeframe. It remembers the most recent confirmed pivot of each type and returns those values together with source ATR. The request returns the prior completed source-timeframe bar and uses lookahead_on, so the requested pivot values and ATR series are confirmed rather than changing with the current unfinished source bar. This follows TradingView's documented confirmed-HTF pattern; it still needs compile/replay review in TradingView. Note the distinction between center and width: the latest confirmed pivot remains the zone center until replaced by a newer pivot, while sourceAtr is the ATR from the latest completed source bar. Therefore the zone band can expand or contract as volatility changes even while its center is unchanged. The script also stops with a clear error if the selected zone timeframe is not higher than the chart timeframe.
 
 The level from a pivot is treated as a zone center. The script calculates:
 
@@ -114,7 +114,7 @@ These drawings are intended to make the rule path reviewable on a chart, not to 
 
 1. **Only the latest high and low pivots are tracked.** A useful system may need to keep multiple historical zones, merge nearby levels, rank them, and retire invalid ones.
 2. **Pivot confirmation is delayed by design.** A pivot needs the right-side bars to complete. This avoids using an unconfirmed pivot, but the resulting zone appears after the pivot itself.
-3. **Higher-timeframe behavior should be reviewed on the intended chart timeframe.** The code uses `lookahead_off`, but the exact live update behavior and plotted series should still be checked in TradingView, especially while a higher-timeframe candle is forming.
+3. **Higher-timeframe behavior should be reviewed on the intended chart timeframe.** The Pine source offsets the returned HTF expressions by one source bar inside f_latestLevels() and uses barmerge.lookahead_on in request.security(). This is TradingView's documented confirmed-HTF pattern, not lookahead_off. Static source reading supports that design, but compile/replay and historical-versus-realtime checks are still outstanding. See [TradingView's HTF request guidance](https://www.tradingview.com/pine-script-docs/concepts/other-timeframes-and-data/).
 4. **The zone width is ATR based and centered on a pivot.** The creator’s videos describe zones visually and do not prescribe this formula.
 5. **The signal is OHLC-only.** It does not use footprint charts, bid/ask imbalance, volume delta, order flow, or cross-market context.
 6. **The timeframe and market are unspecified.** The four-hour default is only a starting point. The videos mention futures examples, but the zone concepts are broader. Symbol, chart timeframe, and session need to be chosen for serious review.
@@ -157,3 +157,8 @@ After that UX contract is written down, validate the existing rules and order as
 ## Important framing
 
 This draft is a starting artifact to review together with the user’s own judgment. It captures the zone-retest concept discussed so far and makes its assumptions visible. It does not establish that Jooviers Gems uses these exact formulas, and it is not financial advice or a recommendation to trade. Any future performance conclusions depend on the chosen market, data, execution assumptions, and testing process.
+
+
+### Pending retest visualization still needed
+
+At a break, the strategy saves the old zone's top and bottom as the role-reversal band. The current zone plots show only the latest support/resistance bands, whose ATR width can change and whose center can later be replaced by another confirmed pivot. The saved retest band is not separately drawn, and there is no explicit “waiting for retest” marker or countdown. A beginner may therefore see a current zone that differs from the exact frozen band the state machine is watching. Before novice use, draw the pending band's frozen boundaries and label the state, age/expiry, and invalidation level; clear those visuals when the setup expires, invalidates, or triggers. This is a visual/specification gap, not a recommendation to change the underlying signal rule before it is agreed.
