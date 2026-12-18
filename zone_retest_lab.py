@@ -134,8 +134,8 @@ def run_pine_draft_signals(
     use_zr: bool = True, use_rt: bool = True,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """
-    Exact bar-by-bar state machine from zone_retest_module.pine lines 38-96.
-    Returns (sig_arr, zr_flag, rt_flag, zone_far_edge_sl).
+    Source-level port of the zone_retest_module.pine signal state machine.
+    Runtime parity is not established. Returns (sig_arr, zr_flag, rt_flag, zone_far_edge_sl).
     """
     n = len(C)
     sig = np.zeros(n, dtype=np.int8)
@@ -153,17 +153,25 @@ def run_pine_draft_signals(
     flip_res_top = np.nan
 
     for i in range(1, n):
-        if not (np.isfinite(sh[i]) and np.isfinite(sl[i]) and np.isfinite(sh_atr[i]) and np.isfinite(sl_atr[i])):
-            continue
-        res_hw = sh_atr[i] * zone_atr_width
-        sup_hw = sl_atr[i] * zone_atr_width
-        res_bot = sh[i] - res_hw
-        res_top = sh[i] + res_hw
-        sup_bot = sl[i] - sup_hw
-        sup_top = sl[i] + sup_hw
+        # Pine evaluates each active side independently. A missing first pivot
+        # on one side must not suppress the other side or pending-state updates.
+        res_valid = np.isfinite(sh[i]) and np.isfinite(sh_atr[i])
+        sup_valid = np.isfinite(sl[i]) and np.isfinite(sl_atr[i])
+        if res_valid:
+            res_hw = sh_atr[i] * zone_atr_width
+            res_bot = sh[i] - res_hw
+            res_top = sh[i] + res_hw
+        else:
+            res_bot = res_top = np.nan
+        if sup_valid:
+            sup_hw = sl_atr[i] * zone_atr_width
+            sup_bot = sl[i] - sup_hw
+            sup_top = sl[i] + sup_hw
+        else:
+            sup_bot = sup_top = np.nan
 
-        in_sup = L[i] <= sup_top and H[i] >= sup_bot
-        in_res = H[i] >= res_bot and L[i] <= res_top
+        in_sup = sup_valid and L[i] <= sup_top and H[i] >= sup_bot
+        in_res = res_valid and H[i] >= res_bot and L[i] <= res_top
 
         bull_zr = use_zr and in_sup and C[i] > sup_top and C[i] > O[i]
         bear_zr = use_zr and in_res and C[i] < res_bot and C[i] < O[i]
@@ -174,8 +182,8 @@ def run_pine_draft_signals(
         # only a newly confirmed pivot replaces a band's center/width.
         new_res_zone = np.isfinite(sh_time[i]) and (not np.isfinite(sh_time[i - 1]) or sh_time[i] != sh_time[i - 1])
         new_sup_zone = np.isfinite(sl_time[i]) and (not np.isfinite(sl_time[i - 1]) or sl_time[i] != sl_time[i - 1])
-        brk_above = (not new_res_zone) and np.isfinite(res_top) and C[i] > res_top and C[i - 1] <= res_top
-        brk_below = (not new_sup_zone) and np.isfinite(sup_bot) and C[i] < sup_bot and C[i - 1] >= sup_bot
+        brk_above = res_valid and (not new_res_zone) and C[i] > res_top and C[i - 1] <= res_top
+        brk_below = sup_valid and (not new_sup_zone) and C[i] < sup_bot and C[i - 1] >= sup_bot
 
         if use_rt and brk_above:
             wait_l = True
