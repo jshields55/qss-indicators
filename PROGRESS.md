@@ -175,3 +175,10 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Updated the next parity evidence requirement: record script hash, feed, session/bar timestamps, warm-up, each event and price, planned/actual risk, and evidence-backed mismatch cause. Keep novice-facing state dashboard separate from full performance analysis; don't expose parameter optimization as guidance.
 - Rechecked TradingView: Pine Editor stayed off. URL parameter shows FOREXCOM:US30 while chart label/image shows CRYPTO:BTCUSD on 1h Heikin Ashi. No source was pasted or compiled and no layout save was clicked. Treat workspace consistency and compile as unresolved.
 - TubeAlfred searches remain at 0 credits; outside reports/docs were inspected as written sources, not direct video consumption.
+
+
+## Update 2026-12-18 (simulated-result disclosure criteria)
+
+- Reviewed CFTC, Investor.gov, FINRA, and NFA educational guidance on hypothetical performance, cherry-picking, costs/slippage, loss tolerance, AI-washing, and prominent disclosures. This is a product-design reference, not legal advice or a compliance determination for QSS.
+- Added requirements: put simulation window/feed/cost assumptions beside performance figures; show drawdown/loss streak with win rate and P&L; preserve negative periods and benchmark context; describe any AI method accurately; and document account-wide blind spots before automation.
+- Positive current-source evidence: QSS already says simulation-only, names zero-cost defaults and 1:1 margin, shows sample context, labels model fills, and flags unverified parity. Actual chart fit/prominence and novice understanding remain unknown until TradingView render and user review.
