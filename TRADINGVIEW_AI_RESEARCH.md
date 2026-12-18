@@ -138,3 +138,29 @@ This is a static source/document review only. The longer dashboard text has not 
 
 After the TradingView compile/replay and Pine/Python parity gate, run a short first-use comprehension review with someone unfamiliar with the project. Ask them to explain (without coaching): what the tool is waiting for; what “armed” and “modeled fill” mean; what the entry/stop/targets represent; what makes a setup expire or invalidate; how much of the sizing number is an estimate; and whether an alert places an order. Record where they hesitate, then make the smallest display or guide changes that solve observed confusion. Do not alter signal criteria as part of a comprehension fix.
 
+
+
+
+## Follow-up source audit: from TradingView backtest to broker-paper workflow
+
+### Source
+
+Added Humbled Trader's *Claude + IBKR API: Complete AI Trading Bot Guide* (June 20, 2026). The original [YouTube video](https://www.youtube.com/watch?v=UgWQtQ3MEVE) is linked here; the specific outcome details below were checked against a public transcript mirror ([transcript mirror](https://xttv.app/videos/2124765408058339335/)), not TubeAlfred. This is a creator's demonstration and self-report, not an independent execution audit.
+
+### What the video reveals
+
+The tutorial carries the Trend Join Long rules from the preceding TradingView/Pine demo into Python rules, a stock scanner, Interactive Brokers API orders, stops/partials, scheduled cycles, and Telegram reports. The creator says the first API connection and order were tested in an IBKR paper account and that real-money use should wait until the system has run cleanly for weeks. Later, when describing the bot results, the creator calls them “very meh” versus the TradingView backtest, says the strategy was tested on a limited number of tickers and timeframe, and says the discretionary decisions in manual trading had not all been fully expressed in code. The presenter says manual results were still better and the system was unfinished.
+
+That account is not proof that this particular strategy or broker integration would fail elsewhere. It is a direct, useful example of why a high backtest report and a functioning order connection are separate claims. The execution pipeline can be technically connected while the coded behavior still does not fully reproduce the human setup or the backtest's assumptions.
+
+### QSS implication: four separate gates
+
+1. **Research evidence:** Does the written rule show repeatable net results under realistic costs, controls, and untouched data?
+2. **Implementation parity:** Does the TradingView Pine version match the Python definition bar by bar for setup, arm, fill, cancellation, stop, target, and event timing?
+3. **Execution behavior:** Do TradingView's broker-emulator fills and alert timing match the documented model under gaps, spread, slippage, contract rules, and same-bar ambiguity?
+4. **Paper operations:** When a human observes the frozen setup in real time or paper trading, do the signals, alerts, sizing assumptions, skipped orders, and broker acknowledgements reconcile? Record discrepancies and pause conditions.
+
+Passing one gate does not prove the next. In particular, an API connection or successful test order proves connectivity, not profitable strategy logic. QSS currently has historical Python research and Pine drafts, but Pine compilation/replay parity and paper-forward reconciliation remain unverified. The indicator should remain a chart study and alerting aid until those gates are completed; any future broker automation would be a distinct project with its own safety and execution review.
+
+For a beginner, the practical lesson should appear in the product language: a setup marker is not an order; an indicator's modeled fill is not a guaranteed broker fill; and a Strategy Tester result is not a forecast. The existing dashboard already says the first two in important places, but these statements still need a first-use comprehension review.
+
