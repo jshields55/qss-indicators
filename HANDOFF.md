@@ -363,3 +363,9 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Added an idle-state explanation when the latest confirmed signal-timeframe RVOL is below the configured threshold: the dashboard shows the observed multiple and required multiple, and explicitly says a qualifying gap is also required.
 - The message appears only when the volume filter is enabled and available data is below threshold; unavailable data retains its existing fail-closed warning. A prior TP/SL/expiry result remains visible rather than being replaced by the low-volume status.
 - Updated `START_HERE.md` with the same wording. This is display/documentation only; setup eligibility and trade rules are unchanged. No compile/render/replay was run, so the longer dashboard text still needs visual-fit review.
+
+
+## Strategy Tester sizing tooltips — 2026-12-17
+- Added input explanations for risk percentage, fixed versus compounding equity base, contract multiplier, minimum lot, and lot increment in `qss_fvg_strategy.pine`.
+- The tooltips state that risk percentage is a sizing budget rather than a maximum-loss guarantee and require symbol-specific broker contract/minimum/step verification. No calculations changed.
+- Tooltips have not been checked in the TradingView UI and the script remains uncompiled.
