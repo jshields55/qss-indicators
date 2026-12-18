@@ -123,3 +123,18 @@ This matters because even a plausible idea can look strong by chance after enoug
 
 This does not invalidate the useful exploratory labs. It changes how strongly their top-ranked results may be described and reinforces the need to protect holdout data. No strategy calculations or historical results were changed in this audit.
 
+
+
+
+## Static current-script audit: what the novice sees while waiting
+
+I checked the current `qss_fvg.pine` and `START_HERE.md` on `main` after the external workflow review. The indicator already has useful novice-facing elements: distinct pending and modeled-open states; a “Next condition” row; entry, stop, reference/main target, and approximate size/risk; a volume-data warning and low-RVOL explanation; plain-language term definitions; an explicit standard-OHLC explanation; and a reminder that alerts are messages rather than orders. The research-profile banner also says Pine/Python parity is pending.
+
+The remaining clarity gap is diagnostic depth when there is no active setup. The dashboard can say it is waiting for a confirmed signal-timeframe gap and volume check, and it reports unavailable or below-threshold volume, but it does not explain what the current price-gap scan measured against the configured minimum (or clearly distinguish “no qualifying pattern yet” from “a candidate pattern failed the size threshold”). A novice may see nothing plotted and be unable to tell whether the tool is functioning, waiting for a confirmed higher-timeframe bar, or filtering out a too-small gap. The pending row explains the limit-entry wait, but a first-use walkthrough should also make clear that a setup marker means “armed,” not “entered.”
+
+This is a static source/document review only. The longer dashboard text has not been rendered in TradingView, so fit/readability at common chart sizes is unknown. Avoid adding more chart text until that review: a condition-by-condition diagnostic can be offered in a compact “Why no setup?” view or guide if a novice walkthrough shows the need. The dashboard and copy should describe measured state, never infer trade probability or imply that passing a filter predicts a win.
+
+### What this makes the next product step
+
+After the TradingView compile/replay and Pine/Python parity gate, run a short first-use comprehension review with someone unfamiliar with the project. Ask them to explain (without coaching): what the tool is waiting for; what “armed” and “modeled fill” mean; what the entry/stop/targets represent; what makes a setup expire or invalidate; how much of the sizing number is an estimate; and whether an alert places an order. Record where they hesitate, then make the smallest display or guide changes that solve observed confusion. Do not alter signal criteria as part of a comprehension fix.
+
