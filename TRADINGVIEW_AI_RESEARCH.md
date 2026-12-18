@@ -206,3 +206,16 @@ This was a read-only static finding, not a backtest result. The Pine and Python 
 The original quick-start explained settings and indicator terms but began with TradingView setup instructions, which assumes a new user already understands a candlestick chart. Added a plain-language orientation to `START_HERE.md`: time and price axes, what a candle summarizes, how the default 5m chart relates to the 1h signal interval, and the difference between idle, armed, entry level, modeled fill, and model exit levels.
 
 This helps explain the tool but is not usability evidence. It has not been reviewed by novice users or rendered in TradingView. Keep the first-use comprehension gate open and verify that readers do not mistake a setup marker, line touch, model fill, or alert for a broker order.
+
+
+
+## Static comparison: passive limit fill price and bracket anchoring
+
+A source-to-source comparison found another parity question for a passive limit entry:
+
+- In `qss_fvg.pine`, if a long limit is crossed at the bar open, the indicator models the fill at `std_o` (and does the symmetric behavior for shorts). It then recalculates the stop and targets around that modeled fill price.
+- In `qss_fvg_strategy.pine`, the entry is submitted with `limit=eff_lim`, while `strategy.exit()` receives stop/target levels calculated around `eff_lim`. The passive-order path does not visibly replace those bracket levels with levels derived from `strategy.position_avg_price` after a better simulated fill.
+- TradingView documents that its broker emulator may fill a limit at its requested price or a better price; if the opening gap crosses a price-based order, it may fill at the bar open. See [TradingView strategy broker-emulator and limit-fill behavior](https://www.tradingview.com/pine-script-docs/concepts/strategies/#broker-emulator).
+
+Thus, in a better-price opening fill, the indicator and Strategy Tester can show different stop distance, target distance, and realized R. This is a static code comparison, not evidence that a specific historical trade differed. Before calling the versions equivalent, choose and document one bracket rule: keep the bracket anchored to the planned limit in both, or rebase it to the actual modeled/simulated fill in both. Then verify the order timing needed to implement the selected rule without introducing historical/realtime mismatch. Include both long and short opening gaps in the parity scenarios.
+
