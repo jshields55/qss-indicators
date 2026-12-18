@@ -249,3 +249,8 @@
 ## Update 2026-12-17 (Strategy Tester sizing help)
 - Added beginner-oriented tooltips to risk percentage, compounding base, contract multiplier, minimum lot, and quantity step inputs.
 - Clarifies sizing assumptions without changing code calculations. TradingView compile and UI tooltip review remain pending.
+
+
+## Update 2026-12-17 (Strategy Tester rule input help)
+- Added contextual help to remaining signal, volume, execution, stop/target, exit, overlap, history, and date-window controls.
+- Tooltips clarify which inputs alter the researched setup, which are display-only, and that Reclaim Confirm is experimental. No defaults or calculations changed; Pine compile/UI review pending.
