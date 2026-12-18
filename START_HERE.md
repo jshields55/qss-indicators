@@ -22,7 +22,7 @@ Use these chart labels as a sequence:
 4. **Modeled fill:** The indicator's chart-price rules count an entry. It is still not a broker fill.
 5. **Stop / TP1 / TP2:** The model's exit reference levels. TP1 is informational in the C2a default; TP2 is the main target. These levels do not cap the loss or guarantee an exit price.
 
-If the chart shows no setup, read **What is happening?** and **Next condition** in the dashboard. With usable volume data, the Next condition row now shows the up/down gap sizes from the latest completed signal-timeframe candle and the minimum gap size. This is a snapshot of that completed candle; direction and volume checks still apply, and it does not predict the next candle. A volume warning can explain another blocking condition. Do not change settings just to make a marker appear.
+If the chart shows no setup, read **What is happening?** and **Next condition** in the dashboard. The latest confirmed signal-timeframe checks now show whether the up/down gap reaches its minimum, whether the middle candle has the required green/red direction, and whether the RVOL check passes, is below its minimum, is turned off, or is unavailable. This is a diagnostic of the latest completed candle, not a prediction; all enabled checks must pass for a setup. Do not change settings just to make a marker appear.
 
 Before creating alerts, watch the indicator in Bar Replay or paper observation and follow one complete example from setup to expiry, invalidation, modeled fill, or modeled exit. An alert is only a notification. It does not place or manage an order.
 
