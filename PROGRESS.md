@@ -6,9 +6,15 @@
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## Latest Zone Linked Band chart review
+
+The exact local Linked Band source (SHA-256 `fa3f87d16a4a5495ce73cde7dd0f57f192013f621e4d96726b934b3942792c32`) compiled and displayed without a visible error on one closed-market FX:SPX500 (FXCM) regular five-minute chart. Compact showed six rows and resistance 7198.13–7220.77. A small dashed yellow rectangle appeared at the matching band. Detail showed nine rows and a separate pivot time. Turning off the outline removed the rectangle and changed the panel message.
+
+The temporary tab was closed without saving and autosave was visually confirmed on again. No save, publish, alert, replay, strategy run, order or performance test was initiated. Live waits, retests, cancellations, other screens, runtime parity, novice comprehension and profitability remain unverified. The handoff includes a portable documentation patch for the preceding 30-file starter package. No repository Pine source was changed.
+
 ## Latest Zone Linked Band proposal
 
-A local draft connects the panel’s band to a dashed outline and shows the band role and source confirmation time. Frozen waits retain their original band. The decision block remains unchanged after removing display-only assignments. Seven fictional preview cases and local static checks passed. The draft is uncompiled and uninspected in TradingView. No strategy, replay, alert, order or performance test was run. See HANDOFF.md for the portable patch and review plan.
+A local draft connects the panel’s band to a dashed outline and shows the band role and source confirmation time. Frozen waits retain their original band. The decision block remains unchanged after removing display-only assignments. Seven fictional preview cases and local static checks passed. The exact source was subsequently compiled and inspected as recorded above. No strategy, replay, alert, order or performance test was run. See HANDOFF.md for the portable patch and review plan.
 
 ## Latest Zone Compact chart review
 
