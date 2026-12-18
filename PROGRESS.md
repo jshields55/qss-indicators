@@ -604,3 +604,8 @@ Created a separate local zone study with an eight-row Guided view and the prior 
 ## First-use chart setup readouts · 2026-12-18
 
 Created separate zone and C2a first-use drafts that show selected chart and input differences in the panel header. The readouts are informational and do not validate performance, feed quality or actual execution. The zone draft pauses candidates on nonstandard charts; C2a can continue with standard-price requests. The guide and reconstruction patches are in [HANDOFF.md](HANDOFF.md). No compilation, rendering, event comparison, performance test, upload or broker action was performed.
+
+
+## C2a execution reference · 2026-12-18
+
+Created separate indicator, Strategy Tester and Python price-event reference drafts for passive limits and full TP2 on standard 5-minute charts with a 1-hour source. The indicator keeps planned brackets and uses an assumed OHLC path. The Python resolver is standalone and has not been integrated into the research lab. Sizing, margin, marketable submissions and equal-distance paths remain unresolved comparison cases. The Strategy Tester has zero-cost diagnostic defaults. No compilation, replay, comparison or performance test was performed. Reclaim and partial exits need separate contracts. The guide, Python source and Pine patches are in [HANDOFF.md](HANDOFF.md).
