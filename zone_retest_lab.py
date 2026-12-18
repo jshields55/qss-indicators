@@ -41,7 +41,7 @@ def build_pine_zone_series(
     df_5m: pd.DataFrame, zone_tf: str, left: int = 3, right: int = 3, atr_len: int = 14
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[tuple[pd.Timestamp, float, float, int]]]:
     """
-    Faithful zero-lookahead port of f_latestLevels() + request.security(..., lookahead_off):
+    Intended zero-lookahead timing port of f_latestLevels(): the Pine source offsets each returned HTF series by one source bar and calls request.security(..., lookahead_on). The shift(1) + forward-fill below maps that prior confirmed HTF bar onto the chart bars. Static mapping only; TradingView replay parity is not proven.
     - Pivots on source-TF confirm ONLY after `right` source-TF bars complete.
     - Mapped onto 5m via shift(1).reindex(df_5m.index, method="ffill").
     Also returns raw confirmed source-TF pivot events [(confirm_ts, px, src_atr, side)]
