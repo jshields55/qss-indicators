@@ -560,3 +560,10 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Indicator/Python prioritize a pending limit touch over same-bar intrabar invalidation, then apply stop-first on the fill bar and defer target eligibility until the next bar. Strategy Tester instead uses a bar-wide invalidation check before representing the limit fill.
 - Checked official TradingView guidance: calc_on_order_fills makes average fill available sooner but post-fill historical execution can inspect final OHLC and become misleading. Do not enable it as a casual fix; any use requires a carefully gated implementation and TradingView replay.
 - These are source-level differences, not measured performance discrepancies. No Pine or Python behavior/results changed; no compile/replay/test was run.
+
+
+## Update 2026-12-17 (Bar Magnifier plan constraint)
+
+- Cross-checked TradingView's current Bar Magnifier guide: it uses lower-timeframe prices (30 seconds inside a 5-minute chart) for more granular historical fills, but is available on Premium and higher.
+- The handoff records a Free plan, so validation cannot require Bar Magnifier. Keep a documented OHLC fill convention as the baseline; treat Bar Magnifier as an optional future comparison only.
+- Bar Magnifier does not automatically solve bracket anchoring or establish live fills. No code/results changed and no TradingView test was run.
