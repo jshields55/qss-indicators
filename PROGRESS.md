@@ -269,3 +269,12 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Updated `TRADINGVIEW_AI_RESEARCH.md`, `QUALITY_GAP_MATRIX.md`, and `HANDOFF.md`. No Pine or strategy logic changed. No compile, replay, backtest, or usability study was run.
 - Immediate implementation gate remains resolving and verifying the C2a execution contract and Pine/Python/Strategy Tester event parity.
 
+
+
+## Update 2026-12-18 (TradingView replay-mode distinction)
+
+- Reviewed current TradingView support documentation and found a novice-critical mode distinction: ordinary Bar Replay advances historical candles, but Paper Trading/connected-broker orders still use real-time data; Replay Trading is a separate mode for manually simulating historical orders and its session results are not saved as Paper Trading history.
+- Updated `START_HERE.md` and `QSS_REFERENCE.md` to keep the current QSS exercise order-free and explain the modes separately. Added the discovery and direct TradingView sources to `TRADINGVIEW_AI_RESEARCH.md`, and included the distinction in `QUALITY_GAP_MATRIX.md` and this handoff.
+- This is a documentation/UX improvement. No Pine logic, alert behavior, or backtest changed. No compile, replay, backtest, or novice test was run. The corrected instructions have not been tried in a rendered chart UI.
+- Next verification: confirm the new beginner copy renders clearly; continue to hold novice testing until the C2a execution contract and source parity gates are addressed.
+
