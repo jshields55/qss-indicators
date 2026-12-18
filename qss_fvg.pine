@@ -562,7 +562,7 @@ if barstate.islast and show_dashboard
     string entry_txt = na(limit_px) ? "—" : str.tostring(state == 2 ? fill_px : limit_px, format.mintick)
     string stop_txt = na(sl_px) ? "—" : str.tostring(sl_px, format.mintick)
     string target_txt = na(tp2_px) ? "—" : (str.tostring(tp1_px, format.mintick) + " / " + str.tostring(tp2_px, format.mintick))
-    string stop_dist_txt = na(trade_risk_atr) ? "—" : str.tostring(trade_risk_atr, "#.##") + " × 1h ATR"
+    string stop_dist_txt = na(trade_risk_atr) ? "—" : str.tostring(trade_risk_atr, "#.##") + " × " + f_timeframe_label(signal_tf) + " ATR"
     string size_risk_txt = "$" + str.tostring(risk_budget_usd, "#.##") + " intended budget per setup"
     if not na(rounded_units)
         if rounded_units < min_lot
@@ -601,7 +601,7 @@ if barstate.islast and show_dashboard
     table.cell(tab, 0, 7, "Risk / size estimate", bgcolor=color.black, text_color=color.white)
     table.cell(tab, 1, 7, size_risk_txt, bgcolor=color.black, text_color=color.yellow)
 
-    table.cell(tab, 0, 8, "1h volume check", bgcolor=vol_bg, text_color=color.white)
+    table.cell(tab, 0, 8, f_timeframe_label(signal_tf) + " volume check", bgcolor=vol_bg, text_color=color.white)
     table.cell(tab, 1, 8, vol_txt, bgcolor=vol_bg, text_color=color.white)
 
     table.cell(tab, 0, 9, "Terms & price basis", bgcolor=color.black, text_color=color.white)
