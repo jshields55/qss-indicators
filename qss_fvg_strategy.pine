@@ -462,7 +462,7 @@ plotshape(ev_arm_long, title="Arm Long FVG", style=shape.triangleup, location=lo
 plotshape(ev_arm_short, title="Arm Short FVG", style=shape.triangledown, location=location.abovebar, color=color.new(color.red, 0), size=size.small, text="FVG S")
 
 if barstate.islast and show_dashboard
-    var table tab = table.new(position.top_right, 2, 11, border_width=1)
+    var table tab = table.new(position.top_right, 2, 12, border_width=1)
 
     string state_txt = in_open_trade ? (active_side == 1 ? "OPEN LONG" : "OPEN SHORT") : (pending_active ? ((active_side == 1 ? "PENDING L " : "PENDING S ") + str.tostring(htf_bars_waiting) + "/" + str.tostring(mit_bars)) : "IDLE")
     color state_bg = (not in_open_trade and not pending_active) ? color.new(color.gray, 60) : (active_side == 1 ? color.new(color.green, 55) : color.new(color.red, 55))
@@ -503,5 +503,9 @@ if barstate.islast and show_dashboard
     table.cell(tab, 0, 9, "Simulated Net P&L (" + strategy.account_currency + ")", bgcolor=color.black, text_color=color.white)
     table.cell(tab, 1, 9, str.tostring(strategy.netprofit, "#.##") + " " + strategy.account_currency, bgcolor=color.black, text_color=pnl_col)
 
-    table.cell(tab, 0, 10, "Tester assumptions", bgcolor=color.black, text_color=color.white)
-    table.cell(tab, 1, 10, "Example " + str.tostring(strategy.initial_capital, "#") + " " + strategy.account_currency + ", 1:1 margin. Fees/slippage default to 0; set actual costs. Fills simulated.", bgcolor=color.black, text_color=color.yellow)
+    string sample_context_txt = n_cl == 0 ? "No closed trades" : (n_cl < 100 ? "Small sample (<100)" : "100+ trades; still simulation")
+    table.cell(tab, 0, 10, "Sample context", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 10, sample_context_txt, bgcolor=color.black, text_color=n_cl < 100 ? color.yellow : color.silver)
+
+    table.cell(tab, 0, 11, "Tester assumptions", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 11, "Example " + str.tostring(strategy.initial_capital, "#") + " " + strategy.account_currency + ", 1:1 margin. Fees/slippage default to 0; set actual costs. Fills simulated.", bgcolor=color.black, text_color=color.yellow)
