@@ -567,3 +567,11 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Cross-checked TradingView's current Bar Magnifier guide: it uses lower-timeframe prices (30 seconds inside a 5-minute chart) for more granular historical fills, but is available on Premium and higher.
 - The handoff records a Free plan, so validation cannot require Bar Magnifier. Keep a documented OHLC fill convention as the baseline; treat Bar Magnifier as an optional future comparison only.
 - Bar Magnifier does not automatically solve bracket anchoring or establish live fills. No code/results changed and no TradingView test was run.
+
+
+## Update 2026-12-17 (Idle gap-size diagnostic)
+
+- Added up/down gap size measurements, in signal-timeframe ATR units, from the latest completed signal candle to the existing idle "Next condition" row in qss_fvg.pine.
+- The line also displays the configured minimum and says candle-direction and volume filters still apply; it is a diagnostic snapshot, not a future signal.
+- Updated START_HERE.md to explain the new message and its limits.
+- No setup/entry/exit rule changed. Pine compilation, live rendering, text fit, and higher-timeframe behavior remain unverified; no tests or replay were run.
