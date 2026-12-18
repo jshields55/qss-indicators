@@ -568,3 +568,10 @@
 
 
 - Follow-up wording pass: the first-session route now defines “feed” as the source of prices and explains that each 5-minute candle summarizes five minutes; this avoids assuming a novice already knows those chart terms.
+
+
+## Update 2026-12-17 (beginner state-flow map)
+
+- Added a simplified state-flow diagram to START_HERE.md: setup checks pass → waiting → modeled fill → stop/main target, with cancellation/expiry returning to no setup.
+- The modeled-fill node is explicitly marked “not a broker order”; the guide points to the detailed rule text for candle sequencing and cancellation behavior.
+- Markdown change only. Diagram rendering and novice comprehension have not been verified.
