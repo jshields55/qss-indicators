@@ -525,3 +525,20 @@ A static first-use audit found that the Strategy Tester declaration used the sho
 Renamed the Strategy Tester title to `QSS FVG C2a Strategy Tester [Simulation Only]` and its short title to `QSS Sim`, then added a source comment that it does not send orders to a broker. The quick-start and full guide now use that visible identity and explain its role. No strategy conditions, orders, or outputs changed.
 
 This improves naming/expectation-setting only. The title's actual display/truncation and Pine compilation have not been checked in TradingView. The script can still produce broker-emulator simulated order-fill alerts; those are not broker confirmations.
+
+
+## Broader evaluation workflow: what the next step actually is — 2026-12-17
+
+The additional source check supports a practical distinction between “the strategy report looks complete” and “the tool is ready to guide a beginner”:
+
+- TradingView's current [strategy FAQ](https://www.tradingview.com/pine-script-docs/faq/strategies/) says that Pine strategies run on one symbol dataset at a time; cross-market comparison requires separate runs and exported results. It also says Pine does not submit orders to integrated brokers or TradingView Paper Trading, and describes historical/realtime differences and higher-timeframe data as repainting risks. Its troubleshooting guidance says a report may need a reasonable sample (it gives 100 simulated trades as an ideal), but this is a platform heuristic, not a universal statistical pass threshold.
+- TradingView's [Broker Emulator guide](https://www.tradingview.com/support/solutions/43000786181-broker-emulator/) lists commission, slippage, limit-fill verification, execution delay, and Heikin Ashi fill mode as explicit simulation controls. A beginner can easily compare two charts while accidentally changing the experiment through these properties.
+- A large historical study of 888 Quantopian algorithms found that familiar backtest summary metrics, including Sharpe ratio, had little power to predict out-of-sample performance in that sample, while the amount of backtesting was associated with a larger in-sample/out-of-sample gap. This does not directly quantify QSS, but it supports recording search history and judging the whole distribution of outcomes rather than celebrating the best cell. See [Wiecki et al., “All That Glitters Is Not Gold”](https://community.portfolio123.com/uploads/short-url/3WHpAUOzhCG8QAUez71HpoWnA62.pdf).
+
+### Updated next step for QSS
+
+Do not add another filter or optimize another signal family yet. The highest-value next work is to freeze one shared execution contract for the existing C2a setup across the Pine indicator, Strategy Tester, and Python lab, then prove the event-by-event parity on the exact same standard-OHLC bars. The contract must settle opening gaps and better-price passive fills, bracket anchoring, bars that touch both entry and invalidation, and bars where stop and target are both reachable. A passing script compile alone will not settle these behaviors.
+
+Once the contract is written, the sequence is: compile the two Pine drafts; replay a small named boundary-case matrix; reconcile Pine and Python timestamps/prices; only then regenerate TRAIN results under recorded per-symbol costs and settings. Preserve the previously inspected holdout. After that technical gate, test whether a novice can explain the chart states, current blocking condition, estimated risk, and the difference between a model alert and an order. Keep paper-forward observation and any broker automation as later, separate stages.
+
+This is a curated gap analysis of selected videos, papers, official docs, and public model examples. It is not exhaustive coverage of every tutorial, and it cannot establish that an outside model or QSS is profitable. TubeAlfred's transcript access was unavailable during this latest pass, so no claim is made that new videos were directly consumed. No Pine compile, replay, backtest, or novice study was run for this update.
