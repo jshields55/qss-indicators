@@ -9,7 +9,7 @@
 
 ## Current Files
 
-- `qss_fvg.pine` — TradingView Pine Script v6 (`QSS FVG Momentum [C2a]`): validated `1h` `FVG_MIT` + `rvol15` (`max(rvol[0], rvol[1]) >= 1.5`) port with `IDLE -> PENDING -> OPEN` `barstate.isconfirmed` state machine, fail-closed volume guard, preserved Golden Zone + SL + TP1/TP2 UX, and `$10k` `0.5%` risk sizing dashboard.
+- `qss_fvg.pine` — TradingView Pine Script v6 (`QSS FVG Momentum [C2a]`): C2a research implementation for confirmed `1h` `FVG_MIT` + `rvol15` (`max(rvol[0], rvol[1]) >= 1.5`), with an `IDLE -> PENDING -> OPEN` state machine, fail-closed volume guard, preserved Golden Zone + SL + TP1/TP2 UX, and example-account sizing dashboard. TradingView compile/replay and Pine/Python parity remain pending.
 - `qss_ultimate.pine` — TradingView Pine Script v6 (`Quant-Scored Scalper [Ultimate]`, legacy).
 - `qss_refined.pine` — TradingView Pine Script v6 (`Quant-Scored Scalper [Refined Manual Edge]`, legacy).
 - `qss_backtest.py` — Python backtest porting Refined and Ultimate logic onto Dukascopy 5m CSVs, with central `DATASETS`/`resolve_markets`/`resolve_vix` mapping (all 9 instruments + `vix_daily.csv`), zero-lookahead `resample_ohlcv(df, rule="15min")` (`--tf {5min,15min}`), strict `split_train_holdout`/`select_split` (`TRAIN` 2024-2025, `HOLDOUT` 2026+), and `EPS = 1e-9` ATR/range floor for FX.
