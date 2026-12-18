@@ -74,9 +74,11 @@ f_htf_fvg(float _min_atr, int _atr_n, int _vol_n, float _rv_thr, bool _rv2, bool
     // Return only completed signal-timeframe values; paired with lookahead_on below.
     float _bull_gap_atr = math.max(_bgap, 0.0) / _atr
     float _bear_gap_atr = math.max(_sgap, 0.0) / _atr
-    [time[1], _bull[1], _bear[1], _zt[1], _zb[1], _anc[1], _atr[1], _rv_eff[1], _v_ok[1], close[1], _bull_gap_atr[1], _bear_gap_atr[1]]
+    bool _bull_middle_dir = close[1] > open[1]
+    bool _bear_middle_dir = close[1] < open[1]
+    [time[1], _bull[1], _bear[1], _zt[1], _zb[1], _anc[1], _atr[1], _rv_eff[1], _v_ok[1], close[1], _bull_gap_atr[1], _bear_gap_atr[1], _bull_middle_dir[1], _bear_middle_dir[1]]
 
-[htf_t, htf_bull, htf_bear, htf_zt, htf_zb, htf_anc, htf_atr, htf_rvol, htf_vol_ok, htf_close, htf_bull_gap_atr, htf_bear_gap_atr] = request.security(std_sym, signal_tf, f_htf_fvg(fvg_min_atr, atr_len, vol_len, rvol_thresh, rvol_lookback2, use_rvol, fail_closed_vol, sl_buffer_atr), lookahead=barmerge.lookahead_on)
+[htf_t, htf_bull, htf_bear, htf_zt, htf_zb, htf_anc, htf_atr, htf_rvol, htf_vol_ok, htf_close, htf_bull_gap_atr, htf_bear_gap_atr, htf_bull_middle_dir, htf_bear_middle_dir] = request.security(std_sym, signal_tf, f_htf_fvg(fvg_min_atr, atr_len, vol_len, rvol_thresh, rvol_lookback2, use_rvol, fail_closed_vol, sl_buffer_atr), lookahead=barmerge.lookahead_on)
 
 if timeframe.in_seconds(timeframe.period) >= timeframe.in_seconds(signal_tf)
     runtime.error("Chart timeframe must be lower than the signal timeframe. Default: 5m chart with 1h signal.")
@@ -538,7 +540,8 @@ if barstate.islast and show_dashboard
             if na(htf_bull_gap_atr) or na(htf_bear_gap_atr)
                 next_txt := "Waiting for enough confirmed " + f_timeframe_label(signal_tf) + " bars to evaluate the gap and volume."
             else
-                next_txt := "Last " + f_timeframe_label(signal_tf) + " gap: up " + str.tostring(htf_bull_gap_atr, "#.##") + " ATR, down " + str.tostring(htf_bear_gap_atr, "#.##") + "; min " + str.tostring(fvg_min_atr, "#.##") + ". Direction and volume filters also apply."
+                string volume_check_txt = not use_rvol ? "RVOL filter off" : (not htf_vol_ok ? (fail_closed_vol ? "RVOL unavailable; blocks" : "RVOL unavailable") : ("RVOL " + str.tostring(htf_rvol, "#.##") + "×/" + str.tostring(rvol_thresh, "#.##") + "× " + (htf_rvol >= rvol_thresh ? "passes" : "below minimum")))
+                next_txt := "Last confirmed " + f_timeframe_label(signal_tf) + " checks: up gap " + str.tostring(htf_bull_gap_atr, "#.##") + "/" + str.tostring(fvg_min_atr, "#.##") + " ATR; middle candle " + (htf_bull_middle_dir ? "green" : "not green") + ". Down gap " + str.tostring(htf_bear_gap_atr, "#.##") + "/" + str.tostring(fvg_min_atr, "#.##") + " ATR; middle candle " + (htf_bear_middle_dir ? "red" : "not red") + ". " + volume_check_txt + "."
     else if state == 1
         status_txt := active_side == 1 ? "Long setup waiting" : "Short setup waiting"
         if entry_mode == "Passive Limit (Recommended)"
