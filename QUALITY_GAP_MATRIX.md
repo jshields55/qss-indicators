@@ -122,3 +122,10 @@ Two additional sources argue against treating “break and retest” as automati
 A public 15m “56.1% / +72R” S/R retest repo uses only 60 days of Yahoo data, ETF proxies for some indices, and no stated costs. Static source review also found its symmetric pivots are used from one bar after the pivot index despite requiring bars to the right for confirmation, and outcome scans omit same-bar stop/target resolution on the entry-trigger bar. Treat the headline as an implementation example, not valid evidence of performance. [README and results](https://github.com/abTuring13/breakout-tester) · [Python source](https://github.com/abTuring13/breakout-tester/blob/main/backtest.py)
 
 Empirical support/resistance studies suggest bounce probability can depend on prior touches and decay over time, but that does not prove a profitable net trading rule. Touch count/zone age are possible registered variables to study after parity. Full comparison and proposed matched test are in TRADINGVIEW_AI_RESEARCH.md. Keep zone retest separate from C2a until evidence is stronger.
+
+
+## Zone-module chart-state audit (2026-12-18)
+
+Static source review found that a pending retest uses the frozen zone edges saved at the break, while the chart only plots current active zones. Current zone width changes with the latest completed HTF ATR even when the pivot center stays fixed; a newer pivot can also replace the plotted center. The script does not separately plot the saved retest band, waiting state, expiry age, or invalidation level. A novice may not be able to tell what exact price area the armed setup is waiting to revisit.
+
+The Pine file uses prior-source-bar values with barmerge.lookahead_on, the documented confirmed-HTF pattern. The README and Python lab docstring incorrectly described it as lookahead_off; those descriptions are corrected. Realtime/reload parity still needs TradingView compile/replay. Next UX requirement after rule semantics are settled: visibly freeze the pending band and explain its state and invalidation. This is separate from changing the trading rule. See TRADINGVIEW_AI_RESEARCH.md and README_zone_retest_module.md.
