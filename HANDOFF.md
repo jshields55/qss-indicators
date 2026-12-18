@@ -380,3 +380,12 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 ## Alert setup clarity — 2026-12-17
 - Clarified in `START_HERE.md` that TradingView offers named event conditions and the `Any alert() function call` path. The latter carries the detailed dynamic messages for arm, fill, TP2/stop, expiry, and invalidation; enabling both paths for the same event can duplicate notifications.
 - No alert code changed. The guide still requires recreating alert snapshots after relevant script/input/symbol/timeframe changes and testing alerts in replay/paper use.
+
+
+
+## Wider-scope AI/TradingView workflow review — 2026-12-17
+- Added a bounded review of Humbled Trader's *I Built an AI Trading System With Claude + TradingView* to `TRADINGVIEW_AI_RESEARCH.md`. TubeAlfred transcript access was unavailable for this follow-up, so the transcript was checked through a public-caption mirror; the note links both the original video and mirror and identifies that limitation.
+- The workflow contributes a useful pattern: begin with a trader-defined setup, express it as explicit scanner conditions, then connect scanning, Pine simulation, broader Python checks, and notifications.
+- The video's reported 14-trade single-stock result and later 30-day/32-stock example are provisional demonstrations. The presenter flags the first as limited and based on 100% equity per trade, and says broader testing was still in progress. The transcript does not provide a fully reproducible cost/slippage specification.
+- Product implications: expose condition-level reasons; attach dataset, feed, dates, sample size, sizing and cost assumptions to every result; emphasize expectancy/drawdown/losing streaks beside win rate; distinguish detection, simulated fill, and broker execution.
+- Current critical gate remains unchanged: Pine compile, TradingView replay, and bar-by-bar event/price parity with Python on matching data, followed by frozen holdout and novice comprehension review. No Pine edits or tests were made in this research update.
