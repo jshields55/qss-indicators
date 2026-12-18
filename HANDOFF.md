@@ -4975,3 +4975,684 @@ The next verification needs the exact symbol, chart style, timeframe, source and
 
 Platform references include [TradingView on chart information](https://www.tradingview.com/pine-script-docs/concepts/chart-information/), [nonstandard chart data](https://www.tradingview.com/pine-script-docs/concepts/non-standard-charts-data/), [creating a script](https://www.tradingview.com/support/solutions/43000711497-how-to-create-a-new-script/), [Bar Replay](https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/) and [alerts](https://www.tradingview.com/pine-script-docs/concepts/alerts/).
 ```
+
+
+## C2a execution reference · 2026-12-18
+
+Separate local indicator, Strategy Tester and Python drafts propose a price-event comparison for standard 5-minute charts, 1-hour source, passive limits and full TP2. The indicator retains planned brackets and follows an assumed OHLC path. The strategy keeps its order logic with explicit diagnostic defaults. The Python bar resolver is standalone and has not been integrated into the research lab. Sizing, margin, marketable submissions, equal-distance paths and emulator behavior remain unverified. Reclaim and partial exits need separate contracts. No compile, replay, comparison or performance test was run.
+
+Recreate `qss_fvg_first_use_draft.pine` from the earlier instructions. The strategy source is repository `qss_fvg_strategy.pine`, blob `277c32cd74970d82c7b9fb83c813727cefe1919c`. Save the following patches beside their sources and apply them with the commands below.
+
+```sh
+patch -o qss_fvg_execution_reference.pine qss_fvg_first_use_draft.pine qss_fvg_execution_reference.patch
+patch -o qss_fvg_execution_reference_strategy.pine qss_fvg_strategy.pine qss_fvg_execution_reference_strategy.patch
+```
+
+### qss_fvg_execution_reference.patch
+
+```diff
+--- qss_fvg_first_use_draft.pine
++++ qss_fvg_execution_reference.pine
+@@ -1,5 +1,5 @@
+ //@version=6
+-indicator("QSS FVG C2a [First Use Draft]", shorttitle="QSS FFU", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
++indicator("QSS FVG [Execution Reference]", shorttitle="QSS XR", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
+ 
+ // ==========================================
+ // --- A. INPUTS
+@@ -18,9 +18,9 @@
+ 
+ // Entry & Trade Management
+ grp_trade = "2. 5m Execution, Stop & Targets"
+-entry_mode      = input.string("Passive Limit (Recommended)", "Entry Trigger Mode", options=["Passive Limit (Recommended)", "5m Reclaim Confirm"], group=grp_trade, tooltip="Passive Limit waits for price to touch or cross the entry level. Reclaim Confirm waits for a touch, a close back to the trade side, then a qualifying next-bar open.")
++string entry_mode = "Passive Limit (Recommended)"
+ entry_depth_pct = input.float(0.0, "Limit Depth % Inside FVG (0=Front Edge)", minval=0.0, maxval=80.0, step=5.0, group=grp_trade, tooltip="Moves the planned entry farther inside the marked gap. Zero uses its front edge. Changing this creates a custom setup.")
+-reclaim_band    = input.float(0.25, "Reclaim Max Open Dist (Signal ATR)", minval=0.05, step=0.05, group=grp_trade, tooltip="Maximum distance from the entry level for the next chart bar's open in Reclaim Confirm mode.")
++float reclaim_band = 0.25  // Unused in this passive-only reference.
+ mit_bars        = input.int(16, "Max Signal-TF Bars Waiting For Fill", minval=1, maxval=100, group=grp_trade, tooltip="How many signal-timeframe bars a pending setup may wait. With the default 1-hour signal timeframe, 16 bars is up to 16 hours, not 16 five-minute bars.")
+ sl_buffer_atr   = input.float(0.20, "Structural SL Buffer (Signal ATR)", minval=0.0, step=0.05, group=grp_trade, tooltip="Extra distance beyond the setup's structural stop anchor, measured in signal-timeframe ATR. Changes the planned stop.")
+ min_risk_atr    = input.float(0.50, "Min Stop Distance (Signal ATR)", minval=0.1, step=0.05, group=grp_trade, tooltip="Minimum entry-to-stop distance. If the structural stop would be closer, the model moves the stop farther away to meet this minimum. This changes stop, target, and size estimates.")
+@@ -216,6 +216,63 @@
+     label _t2b = label.new(_line_end, _tp2, "TP2 (" + str.tostring(tp2_rr, "#.##") + "R)", style=label.style_label_left, color=color.teal, textcolor=color.white, size=size.tiny)
+     [_gbox, _ebox, _sll, _t1l, _t2l, _slb, _t1b, _t2b]
+ 
++// Reference assumptions: zero-tick limit verification, no Bar Magnifier,
++// planned brackets, and a documented OHLC path. Equal-distance paths use
++// the adverse extreme first and are flagged for separate review.
++if not chart.is_standard or timeframe.period != "5" or signal_tf != "60"
++    runtime.error("Execution reference requires a standard 5-minute chart and 1-hour source.")
++
++f_walk(int side, bool pending, bool marketable, float entry, float stop, float target, float o, float h, float l, float c) =>
++    float toHigh = math.abs(o - h)
++    float toLow = math.abs(o - l)
++    bool tied = toHigh == toLow
++    bool highFirst = toHigh < toLow or (tied and side == -1)
++    float first = highFirst ? h : l
++    float second = highFirst ? l : h
++    bool inPosition = not pending
++    bool didFill = false
++    float fillPrice = na
++    int exitKind = 0
++    float exitPrice = na
++    if pending and (marketable or (side == 1 ? o <= entry : o >= entry))
++        inPosition := true
++        didFill := true
++        fillPrice := o
++    if inPosition
++        if side * (o - stop) <= 0
++            exitKind := 1
++            exitPrice := o
++        else if side * (o - target) >= 0
++            exitKind := 2
++            exitPrice := o
++    for k = 0 to 2
++        if exitKind == 0
++            float a = k == 0 ? o : k == 1 ? first : second
++            float b = k == 0 ? first : k == 1 ? second : c
++            if not inPosition
++                bool crossesEntry = side == 1 ? a > entry and b <= entry : a < entry and b >= entry
++                if crossesEntry
++                    inPosition := true
++                    didFill := true
++                    fillPrice := entry
++                    a := entry
++            if inPosition
++                bool stopCross = side == 1 ? b <= stop and a >= stop : b >= stop and a <= stop
++                bool targetCross = side == 1 ? a <= target and b >= target : a >= target and b <= target
++                if stopCross
++                    exitKind := 1
++                    exitPrice := stop
++                else if targetCross
++                    exitKind := 2
++                    exitPrice := target
++    [didFill, fillPrice, exitKind, exitPrice, tied]
++
++var bool marketableAtArm = false
++float eventFill = na
++float eventStop = na
++float eventTarget = na
++float eventExit = na
++
+ bool ev_arm_long = false
+ bool ev_arm_short = false
+ bool ev_fill_long = false
+@@ -227,78 +284,47 @@
+ bool mark_same_bar_fill_stop = false
+ 
+ if barstate.isconfirmed
+-    // 1. Pending state on standard OHLC
+-    if state == 1 and bar_index > armed_bar
+-        if is_new_htf
++    // The resting order remains active during this bar. Cancellation and
++    // expiry are evaluated at the close only if no fill occurred.
++    bool eligibleBar = state == 2 or (state == 1 and bar_index > armed_bar)
++    bool usablePrices = not na(std_o) and not na(std_h) and not na(std_l) and not na(std_c)
++    if eligibleBar and usablePrices
++        bool wasPending = state == 1
++        if wasPending and is_new_htf
+             htf_bars_waiting += 1
+-
+-        bool filled_now = false
+-        bool invalidated_now = false
+-        float px_fill = na
+-        string cancel_reason_now = ""
+-
+-        if entry_mode == "Passive Limit (Recommended)"
+-            if active_side == 1
+-                if std_o <= inv_sl_px or std_o >= inv_tp_px
+-                    invalidated_now := true
+-                    cancel_reason_now := "The candle opened at or beyond a cancellation level."
+-                else if std_o <= limit_px
+-                    filled_now := true
+-                    px_fill := std_o
+-                else if std_l <= limit_px
+-                    filled_now := true
+-                    px_fill := limit_px
+-                else if std_l <= inv_sl_px or std_h >= inv_tp_px
+-                    invalidated_now := true
+-                    cancel_reason_now := "The candle reached a cancellation level without a modeled entry."
++        [didFill, walkedFill, exitKind, walkedExit, tied] = f_walk(active_side, wasPending, marketableAtArm, limit_px, sl_px, tp2_px, std_o, std_h, std_l, std_c)
++        if tied
++            path_note_this_bar := "Equal distance to both extremes. This reference uses the adverse extreme first."
++        if wasPending and marketableAtArm
++            path_note_this_bar += (path_note_this_bar == "" ? "" : " ") + "Marketable at submission. The reference assumes the next open."
++        if didFill
++            hist_filled += 1
++            fill_px := walkedFill
++            eventFill := walkedFill
++            eventStop := sl_px
++            eventTarget := tp2_px
++            ev_fill_long := active_side == 1
++            ev_fill_short := active_side == -1
++            state := 2
++            last_event := active_side == 1 ? "OPEN LONG" : "OPEN SHORT"
++        if exitKind != 0
++            eventExit := walkedExit
++            string outcome = exitKind == 1 ? "Model counted stop" : "Model counted main target"
++            string detail = "Assumed exit price " + str.tostring(walkedExit, format.mintick) + "."
++            if path_note_this_bar != ""
++                detail += " " + path_note_this_bar
++            last_receipt := ModelReceipt.new(time, active_side, outcome, limit_px, fill_px, sl_px, tp2_px, detail)
++            f_close_drawings(keep_history, bar_index)
++            if exitKind == 1
++                hist_losses += 1
++                ev_loss_sl := true
++                mark_same_bar_fill_stop := didFill
++                last_event := active_side == 1 ? "SL LONG" : "SL SHORT"
+             else
+-                if std_o >= inv_sl_px or std_o <= inv_tp_px
+-                    invalidated_now := true
+-                    cancel_reason_now := "The candle opened at or beyond a cancellation level."
+-                else if std_o >= limit_px
+-                    filled_now := true
+-                    px_fill := std_o
+-                else if std_h >= limit_px
+-                    filled_now := true
+-                    px_fill := limit_px
+-                else if std_h >= inv_sl_px or std_l <= inv_tp_px
+-                    invalidated_now := true
+-                    cancel_reason_now := "The candle reached a cancellation level without a modeled entry."
+-        else
+-            // 5m Reclaim Confirm (GPT Spec A):
+-            // Previous bar closed after reclaiming edge -> enter at this bar's standard open if inside band
+-            if reclaim_armed
+-                bool in_band = active_side == 1 ? (std_o >= limit_px and std_o <= limit_px + reclaim_band * sig_atr) : (std_o <= limit_px and std_o >= limit_px - reclaim_band * sig_atr)
+-                bool sl_broken = active_side == 1 ? (std_o <= struct_sl_anchor) : (std_o >= struct_sl_anchor)
+-                if in_band and not sl_broken
+-                    filled_now := true
+-                    px_fill := std_o
+-                else
+-                    invalidated_now := true
+-                    cancel_reason_now := "The next open was outside the allowed reclaim range or beyond the structural stop."
+-            else
+-                // Check if parent SL or TP broken before first touch, or first touch fails reclaim
+-                bool pre_inv = active_side == 1 ? (std_l <= struct_sl_anchor or std_h >= inv_tp_px) : (std_h >= struct_sl_anchor or std_l <= inv_tp_px)
+-                bool touched = active_side == 1 ? (std_l <= limit_px) : (std_h >= limit_px)
+-                if pre_inv
+-                    if touched
+-                        path_note_this_bar := "Entry-touch and cancellation conditions occurred on one candle. Reclaim mode cancels before evaluating the reclaim."
+-                    invalidated_now := true
+-                    cancel_reason_now := "A cancellation level was in the candle range before reclaim evaluation."
+-                else if touched
+-                    bool reclaimed = active_side == 1 ? (std_c > limit_px) : (std_c < limit_px)
+-                    if reclaimed
+-                        reclaim_armed := true
+-                    else
+-                        invalidated_now := true
+-                        cancel_reason_now := "Price touched the entry, but the candle did not close back on the trade side."
+-
+-        if invalidated_now
+-            last_receipt := ModelReceipt.new(time, active_side, "Cancelled before modeled fill", limit_px, na, na, na, cancel_reason_now + (path_note_this_bar == "" ? "" : "\n" + path_note_this_bar)
+-            f_close_drawings(keep_history, bar_index)
+-            ev_expired := true
+-            pending_end_this_bar := "previous setup invalidated"
+-            last_event := "INVALIDATED"
++                hist_wins += 1
++                ev_win_tp2 := true
++                last_event := active_side == 1 ? "TP2 LONG" : "TP2 SHORT"
++            trade_closed_this_bar := true
+             state := 0
+             active_side := 0
+             armed_bar := na
+@@ -313,34 +339,16 @@
+             tp2_px := na
+             trade_risk_pts := na
+             trade_risk_atr := na
+-        else if filled_now
+-            float raw_d = active_side == 1 ? (px_fill - struct_sl_anchor) : (struct_sl_anchor - px_fill)
+-            float clamped_d = math.max(min_risk_atr * sig_atr, math.min(max_risk_atr * sig_atr, raw_d))
+-            float live_sl = px_fill - active_side * clamped_d
+-            float live_tp1 = px_fill + active_side * clamped_d * tp1_rr
+-            float live_tp2 = px_fill + active_side * clamped_d * tp2_rr
+-
+-            bool same_bar_sl = active_side == 1 ? (std_l <= live_sl) : (std_h >= live_sl)
+-            bool same_bar_target = active_side == 1 ? (std_h >= live_tp2) : (std_l <= live_tp2)
+-            bool entry_inside_bar = active_side == 1 ? std_o > limit_px : std_o < limit_px
+-            bool cancel_in_range = active_side == 1 ? (std_l <= inv_sl_px or std_h >= inv_tp_px) : (std_h >= inv_sl_px or std_l <= inv_tp_px)
+-            if same_bar_sl and same_bar_target
+-                path_note_this_bar := "Entry, stop and main target were in the candle range. The model counts the stop. The price sequence is unknown."
+-            else if same_bar_sl
+-                path_note_this_bar := "Entry and stop were in the candle range. The model counts the stop on the entry candle."
+-            else if same_bar_target
+-                path_note_this_bar := "Entry and main target were in the candle range. The model keeps the fill open and does not count the target on the entry candle."
+-            else if entry_mode == "Passive Limit (Recommended)" and entry_inside_bar and cancel_in_range
+-                path_note_this_bar := "Entry and a pending cancellation level were in the candle range. After opening checks, the model gives the intrabar entry priority."
+-            hist_filled += 1
+-            if same_bar_sl
+-                mark_same_bar_fill_stop := true
+-                last_receipt := ModelReceipt.new(time, active_side, "Modeled fill and stop on one candle", limit_px, px_fill, live_sl, live_tp2, path_note_this_bar)
++        else if wasPending and not didFill
++            bool invalidated = active_side == 1 ? (std_l <= inv_sl_px or std_h >= inv_tp_px) : (std_h >= inv_sl_px or std_l <= inv_tp_px)
++            if invalidated or htf_bars_waiting >= mit_bars
++                string outcome = invalidated ? "Cancelled before modeled fill" : "Expired before modeled fill"
++                string detail = invalidated ? "Cancellation level reached by the close of this bar." : "Signal-interval waiting limit reached."
++                last_receipt := ModelReceipt.new(time, active_side, outcome, limit_px, na, na, na, detail)
+                 f_close_drawings(keep_history, bar_index)
+-                hist_losses += 1
+-                ev_loss_sl := true
+-                trade_closed_this_bar := true
+-                last_event := active_side == 1 ? "FILL+SL LONG" : "FILL+SL SHORT"
++                ev_expired := true
++                pending_end_this_bar := invalidated ? "previous setup invalidated" : "previous setup expired"
++                last_event := invalidated ? "INVALIDATED" : "EXPIRED"
+                 state := 0
+                 active_side := 0
+                 armed_bar := na
+@@ -355,119 +363,20 @@
+                 tp2_px := na
+                 trade_risk_pts := na
+                 trade_risk_atr := na
+-            else
+-                state := 2
+-                reclaim_armed := false
+-                fill_px := px_fill
+-                sl_px := live_sl
+-                tp1_px := live_tp1
+-                tp2_px := live_tp2
+-                trade_risk_pts := clamped_d
+-                trade_risk_atr := clamped_d / sig_atr
+-                if active_side == 1
+-                    ev_fill_long := true
+-                    last_event := "OPEN LONG"
+-                else
+-                    ev_fill_short := true
+-                    last_event := "OPEN SHORT"
+-                int x_end = math.max(bar_index + line_extend_bars, armed_bar + box_bars_fwd)
+-                if not na(sl_line)
+-                    line.set_xy1(sl_line, armed_bar, sl_px)
+-                    line.set_xy2(sl_line, x_end, sl_px)
+-                if not na(sl_lbl)
+-                    label.set_xy(sl_lbl, x_end, sl_px)
+-                if not na(tp1_line)
+-                    line.set_xy1(tp1_line, armed_bar, tp1_px)
+-                    line.set_xy2(tp1_line, x_end, tp1_px)
+-                if not na(tp1_lbl)
+-                    label.set_xy(tp1_lbl, x_end, tp1_px)
+-                if not na(tp2_line)
+-                    line.set_xy1(tp2_line, armed_bar, tp2_px)
+-                    line.set_xy2(tp2_line, x_end, tp2_px)
+-                if not na(tp2_lbl)
+-                    label.set_xy(tp2_lbl, x_end, tp2_px)
+-        else if htf_bars_waiting >= mit_bars and not reclaim_armed
+-            last_receipt := ModelReceipt.new(time, active_side, "Expired before modeled fill", limit_px, na, na, na, "The configured signal-bar waiting limit was reached.")
+-            f_close_drawings(keep_history, bar_index)
+-            ev_expired := true
+-            pending_end_this_bar := "previous setup expired"
+-            last_event := "EXPIRED"
+-            state := 0
+-            active_side := 0
+-            armed_bar := na
+-            htf_bars_waiting := 0
+-            reclaim_armed := false
+-            limit_px := na
+-            inv_sl_px := na
+-            inv_tp_px := na
+-            fill_px := na
+-            sl_px := na
+-            tp1_px := na
+-            tp2_px := na
+-            trade_risk_pts := na
+-            trade_risk_atr := na
+-
+-    // 2. Open trade state on standard OHLC
+-    else if state == 2
+-        int live_end = bar_index + line_extend_bars
++    if state == 2
++        int liveEnd = bar_index + line_extend_bars
+         if not na(sl_line)
+-            line.set_x2(sl_line, live_end)
++            line.set_x2(sl_line, liveEnd)
+         if not na(sl_lbl)
+-            label.set_x(sl_lbl, live_end)
++            label.set_x(sl_lbl, liveEnd)
+         if not na(tp1_line)
+-            line.set_x2(tp1_line, live_end)
++            line.set_x2(tp1_line, liveEnd)
+         if not na(tp1_lbl)
+-            label.set_x(tp1_lbl, live_end)
++            label.set_x(tp1_lbl, liveEnd)
+         if not na(tp2_line)
+-            line.set_x2(tp2_line, live_end)
++            line.set_x2(tp2_line, liveEnd)
+         if not na(tp2_lbl)
+-            label.set_x(tp2_lbl, live_end)
+-
+-        bool sl_hit = active_side == 1 ? (std_l <= sl_px) : (std_h >= sl_px)
+-        bool tp2_hit = active_side == 1 ? (std_h >= tp2_px) : (std_l <= tp2_px)
+-
+-        if sl_hit and tp2_hit
+-            path_note_this_bar := "Stop and main target were in the same candle range. The model counts the stop. The price sequence is unknown."
+-        if sl_hit
+-            last_receipt := ModelReceipt.new(time, active_side, "Model counted stop", limit_px, fill_px, sl_px, tp2_px, path_note_this_bar)
+-            f_close_drawings(keep_history, bar_index)
+-            hist_losses += 1
+-            ev_loss_sl := true
+-            trade_closed_this_bar := true
+-            last_event := active_side == 1 ? "SL LONG" : "SL SHORT"
+-            state := 0
+-            active_side := 0
+-            armed_bar := na
+-            htf_bars_waiting := 0
+-            limit_px := na
+-            inv_sl_px := na
+-            inv_tp_px := na
+-            fill_px := na
+-            sl_px := na
+-            tp1_px := na
+-            tp2_px := na
+-            trade_risk_pts := na
+-            trade_risk_atr := na
+-        else if tp2_hit
+-            last_receipt := ModelReceipt.new(time, active_side, "Model counted main target", limit_px, fill_px, sl_px, tp2_px, path_note_this_bar)
+-            f_close_drawings(keep_history, bar_index)
+-            hist_wins += 1
+-            ev_win_tp2 := true
+-            trade_closed_this_bar := true
+-            last_event := active_side == 1 ? "TP2 LONG" : "TP2 SHORT"
+-            state := 0
+-            active_side := 0
+-            armed_bar := na
+-            htf_bars_waiting := 0
+-            limit_px := na
+-            inv_sl_px := na
+-            inv_tp_px := na
+-            fill_px := na
+-            sl_px := na
+-            tp1_px := na
+-            tp2_px := na
+-            trade_risk_pts := na
+-            trade_risk_atr := na
++            label.set_x(tp2_lbl, liveEnd)
+ 
+     // 3. Arm new 1h C2a setup on standard OHLC
+     bool can_arm = (not trade_closed_this_bar) and ((state == 0) or (state == 1 and overlap_mode == "Replace Pending"))
+@@ -502,6 +411,7 @@
+         float eff_inv_sl = new_side == 1 ? zb : zt
+         float eff_inv_tp = s_close + new_side * 2.50 * r_ref
+ 
++        marketableAtArm := new_side == 1 ? std_c < eff_lim : std_c > eff_lim
+         state := 1
+         hist_armed += 1
+         active_side := new_side
+@@ -659,7 +569,7 @@
+         setup_differences += "\nStop, target or overlap settings differ."
+     if not show_chart_marks
+         setup_differences += "\nModel event labels are hidden."
+-    string setup_readout = setup_differences == "" ? "Default review settings. Use regular candles. Draft unverified." : "Review setup · use regular candles." + setup_differences
++    string setup_readout = (setup_differences == "" ? "Default review settings. Use regular candles. Draft unverified." : "Review setup · use regular candles." + setup_differences) + "\nPassive limit / full TP2 reference. Planned brackets."
+     color state_bg = state == 0 ? color.new(color.gray, 60) : (state == 1 ? color.new(color.orange, 40) : (active_side == 1 ? color.new(color.green, 55) : color.new(color.red, 55)))
+ 
+     string entry_label = state == 2 ? "Modeled fill (not broker)" : "Entry level"
+@@ -686,6 +596,9 @@
+     size_risk_txt := size_risk_txt + (syminfo.currency != "USD" and not na(quote_to_usd_rate) ? "\n" + syminfo.currency + " converted to USD at TradingView's daily rate." : "")
+     size_risk_txt := size_risk_txt + "\nConfigured step " + str.tostring(lot_step, "#.##########") + " and minimum " + str.tostring(min_lot, "#.##########") + ". Rounded down from zero in step increments. Verify the broker's unit, point value and size rules. Costs and gaps can change losses."
+ 
++    size_risk_txt += "\nSizing uses the planned entry-to-stop distance."
++    if state == 2 and not na(fill_px) and not na(sl_px)
++        size_risk_txt += " Modeled fill-to-stop distance " + str.tostring(math.abs(fill_px - sl_px), format.mintick) + "."
+     color vol_bg = not use_rvol ? color.black : (not htf_vol_ok ? (fail_closed_vol ? color.new(color.red, 35) : color.new(color.orange, 35)) : (htf_rvol >= rvol_thresh ? color.new(color.green, 55) : color.black))
+     string vol_txt = ""
+     if not use_rvol
+@@ -708,7 +621,7 @@
+         source_checks_txt += "\nUp gap " + str.tostring(htf_bull_gap_atr, "#.####") + " / " + str.tostring(fvg_min_atr, "#.####") + " ATR · " + (htf_bull_gap_ok ? "size pass" : "below minimum")
+         source_checks_txt += "\nDown gap " + str.tostring(htf_bear_gap_atr, "#.####") + " / " + str.tostring(fvg_min_atr, "#.####") + " ATR · " + (htf_bear_gap_ok ? "size pass" : "below minimum")
+         source_checks_txt += "\nMiddle candle " + middle_dir
+-    string terms_txt = "FVG = 3-candle gap; RVOL = volume vs average; ATR = recent movement; 1R = entry-to-stop; TP1 = reference, TP2 = main.\nCalculations use standard OHLC, even on Heikin Ashi charts."
++    string terms_txt = "FVG = 3-candle gap; RVOL = volume vs average; ATR = recent movement; 1R = planned entry-to-stop; TP1 = reference, TP2 = main.\nCalculations use standard OHLC, even on Heikin Ashi charts."
+ 
+     string last_signal_txt = na(last_candidate_time) ? last_candidate_note : last_candidate_note + " · Chart bar opened " + str.format_time(last_candidate_time, "yyyy-MM-dd HH:mm", syminfo.timezone) + " " + syminfo.timezone
+     string path_note_txt = na(last_path_time) ? last_path_note : last_path_note + "\nChart bar opened " + str.format_time(last_path_time, "yyyy-MM-dd HH:mm", syminfo.timezone) + " " + syminfo.timezone
+@@ -807,7 +720,7 @@
+         table.cell(tab, 0, 5, "Targets (reference / main)", bgcolor=color.black, text_color=color.white)
+         table.cell(tab, 1, 5, target_txt, bgcolor=color.black, text_color=color.teal)
+ 
+-        table.cell(tab, 0, 6, "Stop distance", bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 0, 6, "Planned stop distance", bgcolor=color.black, text_color=color.white)
+         table.cell(tab, 1, 6, stop_dist_txt, bgcolor=color.black, text_color=color.white)
+ 
+         table.cell(tab, 0, 7, "Risk / size estimate", bgcolor=color.black, text_color=color.white)
+@@ -852,12 +765,13 @@
+ if ev_arm_short
+     alert("QSS FVG MODEL SETUP ARMED SHORT | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Estimated size " + size_str + " | Verify broker units. Costs excluded." + prior_setup_alert_note + timing_alert_note, alert.freq_once_per_bar_close)
+ 
+-if ev_fill_long
+-    alert("QSS FVG MODELED FILL LONG (NOT BROKER ORDER) | " + syminfo.tickerid + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + timing_alert_note, alert.freq_once_per_bar_close)
+-
+-if ev_fill_short
+-    alert("QSS FVG MODELED FILL SHORT (NOT BROKER ORDER) | " + syminfo.tickerid + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + timing_alert_note, alert.freq_once_per_bar_close)
++if ev_fill_long and not ev_loss_sl and not ev_win_tp2
++    alert("QSS FVG MODELED FILL LONG (NOT BROKER ORDER) | " + syminfo.tickerid + " @ " + str.tostring(eventFill, format.mintick) + " | SL " + str.tostring(eventStop, format.mintick) + " | TP2 " + str.tostring(eventTarget, format.mintick) + timing_alert_note, alert.freq_once_per_bar_close)
++
++if ev_fill_short and not ev_loss_sl and not ev_win_tp2
++    alert("QSS FVG MODELED FILL SHORT (NOT BROKER ORDER) | " + syminfo.tickerid + " @ " + str.tostring(eventFill, format.mintick) + " | SL " + str.tostring(eventStop, format.mintick) + " | TP2 " + str.tostring(eventTarget, format.mintick) + timing_alert_note, alert.freq_once_per_bar_close)
+ 
+ if (ev_win_tp2 or ev_loss_sl or ev_expired) and not ev_arm_long and not ev_arm_short
+     string event_text = ev_win_tp2 or ev_loss_sl ? last_event : pending_end_this_bar
+-    alert("QSS FVG MODEL EVENT: " + event_text + " | " + syminfo.tickerid + " | not a broker event" + timing_alert_note, alert.freq_once_per_bar_close)
++    string sameBar = (ev_fill_long or ev_fill_short) ? " | Fill " + str.tostring(eventFill, format.mintick) + " | Exit " + str.tostring(eventExit, format.mintick) : ""
++    alert("QSS FVG MODEL EVENT: " + event_text + " | " + syminfo.tickerid + sameBar + " | not a broker event" + timing_alert_note, alert.freq_once_per_bar_close)
+```
+
+### qss_fvg_execution_reference_strategy.patch
+
+```diff
+--- qss_fvg_strategy.pine
++++ qss_fvg_execution_reference_strategy.pine
+@@ -1,6 +1,7 @@
+ //@version=6
+-strategy("QSS FVG C2a Strategy Tester [Simulation Only]", shorttitle="QSS Sim", overlay=true, initial_capital=10000, currency=currency.USD, default_qty_type=strategy.cash, default_qty_value=10000, margin_long=100, margin_short=100, calc_on_every_tick=false, process_orders_on_close=false, fill_orders_on_standard_ohlc=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
+-// Strategy Tester / broker-emulator simulation only. This script does not submit orders to a broker.
++strategy("QSS FVG [Execution Reference Strategy]", shorttitle="QSS XRS", overlay=true, initial_capital=10000, currency=currency.USD, default_qty_type=strategy.cash, default_qty_value=10000, margin_long=100, margin_short=100, calc_on_every_tick=false, calc_on_order_fills=false, process_orders_on_close=false, fill_orders_on_standard_ohlc=true, use_bar_magnifier=false, backtest_fill_limits_assumption=0, commission_type=strategy.commission.percent, commission_value=0, slippage=0, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
++// Reference configuration for price-event comparison only. No broker orders.
++// Zero costs are diagnostic defaults. Record and review all Properties overrides.
+ 
+ // ==========================================
+ // --- A. INPUTS
+@@ -17,18 +18,21 @@
+ rvol_lookback2  = input.bool(true, "Use max(RVOL[0], RVOL[1]) (C2a Spec)?", group=grp_sig, tooltip="When on, either the latest or immediately prior signal bar may meet the volume threshold. This is part of the C2a research default.")
+ fail_closed_vol = input.bool(true, "Fail-Closed When Volume Unavailable?", group=grp_sig, tooltip="When on, do not arm a new setup if the feed does not provide usable volume data.")
+ 
++if not chart.is_standard or timeframe.period != "5" or signal_tf != "60"
++    runtime.error("Execution reference requires a standard 5-minute chart and 1-hour source.")
++
+ // Entry & Trade Management
+ grp_trade = "2. 5m Execution, Stop & Targets"
+-entry_mode      = input.string("Passive Limit (Recommended)", "Entry Trigger Mode", options=["Passive Limit (Recommended)", "5m Reclaim Confirm"], group=grp_trade, tooltip="Passive Limit is the C2a research default. 5m Reclaim Confirm is experimental in this Strategy Tester draft: bracket prices use the signal-bar close while the market order can fill at the next bar open. A gap can change actual risk and targets; do not rely on this mode until corrected and verified.")
++string entry_mode = "Passive Limit (Recommended)"
+ entry_depth_pct = input.float(0.0, "Limit Depth % Inside FVG (0=Front Edge)", minval=0.0, maxval=80.0, step=5.0, group=grp_trade, tooltip="Moves a passive limit farther into the marked gap. Zero uses the front edge. Changing this departs from the C2a research default.")
+-reclaim_band    = input.float(0.25, "Reclaim Max Close Dist (Signal ATR)", minval=0.05, step=0.05, group=grp_trade, tooltip="Experimental Reclaim Confirm setting: limits how far the reclaim close may be from the entry, measured in signal-timeframe ATR. This mode is not verified.")
++float reclaim_band = 0.25  // Unused in this reference.
+ mit_bars        = input.int(16, "Max Signal-TF Bars Waiting For Fill", minval=1, maxval=100, group=grp_trade, tooltip="Number of signal-timeframe bars a pending entry may wait before expiring. At the default 1-hour timeframe, 16 bars is up to 16 hours.")
+ sl_buffer_atr   = input.float(0.20, "Structural SL Buffer (Signal ATR)", minval=0.0, step=0.05, group=grp_trade, tooltip="Extra space beyond the structural stop anchor, measured in signal-timeframe ATR. This changes the planned stop and risk.")
+ min_risk_atr    = input.float(0.50, "Min Stop Distance (Signal ATR)", minval=0.1, step=0.05, group=grp_trade, tooltip="Minimum planned stop distance, in signal-timeframe ATR. The strategy clamps distances into the configured minimum/maximum range.")
+ max_risk_atr    = input.float(2.50, "Max Stop Distance (Signal ATR)", minval=0.5, step=0.1, group=grp_trade, tooltip="Maximum planned stop distance, in signal-timeframe ATR. The strategy clamps distances into the configured minimum/maximum range.")
+ tp1_rr          = input.float(1.50, "TP1 R-Multiple", minval=0.5, step=0.25, group=grp_trade, tooltip="Reference target at this multiple of planned entry-to-stop distance. TP1 is used by the optional partial-exit modes.")
+ tp2_rr          = input.float(2.50, "TP2 Primary Target R-Multiple (C2a=2.5)", minval=0.5, step=0.25, group=grp_trade, tooltip="Main target measured in multiples of planned entry-to-stop distance. 2.5R is not a 2.5% return or a win probability.")
+-exit_mode       = input.string("Full TP2 (C2a research default)", "Exit Mode", options=["Full TP2 (C2a research default)", "50% TP1 + 50% TP2 (No BE)", "50% TP1 + 50% TP2 (Move BE)"], group=grp_trade, tooltip="Choose one full-position TP2 exit or a two-part TP1/TP2 exit. Partial exits and moving the remaining stop to breakeven are alternatives, not the C2a research default.")
++string exit_mode = "Full TP2 (C2a research default)"
+ overlap_mode    = input.string("Ignore While Active", "New Signal While Setup Active", options=["Ignore While Active", "Replace Pending"], group=grp_trade, tooltip="Ignore new setups while one is pending, or cancel and replace the pending setup. This changes which setups are traded.")
+ keep_history    = input.bool(true, "Keep Historical Golden Zones on Chart?", group=grp_trade, tooltip="Display preference only. It does not change entries, stops, targets, or Strategy Tester results.")
+ 
+```
+
+### qss_execution_reference.py
+
+```python
+"""QSS passive-limit/full-target OHLC reference model.
+
+Research draft. This models a named set of assumptions, not broker executions.
+It does not generate signals, size positions, charge costs, or run a backtest.
+"""
+
+from dataclasses import dataclass
+from math import isfinite
+from typing import Literal
+
+State = Literal["pending", "open"]
+NextState = Literal["pending", "open", "ended"]
+
+
+@dataclass(frozen=True)
+class Bar:
+    open: float
+    high: float
+    low: float
+    close: float
+
+
+@dataclass(frozen=True)
+class Plan:
+    side: Literal[1, -1]
+    entry: float
+    stop: float
+    target: float
+    invalidation_stop: float
+    invalidation_target: float
+    marketable_at_submission: bool = False
+
+
+@dataclass(frozen=True)
+class BarResult:
+    state: NextState
+    new_fill: float | None = None
+    exit_price: float | None = None
+    end_reason: str | None = None
+    equal_distance_path: bool = False
+
+
+def advance_bar(
+    plan: Plan,
+    bar: Bar,
+    state: State,
+    signal_intervals_waited: int,
+    max_wait_intervals: int,
+) -> BarResult:
+    """Advance one confirmed bar after the arm bar.
+
+    The caller supplies the signal-interval age and retains the original plan.
+    On a tie in distance from open to the extremes, the model chooses the
+    adverse extreme first and reports the tie for separate review.
+    """
+    if plan.side not in (1, -1) or state not in ("pending", "open"):
+        raise ValueError("Side and state must be valid.")
+    values = (bar.open, bar.high, bar.low, bar.close, plan.entry, plan.stop,
+              plan.target, plan.invalidation_stop, plan.invalidation_target)
+    if not all(isfinite(value) for value in values):
+        raise ValueError("Prices must be finite.")
+    if not (bar.low <= min(bar.open, bar.close) <= max(bar.open, bar.close) <= bar.high):
+        raise ValueError("OHLC values must describe a valid bar.")
+    if plan.side * (plan.entry - plan.stop) <= 0 or plan.side * (plan.target - plan.entry) <= 0:
+        raise ValueError("Stop and target must be on opposite sides of planned entry.")
+    if signal_intervals_waited < 0 or max_wait_intervals < 1:
+        raise ValueError("Waiting counts must be valid.")
+
+    to_high = abs(bar.open - bar.high)
+    to_low = abs(bar.open - bar.low)
+    tied = to_high == to_low
+    high_first = to_high < to_low or (tied and plan.side == -1)
+    points = (bar.open, bar.high, bar.low, bar.close) if high_first else (
+        bar.open, bar.low, bar.high, bar.close
+    )
+    in_position = state == "open"
+    new_fill = None
+
+    if not in_position:
+        at_limit = plan.side * (bar.open - plan.entry) <= 0
+        if plan.marketable_at_submission or at_limit:
+            in_position = True
+            new_fill = bar.open
+
+    if in_position:
+        if plan.side * (bar.open - plan.stop) <= 0:
+            return BarResult("ended", new_fill, bar.open, "stop", tied)
+        if plan.side * (bar.open - plan.target) >= 0:
+            return BarResult("ended", new_fill, bar.open, "target", tied)
+
+    for start, end in zip(points, points[1:]):
+        if not in_position:
+            crosses_entry = (
+                start > plan.entry >= end if plan.side == 1
+                else start < plan.entry <= end
+            )
+            if crosses_entry:
+                in_position = True
+                new_fill = plan.entry
+                start = plan.entry
+        if in_position:
+            stop_crossed = (
+                end <= plan.stop <= start if plan.side == 1
+                else start <= plan.stop <= end
+            )
+            target_crossed = (
+                start <= plan.target <= end if plan.side == 1
+                else end <= plan.target <= start
+            )
+            if stop_crossed:
+                return BarResult("ended", new_fill, plan.stop, "stop", tied)
+            if target_crossed:
+                return BarResult("ended", new_fill, plan.target, "target", tied)
+
+    if in_position:
+        return BarResult("open", new_fill, equal_distance_path=tied)
+
+    invalidated = (
+        bar.low <= plan.invalidation_stop or bar.high >= plan.invalidation_target
+        if plan.side == 1 else
+        bar.high >= plan.invalidation_stop or bar.low <= plan.invalidation_target
+    )
+    if invalidated:
+        return BarResult("ended", end_reason="invalidated", equal_distance_path=tied)
+    if signal_intervals_waited >= max_wait_intervals:
+        return BarResult("ended", end_reason="expired", equal_distance_path=tied)
+    return BarResult("pending", equal_distance_path=tied)
+```
+
+### README_qss_execution_reference.md
+
+```markdown
+# QSS C2a execution reference
+
+## Purpose and status
+
+The separate [indicator](qss_fvg_execution_reference.pine), [Strategy Tester draft](qss_fvg_execution_reference_strategy.pine) and [Python reference](qss_execution_reference.py) describe a proposed first comparison for C2a. They do not replace the repository scripts. The reference keeps the existing 1-hour FVG and volume hypothesis and focuses on price events on standard 5-minute charts, passive limits and a full TP2 exit.
+
+The indicator follows an assumed OHLC path and retains the bracket calculated when the setup arms. The strategy draft retains the existing Strategy Tester's order logic, fixes the available entry and exit modes to the comparison configuration, and declares the diagnostic emulator defaults. The Python function accepts an already constructed plan and one bar at a time. It is not connected to `m5_mtf_c2a_lab.py` and does not change any historical result.
+
+These drafts have not been compiled, replayed, compared or performance-tested. They do not establish Pine/Python parity or live execution quality. The full product still needs separate work for reclaim entries, partial exits, sizing and costs, as well as the existing beginner-use and performance gates.
+
+## The proposed price-event contract
+
+1. Use a confirmed source signal and arm at the close of the first eligible 5-minute bar. The arm bar cannot fill the setup.
+2. Save the planned entry, stop, TP2, invalidation levels and risk distance at arm time. The stop and target stay at those prices after a fill. Record the modeled fill price separately.
+3. On a later bar, treat the passive limit as resting until the model fills it or the close-time cancellation/expiry decision removes it. A price touch can fill the order even if a pending cancellation level was also within that bar. The cancellation decision is made at the close when no fill occurred.
+4. Use the open, then the nearer extreme, then the farther extreme, then the close as the assumed path. Traverse the remaining path after entry. A stop or target crossed in an interbar gap is modeled at the new open. This path is a simulation assumption.
+5. If the open is exactly equally distant from the extremes, the reference chooses the adverse extreme first and flags the tie. TradingView's public description does not establish that tie-break. Review such bars separately.
+6. A limit strictly marketable at submission is assumed to execute at the next open. A gap can put that open beyond the requested limit or the bracket. These cases require direct emulator review and may disagree with the reference.
+7. If there is no fill, evaluate the pending invalidation levels and then the signal-interval expiry count at the bar close. The price-event path takes precedence over expiry. A new qualifying setup is handled under the configured overlap rule.
+
+For an illustrative long, a planned entry of 100, stop of 98 and target of 105 imply a planned risk distance of 2. A modeled fill at 99.5 leaves a fill-to-stop distance of 1.5 while the stop remains 98. A target exit at 105 would yield 5.5 price units, or 2.75 planned R before costs. The example does not establish a real fill, size or return.
+
+## What differs from the previous draft
+
+The previous indicator rebased its stop and targets around the modeled fill. This reference preserves the planned bracket, models the remaining intrabar path after a fill and can count a target on the fill bar. A gap can change the price distance from fill to stop. The panel distinguishes that distance from the planned sizing basis.
+
+The strategy's existing order quantity can be skipped for minimum size or missing currency conversion, and the emulator can reject orders because of capital or margin. The indicator does not reproduce those strategy eligibility checks. Its size is an estimate. Matching price events therefore requires separately explaining any size or margin divergence.
+
+The strategy's zero commission and slippage are diagnostic defaults. A price-only comparison does not establish net results. Chart settings can override declaration defaults. Record the effective properties, including historical bar detail, limit verification, costs, slippage, margin, order timing, initial capital and account currency.
+
+## Python integration boundary
+
+`advance_bar` expects a `Plan`, a valid `Bar`, the current `pending` or `open` state, and the elapsed signal-interval count. Call it only on bars after the arm bar. Retain the same plan across calls and record `new_fill` when it is present. An `ended` result has a stop, target, invalidation or expiry reason. For an existing open position, the caller retains its earlier fill price.
+
+Set `marketable_at_submission` from the standard close on the arm bar, using a strict comparison with the planned limit. Use the same source-interval boundary count as the Pine strategy. The function does not generate FVGs, calculate quantity, apply costs, infer a calendar, or handle partial fills. Its output needs integration with the existing lab before it can support a comparison.
+
+## Review sequence
+
+1. Record the exact source revisions, symbol and feed, session, standard chart style, 5-minute chart, 1-hour signal source and all inputs. Use passive limit and full TP2. Confirm the effective Strategy Tester Properties match the reference assumptions.
+2. Compare the signal and arm timestamps first. Then compare planned entry, stop and target, fill time and price, exit time and price, and exit reason. Record size, planned R, fill-to-stop distance, costs and any rejected orders separately.
+3. Examine long and short opening gaps, marketable submissions, same-bar entry and exit, both extremes at equal distance, expiry and cancellation, and overlapping signals. Treat any unexplained divergence as unresolved.
+4. Adapt the Python lab to the same signal data and plan construction before comparing its event ledger. The existing lab uses its own resolver and has not been updated by this draft.
+5. Review reclaim and partial exits as separate behavior after specifying their timing and bracket rules. Complete the remaining validation and novice review before making a release or profitability claim.
+
+TradingView documents its [broker-emulator assumptions and limit orders](https://www.tradingview.com/pine-script-docs/concepts/strategies/). The exact price sequence, actual liquidity and broker execution remain unknown from OHLC bars alone.
+```
