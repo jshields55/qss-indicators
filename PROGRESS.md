@@ -337,3 +337,11 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Reviewed the public transcript for the companion 152-exit study. The creator reports that an initial shuffled-holding-time benchmark failed a random-sell placebo (up to +0.8% per trade); a within-stock timing control repaired the mismatch. Under that corrected control, no individual rule survived the stated multiple-testing correction. A post-hoc “sell into strength” grouping remains a hypothesis requiring fresh data.
 - Added a quality gate requiring matched exposure/signal structure, a null placebo, repair of failed controls, and full search-family accounting. For zone retest, compare against breakout-only/rejection baselines with identical markets, dates, costs, risk, and exits.
 - Scope limitation: daily single-stock findings do not transfer to QSS's 5m CFDs/spot/futures. No Pine logic, backtest, compile, replay, or parity work changed or ran.
+
+
+## Update 2026-12-18 (zone retest breakout-boundary parity correction)
+
+- Static comparison found Pine checks the prior close against the current bar's resistance/support boundary, while the Python port used the prior bar's boundary. A changed confirmed HTF pivot or ATR width could make their break events differ.
+- Updated the Python port to match the current Pine expression literally. Documented that this does not settle the intended rule: the boundary can move when the latest pivot or HTF ATR updates.
+- Next zone decision before new metrics: preserve the moving-boundary rule, freeze the band until a new zone is selected, or suppress break detection on zone-update bars; then compile/replay and compare event-by-event.
+- Previous zone lab results remain pre-correction. No tests, backtests, compile, or replay were run; no Pine signal behavior changed.
