@@ -327,3 +327,6 @@
 - Compared the indicator and Strategy Tester passive-limit branches. The indicator models an opening cross at the open and re-anchors brackets to that modeled fill; the Strategy Tester submits bracket levels around the requested limit, without a visible passive-branch rebase from the simulated average fill.
 - TradingView documents that limit orders can receive a better fill and that opening gaps through price orders may fill at the open. Added the official reference and the parity decision to `TRADINGVIEW_AI_RESEARCH.md`.
 - Need to choose and implement one bracket rule, then verify long/short better-price opening gaps and risk sizing. No execution test or backtest was run; no result changes are claimed.
+
+
+- Follow-up read of `m5_mtf_c2a_lab.py` confirmed Python rebases stop distance and targets from the actual modeled opening fill, like the indicator; the Strategy Tester currently anchors its initial bracket to the requested limit. This is a concrete source-level parity question, not a measured trade-count/P&L difference.
