@@ -66,12 +66,12 @@ The chart drawings show a setup zone, entry area/level, stop, a TP1 reference ta
 
 ## Risk-size estimate
 
-The dashboard estimates units from the account size and risk percentage, the modeled stop distance, TradingView's symbol point value, and the contract/lot multiplier, minimum, and increment in the script settings. The estimated cash loss at the stop is before spread, commissions, slippage, gaps, and other costs. Incorrect broker contract settings can make the estimate wrong. A displayed size is never a guaranteed maximum loss.
+The indicator estimates units from the example USD account size and risk percentage, the modeled stop distance, TradingView's symbol point value, an automatic conversion from the symbol currency to USD using TradingView's daily currency rate when available, and the contract/lot multiplier, minimum, and increment in the script settings. If the currency conversion is unavailable, the indicator disables the size estimate. The Strategy Tester converts point-value risk to its selected account currency. These calculations still depend on correct broker contract settings. Estimated stop loss excludes spread, commissions, slippage, gaps, and other costs; displayed size is never a guaranteed maximum loss.
 
 Before using any size:
-1. Confirm the market's contract value or point value with your broker.
+1. Confirm the market's contract value or point value with your broker; the contract/lot multiplier is separate from the FX conversion.
 2. Confirm whether the broker's minimum size and size increment match the script inputs.
-3. Confirm the account currency and the currency conversion used by the broker.
+3. Confirm the account currency and compare the platform's daily conversion rate with your broker's conversion.
 4. Check that the displayed estimate makes sense for one unit on that exact symbol.
 5. If any item is unclear, treat the size as unavailable and do not use it to place an order.
 
