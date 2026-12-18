@@ -628,23 +628,23 @@ if barstate.islast and show_dashboard
 // --- F. BAR-CONFIRMED ALERTS
 // ==========================================
 
-alertcondition(ev_arm_long, title="C2a Arm Long Limit", message="QSS FVG C2a ARM LONG on {{exchange}}:{{ticker}} ({{interval}})")
-alertcondition(ev_arm_short, title="C2a Arm Short Limit", message="QSS FVG C2a ARM SHORT on {{exchange}}:{{ticker}} ({{interval}})")
-alertcondition(ev_fill_long or ev_fill_short, title="C2a Limit Filled", message="QSS FVG C2a FILLED on {{exchange}}:{{ticker}} ({{interval}})")
-alertcondition(ev_win_tp2, title="C2a TP2 Hit", message="QSS FVG C2a TP2 HIT on {{exchange}}:{{ticker}} ({{interval}})")
-alertcondition(ev_loss_sl, title="C2a SL Hit", message="QSS FVG C2a SL HIT on {{exchange}}:{{ticker}} ({{interval}})")
+alertcondition(ev_arm_long, title="C2a Model Setup Armed Long", message="QSS FVG C2a MODEL SETUP ARMED LONG on {{exchange}}:{{ticker}} ({{interval}})")
+alertcondition(ev_arm_short, title="C2a Model Setup Armed Short", message="QSS FVG C2a MODEL SETUP ARMED SHORT on {{exchange}}:{{ticker}} ({{interval}})")
+alertcondition(ev_fill_long or ev_fill_short, title="C2a Modeled Fill (Not Broker)", message="QSS FVG C2a MODELED FILL (NOT BROKER) on {{exchange}}:{{ticker}} ({{interval}})")
+alertcondition(ev_win_tp2, title="C2a Model Main Target Detected", message="QSS FVG C2a MODEL MAIN TARGET DETECTED on {{exchange}}:{{ticker}} ({{interval}})")
+alertcondition(ev_loss_sl, title="C2a Model Stop Detected", message="QSS FVG C2a MODEL STOP DETECTED on {{exchange}}:{{ticker}} ({{interval}})")
 
 if ev_arm_long
-    alert("QSS FVG ARM LONG | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Size " + size_str, alert.freq_once_per_bar_close)
+    alert("QSS FVG MODEL SETUP ARMED LONG | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Size " + size_str, alert.freq_once_per_bar_close)
 
 if ev_arm_short
-    alert("QSS FVG ARM SHORT | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Size " + size_str, alert.freq_once_per_bar_close)
+    alert("QSS FVG MODEL SETUP ARMED SHORT | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Size " + size_str, alert.freq_once_per_bar_close)
 
 if ev_fill_long
-    alert("QSS FVG FILLED LONG | " + syminfo.tickerid + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick), alert.freq_once_per_bar_close)
+    alert("QSS FVG MODELED FILL LONG (NOT BROKER ORDER) | " + syminfo.tickerid + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick), alert.freq_once_per_bar_close)
 
 if ev_fill_short
-    alert("QSS FVG FILLED SHORT | " + syminfo.tickerid + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick), alert.freq_once_per_bar_close)
+    alert("QSS FVG MODELED FILL SHORT (NOT BROKER ORDER) | " + syminfo.tickerid + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick), alert.freq_once_per_bar_close)
 
 if ev_win_tp2 or ev_loss_sl or ev_expired
-    alert("QSS FVG " + last_event + " | " + syminfo.tickerid, alert.freq_once_per_bar_close)
+    alert("QSS FVG MODEL EVENT: " + last_event + " | " + syminfo.tickerid + " | not a broker event", alert.freq_once_per_bar_close)
