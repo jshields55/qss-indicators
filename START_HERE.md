@@ -1,5 +1,15 @@
 # QSS FVG C2a — Start Here
 
+## First session: the short path
+
+1. Choose the exact market feed at the top of the chart. QSS shows the exchange and symbol (for example, `OANDA:XAUUSD`); feeds for the same market can differ.
+2. Set the chart to **5-minute standard candles**.
+3. Add `qss_fvg.pine` and leave its default settings unchanged. Use `qss_fvg_strategy.pine` only for separate Strategy Tester research.
+4. Read the dashboard: **No active setup** is normal; **Long/Short setup waiting** means the model is waiting for another condition. A **Modeled fill** is a chart calculation, not a broker order.
+5. Practice one full setup in the no-order [Bar Replay walkthrough](#practice-one-setup-in-bar-replay-no-orders) before creating alerts. Alerts send notifications; they do not place or manage orders.
+
+If you have never used a chart, read **If this is your first time looking at a chart** next. The later sections explain every status, setting, cost assumption, and limitation in more detail.
+
 ## What this script is
 
 QSS FVG C2a is a chart indicator that marks a researched 1-hour price-gap setup and tracks a possible entry, stop, and target on the chart. Its purpose is to make the setup easier to observe and study. It is not a broker, an order-entry system, a promise of profit, or a substitute for learning how trading risk works.
