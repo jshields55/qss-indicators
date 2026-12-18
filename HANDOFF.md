@@ -6274,3 +6274,165 @@ The lesson is a local draft. Its visual presentation and interactive behavior ha
 ## C2a TradingView compile check · 2026-12-18
 
 The user authorized compiling the two current scripts in fresh unsaved editors. `qss_fvg.pine` blob `0e97c398a4d33ce88e453f4d4fbd02f962cd8d80` and `qss_fvg_strategy.pine` blob `277c32cd74970d82c7b9fb83c813727cefe1919c` both appeared under their source titles after Add to chart. No compiler error was displayed. Both showed the source's bar-0 runtime guard because the temporary chart was 1 hour and the signal setting was also 1 hour. TradingView displayed `Chart timeframe must be lower than the signal timeframe. Default: 5m chart with 1h signal.` The intended 5-minute display, replay, alerts and event parity were not checked. The temporary chart was closed using Close without saving. No script or layout was saved or published, no broker orders were placed, and repository trading scripts were unchanged.
+
+## C2a relative-volume explanation · 2026-12-18
+
+The current indicator's volume ratio includes each source candle in its own moving average. The default takes the higher of the latest and previous ratios. TradingView's support example uses preceding bars instead. The dashboard currently hardcodes 20 bars and does not identify the best-of-two reading. A local display-only patch proposes dynamic length and clearer wording. It has not been applied or compiled. The script and its signal rules are unchanged.
+
+Two additional sources are summarized below. The Bitcoin study reports out-of-sample risk-adjusted outperformance for some rule portfolios, with daily rules more cost-robust. The MNQ preprint reports no family meeting all its criteria in its specific five-minute study. Neither validates or disproves C2a. The interactive example uses fictional volume and does not produce trade signals.
+
+### README_qss_volume_clarity.md
+
+```text
+# QSS volume clarity and model evidence
+
+## What was found
+
+The current C2a indicator uses a completed signal-timeframe candle. Its volume calculation divides that candle's volume by a moving average that includes the candle itself. By default it takes the higher of this ratio and the previous candle's ratio. The decision also requires usable current volume when the default missing-volume setting is enabled.
+
+TradingView's support example divides current volume by the average of the preceding 10 bars, excluding the current bar. Its screener also has session and data restrictions. A different number on the same chart can therefore be legitimate. Feed, interval, session, average length, and whether a previous candle is included all matter.
+
+The current dashboard says “20-bar average” even when the user changes the average length. It also presents the effective maximum without saying that the previous candle can be the reason the filter passed. These are communication problems for a beginner. They do not establish that the trading rule is profitable or unprofitable.
+
+## Try the explanation
+
+Open [the interactive volume example](qss_relative_volume_explainer.html) in a browser. Start with the near-threshold example. If the older candles each have volume 100 and the latest has 150, the illustrative C2a current ratio is 150 / 102.5, or about 1.46. A preceding-20-bar comparison is 150 / 100, or 1.50. With the previous-hour spike example, the effective C2a value can pass even when the latest ratio is below the threshold. These are made-up volumes and the price-gap condition is not evaluated.
+
+## Proposed display-only correction
+
+[The draft patch](qss_fvg_rvol_clarity.patch) is based on indicator blob `0e97c398a4d33ce88e453f4d4fbd02f962cd8d80`. It labels the effective value as “Best of last 2” or “Latest,” uses the configured average length, and marks the filter as off when disabled. It does not change the signal calculation, order model, strategy file, or research defaults.
+
+The patch is a local proposal and has not been compiled or applied to the repository. It does not yet show both individual ratios or the source candle time. Those would require additional values in the higher-timeframe request and a separate review. A useful follow-up would show the latest ratio, previous ratio, which one passed, and the completed source time together.
+
+## Two research examples
+
+Deprez and Frömmel studied 75,360 technical rules across six families and daily, 60-, 30-, and 10-minute Bitstamp BTC-USD data from 2012–2022. They accounted for fees and spreads, addressed multiple testing, and examined out-of-sample portfolios. Some rule combinations outperformed buy-and-hold, particularly on risk-adjusted measures. Daily rules were more robust to cost increases. Their on-balance volume rules applied moving-average methods to cumulative signed volume. This is a different model from QSS relative volume and does not validate C2a or five-minute trading.
+
+For a concrete teaching example, on a chosen closed candle, add its volume to a running total if the close rose and subtract it if the close fell. Compare moving averages of that total. A candidate rule could enter long after the short average crosses above the long average and exit after it crosses below, using the next available execution price and costs. This is an illustrative candidate. The example is not a replication of a winning rule from the paper and has no measured QSS performance.
+
+Mesfin's 2026 preprint examined 14 intraday signal families on 947 days of five-minute Micro E-mini Nasdaq-100 futures data. None met all of its stated walk-forward, sample-size, cost, significance, and stability criteria together. It used a fixed two-point round-trip cost and next-bar-open execution. This is one market, data set and cost model. The result does not prove that all intraday approaches fail.
+
+## Direction for QSS
+
+1. Make each check legible. Show the source interval, whether the bar is complete, the actual rule, and the reason it passed or failed.
+2. Keep the researched C2a settings intact while explaining them. A different volume definition or an OBV filter is a new hypothesis and needs its own evaluation.
+3. Separate setup detection, modeled entry, and broker execution. An indicator cannot confirm a broker fill or a maximum loss.
+4. If the user later requests research testing, compare the unchanged baseline with one predeclared change at a time. Include costs, skipped opportunities, separate validation periods and the number of tried variants. Record feed and timing assumptions.
+5. Ask a novice to explain the state and next condition in their own words before calling the interface beginner-ready. This comprehension check has not been conducted.
+
+## Sources
+
+- [TradingView relative volume calculation](https://www.tradingview.com/support/solutions/43000635874-how-do-we-calculate-relative-volume-and-relative-volume-at-time/)
+- [TradingView on-balance volume calculation](https://www.tradingview.com/support/solutions/43000502593-on-balance-volume-obv/)
+- [Deprez and Frömmel, full paper](https://backoffice.biblio.ugent.be/download/01HY3C3S169G1N6QNYR55NZMFB/01HY60XZGZYHNQ6188MSVJT0SG)
+- [Mesfin, 2026 preprint](https://arxiv.org/abs/2605.04004)
+
+No new strategy test, TradingView upload, broker action or performance result was produced for this note.
+```
+
+### qss_fvg_rvol_clarity.patch
+
+```text
+diff --git a/qss_fvg.pine b/qss_fvg.pine
+--- a/qss_fvg.pine
++++ b/qss_fvg.pine
+@@ -539,7 +539,7 @@
+         if na(htf_bull_gap_atr) or na(htf_bear_gap_atr)
+             next_txt := "Waiting for enough confirmed " + f_timeframe_label(signal_tf) + " bars to evaluate the gap and volume."
+         else
+-            string volume_check_txt = not use_rvol ? "RVOL off" : (not htf_vol_ok ? (fail_closed_vol ? "RVOL unavailable; blocks" : "RVOL unavailable") : ("RVOL " + str.tostring(htf_rvol, "#.##") + "×/" + str.tostring(rvol_thresh, "#.##") + "× " + (htf_rvol >= rvol_thresh ? "pass" : "below min")))
++            string volume_check_txt = not use_rvol ? "RVOL off" : (not htf_vol_ok ? (fail_closed_vol ? "RVOL unavailable; blocks" : "RVOL unavailable") : ((rvol_lookback2 ? "Best of last 2 RVOL " : "Latest RVOL ") + str.tostring(htf_rvol, "#.##") + "×/" + str.tostring(rvol_thresh, "#.##") + "× " + (htf_rvol >= rvol_thresh ? "pass" : "below min")))
+             string up_gap_result = htf_bull_gap_atr >= fvg_min_atr ? "pass" : (htf_bull_gap_atr <= 0 ? "no gap" : "below min")
+             string down_gap_result = htf_bear_gap_atr >= fvg_min_atr ? "pass" : (htf_bear_gap_atr <= 0 ? "no gap" : "below min")
+             next_txt := "Last " + f_timeframe_label(signal_tf) + " checks — Up gap " + str.tostring(htf_bull_gap_atr, "#.##") + "/" + str.tostring(fvg_min_atr, "#.##") + " ATR (" + up_gap_result + "); green middle candle " + (htf_bull_middle_dir ? "yes" : "no") + ". Down gap " + str.tostring(htf_bear_gap_atr, "#.##") + "/" + str.tostring(fvg_min_atr, "#.##") + " ATR (" + down_gap_result + "); red middle candle " + (htf_bear_middle_dir ? "yes" : "no") + ". " + volume_check_txt + "."
+@@ -585,8 +585,8 @@
+         size_risk_txt := size_risk_txt + (na(quote_to_usd_rate) ? "\nUSD conversion unavailable for " + syminfo.currency + "; size estimate disabled." : "\nSize estimate is unavailable until a setup is active.")
+     size_risk_txt := size_risk_txt + (syminfo.currency != "USD" and not na(quote_to_usd_rate) ? "\n" + syminfo.currency + " converted to USD at TradingView's daily rate." : "") + " Verify broker point value, multiplier, and lot rules."
+ 
+-    color vol_bg = not htf_vol_ok ? color.new(color.red, 35) : (htf_rvol >= rvol_thresh ? color.new(color.green, 55) : color.black)
++    color vol_bg = not use_rvol ? color.new(color.gray, 60) : (not htf_vol_ok ? color.new(color.orange, 35) : (htf_rvol >= rvol_thresh ? color.new(color.green, 55) : color.black))
+-    string vol_txt = not htf_vol_ok ? "Unavailable — check the data feed" : (str.tostring(htf_rvol, "#.##") + "× vs 20-bar average" + (use_rvol ? ("; needs " + str.tostring(rvol_thresh, "#.#") + "×") : "; filter off"))
++    string vol_txt = not use_rvol ? "Volume filter off" : (not htf_vol_ok ? (fail_closed_vol ? "Unavailable — blocks new setups" : "Unavailable — filter permits setups") : ((rvol_lookback2 ? "Best of last 2: " : "Latest: ") + str.tostring(htf_rvol, "#.##") + "× vs " + str.tostring(vol_len) + "-bar average (includes each bar); needs " + str.tostring(rvol_thresh, "#.##") + "×"))
+     string terms_txt = "FVG = 3-candle gap; RVOL = volume vs average; ATR = recent movement; 1R = entry-to-stop; TP1 = reference, TP2 = main.\nCalculations use standard OHLC, even on Heikin Ashi charts."
+ 
+     table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=header_bg, text_color=color.white)
+```
+
+### qss_relative_volume_explainer.html
+
+```text
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QSS relative volume explorer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101923;color:#e7eef6;font:16px/1.55 system-ui,sans-serif}main{max-width:900px;margin:auto;padding:28px 20px 48px}h1,h2,h3{line-height:1.2}h1{font-size:clamp(1.9rem,5vw,3rem);margin:8px 0}h2{font-size:1.3rem;margin:0 0 12px}p{margin:8px 0 14px}.muted{color:#b7c7d7}.eyebrow{color:#71d4c1;font-weight:700;letter-spacing:.08em;font-size:.8rem;text-transform:uppercase}.card{background:#192634;border:1px solid #344657;border-radius:15px;padding:20px;margin:18px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}label{display:block;font-weight:600}input[type=number]{width:100%;margin-top:5px;background:#101923;color:#fff;border:1px solid #53697e;border-radius:8px;padding:9px;font:inherit}input[type=checkbox]{accent-color:#64cfba;width:18px;height:18px;vertical-align:middle;margin-right:8px}button{background:#263a4e;color:#e7eef6;border:1px solid #58718a;border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #ffcd73;outline-offset:2px}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.metric{font-size:2rem;font-weight:750;font-variant-numeric:tabular-nums}.ok{color:#7ee2ca}.warn{color:#ffd184}.bad{color:#ffb0ac}.bar{height:15px;background:#334557;border-radius:8px;overflow:hidden;margin:6px 0 12px}.bar span{display:block;height:100%;background:#64cfba;border-radius:8px}.bar.alt span{background:#8dbafa}.formula{font-family:ui-monospace,monospace;font-size:.9rem;overflow-wrap:anywhere;color:#c4d5e7}a{color:#9fc9ff}.small{font-size:.9rem}ul{padding-left:22px}li{margin:5px 0}
+</style>
+</head>
+<body><main>
+<div class="eyebrow">QSS · learning example</div>
+<h1>Why does relative volume differ?</h1>
+<p class="muted">Explore the volume check used by the current C2a script. These are made-up hourly volumes. The example only explains one check and cannot tell you whether to trade.</p>
+<section class="card">
+<h2>Set the example</h2>
+<p class="small muted">Assume the 19 older hourly bars each have the same volume. Change the previous and latest completed hour to see how the averages move.</p>
+<div class="grid">
+<label>Older bars, each<input id="base" type="number" min="1" max="1000000" value="100"></label>
+<label>Previous hour<input id="prev" type="number" min="1" max="1000000" value="100"></label>
+<label>Latest hour<input id="now" type="number" min="1" max="1000000" value="150"></label>
+<label>Required multiple<input id="threshold" type="number" min="1" max="20" step="0.1" value="1.5"></label>
+</div>
+<p><label><input id="either" type="checkbox" checked>Allow the previous hour to satisfy the check</label></p>
+<div class="buttons"><button id="boundary">Near threshold</button><button id="prior">Previous hour spikes</button><button id="quiet">Both quiet</button></div>
+</section>
+<section class="card" aria-live="polite">
+<h2>Current C2a calculation</h2>
+<div id="qss" class="metric"></div>
+<div class="bar"><span id="qbar"></span></div>
+<p id="qformula" class="formula"></p>
+<p id="priorratio" class="small muted"></p>
+<p id="decision" style="font-weight:700"></p>
+<p class="small muted">C2a uses a 20-bar average that includes the latest bar. With the previous-hour option on, it checks the larger of the latest and previous ratios. The decision uses unrounded values.</p>
+</section>
+<section class="card" aria-live="polite">
+<h2>TradingView support example</h2>
+<div id="tv" class="metric"></div>
+<div class="bar alt"><span id="tbar"></span></div>
+<p id="tformula" class="formula"></p>
+<p id="tvdecision" style="font-weight:700"></p>
+<p class="small muted">TradingView’s support example compares the latest volume with the preceding 10 bars. Here we use 20 preceding bars to isolate the effect of including the current bar. The actual screener can also differ by session and timeframe.</p>
+</section>
+<section class="card">
+<h2>What this means on your chart</h2>
+<ul><li>A multiple of 1.5 means volume is one and a half times the chosen average.</li><li>The C2a volume check can pass because of the previous completed hour. A pass alone does not mean a price gap was found or an entry occurred.</li><li>The script uses completed signal-timeframe values. Compare the same symbol, feed, timeframe and bar before comparing readings.</li><li>Missing or unusable volume is a separate case. With the default setting, C2a will not arm a new setup when current volume is unusable.</li></ul>
+<p class="small muted">This example assumes positive, available volume and a full history. It does not model the complete signal or trading outcomes.</p>
+<p class="small"><a href="https://www.tradingview.com/support/solutions/43000635874-how-do-we-calculate-relative-volume-and-relative-volume-at-time/">TradingView’s relative-volume explanation</a></p>
+</section>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const fmt=n=>n.toFixed(2);
+function value(id,min,max){const x=Number(el(id).value);return Number.isFinite(x)&&x>=min&&x<=max?x:null;}
+function update(){
+ const b=value('base',1,1000000),p=value('prev',1,1000000),v=value('now',1,1000000),t=value('threshold',1,20);
+ if([b,p,v,t].some(x=>x===null)){for(const id of ['qss','tv','qformula','tformula','priorratio','decision','tvdecision'])el(id).textContent='Enter values within the allowed range.';el('qbar').style.width='0';el('tbar').style.width='0';return;}
+ const previousMean=(19*b+p)/20,currentMean=(18*b+p+v)/20;
+ const latest=v/currentMean,previous=p/previousMean,effective=el('either').checked?Math.max(latest,previous):latest,comparison=v/previousMean;
+ el('qss').textContent=fmt(latest)+'× latest';el('tv').textContent=fmt(comparison)+'× latest';
+ const scale=Math.max(t,effective,comparison,1)*1.1;
+ el('qbar').style.width=100*latest/scale+'%';el('tbar').style.width=100*comparison/scale+'%';
+ el('qformula').textContent='Latest '+v+' ÷ inclusive average '+fmt(currentMean)+' = '+fmt(latest)+'×';
+ el('priorratio').textContent='Previous hour '+p+' ÷ its inclusive average '+fmt(previousMean)+' = '+fmt(previous)+'×. Effective C2a reading '+fmt(effective)+'×.';
+ el('decision').textContent=(effective>=t?'Volume check passes':'Volume check does not pass')+' at '+t+'×.';el('decision').className=effective>=t?'ok':'warn';
+ el('tformula').textContent='Latest '+v+' ÷ preceding-20 average '+fmt(previousMean)+' = '+fmt(comparison)+'×';
+ el('tvdecision').textContent=(comparison>=t?'Meets':'Below')+' the same '+t+'× threshold.';el('tvdecision').className=comparison>=t?'ok':'warn';
+}
+function preset(p,v){el('base').value=100;el('prev').value=p;el('now').value=v;el('threshold').value=1.5;el('either').checked=true;update();}
+for(const id of ['base','prev','now','threshold','either'])el(id).addEventListener('input',update);
+el('boundary').onclick=()=>preset(100,150);el('prior').onclick=()=>preset(180,100);el('quiet').onclick=()=>preset(100,90);update();
+</script>
+</body></html>
+```
+
