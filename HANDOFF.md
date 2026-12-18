@@ -20,7 +20,7 @@ The user has standing approval to read/edit files and commit/push handoff and pr
 - The pre-correction mechanical zone-retest draft underperformed after costs and weakened C2a when fused in the recorded study. A same-bar retest guard has since changed the source, so those metrics do not describe the corrected draft. No updated results exist. Keep it separate. See `README_zone_retest_module.md` and the Phase 7 sections of the research report.
 - The expanded five-minute evidence review finds no universal indicator shortcut: one 5m SPDR study's 7,846 rule variants did not survive data-snooping correction, while a recent creator-rebuilt NQ trend-breakout is a promising but unverified, market-specific case with pronounced tail dependence and an unresolved S&P metrics discrepancy. Treat it as an independent hypothesis, not a C2a result. Report tail contribution and time-under-water for future runs. See the latest sections in `TRADINGVIEW_AI_RESEARCH.md` and `QUALITY_GAP_MATRIX.md`.
 
-## Highest-priority unresolved work
+## Core C2a unresolved work
 
 1. Start from `EXECUTION_CONTRACT_DRAFT.md`, resolve its proposed planned-limit bracket basis and standard-OHLC event ordering, then freeze the contract only after TradingView replay confirms the edge cases. Static review found current source differences in pending entry/invalidation ordering, better-price brackets, and same-bar stop/target handling; see the research report.
 2. Compile both Pine scripts in TradingView. Replay confirmed higher-timeframe boundaries and each pending/fill/cancel/expiry/exit edge case on a standard 5-minute chart, recording exact symbol/feed and settings. Add a warm-up sensitivity run with the same event window but increased pre-window history; compare ATR/RVOL, setup gates, and event timestamps, and ensure bullish, bearish, low/unavailable-volume, and no-gap cases are actually exercised.
@@ -47,9 +47,11 @@ TubeAlfred searches recently returned `insufficient_credits` (0 available). A re
 
 
 
-## Immediate next milestone
+## Immediate next milestone — zone-retest foundation
 
-Research points to a parity-first step: freeze one written execution contract for the current C2a rules across the indicator, Strategy Tester, and Python lab. Decide how opening gaps/better-price limit fills, bracket anchoring, entry-plus-invalidation bars, and same-bar stop/target ambiguity are handled. Then compile both Pine drafts, replay named boundary cases on standard OHLC, and reconcile event timestamps and prices against Python before regenerating performance summaries. Do not add filters or reopen the inspected holdout during this gate. The wider tutorial and model review is curated rather than exhaustive; the current source-access limits and evidence boundaries are documented in `TRADINGVIEW_AI_RESEARCH.md`.
+The user's favored break-and-retest concept is the first separate foundation track. Before new zone metrics, review and settle the moving-boundary design: the proposed next draft freezes each confirmed pivot zone's center/edges using ATR from the pivot bar, activates only after confirmation, and prevents a zone replacement from counting as a breakout by itself. Keep the current moving-band source labeled as the existing draft until that design is reflected consistently in Pine and Python. Then compile/render/replay the zone lifecycle cases, compare exact events, and only afterward rerun with matched breakout-only/rejection baselines, realistic costs, and a null placebo. The prior zone results are pre-correction and the 2026 holdout remains sealed.
+
+C2a remains a separate existing core product track. Its next milestone is still to freeze the proposed execution contract for the indicator, Strategy Tester, and Python lab; resolve opening gaps/better-price fills, bracket anchoring, entry-plus-invalidation bars, and same-bar stop/target ambiguity; then compile, replay boundary cases on standard OHLC, and reconcile event timestamps/prices before regenerating results. Do not add filters or reopen the inspected holdout during that gate. The tutorial/model review is curated rather than exhaustive; source access limits and evidence boundaries are in `TRADINGVIEW_AI_RESEARCH.md`.
 
 ## Evidence standard
 
@@ -213,3 +215,8 @@ The user's favorite zone-retest/break-and-retest idea is a conceptual foundation
 Current zone findings: the Python lab's breakout boundary comparison was corrected to match the Pine expression literally, but Pine itself uses a moving band (latest confirmed pivot center plus latest completed HTF ATR width). A zone update can therefore change the breakout threshold. Recommended next draft for review is to freeze zone center and edges using ATR at the pivot bar when the pivot becomes confirmed, and suppress a breakout on the bar that first replaces the active zone so the level update itself cannot count as a crossing. This is a design choice for stable, explainable levels, not an established edge; no Pine change has been made.
 
 Zone path: settle the full zone lifecycle; mirror it in Pine and Python; compile/render and replay confirm/break/retest/expiry/invalidation cases; compare exact event bars/prices; then rerun the corrected variant with matched breakout-only and rejection baselines, realistic costs, and a null placebo. Keep the 2026 holdout sealed. Before novice use, define instrument-specific sizing, intended chart timeframe, visible setup/cancellation state, and costs/slippage. Current module remains a rough strategy scaffold, not a beginner-ready tool.
+
+
+## Workstream ordering clarification (2026-12-18)
+
+The user specifically named zone retest as a favored foundation. Start future foundation work there by resolving its zone lifecycle and moving-boundary behavior; keep it separate from C2a and do not assume integration. C2a remains the existing main indicator and has its own execution-contract/parity milestone. The two tracks require separate code revision IDs, event comparisons, cost assumptions, and performance records.
