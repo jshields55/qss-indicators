@@ -125,9 +125,9 @@ Empirical support/resistance studies suggest bounce probability can depend on pr
 
 ## Zone-module chart-state audit (2026-12-18)
 
-Static source review found that a pending retest uses the frozen zone edges saved at the break, while the chart only plots current active zones. Current zone width changes with the latest completed HTF ATR even when the pivot center stays fixed; a newer pivot can also replace the plotted center. The script does not separately plot the saved retest band, waiting state, expiry age, or invalidation level. A novice may not be able to tell what exact price area the armed setup is waiting to revisit.
+The earlier audit found that the pending retest band was hidden and the active zone width moved with completed higher-timeframe ATR. The current draft has since added separate frozen pending-band plots and a latest-bar WAIT RT+ / WAIT RT- badge, and the active pivot band now freezes its center and half-width from ATR at the pivot bar. A new pivot replacement cannot itself trigger a break. Pending-state age, expiry countdown, and exact invalidation level are still not displayed, and first-time-user comprehension remains untested.
 
-The Pine file uses prior-source-bar values with barmerge.lookahead_on, the documented confirmed-HTF pattern. The README and Python lab docstring incorrectly described it as lookahead_off; those descriptions are corrected. Realtime/reload parity still needs TradingView compile/replay. Next UX requirement after rule semantics are settled: visibly freeze the pending band and explain its state and invalidation. This is separate from changing the trading rule. See TRADINGVIEW_AI_RESEARCH.md and README_zone_retest_module.md.
+The Pine file uses prior-source-bar values with barmerge.lookahead_on, the documented confirmed-HTF pattern. The Python port now uses an SMA-seeded Wilder RMA for its zone and stop ATR series. These are static source changes; TradingView compile/replay, historical/realtime reload comparison, and event-by-event Pine/Python parity remain open. See TRADINGVIEW_AI_RESEARCH.md and README_zone_retest_module.md.
 
 
 ## Zone retest state-machine correction (2026-12-18)
