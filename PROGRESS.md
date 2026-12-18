@@ -681,3 +681,7 @@ Reviewed three public indicator descriptions and sources on execution assumption
 ## C2a First Session proposal · 2026-12-18
 
 Created a local C2a First Session draft and standalone beginner guide. The panel separates the latest source check from the active setup, explains the next condition and labels chart marks. The guide includes fictional practice and the earlier observed waiting state. Static checks found valid JavaScript syntax and working local file references. Browser visual inspection was blocked by the URL policy. The new Pine revision remains uncompiled and unrendered. No tests, replays, alerts, strategy runs or orders were initiated. Existing trading files remain unchanged. Full portable source, guide and notes are in [HANDOFF.md](HANDOFF.md).
+
+## Zone First Session and tutorial comparison · 2026-12-18
+
+Reviewed three additional public transcripts covering support/resistance reactions, backtester assumptions and higher-timeframe displays. Added a local Zone First Session display proposal, a fictional step-by-step guide and an anonymous facilitator review form. The decision and plot/alert blocks match the prior source as text. HTML syntax and local references were checked statically. Pine compilation, chart appearance, guide interactions and novice comprehension remain unverified. No trading tests, replays, alerts, strategy runs or orders were initiated. Existing repository trading files remain unchanged. Full portable files and research notes are in [HANDOFF.md](HANDOFF.md).
