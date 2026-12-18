@@ -7691,3 +7691,359 @@ The 20-file starter includes the separate draft, preview and notes. Its archive 
 +8ba799fdef527fac4d331af82ec3abfaba5635bb851a957b2e5723d06dfe2996  qss_zone_selected_band_preview.html
  43f9faa375419aa02e5bea68498d61824e5b18e3b6a6d69c846dd1701c08aaed  qss_zone_transfer_practice.html
 ```
+
+
+## Original zone signal reference · 2026-12-18
+
+Compared the pinned repository module with the multi-timeframe teaching draft. The original uses one source interval, pivot-ATR bands and mutually exclusive waits. The teaching draft uses different defaults and independent lanes. Added a separate signal-only reference that retains the original source and band calculations and mirrors key signal expressions. It assumes flat for wait consumption and cannot establish strategy fills or runtime parity. The new source SHA-256 is `9bf6195f80c84457f0cdf146fa242538cd7bdd4305ddfe8dfeca71717a09184a`. Static checks passed. TradingView compilation and visual inspection remain unverified. No trading test, replay, alert or order was run.
+
+The 22-file starter includes the reference and a rule comparison with hand-calculated fictional examples. Apply this incremental patch after the prior portable patches to reconstruct the new files, start page, review status and manifest.
+
+```diff
+--- QSS_START_HERE.html
++++ QSS_START_HERE.html
+@@ -35,6 +35,7 @@
+ <section class="card">
+ <p class="tag">Step 2 · Zone Retest</p>
+ <h2>Follow a band through a break and later retest</h2>
++<p class="note">The original repository strategy uses one source interval and ATR bands. The separate multi-timeframe lesson below uses different band and wait rules. Compare the <a href="qss_zone_original_signal_reference.pine">original-signal reference draft</a> and <a href="README_qss_zone_original_reference.md">rule comparison</a> before treating their markers as equivalent. The reference assumes flat for wait consumption and remains uncompiled.</p>
+ <p>Open the <a href="qss_zone_first_session_guide.html">interactive Zone First Session guide</a>. Move one closed candle at a time. Try the rejection, cancellation and expiry examples too. Then use <a href="qss_zone_transfer_practice.html">Zone practice</a> to check unfamiliar support, resistance and waiting examples.</p>
+ <ol>
+ <li>Identify the price band and when its pivot became known.</li>
+--- /dev/null
++++ qss_zone_original_signal_reference.pine
+@@ -0,0 +1,236 @@
++//@version=6
++indicator("QSS Zone Original Signal Reference [Draft]", shorttitle="Zone Ref", overlay=true)
++
++// Local signal-only reference. It cannot know a broker or strategy position.
++// Wait consumption assumes the original strategy is flat on each candidate bar.
++// ── Inputs ────────────────────────────────────────────────────────────────
++string zoneTf       = input.timeframe("240", "Zone source timeframe")
++int pivotLeft       = input.int(3, "Pivot bars left", minval=1)
++int pivotRight      = input.int(3, "Pivot confirmation bars right", minval=1)
++int atrLength       = input.int(14, "Zone ATR length", minval=1)
++float zoneAtrWidth  = input.float(0.20, "Zone half-width (source ATR multiple)", minval=0.01, step=0.01)
++int retestBars      = input.int(20, "Maximum bars to wait for retest", minval=1)
++int stopLookback    = input.int(5, "Stop swing lookback", minval=1)
++float stopAtrPad    = input.float(0.10, "Stop padding (chart ATR multiple)", minval=0.0, step=0.01)
++float targetR       = input.float(2.0, "Draft target (R multiple)", minval=0.25, step=0.25)
++bool useRejections  = input.bool(true, "Enable zone rejection entries")
++bool useBreakRetest = input.bool(true, "Enable break-and-retest entries")
++bool showZones      = input.bool(true, "Show current zones")
++
++// ── Confirmed higher-timeframe swing levels with frozen bands ────────────
++// A pivot is recognized only after pivotRight source bars confirm it. Store
++// ATR from the pivot bar, then expose the completed source bar's values.
++// This keeps each zone's center and width fixed until a newer pivot replaces it.
++f_latestLevels() =>
++    float ph = ta.pivothigh(high, pivotLeft, pivotRight)
++    float pl = ta.pivotlow(low, pivotLeft, pivotRight)
++    float srcAtr = ta.atr(atrLength)
++    float latestHigh = ta.valuewhen(not na(ph), ph, 0)
++    float latestLow  = ta.valuewhen(not na(pl), pl, 0)
++    float latestHighAtr = ta.valuewhen(not na(ph), srcAtr[pivotRight], 0)
++    float latestLowAtr  = ta.valuewhen(not na(pl), srcAtr[pivotRight], 0)
++    int latestHighTime = ta.valuewhen(not na(ph), time[pivotRight], 0)
++    int latestLowTime  = ta.valuewhen(not na(pl), time[pivotRight], 0)
++    [latestHigh[1], latestHighAtr[1], latestHighTime[1],
++     latestLow[1], latestLowAtr[1], latestLowTime[1]]
++
++[swingHigh, swingHighAtr, swingHighTime, swingLow, swingLowAtr, swingLowTime] = request.security(
++     syminfo.tickerid, zoneTf, f_latestLevels(),
++     gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
++
++
++bool usable = chart.is_standard and timeframe.isminutes and timeframe.multiplier == 5 and timeframe.in_seconds(zoneTf) > timeframe.in_seconds()
++bool showMarks = input.bool(true, "Show candidate marks")
++bool showPanel = input.bool(true, "Show explanation panel")
++float resistanceHalfWidth = swingHighAtr * zoneAtrWidth
++float supportHalfWidth = swingLowAtr * zoneAtrWidth
++float resistanceBottom = swingHigh - resistanceHalfWidth
++float resistanceTop    = swingHigh + resistanceHalfWidth
++float supportBottom    = swingLow - supportHalfWidth
++float supportTop       = swingLow + supportHalfWidth
++bool newResistanceZone = not na(swingHighTime) and (na(swingHighTime[1]) or swingHighTime != swingHighTime[1])
++bool newSupportZone = not na(swingLowTime) and (na(swingLowTime[1]) or swingLowTime != swingLowTime[1])
++float chartAtr = ta.atr(atrLength)
++
++
++// Original touch and close conditions. Decisions are recorded on closed bars.
++bool inSupportZone = not na(supportBottom) and low <= supportTop and high >= supportBottom
++bool inResistanceZone = not na(resistanceBottom) and high >= resistanceBottom and low <= resistanceTop
++bool bullishRejection = usable and barstate.isconfirmed and useRejections and inSupportZone and close > supportTop and close > open
++bool bearishRejection = usable and barstate.isconfirmed and useRejections and inResistanceZone and close < resistanceBottom and close < open
++bool brokeAboveResistance = not newResistanceZone and not na(resistanceTop) and close > resistanceTop and close[1] <= resistanceTop
++bool brokeBelowSupport = not newSupportZone and not na(supportBottom) and close < supportBottom and close[1] >= supportBottom
++
++var bool waitLongRetest = false
++var bool waitShortRetest = false
++var int longBreakBar = na
++var int shortBreakBar = na
++var float flippedSupportBottom = na
++var float flippedSupportTop = na
++var float flippedResistanceBottom = na
++var float flippedResistanceTop = na
++var int longPivot = na
++var int shortPivot = na
++
++float longStopCandidate = ta.lowest(low, stopLookback) - chartAtr * stopAtrPad
++float shortStopCandidate = ta.highest(high, stopLookback) + chartAtr * stopAtrPad
++bool bullishRetest = false
++bool bearishRetest = false
++var string statusText = "Waiting for a closed 5-minute candle"
++var string bandText = "No band selected"
++var string nextText = "Wait for a confirmed source pivot."
++var string previewText = "No candidate preview"
++var string closeText = "Unavailable"
++
++f_price(float p) =>
++    na(p) ? "—" : str.tostring(p, format.mintick)
++f_band(float lo, float hi) =>
++    f_price(lo) + "–" + f_price(hi)
++f_time(int t) =>
++    na(t) ? "unavailable" : str.format_time(t, "yyyy-MM-dd HH:mm", syminfo.timezone)
++
++f_wrap(string value, int limit) =>
++    string result = ""
++    array<string> paragraphs = str.split(value, "\n")
++    for p = 0 to array.size(paragraphs) - 1
++        if p > 0
++            result += "\n"
++        string currentLine = ""
++        array<string> words = str.split(array.get(paragraphs, p), " ")
++        for w = 0 to array.size(words) - 1
++            string word = array.get(words, w)
++            if currentLine != "" and str.length(currentLine) + 1 + str.length(word) > limit
++                result += currentLine + "\n"
++                currentLine := word
++            else
++                currentLine += (currentLine == "" ? "" : " ") + word
++        result += currentLine
++    result
++
++if usable and barstate.isconfirmed
++    closeText := f_time(time_close) + " " + syminfo.timezone
++    string ended = ""
++    float endedLo = na
++    float endedHi = na
++    int endedPivot = na
++    if useBreakRetest and brokeAboveResistance
++        waitLongRetest := true
++        longBreakBar := bar_index
++        flippedSupportBottom := resistanceBottom
++        flippedSupportTop := resistanceTop
++        longPivot := swingHighTime
++        waitShortRetest := false
++    if useBreakRetest and brokeBelowSupport
++        waitShortRetest := true
++        shortBreakBar := bar_index
++        flippedResistanceBottom := supportBottom
++        flippedResistanceTop := supportTop
++        shortPivot := swingLowTime
++        waitLongRetest := false
++    if waitLongRetest and (bar_index - longBreakBar > retestBars or close < flippedSupportBottom)
++        ended := bar_index - longBreakBar > retestBars ? "Long wait expired" : "Long wait cancelled"
++        endedLo := flippedSupportBottom
++        endedHi := flippedSupportTop
++        endedPivot := longPivot
++        waitLongRetest := false
++    if waitShortRetest and (bar_index - shortBreakBar > retestBars or close > flippedResistanceTop)
++        ended := bar_index - shortBreakBar > retestBars ? "Short wait expired" : "Short wait cancelled"
++        endedLo := flippedResistanceBottom
++        endedHi := flippedResistanceTop
++        endedPivot := shortPivot
++        waitShortRetest := false
++    bool longRetestTouch = waitLongRetest and bar_index > longBreakBar and low <= flippedSupportTop and high >= flippedSupportBottom
++    bool shortRetestTouch = waitShortRetest and bar_index > shortBreakBar and high >= flippedResistanceBottom and low <= flippedResistanceTop
++    bullishRetest := useBreakRetest and longRetestTouch and close > flippedSupportTop and close > open
++    bearishRetest := useBreakRetest and shortRetestTouch and close < flippedResistanceBottom and close < open
++
++    bool longSignal = bullishRejection or bullishRetest
++    bool shortSignal = bearishRejection or bearishRetest
++    previewText := "No candidate preview"
++    if longSignal and shortSignal
++        statusText := "Both directions matched"
++        bandText := "No single band selected"
++        nextText := "Read the next closed candle."
++    else if longSignal or shortSignal
++        bool isLong = longSignal
++        bool isRetest = isLong ? bullishRetest : bearishRetest
++        float lo = isRetest ? (isLong ? flippedSupportBottom : flippedResistanceBottom) : (isLong ? supportBottom : resistanceBottom)
++        float hi = isRetest ? (isLong ? flippedSupportTop : flippedResistanceTop) : (isLong ? supportTop : resistanceTop)
++        int pivot = isRetest ? (isLong ? longPivot : shortPivot) : (isLong ? swingLowTime : swingHighTime)
++        float stop = isLong ? longStopCandidate : shortStopCandidate
++        float risk = isLong ? close - stop : stop - close
++        statusText := (isLong ? "Long " : "Short ") + (isRetest ? "retest candidate" : "rejection candidate")
++        bandText := f_band(lo, hi) + "\nPivot " + f_time(pivot)
++        nextText := "A rule matched. This study assumes flat for wait consumption."
++        if not na(risk) and risk > syminfo.mintick
++            float target = close + (isLong ? 1 : -1) * risk * targetR
++            previewText := "Close " + f_price(close) + " · stop " + f_price(stop) + " · target " + f_price(target) + "\n1R = " + f_price(risk)
++            if isLong
++                waitLongRetest := false
++            else
++                waitShortRetest := false
++        else
++            previewText := "Risk distance unavailable or too small"
++    else if waitLongRetest or waitShortRetest
++        bool isLong = waitLongRetest
++        float lo = isLong ? flippedSupportBottom : flippedResistanceBottom
++        float hi = isLong ? flippedSupportTop : flippedResistanceTop
++        int age = bar_index - (isLong ? longBreakBar : shortBreakBar)
++        statusText := isLong ? "Waiting for a long retest" : "Waiting for a short retest"
++        bandText := f_band(lo, hi) + "\nPivot " + f_time(isLong ? longPivot : shortPivot)
++        nextText := (isLong ? "Later touch and close above the band and open." : "Later touch and close below the band and open.") + " Age " + str.tostring(age) + "/" + str.tostring(retestBars)
++    else if ended != ""
++        statusText := ended
++        bandText := f_band(endedLo, endedHi) + "\nPivot " + f_time(endedPivot)
++        nextText := "A new break is needed for another wait."
++    else
++        statusText := "No candidate on the last closed bar"
++        bool hasR = not na(resistanceBottom) and not na(resistanceTop)
++        bool hasS = not na(supportBottom) and not na(supportTop)
++        float rGap = hasR ? math.max(math.max(resistanceBottom - close, close - resistanceTop), 0.0) : na
++        float sGap = hasS ? math.max(math.max(supportBottom - close, close - supportTop), 0.0) : na
++        bool chooseR = hasR and (not hasS or rGap <= sGap)
++        if chooseR
++            bandText := "Resistance " + f_band(resistanceBottom, resistanceTop) + "\nPivot " + f_time(swingHighTime)
++            nextText := useRejections and useBreakRetest ? "Rejection needs a touch and close below the band and open. A close crossing above starts a wait." : useRejections ? "Rejection needs a touch and close below the band and open." : useBreakRetest ? "A close crossing above the band starts a wait." : "Both signal types are off."
++        else if hasS
++            bandText := "Support " + f_band(supportBottom, supportTop) + "\nPivot " + f_time(swingLowTime)
++            nextText := useRejections and useBreakRetest ? "Rejection needs a touch and close above the band and open. A close crossing below starts a wait." : useRejections ? "Rejection needs a touch and close above the band and open." : useBreakRetest ? "A close crossing below the band starts a wait." : "Both signal types are off."
++        else
++            bandText := "No confirmed band available"
++            nextText := "Wait for enough source bars to confirm a pivot."
++
++// Display follows the original source bands and frozen wait bands.
++rTop = plot(usable and showZones ? resistanceTop : na, "Resistance top", color=color.new(color.red, 35), style=plot.style_linebr)
++rBot = plot(usable and showZones ? resistanceBottom : na, "Resistance bottom", color=color.new(color.red, 35), style=plot.style_linebr)
++sTop = plot(usable and showZones ? supportTop : na, "Support top", color=color.new(color.green, 35), style=plot.style_linebr)
++sBot = plot(usable and showZones ? supportBottom : na, "Support bottom", color=color.new(color.green, 35), style=plot.style_linebr)
++lTop = plot(usable and showZones and waitLongRetest ? flippedSupportTop : na, "Long wait top", color=color.aqua, linewidth=2, style=plot.style_linebr)
++lBot = plot(usable and showZones and waitLongRetest ? flippedSupportBottom : na, "Long wait bottom", color=color.aqua, linewidth=2, style=plot.style_linebr)
++tTop = plot(usable and showZones and waitShortRetest ? flippedResistanceTop : na, "Short wait top", color=color.orange, linewidth=2, style=plot.style_linebr)
++tBot = plot(usable and showZones and waitShortRetest ? flippedResistanceBottom : na, "Short wait bottom", color=color.orange, linewidth=2, style=plot.style_linebr)
++fill(rTop, rBot, color=color.new(color.red, 93))
++fill(sTop, sBot, color=color.new(color.green, 93))
++fill(lTop, lBot, color=color.new(color.aqua, 91))
++fill(tTop, tBot, color=color.new(color.orange, 91))
++plotshape(showMarks and bullishRejection, title="Long rejection candidate", style=shape.triangleup, location=location.belowbar, color=color.lime, size=size.tiny)
++plotshape(showMarks and bearishRejection, title="Short rejection candidate", style=shape.triangledown, location=location.abovebar, color=color.red, size=size.tiny)
++plotshape(showMarks and bullishRetest, title="Long retest candidate", style=shape.circle, location=location.belowbar, color=color.aqua, size=size.tiny)
++plotshape(showMarks and bearishRetest, title="Short retest candidate", style=shape.circle, location=location.abovebar, color=color.orange, size=size.tiny)
++
++var table panel = table.new(position.bottom_right, 2, 8, border_width=1)
++f_row(int row, string title, string value) =>
++    table.cell(panel, 0, row, title, bgcolor=color.rgb(38, 51, 68), text_color=color.white, text_halign=text.align_left)
++    table.cell(panel, 1, row, f_wrap(value, 38), bgcolor=color.rgb(20, 29, 40), text_color=color.white, text_halign=text.align_left)
++if barstate.islast
++    if showPanel
++        f_row(0, "QSS Zone reference", "Signal only · assumes flat")
++        f_row(1, "Bar closed", usable ? closeText : "Paused")
++        f_row(2, "Now", usable ? statusText : "Select standard 5-minute candles and a higher source timeframe.")
++        f_row(3, "Which band", usable ? bandText : "Paused")
++        f_row(4, "Next check", usable ? nextText : "Paused")
++        f_row(5, "Preview only", usable ? previewText : "Paused")
++        f_row(6, "Chart marks", (showMarks ? "Triangle = rejection · circle = retest. Below = long · above = short." : "Candidate marks hidden.") + (showZones ? "" : "\nZone drawings hidden.") + "\nNo orders or broker fills.")
++        f_row(7, "Rules", "Rejection " + (useRejections ? "on" : "off") + " · break/retest " + (useBreakRetest ? "on" : "off"))
++    else
++        table.clear(panel, 0, 0, 1, 7)
+--- /dev/null
++++ README_qss_zone_original_reference.md
+@@ -0,0 +1,58 @@
++# QSS Zone Original Signal Reference
++
++## Why this exists
++
++The repository’s original zone module and the newer multi-timeframe teaching drafts describe related ideas with materially different rules. A reader could reasonably assume the newer chart is showing the original strategy’s signals. This reference makes the original band and signal rules easier to inspect while preserving that distinction.
++
++`qss_zone_original_signal_reference.pine` is a local, signal-only draft. It does not submit orders, simulate a position, create alerts or report performance. Its wait consumption assumes the original strategy is flat whenever a candidate with a valid risk distance appears. The original strategy checks its position before accepting an entry. The two can diverge after a position would have opened. This draft has not been compiled or inspected in TradingView.
++
++## Source identity
++
++The comparison uses [the repository module at the inspected commit](https://github.com/jshields55/qss-indicators/blob/02ecf9e660d6e51b94a8a489af51f64fd3786ee7/zone_retest_module.pine).
++
++- Repository source Git blob `2a0728db2ae9bbbb152b9c9f6879cdb392d717f0`, SHA-256 `caceeb769002d66e6568b6029888de4f5473688d48cabb3502db2d5802de388f`.
++- Local signal reference SHA-256 `9bf6195f80c84457f0cdf146fa242538cd7bdd4305ddfe8dfeca71717a09184a`.
++- The separate [Zone Selected Band draft](qss_zone_selected_band_draft.pine) is based on the multi-timeframe First Session draft. Its source SHA-256 is `3ea76d1d3fe751e89ad27355ed6cb23ac0f30e15772b6f17ae4dfcbd35facf54`.
++
++## What the original does
++
++1. **Source.** It requests a single higher timeframe, default four hours. A high or low pivot becomes known after the configured right-side source bars. The default is three bars on each side. It retains the latest confirmed high and low, their pivot times and their pivot-bar ATR.
++2. **Band.** Resistance is centered on the high pivot and support on the low pivot. Each half-width is the pivot-bar source ATR multiplied by the width setting, default 0.20. The width stays fixed until the relevant pivot changes.
++3. **Rejection.** A candle overlaps a band and closes beyond the far edge in the expected direction. Its close must also be above its open for support or below its open for resistance. Rejection can occur on a newly available band.
++4. **Break.** A close crossing the relevant outer edge can start a wait. A newly replaced band does not count as a break. The broken band is frozen for the wait.
++5. **Wait.** A later candle must overlap the frozen band and close beyond its breakout edge and its own open. A close beyond the opposite edge cancels the wait. Age greater than the limit expires it. A new opposite break clears the other direction’s wait.
++6. **Entry and exit.** The strategy accepts a signal only while flat, when the opposite direction has no signal and the stop distance exceeds one minimum tick. It derives the stop from the recent chart swing plus ATR padding and the target from the closing price and requested R multiple. It submits strategy orders with a close-processing setting. Its default commission is zero. Actual broker execution and costs are not established by these settings.
++
++## What the signal reference preserves and changes
++
++| Area | Original strategy | Signal reference | Multi-timeframe Selected Band draft |
++| --- | --- | --- | --- |
++| Source bands | One source interval, latest high and low, pivot ATR width | Retains the original source and band calculations | Defaults to daily, 4h and 1h lanes and wick-to-body boundaries; optional ATR boundaries |
++| Break and rejection | Original close, touch and fresh-band conditions | Mirrors those expressions on confirmed 5-minute bars | Uses multiple eligible lanes, overlap priority and excludes the first chart bar for a new band |
++| Waits | Long and short waits clear the opposite direction on a new break | Mirrors that structure, with flat-assumption consumption | Tracks independent waits by lane and prioritizes events for display |
++| Chart scope | Source must be above the chart interval | Pauses outside standard 5-minute charts or when the source is not higher | Designed for standard 5-minute charts |
++| Positions | Checks the strategy position before accepting an entry | Has no position state and assumes flat for wait consumption | Indicator only, with no position state |
++| Prices and costs | Submits entry and exit orders; zero default commission | Shows hypothetical close, stop, target and 1R only | Shows hypothetical previews, with different band selection |
++| Visuals | Source and frozen bands, candidate marks | Adds a plain-language panel and explicit rule switches | Adds nearby filtering and selected-band outline |
++
++The reference is closer to the original signal definition. It cannot establish original strategy fills, trade counts, returns or exact event parity. In particular, a wait consumed while the reference assumes flat can remain active in the original if a strategy position is open.
++
++## Two worked differences
++
++Assume a confirmed 4h resistance pivot at 104.0, pivot-bar ATR of 4.0 and width 0.20. The original band is 103.2–104.8. Suppose the pivot’s upper body edge is 101.2. The multi-timeframe draft’s default wick-to-body band is 101.2–104.0. Assume the band is already available, no other band competes and no wait is active.
++
++- A candle opens at 103.8, reaches 104.5, falls to 103.6 and closes at 104.4. With a prior close of 103.8, the original close remains below its upper edge. The wick-to-body close crosses above 104.0 and can start a wait. Neither observation establishes a later retest.
++- A candle opens at 104.5, reaches 104.6, falls to 102.7 and closes at 103.0. The original band is touched and the close is below both its lower edge and the open. The wick-to-body close remains inside its band and does not meet the rejection rule.
++
++These are hand-calculated fictional examples of rule differences. They are not market observations, trade simulations or performance results. Choosing Pivot ± ATR in the multi-timeframe draft can align the width for a matched pivot. It leaves the other differences in the table.
++
++## Review order
++
++1. Read the original strategy and this signal reference together. Decide whether the product should teach the original single-interval rule, the multi-timeframe alternative, or both as separately named models.
++2. With separate authorization, compile the signal reference in a fresh unsaved TradingView editor and inspect its panel and marks on standard 5-minute candles. Record symbol, feed, session, source interval, settings and exact source hash.
++3. With separate authorization for behavioral comparison, compare the original strategy and reference on matched data. Record event times, band edges, direction, wait transitions and risk eligibility. Include cases where a position is open, since the reference assumes flat. Keep any unexplained difference open.
++4. Observe first-time readers explaining the original band, break, later retest and no-candidate state. Check whether they understand that a candidate and a preview do not establish a fill. Evaluate costs, execution and performance only under a separately authorized plan.
++
++## Local checks and limits
++
++The original input, higher-timeframe source and band-calculation blocks match the reference as text. Local checks also compared key break, wait, retest and stop expressions and checked basic lexical balance. They cannot establish compilation, chart appearance, runtime equivalence or profitability. The repository strategy and the existing multi-timeframe drafts remain unchanged.
+--- REVIEW_STATUS.md
++++ REVIEW_STATUS.md
+@@ -63,3 +63,7 @@
+ ## Selected-band display proposal
+ 
+ A separate local Zone draft adds a dashed outline for the panel’s selected band within the existing display range. It keeps the First Session source unchanged. A fictional preview shows a current band, a frozen event with a different active wait, an out-of-range band and no eligible band. Local source comparisons found the decision, plot, marker, alert and request sections unchanged as text. Preview state and interaction checks passed in a simplified document model. The new Pine draft has not been compiled or inspected in TradingView. Visual clarity and beginner comprehension remain unverified.
++
++## Original zone signal reference
++
++Compared the current repository module with the multi-timeframe teaching draft. The original uses a single source interval, pivot-ATR bands and mutually exclusive waits. The teaching draft uses multiple lanes and different default boundaries. A separate local signal-only reference retains the original source and band calculations and mirrors key signal expressions. It assumes flat when consuming a valid candidate’s wait, so it can diverge while the original strategy holds a position. Static checks passed. Compilation, chart behavior and runtime parity remain unverified. No strategy or trading test was run. See README_qss_zone_original_reference.md.
+--- FILES.sha256
++++ FILES.sha256
+@@ -1,19 +1,21 @@
+ 9ce07712edeccf67a2787da349a7d893df2950853a9aa8f57647c0e19a2f2a0d  EXECUTION_CONTRACT_DRAFT.md
+-a4c78fdf4059bd150d2eb760bafa546f84e23751ca8b845ed3deb7e18ea9cf5f  QSS_START_HERE.html
++0d2a2f3b67d1f04f237469165dbdd66b5078880cff77a1033133c8cf0dd47f46  QSS_START_HERE.html
+ 32a9f66405bf68c782cb5215421914760427d9eb3b10e1020d1c1ad1aab9d2ec  README_jooviers_gems_five_video_review.md
+ e7066026ee6ab4350b0767cf8abfc391102a65854e5097498507a3e67a939888  README_qss_first_session.md
+ 5bcbee0c7b5916ed096cf7eb641c184f9c46e4f9db28e35525ef15941f85aba5  README_qss_luxalgo_mtf_source_comparison.md
+ 99e8e9be39e9618fc3e7f68d0a72f7f73af890f89b5b8b73f06c600ad9bf1ebd  README_qss_novice_research.md
+ de5028f53e501d5b71c82e2641467b825baf1cefc1fdf2e07f2ec10d780c2888  README_qss_public_model_comparison.md
+ 9d251a707ec1ca4252ec86b59ee7112a7b5b82391fb440855a8de8ef54e95f0c  README_qss_zone_first_session.md
++b744656c589db3967303bdc4f774f4ef9a3d57ed9db7b1d541e85533bf00226d  README_qss_zone_original_reference.md
+ f8c0ed7678b95d48a02735658751ac6270444e4ff57bebd9521c2d61b88fe235  README_qss_zone_selected_band.md
+ 3c6a7683b4f84fac21e655a533ddf39688b87c3bc59ea9a7e9dc654a4cab65f3  README_qss_zone_tutorial_comparison.md
+-7b6b3539676646cc4aefd99af9b8e5e9f35db7e56bc49225d2a654764b7163a2  REVIEW_STATUS.md
++66a8e66eaf1ba945024f29cac695cf47f0fb9a82bb6422a7b93794b505d14e0c  REVIEW_STATUS.md
+ 4df79bd447597b7d1d138c4c2c4956091bd45a966d45e4a86235d511c8da0f9e  TRADINGVIEW_AI_RESEARCH.md
+ aa610c317aed4a1183a7d10df3de744015b1bacb596bc2f6e135bc3ad7578886  qss_first_session_guide.html
+ 0d4e3b2320c1300b58d18226de054e9ebab289afa46eda14c7077419bb5e847e  qss_fvg_first_session_draft.pine
+ cde69abec1a74160fe7bcc56f8bbb22f9e9b56470105fbf09c3b814e234af39a  qss_zone_first_session_draft.pine
+ b020b03d13b87f3c21c38e419a8a1870ca5040b857e7bbb09eb2314ff277573b  qss_zone_first_session_guide.html
++9bf6195f80c84457f0cdf146fa242538cd7bdd4305ddfe8dfeca71717a09184a  qss_zone_original_signal_reference.pine
+ 3ea76d1d3fe751e89ad27355ed6cb23ac0f30e15772b6f17ae4dfcbd35facf54  qss_zone_selected_band_draft.pine
+ 8ba799fdef527fac4d331af82ec3abfaba5635bb851a957b2e5723d06dfe2996  qss_zone_selected_band_preview.html
+ 43f9faa375419aa02e5bea68498d61824e5b18e3b6a6d69c846dd1701c08aaed  qss_zone_transfer_practice.html
+```
