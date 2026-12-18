@@ -655,3 +655,9 @@ The original trading files remain unchanged. The exact C2a draft is uncompiled a
 ## Zone-learning chart inspection status correction · 2026-12-18
 
 The approved zone-learning source was pasted into a new untitled TradingView editor. No Save, Publish or Add to chart action was taken. The saved QSS layout was left unchanged. TradingView documents that Add to chart creates a temporary draft and the layout had autosave enabled. Permission for the temporary draft and a temporary autosave change is pending. Compilation and chart display remain unverified.
+
+## Guided source decisions and zone focus · 2026-12-18
+
+A local zone-focused draft keeps the selected event, band, source receipt and preview together when another wait remains active. Its chart key labels source intervals and the highest-priority yellow wait. A separate C2a draft explains the latest source result and distinguishes it from the last model event. Two fictional practice lessons and the detailed research notes accompany the drafts.
+
+The exact revisions remain uncompiled and unrendered. No tests, replays, alerts, publications or orders were run. Original trading files remain unchanged. Source hashes, reconstruction patches and notes are in [HANDOFF.md](HANDOFF.md). The earlier TradingView permission did not cover these new revisions or temporary draft creation and autosave changes.
