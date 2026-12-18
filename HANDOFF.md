@@ -515,3 +515,13 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - The report describes a Hull/Kaufman/Supertrend cloud breakout and an RSI+EMA mean-reversion model among its examples. Across eight models on BTC/USDT 4h, PineTester reports hindsight-best settings averaging about +108%, but walk-forward selected settings averaging about +2%; five of eight lost and none beat same-period buy-and-hold. The report has only nine walk-forward windows and is vendor-authored, so treat this as a cautionary, single-market study rather than independent proof.
 - Product lesson: show the result of a realistic selection process separately from the after-the-fact best cell; include the benchmark over the exact same dates, capital assumptions, and costs. QSS's current high-priority step remains Pine/Python parity; after that, freeze the candidate-selection protocol before any new holdout scoring. Do not tune Phase 6–7 against the sealed 2026 holdout.
 - No Pine rules or results changed. No tests or TradingView runs were performed.
+
+
+
+## Update 2026-12-17 (Large public Pine strategy screen)
+
+- Reviewed CopyOrders' public screen of 600+ TradingView strategies. It reports 47,242 coin/timeframe runs across 13 Bybit spot coins, a zero-fee initial filter, then a 0.12% per-side long-only replay and per-cell credibility checks. Full methodology caveats and specific model examples are recorded in `TRADINGVIEW_AI_RESEARCH.md`.
+- Key novice lesson: a strategy reported green on all 53 tested cells still cleared 0 quality cells because the sample was too small. A breakout model had positive after-fee cells on many intervals but its 5-minute slice was only 0/2; its 4-hour slice was 12/13. Do not extrapolate higher-timeframe crypto findings to QSS's 5m CFD/FX markets.
+- The screen is a commercial desk's own code translation/replay, not independent replication, and reports long-only on one venue/window. Treat it as a structured catalog and UX evidence, not an endorsement or ready model.
+- The QSS dashboard/research should keep sample count, costs, side tested, symbol/feed/timeframe, concentration, and out-of-sample status visible with any performance claim. The existing quality gate covers most of these; visibly label insufficient sample as inconclusive.
+- No QSS signal rules or metrics changed. No tests or TradingView runs were performed.
