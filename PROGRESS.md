@@ -435,3 +435,10 @@
 - Recorded TradingView's current Bar Magnifier behavior and its plan requirement in the shared research report.
 - Since the current handoff says the user has Free plan, the validation path must work with standard OHLC broker-emulator assumptions. Bar Magnifier can be an optional comparison if plan access changes, but it cannot be a required gate.
 - This does not resolve actual-fill bracket parity; that remains an explicit source-level gap. No code or results changed; no TradingView test was run.
+
+
+## Update 2026-12-17 (Idle gap-size diagnostic)
+
+- Added a compact price-pattern diagnostic to the indicator's existing idle dashboard row: last completed signal-bar upward/downward gap size versus the configured minimum.
+- Updated START_HERE.md to explain that this is a snapshot and candle-direction/volume filters still apply. Trading logic and candidate metrics were not changed.
+- No tests/replay were run. Pine compile, confirmed-higher-timeframe tuple behavior, and on-chart text fit remain to be checked in TradingView.
