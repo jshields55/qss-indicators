@@ -701,3 +701,7 @@ Checked the exact Zone First Session source against documented Pine plot and tup
 ## Independent zone practice · 2026-12-18
 
 Added a local twelve-example exercise for unfamiliar support and resistance cases, waits, cancellation, expiry, newly available bands, competing matches, pivot timing and candidate versus broker fill. The examples use fictional supplied state. A local check verified classifications and exercised navigation, feedback and summaries in a simplified document model. Browser layout, accessibility and uncoached comprehension remain unverified. The 16-file starter archive and portable patch passed integrity and link checks. No Pine source changed, and no trading test, replay, alert or order was initiated. The incremental patch is in [HANDOFF.md](HANDOFF.md).
+
+## Handoff capacity · 2026-12-18
+
+Losslessly archived 40 older large source and patch blocks in HANDOFF.md to keep it below GitHub's content-size threshold. The published Python decoder restored every byte of the prior handoff in a local check. Recent material and surrounding notes remain directly readable. The guide records the prior blob and SHA-256. The repository trading scripts were unchanged.
