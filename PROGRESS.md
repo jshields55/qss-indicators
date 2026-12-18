@@ -599,3 +599,8 @@ Reviewed selective-classification research and the existing dashboard. Created a
 ## Zone beginner panel · 2026-12-18
 
 Created a separate local zone study with an eight-row Guided view and the prior 15-row Full detail view. Guided keeps the closed-bar reason, next condition, pending band, candidate-only preview and latest zone confirmations visible. Older context bands default to zero. The draft is intended to preserve candidate and alert conditions. A study of AI explanations cautions that hiding detail alone may not reduce cognitive load. The guide and reconstruction patch are in [HANDOFF.md](HANDOFF.md). The draft has not been compiled, rendered, compared or reviewed with beginners. No performance test, upload or broker action was performed.
+
+
+## First-use chart setup readouts · 2026-12-18
+
+Created separate zone and C2a first-use drafts that show selected chart and input differences in the panel header. The readouts are informational and do not validate performance, feed quality or actual execution. The zone draft pauses candidates on nonstandard charts; C2a can continue with standard-price requests. The guide and reconstruction patches are in [HANDOFF.md](HANDOFF.md). No compilation, rendering, event comparison, performance test, upload or broker action was performed.
