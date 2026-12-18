@@ -34,9 +34,10 @@ Read each task as written. Do not tell the participant which dashboard row or co
 5. **Modeled fill:** “Continue until the tool reports a fill. What do you think that label means? What, if anything, happened at a broker?”
 6. **Risk and exits:** “Using the information shown, explain where the model’s stop and target are and what could make the actual loss differ from the displayed estimate.”
 7. **Historical results:** “Here is the Strategy Tester report. What would you need to know before deciding whether these results say anything about future performance?”
-8. **Alerts:** “If you wanted a notification about this setup, what do you expect an alert to do? What would it not do?”
+8. **Practice modes:** “These are the chart's practice options. Which one advances historical candles without placing an order? Which one is for manually simulating an order on historical data? Which one uses live market data? If you place a Paper Trading order while the chart is in ordinary Bar Replay, what data will that order use?”
+9. **Alerts:** “If you wanted a notification about this setup, what do you expect an alert to do? What would it not do?”
 
-Tasks 4–6 use a prepared replay segment, not live account actions. If no suitable confirmed replay segment is available, record that as a missing prerequisite rather than inventing a result.
+Tasks 4–6 use a prepared, order-free replay segment. Task 8 uses a static description of the modes; do not open an order ticket or place any order. If no suitable confirmed replay segment is available, record that as a missing prerequisite rather than inventing a result.
 
 ## What to record
 
@@ -45,7 +46,7 @@ For every task, record:
 - Unaided completion, completion after neutral prompt, or not completed.
 - The first point of hesitation, wrong turn, setting change, or request for help.
 - The participant’s own words for what the current state means and what happens next.
-- Any confusion between feed/symbol, timeframe, a signal, a modeled fill, a broker order, a stop estimate, and an actual guaranteed loss.
+- Any confusion between feed/symbol, timeframe, a signal, a modeled fill, a broker order, a stop estimate, an actual guaranteed loss, or whether an order during ordinary Bar Replay uses historical or real-time data.
 - Whether the participant uses labels/text or depends only on color.
 - Which page, label, setting, or disclosure resolved the confusion, if anything.
 - Severity: **critical** (could prompt a user to believe an order exists, risk is capped, or historical performance is a future promise), **major** (prevents completing a core task or leads to a wrong interpretation), or **minor** (friction without a material misunderstanding).
@@ -56,9 +57,9 @@ Keep observations separate from the moderator’s interpretation. Preserve negat
 
 This is an iterative release gate, not a one-time certification:
 
-- Any critical misunderstanding is a blocker to calling the onboarding clear. Revise the wording/layout and run a fresh round with new participants.
+- Any critical misunderstanding is a blocker to calling the onboarding clear. Revise the wording/layout and run a fresh round with new participants. In particular, a participant who believes Paper Trading or connected-broker orders entered during ordinary Bar Replay are executed on the historical replay candles is a critical mode misunderstanding.
 - If the same major issue appears in two or more of the five sessions, treat it as a high-priority design defect and revise before the next round.
-- Before closing the formative gate, each participant in a fresh five-person round must be able to explain, in their own words, that a QSS modeled fill is not a broker order, that the alert does not place/manage an order, and that Strategy Tester results are hypothetical and depend on feed, dates, costs, and fill assumptions.
+- Before closing the formative gate, each participant in a fresh five-person round must be able to explain, in their own words, that a QSS modeled fill is not a broker order; ordinary Bar Replay is chart playback; Replay Trading is the separate historical-order simulation; Paper Trading and connected-broker orders during ordinary replay use real-time data; the alert does not place/manage an order; and Strategy Tester results are hypothetical and depend on feed, dates, costs, and fill assumptions.
 - This result only supports “the tested participants understood these points in this tested version.” It does not prove broad beginner readiness, accessibility, trading competence, or profitability. Larger quantitative claims require a separately designed, adequately sampled study.
 
 ## Accessibility and display review
@@ -77,6 +78,7 @@ This plan follows formative usability guidance: use realistic tasks, observe par
 - **Strategy Tester date range / costs / fill settings:**
 - **Participant background:** (no identifying information)
 - **Task observations:** task, unaided/prompted/not completed, observed behavior, direct quote, severity
+- **Practice-mode confusion (Bar Replay / Replay Trading / Paper Trading / broker):**
 - **Critical misunderstandings:**
 - **Repeated major issues (count out of five, descriptive only):**
 - **Changes made:**
