@@ -4431,3 +4431,151 @@ render();
 </body>
 </html>
 ```
+
+
+## Guided no-setup reasons and selective classification · 2026-12-18
+
+The local decision-guide draft explains the latest completed source candle in the Guided panel. It distinguishes unusable source history, a nonmatching pattern, a blocking volume gate and a skipped qualifying signal. The existing model rules are intended to remain unchanged. This is a review draft and has not been compiled, performance-tested, viewed in TradingView or evaluated with beginners. The repository indicator is unchanged.
+
+Recreate the prior `qss_fvg_dashboard_draft.pine` using the consolidated dashboard instructions above. Save the following unified diff beside it as `qss_fvg_decision_guide_draft.patch` and apply it with `patch -o qss_fvg_decision_guide_draft.pine qss_fvg_dashboard_draft.pine qss_fvg_decision_guide_draft.patch`. Save the guide below as `README_qss_stand_aside_research.md` in the same directory.
+
+### Decision-guide draft patch
+
+```diff
+--- qss_fvg_dashboard_draft.pine
++++ qss_fvg_decision_guide_draft.pine
+@@ -1,5 +1,5 @@
+ //@version=6
+-indicator("QSS FVG C2a [Display Draft]", shorttitle="QSS Draft", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
++indicator("QSS FVG C2a [Decision Guide Draft]", shorttitle="QSS Guide", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
+ 
+ // ==========================================
+ // --- A. INPUTS
+@@ -141,6 +141,7 @@
+ string pending_end_this_bar = ""
+ // Display only. Records the most recent qualifying signal and how the model handled it.
+ var int last_candidate_time = na
++var int last_candidate_source_time = na
+ var string last_candidate_note = "No qualifying signal in loaded history"
+ var int hist_armed = 0
+ var int hist_filled = 0
+@@ -472,6 +473,7 @@
+     bool can_arm = (not trade_closed_this_bar) and ((state == 0) or (state == 1 and overlap_mode == "Replace Pending"))
+     if raw_sig_bull or raw_sig_bear
+         last_candidate_time := time
++        last_candidate_source_time := htf_t
+         last_candidate_note := can_arm ? (state == 1 ? "Replaced the waiting setup" : "Armed a setup") : (trade_closed_this_bar ? "Skipped on the model exit bar" : (state == 1 ? "Skipped while a setup was waiting" : "Skipped while a model fill was active"))
+     if can_arm and (raw_sig_bull or raw_sig_bear)
+         if state == 1
+@@ -703,20 +705,32 @@
+             receipt_txt += " · No modeled fill"
+         if last_receipt.detail != ""
+             receipt_txt += "\n" + last_receipt.detail
++    // Display only. These reasons describe the latest completed source candle.
++    // They never participate in the setup, fill, exit, or alert conditions.
++    string guided_status_txt = status_txt
+     string guided_next_txt = ""
++    bool source_ready = htf_gap_history_ok and not na(htf_t) and not na(htf_atr) and htf_atr > 0 and not na(htf_bull_gap_atr) and not na(htf_bear_gap_atr)
++    bool source_pattern = (htf_bull_gap_ok and htf_bull_middle_dir) or (htf_bear_gap_ok and htf_bear_middle_dir)
++    bool source_signal_skipped = not na(last_candidate_source_time) and last_candidate_source_time == htf_t and (last_candidate_note == "Skipped on the model exit bar" or last_candidate_note == "Skipped while a setup was waiting" or last_candidate_note == "Skipped while a model fill was active")
+     if state == 0
+-        if na(htf_bull_gap_atr) or na(htf_bear_gap_atr)
+-            guided_next_txt := "Wait for enough confirmed signal candles."
++        if not source_ready
++            guided_status_txt := "Unable to evaluate · source history"
++            guided_next_txt := "Wait for enough confirmed signal candles and a usable ATR."
++        else if not source_pattern
++            guided_status_txt := "No setup · gap or direction rule"
++            guided_next_txt := "The latest closed source candle did not meet the gap and middle-candle direction rules. Wait for a new source candle."
+         else if use_rvol and not htf_vol_ok and fail_closed_vol
+-            guided_next_txt := "Volume is unavailable. The volume filter blocks new setups."
++            guided_status_txt := "Blocked · volume unavailable"
++            guided_next_txt := "The gap and direction checks passed. The volume filter blocks new setups because usable volume is unavailable."
+         else if use_rvol and htf_vol_ok and htf_rvol < rvol_thresh
+-            guided_next_txt := "Volume is below the required level. Wait for the next confirmed signal candle."
+-        else if not na(last_candidate_time) and last_candidate_time == time and last_candidate_note == "Skipped on the model exit bar"
+-            guided_next_txt := "A signal was skipped on the model exit bar. Wait for a new confirmed signal."
+-        else if not ((htf_bull_gap_atr >= fvg_min_atr and htf_bull_middle_dir) or (htf_bear_gap_atr >= fvg_min_atr and htf_bear_middle_dir))
+-            guided_next_txt := "Wait for a three-candle gap that meets the size and direction rules."
+-        else
+-            guided_next_txt := "The last signal candle met the gap checks. Wait for a new confirmed signal candle."
++            guided_status_txt := "Blocked · volume below minimum"
++            guided_next_txt := "The gap and direction checks passed. The selected volume reading is below the required threshold."
++        else if source_signal_skipped
++            guided_status_txt := "No active setup · signal skipped"
++            guided_next_txt := last_candidate_note + ". Wait for a new confirmed source signal."
++        else
++            guided_status_txt := "No active setup · source checks passed"
++            guided_next_txt := "The latest closed source passed the checks. A new setup is considered when a new source candle becomes available on a confirmed chart bar."
+     else if state == 1
+         string cancel_levels = " Before fill, cancel levels are " + str.tostring(inv_sl_px, format.mintick) + " and " + str.tostring(inv_tp_px, format.mintick) + "."
+         if entry_mode == "Passive Limit (Recommended)"
+@@ -732,7 +746,7 @@
+         table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=header_bg, text_color=color.white)
+         table.cell(tab, 1, 0, syminfo.tickerid + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint, bgcolor=header_bg, text_color=color.white)
+         table.cell(tab, 0, 1, "Current state", bgcolor=state_bg, text_color=color.white)
+-        table.cell(tab, 1, 1, status_txt, bgcolor=state_bg, text_color=color.white)
++        table.cell(tab, 1, 1, guided_status_txt, bgcolor=state_bg, text_color=color.white)
+         table.cell(tab, 0, 2, "What to watch", bgcolor=color.black, text_color=color.white)
+         table.cell(tab, 1, 2, guided_next_txt, bgcolor=color.black, text_color=color.white)
+         table.cell(tab, 0, 3, entry_label, bgcolor=color.black, text_color=color.white)
+```
+
+### Stand-aside research guide
+
+```markdown
+# QSS beginner guidance and the decision to stand aside
+
+## The gap
+
+The existing C2a display draft already shows setup checks, volume, the next condition, modeled fills, an ended-setup receipt and a timing warning. The zone study also explains pending retests and ended waits. The remaining issue is how the idle FVG panel presents the reason for having no active setup. It can lead with a missing or low volume reading even when the gap and direction rules also failed. A beginner may conclude that volume was the only thing missing.
+
+The proposed improvement gives the latest completed source candle a plain-language status in the Guided view. It checks whether source data are usable, whether the gap and direction match, and then whether the configured volume gate blocks a matching pattern. An already-skipped qualifying signal has its own explanation. The existing last-signal and ended-setup receipts retain the historical context.
+
+This is a display proposal. It does not establish that any setup is profitable or that a person should trade. The full-detail view retains the earlier presentation.
+
+## What the evidence suggests
+
+Chalkidis and Savani studied selective classification using 30-minute data from five CME metal futures markets, including gold and silver. A selective classifier can abstain from predicting. They used walk-forward training, validation and testing. For their binary logistic regression with feature set FS1, the paper reports 53.24% non-selective accuracy and 54.64% selective accuracy at 63.17% coverage. Coverage is the fraction of samples receiving a prediction. The accuracy figures apply to different sets of observations. They do not show that every skipped prediction would have lost money.
+
+The authors also backtested strategies with modeled slippage and explain that classification accuracy alone cannot determine profit because errors can have different financial consequences. Their experiment used futures, a different time interval and trained classifiers. It supplies a reason to measure selection and trading outcomes separately. It does not validate QSS, C2a, a zone filter or a retail CFD execution model.
+
+Read [Chalkidis and Savani, Trading via Selective Classification, sections 4–5](https://arxiv.org/html/2110.14914).
+
+TradingView explains how requested higher-timeframe data and lookahead behave. The draft uses prior completed source values with a lookahead request. A future review needs to establish the actual timing on historical and live chart bars. [TradingView, Other timeframes and data](https://www.tradingview.com/pine-script-docs/concepts/other-timeframes-and-data/).
+
+W3C guidance recommends text or shape in addition to color for conveying meaning. This supports explicit status words alongside existing chart marks. It does not certify the panel as accessible. [W3C, Use of Color](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color).
+
+## How to read the new draft
+
+Open [qss_fvg_decision_guide_draft.pine](qss_fvg_decision_guide_draft.pine) as a separate review copy. It is based on the local [dashboard draft](qss_fvg_dashboard_draft.pine). The indicator title is **QSS FVG C2a [Decision Guide Draft]**. The Guided view is the intended view for this change.
+
+| Guided status with no active setup | Meaning | What to inspect |
+| --- | --- | --- |
+| Unable to evaluate · source history | The source history or ATR is not usable yet. | Wait for enough confirmed source candles. |
+| No setup · gap or direction rule | Neither direction meets the existing gap-size and middle-candle direction checks. | Read Last closed source for the component checks. |
+| Blocked · volume unavailable | A pattern matched, but the enabled volume gate is configured to block unavailable volume. | Read Volume gate and the feed settings. |
+| Blocked · volume below minimum | A pattern matched, but the selected usable RVOL is below the configured threshold. | Read the selected reading and threshold. |
+| No active setup · signal skipped | The latest qualifying source signal was skipped by the existing model state rules. | Read Last qualifying signal. |
+| No active setup · source checks passed | The latest completed source passed the pattern and applicable volume checks. No setup is currently active. | Review the last signal and ended-setup receipt. A future setup requires a new source signal and the model's normal eligibility checks. |
+
+The last row does not promise an entry. If volume filtering is off, or the configured gate permits unavailable volume, the display follows those existing rules. A qualifying source can also be waiting for the confirmed chart bar on which the engine evaluates it. Active waiting and modeled-fill states retain the prior guidance. The status describes the latest completed source candle and can differ from the reason a prior setup ended.
+
+For an illustrative example, suppose an upward gap measures 0.20 ATR against a 0.30 ATR minimum and RVOL is 1.1 against a 1.5 threshold. The Guided panel leads with the gap or direction rule. The detailed volume row still shows the low reading. If the gap were 0.35 ATR and the middle candle had the required direction, the volume block would become the first unmet rule. These numbers are invented for explanation.
+
+## Measurement plan
+
+Keep the current baseline and the display draft separate. The new field records the source timestamp associated with a qualifying signal so the guide can connect a skip reason to the correct source candle. That field and the new text do not determine signal, fill, exit, sizing or alert behavior. A visual explanation cannot prove behavioral parity.
+
+If a later study considers an additional abstention rule, define the decision unit before looking at outcomes. For C2a, one option is one newly completed source candle during the specified session. Record whether source data were usable, whether the gap and direction matched, the volume gate result, whether a qualifying signal was skipped because the model was busy, and the eventual model outcome if a fill occurred. Keep unavailable data separate from a valid non-match. Define whether coverage is over all usable source candles or only over qualifying candidates and report both denominators where useful. Repeated 5-minute bars for one 1-hour candle must not become separate source decisions.
+
+Report counts and overlap for reasons that coexist. A first-reason display is a reading aid and does not show that removing that condition would produce a trade. Compare candidate coverage, fills, trades per month, exposure, net R per filled trade, net R per eligible opportunity, drawdown and sensitivity to costs. Include unfilled and skipped opportunities in the denominator where the metric requires them. Separate the effect of a proposed rule from changes in entry or exit assumptions. A skipped opportunity has no realized trade return; any counterfactual result needs a separately specified simulation.
+
+Freeze any proposed rule on training data, then evaluate it on an untouched period using the same instruments, sessions, execution assumptions and cost scenarios as the baseline. Include uncertainty and results by market. More accurate direction calls can still lose money after costs. Do not promote a new veto from an attractive in-sample result alone.
+
+## Beginner review plan
+
+Ask a first-time chart reader to explain what the panel says in four situations: no matching pattern, unavailable volume, a skipped signal and a pending setup. Ask them to identify which facts refer to the latest completed source candle and which refer to a previous setup. Ask what the model can establish about fills and what still needs broker confirmation. Observe errors without coaching first. Check text fit, screen size, light and dark themes and reading without color.
+
+This is a proposed review. No novice study, TradingView compilation, performance test or broker action was performed for this draft. The original repository indicator remains unchanged. The draft has not been uploaded or published.
+```
