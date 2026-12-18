@@ -661,3 +661,9 @@ The approved zone-learning source was pasted into a new untitled TradingView edi
 A local zone-focused draft keeps the selected event, band, source receipt and preview together when another wait remains active. Its chart key labels source intervals and the highest-priority yellow wait. A separate C2a draft explains the latest source result and distinguishes it from the last model event. Two fictional practice lessons and the detailed research notes accompany the drafts.
 
 The exact revisions remain uncompiled and unrendered. No tests, replays, alerts, publications or orders were run. Original trading files remain unchanged. Source hashes, reconstruction patches and notes are in [HANDOFF.md](HANDOFF.md). The earlier TradingView permission did not cover these new revisions or temporary draft creation and autosave changes.
+
+## TradingView visual check · 2026-12-18
+
+With approval, both exact local drafts were added to unsaved TradingView editors and temporarily applied to the 5-minute FX:SPX500 chart. Both appeared on the chart with no visible compile error. The saved layout uses Heikin Ashi. Zone Focus paused and requested regular candles, leaving its active bands and candidate display unverified. C2a Guided showed a nonstandard-chart warning and a source result that no gap met the required size. Its panel overlapped the existing panels until their visibility was temporarily changed. Visibility was restored afterward. Both temporary indicators were removed and autosave was restored. No script was saved to the library or published. No strategy was added or manually run, and no alerts, replays or broker orders were created.
+
+The local READMEs and [HANDOFF.md](HANDOFF.md) contain the observations and limits. The C2a Detail view, Zone Focus active display, event parity, performance and novice comprehension remain unverified. Original repository trading scripts remain unchanged. This supersedes the earlier pending-compilation status.
