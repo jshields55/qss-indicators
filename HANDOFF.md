@@ -238,3 +238,10 @@ The Python lab's shared RMA helper starts EWM from the first value, while Pine t
 ## Zone Retest TradingView compile attempt (2026-12-18)
 
 After the user's explicit approval, pasted the current `zone_retest_module.pine` source into a fresh, unsaved TradingView Pine Editor on a standard-candle 5-minute BATS:AAPL chart. Clicking **Add to chart** opened a TradingView login prompt before any compile result appeared. The script was not saved or published, and the chart layout was not saved. Compile status remains unknown; this is an authentication/access blocker, not a compiler error. Resume from the open temporary editor after the user signs in, then compile without saving or publishing. If compilation succeeds, record it only as syntax/runtime acceptance on that chart; visual review, replay, Pine/Python event parity, and strategy performance remain separate gates.
+
+
+## Zone Retest parity audit follow-up (2026-12-18)
+
+Static review of zone_retest_module.pine against zone_retest_lab.py found a pending-state mismatch: Pine clears an armed retest only after the strategy is flat and the stop distance passes the minimum-tick gate. run_pine_draft_signals clears its pending flag immediately when it emits a one-sided signal and does not model position state or order eligibility. This may change later signals when an event occurs during an open trade or its stop is too tight. No runtime mismatch has yet been observed; this is a code-path difference.
+
+Before rerunning the zone lab, define whether and how the Python state machine mirrors Pine's position/entry gate. Then compile the current Pine in the temporary TradingView editor (currently waiting at the login prompt), replay cases for an armed retest while already in a position and for a stop distance at/below minimum tick, and compare subsequent pending-state and signal events. Do not treat current zone metrics as current-draft evidence; they remain stale for earlier lifecycle and state-port revisions.
