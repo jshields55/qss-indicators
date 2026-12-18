@@ -554,3 +554,8 @@ The local FVG dashboard draft now displays small configured sizes with up to ten
 ## FVG source-check explanations · 2026-12-18
 
 The local dashboard draft now displays the latest completed source candle's gap-size checks, middle-candle direction and volume gate. It distinguishes current and prior volume readings and missing data. The displayed source candle can differ from the one that armed an active setup. Signal conditions remain unchanged. The supplemental patch and updated guide are in [HANDOFF.md](HANDOFF.md). TradingView compilation and novice review remain unverified.
+
+
+## FVG timing explanations · 2026-12-18
+
+The local draft records a dated note for selected mixed-level candles and clarifies dynamic alerts when a prior setup ends as a new one arms. The model's signal and event decisions remain unchanged. The updated guide and a consolidated reconstruction patch are in [HANDOFF.md](HANDOFF.md). The draft remains uncompiled and unreviewed in TradingView. No performance test or broker action was run.
