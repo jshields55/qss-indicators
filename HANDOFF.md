@@ -23,6 +23,18 @@ text = re.sub(pattern, restore, text)
 text = re.sub(
     r"\A<!-- QSS-COMPACTION-GUIDE -->[\s\S]*?<!-- /QSS-COMPACTION-GUIDE -->
 
+## December 18, 2026 — Compact original-zone display proposal
+
+The prior TradingView review showed that the original signal reference panel occupied substantial lower-right chart space. A separate local draft, `qss_zone_compact_reference_draft.pine`, proposes a shorter default panel with optional Detail, position and text-size settings. Candidate marks add L/S text alongside shape and placement. The decision and higher-timeframe calculation blocks match the original reference as text. The draft still assumes flat for wait consumption and has no orders, alerts or broker integration.
+
+The compact source SHA-256 is `751db86b75f8d9099e92a61ccae4d3522f8755b18326cb260042d0eaa4019388`. The accompanying `qss_zone_compact_preview.html` illustrates eight fictional situations. Its controls, sample OHLC bounds and basic source structure passed local checks. These checks do not compile Pine or establish chart fit, accessibility, reader comprehension, strategy parity or profitability. The new draft has not been shared with TradingView.
+
+The design notes cite W3C guidance on color, contrast and text alternatives and TradingView documentation on table sizing and plot text. The next proposed step is a separately approved unsaved TradingView compile and visual comparison of Compact and Detail, followed by an uncoached reader check. Preserve existing layouts and restore autosave. Trading tests and replay require separate authorization.
+
+The starter archive now contains 27 files. Its checksums, local links, JavaScript syntax and incremental patch were verified. The patch below reproduces the new display draft, preview, notes and updated starter documents from the previous starter package. Save the fenced diff as `qss_zone_compact.patch` and run `patch -p0 < qss_zone_compact.patch` in the previous starter folder.
+
+
+
 ## December 18, 2026 — Original Zone Signal Reference chart review
 
 The user approved sharing the current Zone Original Signal Reference with TradingView for a temporary compile and five-minute display inspection. The local source SHA-256 is `c36790479e999eb14b176c7f658727e3ae18bdb183127c51c1f8b9d768d18860`. It was pasted into a fresh unsaved Pine editor and added to the temporary chart. The indicator rendered with no visible compiler error.
@@ -9056,4 +9068,511 @@ Reviewed two official TradingView tutorial transcripts and help pages. Swing piv
  4df79bd447597b7d1d138c4c2c4956091bd45a966d45e4a86235d511c8da0f9e  TRADINGVIEW_AI_RESEARCH.md
  aa610c317aed4a1183a7d10df3de744015b1bacb596bc2f6e135bc3ad7578886  qss_first_session_guide.html
  0d4e3b2320c1300b58d18226de054e9ebab289afa46eda14c7077419bb5e847e  qss_fvg_first_session_draft.pine
+```
+
+
+## Compact display portable patch
+
+```diff
+--- QSS_START_HERE.html
++++ QSS_START_HERE.html
+@@ -13,7 +13,7 @@
+ <p class="tag">QSS study starter</p>
+ <h1>Start with the chart</h1>
+ <p class="muted">Extract the complete starter folder first, then open this page. Follow the Zone Retest path or explore the separate C2a study.</p>
+-<p class="note"><strong>Draft status.</strong> These exact Pine revisions still need TradingView compilation and visual review. The examples are fictional. No model here establishes a profitable trade or confirms a broker fill.</p>
++<p class="note"><strong>Draft status.</strong> The First Session and Compact drafts still need TradingView compilation and visual review. The original signal reference was viewed on one temporary chart. The examples are fictional. No model here establishes a profitable trade or confirms a broker fill.</p>
+ <section class="card">
+ <p class="tag">Step 1 · Chart basics</p>
+ <h2>Read one five-minute candle</h2>
+@@ -42,6 +42,9 @@
+ <li>Read the break, then the later wait and possible retest.</li>
+ <li>Explain the candidate and hypothetical preview. A candidate does not establish an order or fill.</li>
+ </ol>
++<details><summary>Try the compact original-zone display</summary>
++<p>Open the <a href="qss_zone_compact_preview.html">fictional compact and detail preview</a>. Compare a break, a later retest, and a cancellation. The separate <a href="qss_zone_compact_reference_draft.pine">Pine draft</a> preserves the original reference’s decision rules. Read the <a href="README_qss_zone_compact_reference.md">design notes</a> for limits and review steps.</p>
++</details>
+ <details><summary>Explore the separate multi-timeframe draft</summary>
+ <p>Open the <a href="qss_zone_first_session_guide.html">Zone First Session guide</a> and <a href="qss_zone_transfer_practice.html">Zone practice</a>. Review the <a href="qss_zone_first_session_draft.pine">Pine source</a> and <a href="README_qss_zone_first_session.md">design notes</a>. These examples use different band and wait rules.</p>
+ </details>
+--- REVIEW_STATUS.md
++++ REVIEW_STATUS.md
+@@ -85,3 +85,7 @@
+ The approved source SHA-256 `c36790479e999eb14b176c7f658727e3ae18bdb183127c51c1f8b9d768d18860` rendered without a visible compiler error on FX:SPX500 (FXCM), standard five-minute candles, default four-hour source, three right-side confirmation bars. The market was closed. The status panel showed no candidate on the last closed bar, a resistance band of 7198.10–7220.80, and separate swing-pivot and source-confirmation times. A historical triangle and circle were visible. The panel took substantial lower-right chart space at the observed desktop size.
+ 
+ The temporary tab was closed, and autosave was confirmed on again in the original QSS layout. No save or publish was selected. No alert, strategy run, replay, order or performance test was initiated. This observation covers one chart state. Live updates, other displays, event parity, novice comprehension and profitability remain unverified. See README_qss_zone_original_reference.md for the details.
++
++## Compact original-zone display proposal
++
++The closed-market chart review showed that the original reference panel occupied substantial chart space. A separate Compact draft keeps the original decision block and adds a shorter default panel, optional Detail view, placement and text-size settings, and L/S text on candidate marks. The source has not been compiled or inspected in TradingView. A fictional preview demonstrates eight situations. Local structural, sample-value and interaction checks passed using a simplified document model. Actual chart fit, accessibility and novice comprehension remain unverified. No strategy, replay, order or alert was run or created. See README_qss_zone_compact_reference.md.
+--- FILES.sha256
++++ FILES.sha256
+@@ -1,19 +1,22 @@
+ 9ce07712edeccf67a2787da349a7d893df2950853a9aa8f57647c0e19a2f2a0d  EXECUTION_CONTRACT_DRAFT.md
+-cb1b937049bfe764d19c68e4e66f327398557b30f9c0666158bc007f5ccafe72  QSS_START_HERE.html
++bb003892ffc4faa4cb03178dd5feafdc294ccd1ebfa1f5f41fc1f6246020a80b  QSS_START_HERE.html
+ 32a9f66405bf68c782cb5215421914760427d9eb3b10e1020d1c1ad1aab9d2ec  README_jooviers_gems_five_video_review.md
+ e7066026ee6ab4350b0767cf8abfc391102a65854e5097498507a3e67a939888  README_qss_first_session.md
+ 5bcbee0c7b5916ed096cf7eb641c184f9c46e4f9db28e35525ef15941f85aba5  README_qss_luxalgo_mtf_source_comparison.md
+ 1a5325c01b5bb87a801831e659cfb1a6371152b92b5e2c692e10a761b290b0c2  README_qss_model_evidence.md
+ 99e8e9be39e9618fc3e7f68d0a72f7f73af890f89b5b8b73f06c600ad9bf1ebd  README_qss_novice_research.md
+ de5028f53e501d5b71c82e2641467b825baf1cefc1fdf2e07f2ec10d780c2888  README_qss_public_model_comparison.md
++fe3bfb03a01b4c7cc40a58230059048150091d9402713c6a773fe6a97267288a  README_qss_zone_compact_reference.md
+ 9d251a707ec1ca4252ec86b59ee7112a7b5b82391fb440855a8de8ef54e95f0c  README_qss_zone_first_session.md
+ 8cfb88c9fc30172a307dae19b1873ba613422daac062b7184d1eaaff3acca13d  README_qss_zone_original_reference.md
+ f8c0ed7678b95d48a02735658751ac6270444e4ff57bebd9521c2d61b88fe235  README_qss_zone_selected_band.md
+ 3c6a7683b4f84fac21e655a533ddf39688b87c3bc59ea9a7e9dc654a4cab65f3  README_qss_zone_tutorial_comparison.md
+-b2d039a7294f01c8845543ce71d018a6f89efae95913b04a478a59b5c7cd7ca5  REVIEW_STATUS.md
++d76bda28afce6ddf4fea8e7f10304e543c0de311fd039a6f989f6256d6846204  REVIEW_STATUS.md
+ 4df79bd447597b7d1d138c4c2c4956091bd45a966d45e4a86235d511c8da0f9e  TRADINGVIEW_AI_RESEARCH.md
+ aa610c317aed4a1183a7d10df3de744015b1bacb596bc2f6e135bc3ad7578886  qss_first_session_guide.html
+ 0d4e3b2320c1300b58d18226de054e9ebab289afa46eda14c7077419bb5e847e  qss_fvg_first_session_draft.pine
++81c8855427ed44371dc515c67431beacae9c215e6d88b49e70a7b85c1eaf2b78  qss_zone_compact_preview.html
++751db86b75f8d9099e92a61ccae4d3522f8755b18326cb260042d0eaa4019388  qss_zone_compact_reference_draft.pine
+ cde69abec1a74160fe7bcc56f8bbb22f9e9b56470105fbf09c3b814e234af39a  qss_zone_first_session_draft.pine
+ b020b03d13b87f3c21c38e419a8a1870ca5040b857e7bbb09eb2314ff277573b  qss_zone_first_session_guide.html
+ a210172d6658048d7ccee8568ecad66b21962c121b050a633b2c22b1f4d3cac5  qss_zone_original_lesson.html
+--- /dev/null
++++ qss_zone_compact_reference_draft.pine
+@@ -0,0 +1,314 @@
++//@version=6
++indicator("QSS Zone Compact Reference [Draft]", shorttitle="Zone Compact", overlay=true)
++
++// Local signal-only reference. It cannot know a broker or strategy position.
++// Wait consumption assumes the original strategy is flat on each candidate bar.
++// ── Inputs ────────────────────────────────────────────────────────────────
++string zoneTf       = input.timeframe("240", "Zone source timeframe")
++int pivotLeft       = input.int(3, "Pivot bars left", minval=1)
++int pivotRight      = input.int(3, "Pivot confirmation bars right", minval=1)
++int atrLength       = input.int(14, "Zone ATR length", minval=1)
++float zoneAtrWidth  = input.float(0.20, "Zone half-width (source ATR multiple)", minval=0.01, step=0.01)
++int retestBars      = input.int(20, "Maximum bars to wait for retest", minval=1)
++int stopLookback    = input.int(5, "Stop swing lookback", minval=1)
++float stopAtrPad    = input.float(0.10, "Stop padding (chart ATR multiple)", minval=0.0, step=0.01)
++float targetR       = input.float(2.0, "Draft target (R multiple)", minval=0.25, step=0.25)
++bool useRejections  = input.bool(true, "Enable zone rejection candidates")
++bool useBreakRetest = input.bool(true, "Enable break-and-retest candidates")
++bool showZones      = input.bool(true, "Show current zones")
++
++// ── Confirmed higher-timeframe swing levels with frozen bands ────────────
++// A pivot is recognized only after pivotRight source bars confirm it. Store
++// ATR from the pivot bar, then expose the completed source bar's values.
++// This keeps each zone's center and width fixed until a newer pivot replaces it.
++f_latestLevels() =>
++    float ph = ta.pivothigh(high, pivotLeft, pivotRight)
++    float pl = ta.pivotlow(low, pivotLeft, pivotRight)
++    float srcAtr = ta.atr(atrLength)
++    float latestHigh = ta.valuewhen(not na(ph), ph, 0)
++    float latestLow  = ta.valuewhen(not na(pl), pl, 0)
++    float latestHighAtr = ta.valuewhen(not na(ph), srcAtr[pivotRight], 0)
++    float latestLowAtr  = ta.valuewhen(not na(pl), srcAtr[pivotRight], 0)
++    int latestHighTime = ta.valuewhen(not na(ph), time[pivotRight], 0)
++    int latestLowTime  = ta.valuewhen(not na(pl), time[pivotRight], 0)
++    [latestHigh[1], latestHighAtr[1], latestHighTime[1],
++     latestLow[1], latestLowAtr[1], latestLowTime[1]]
++
++[swingHigh, swingHighAtr, swingHighTime, swingLow, swingLowAtr, swingLowTime] = request.security(
++     syminfo.tickerid, zoneTf, f_latestLevels(),
++     gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
++
++
++// Confirmation timestamps are recorded on the source bar that confirms each pivot.
++// The one-bar offset exposes completed source values.
++f_confirmTimes() =>
++    float ph = ta.pivothigh(high, pivotLeft, pivotRight)
++    float pl = ta.pivotlow(low, pivotLeft, pivotRight)
++    int highAt = ta.valuewhen(not na(ph), time_close, 0)
++    int lowAt = ta.valuewhen(not na(pl), time_close, 0)
++    [highAt[1], lowAt[1]]
++
++[highConfirmed, lowConfirmed] = request.security(
++     syminfo.tickerid, zoneTf, f_confirmTimes(),
++     gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
++
++bool usable = chart.is_standard and timeframe.isminutes and timeframe.multiplier == 5 and timeframe.in_seconds(zoneTf) > timeframe.in_seconds()
++bool showMarks = input.bool(true, "Show candidate marks")
++bool showPanel = input.bool(true, "Show explanation panel")
++bool showWaitReceipt = input.bool(true, "Show wait changes in detail", tooltip="Display only. Explains wait changes on the last closed bar in Detail mode.")
++string panelMode = input.string("Compact", "Explanation panel", options=["Compact", "Detail"], tooltip="Compact shows the current state and next check. Detail adds source timing, preview and rules.")
++string panelCorner = input.string("Bottom right", "Panel position", options=["Bottom right", "Top right"])
++string panelSize = input.string("Normal", "Panel text size", options=["Small", "Normal", "Large"])
++float resistanceHalfWidth = swingHighAtr * zoneAtrWidth
++float supportHalfWidth = swingLowAtr * zoneAtrWidth
++float resistanceBottom = swingHigh - resistanceHalfWidth
++float resistanceTop    = swingHigh + resistanceHalfWidth
++float supportBottom    = swingLow - supportHalfWidth
++float supportTop       = swingLow + supportHalfWidth
++bool newResistanceZone = not na(swingHighTime) and (na(swingHighTime[1]) or swingHighTime != swingHighTime[1])
++bool newSupportZone = not na(swingLowTime) and (na(swingLowTime[1]) or swingLowTime != swingLowTime[1])
++float chartAtr = ta.atr(atrLength)
++
++
++// Original touch and close conditions. Decisions are recorded on closed bars.
++bool inSupportZone = not na(supportBottom) and low <= supportTop and high >= supportBottom
++bool inResistanceZone = not na(resistanceBottom) and high >= resistanceBottom and low <= resistanceTop
++bool bullishRejection = usable and barstate.isconfirmed and useRejections and inSupportZone and close > supportTop and close > open
++bool bearishRejection = usable and barstate.isconfirmed and useRejections and inResistanceZone and close < resistanceBottom and close < open
++bool brokeAboveResistance = not newResistanceZone and not na(resistanceTop) and close > resistanceTop and close[1] <= resistanceTop
++bool brokeBelowSupport = not newSupportZone and not na(supportBottom) and close < supportBottom and close[1] >= supportBottom
++
++var bool waitLongRetest = false
++var bool waitShortRetest = false
++var int longBreakBar = na
++var int shortBreakBar = na
++var float flippedSupportBottom = na
++var float flippedSupportTop = na
++var float flippedResistanceBottom = na
++var float flippedResistanceTop = na
++var int longPivot = na
++var int shortPivot = na
++var int longConfirmed = na
++var int shortConfirmed = na
++
++float longStopCandidate = ta.lowest(low, stopLookback) - chartAtr * stopAtrPad
++float shortStopCandidate = ta.highest(high, stopLookback) + chartAtr * stopAtrPad
++bool bullishRetest = false
++bool bearishRetest = false
++var string statusText = "Waiting for a closed 5-minute candle"
++var string bandText = "No band selected"
++var string nextText = "Wait for a confirmed source pivot."
++var string previewText = "No candidate preview"
++var string closeText = "Unavailable"
++var string waitChangeText = "No wait change on the last closed bar"
++
++f_price(float p) =>
++    na(p) ? "—" : str.tostring(p, format.mintick)
++f_band(float lo, float hi) =>
++    f_price(lo) + "–" + f_price(hi)
++f_time(int t) =>
++    na(t) ? "unavailable" : str.format_time(t, "yyyy-MM-dd HH:mm", syminfo.timezone)
++f_source(int pivot, int confirmed) =>
++    "Swing pivot " + f_time(pivot) + "\nConfirmed at source close " + f_time(confirmed)
++f_tf() =>
++    float minutes = str.tonumber(zoneTf)
++    string tfText = zoneTf
++    if not na(minutes)
++        tfText := minutes >= 60 and minutes % 60 == 0 ? str.tostring(minutes / 60, "#") + " h" : str.tostring(minutes, "#") + " min"
++    else if zoneTf == "D" or zoneTf == "1D"
++        tfText := "1 day"
++    else if zoneTf == "W" or zoneTf == "1W"
++        tfText := "1 week"
++    else if zoneTf == "M" or zoneTf == "1M"
++        tfText := "1 month"
++    tfText
++
++f_wrap(string value, int limit) =>
++    string result = ""
++    array<string> paragraphs = str.split(value, "\n")
++    for p = 0 to array.size(paragraphs) - 1
++        if p > 0
++            result += "\n"
++        string currentLine = ""
++        array<string> words = str.split(array.get(paragraphs, p), " ")
++        for w = 0 to array.size(words) - 1
++            string word = array.get(words, w)
++            if currentLine != "" and str.length(currentLine) + 1 + str.length(word) > limit
++                result += currentLine + "\n"
++                currentLine := word
++            else
++                currentLine += (currentLine == "" ? "" : " ") + word
++        result += currentLine
++    result
++
++f_note(string current, string addition) =>
++    current == "" ? addition : current + "\n" + addition
++
++if usable and barstate.isconfirmed
++    waitChangeText := ""
++    closeText := f_time(time_close) + " " + syminfo.timezone
++    string ended = ""
++    float endedLo = na
++    float endedHi = na
++    int endedPivot = na
++    int endedConfirmed = na
++    if useBreakRetest and brokeAboveResistance
++        if waitLongRetest
++            waitChangeText := f_note(waitChangeText, "Long wait replaced · " + f_band(flippedSupportBottom, flippedSupportTop))
++        if waitShortRetest
++            waitChangeText := f_note(waitChangeText, "Short wait cleared by opposite break · " + f_band(flippedResistanceBottom, flippedResistanceTop))
++        waitChangeText := f_note(waitChangeText, "Long wait started · " + f_band(resistanceBottom, resistanceTop))
++        waitLongRetest := true
++        longBreakBar := bar_index
++        flippedSupportBottom := resistanceBottom
++        flippedSupportTop := resistanceTop
++        longPivot := swingHighTime
++        longConfirmed := highConfirmed
++        waitShortRetest := false
++    if useBreakRetest and brokeBelowSupport
++        if waitShortRetest
++            waitChangeText := f_note(waitChangeText, "Short wait replaced · " + f_band(flippedResistanceBottom, flippedResistanceTop))
++        if waitLongRetest
++            waitChangeText := f_note(waitChangeText, "Long wait cleared by opposite break · " + f_band(flippedSupportBottom, flippedSupportTop))
++        waitChangeText := f_note(waitChangeText, "Short wait started · " + f_band(supportBottom, supportTop))
++        waitShortRetest := true
++        shortBreakBar := bar_index
++        flippedResistanceBottom := supportBottom
++        flippedResistanceTop := supportTop
++        shortPivot := swingLowTime
++        shortConfirmed := lowConfirmed
++        waitLongRetest := false
++    if waitLongRetest and (bar_index - longBreakBar > retestBars or close < flippedSupportBottom)
++        ended := bar_index - longBreakBar > retestBars ? "Long wait expired" : "Long wait cancelled"
++        endedLo := flippedSupportBottom
++        endedHi := flippedSupportTop
++        endedPivot := longPivot
++        endedConfirmed := longConfirmed
++        waitChangeText := f_note(waitChangeText, ended + " · " + f_band(endedLo, endedHi))
++        waitLongRetest := false
++    if waitShortRetest and (bar_index - shortBreakBar > retestBars or close > flippedResistanceTop)
++        ended := bar_index - shortBreakBar > retestBars ? "Short wait expired" : "Short wait cancelled"
++        endedLo := flippedResistanceBottom
++        endedHi := flippedResistanceTop
++        endedPivot := shortPivot
++        endedConfirmed := shortConfirmed
++        waitChangeText := f_note(waitChangeText, ended + " · " + f_band(endedLo, endedHi))
++        waitShortRetest := false
++    bool longRetestTouch = waitLongRetest and bar_index > longBreakBar and low <= flippedSupportTop and high >= flippedSupportBottom
++    bool shortRetestTouch = waitShortRetest and bar_index > shortBreakBar and high >= flippedResistanceBottom and low <= flippedResistanceTop
++    bullishRetest := useBreakRetest and longRetestTouch and close > flippedSupportTop and close > open
++    bearishRetest := useBreakRetest and shortRetestTouch and close < flippedResistanceBottom and close < open
++
++    bool longSignal = bullishRejection or bullishRetest
++    bool shortSignal = bearishRejection or bearishRetest
++    previewText := "No candidate preview"
++    if longSignal and shortSignal
++        statusText := "Both directions matched"
++        bandText := "No single band selected"
++        nextText := "Read the next closed candle."
++    else if longSignal or shortSignal
++        bool isLong = longSignal
++        bool isRetest = isLong ? bullishRetest : bearishRetest
++        float lo = isRetest ? (isLong ? flippedSupportBottom : flippedResistanceBottom) : (isLong ? supportBottom : resistanceBottom)
++        float hi = isRetest ? (isLong ? flippedSupportTop : flippedResistanceTop) : (isLong ? supportTop : resistanceTop)
++        int pivot = isRetest ? (isLong ? longPivot : shortPivot) : (isLong ? swingLowTime : swingHighTime)
++        int confirmed = isRetest ? (isLong ? longConfirmed : shortConfirmed) : (isLong ? lowConfirmed : highConfirmed)
++        float stop = isLong ? longStopCandidate : shortStopCandidate
++        float risk = isLong ? close - stop : stop - close
++        statusText := (isLong ? "Long " : "Short ") + (isRetest ? "retest candidate" : "rejection candidate")
++        bandText := f_band(lo, hi) + "\n" + f_source(pivot, confirmed)
++        nextText := "A rule matched. This study assumes flat for wait consumption."
++        if not na(risk) and risk > syminfo.mintick
++            float target = close + (isLong ? 1 : -1) * risk * targetR
++            previewText := "Close " + f_price(close) + " · stop " + f_price(stop) + " · target " + f_price(target) + "\n1R = " + f_price(risk)
++            if isLong
++                if waitLongRetest
++                    waitChangeText := f_note(waitChangeText, "Long wait consumed · flat assumed")
++                waitLongRetest := false
++            else
++                if waitShortRetest
++                    waitChangeText := f_note(waitChangeText, "Short wait consumed · flat assumed")
++                waitShortRetest := false
++        else
++            previewText := "Risk distance unavailable or too small"
++    else if waitLongRetest or waitShortRetest
++        bool isLong = waitLongRetest
++        float lo = isLong ? flippedSupportBottom : flippedResistanceBottom
++        float hi = isLong ? flippedSupportTop : flippedResistanceTop
++        int age = bar_index - (isLong ? longBreakBar : shortBreakBar)
++        statusText := age == 0 ? (isLong ? "Close crossed above resistance · long wait started" : "Close crossed below support · short wait started") : (isLong ? "Waiting for a long retest" : "Waiting for a short retest")
++        bandText := f_band(lo, hi) + "\n" + f_source(isLong ? longPivot : shortPivot, isLong ? longConfirmed : shortConfirmed)
++        nextText := (isLong ? "Later touch and close above the band and open." : "Later touch and close below the band and open.") + " Age " + str.tostring(age) + "/" + str.tostring(retestBars)
++    else if ended != ""
++        statusText := ended
++        bandText := f_band(endedLo, endedHi) + "\n" + f_source(endedPivot, endedConfirmed)
++        nextText := "A new break is needed for another wait."
++    else
++        statusText := "No candidate on the last closed bar"
++        bool hasR = not na(resistanceBottom) and not na(resistanceTop)
++        bool hasS = not na(supportBottom) and not na(supportTop)
++        float rGap = hasR ? math.max(math.max(resistanceBottom - close, close - resistanceTop), 0.0) : na
++        float sGap = hasS ? math.max(math.max(supportBottom - close, close - supportTop), 0.0) : na
++        bool chooseR = hasR and (not hasS or rGap <= sGap)
++        if chooseR
++            bandText := "Resistance " + f_band(resistanceBottom, resistanceTop) + "\n" + f_source(swingHighTime, highConfirmed)
++            nextText := useRejections and useBreakRetest ? "Rejection needs a touch and close below the band and open. A close crossing above starts a wait." : useRejections ? "Rejection needs a touch and close below the band and open." : useBreakRetest ? "A close crossing above the band starts a wait." : "Both signal types are off."
++        else if hasS
++            bandText := "Support " + f_band(supportBottom, supportTop) + "\n" + f_source(swingLowTime, lowConfirmed)
++            nextText := useRejections and useBreakRetest ? "Rejection needs a touch and close above the band and open. A close crossing below starts a wait." : useRejections ? "Rejection needs a touch and close above the band and open." : useBreakRetest ? "A close crossing below the band starts a wait." : "Both signal types are off."
++        else
++            bandText := "No confirmed band available"
++            nextText := "Wait for enough source bars to confirm a pivot."
++
++    if waitChangeText == ""
++        waitChangeText := "No wait change on this bar"
++
++// Display follows the original source bands and frozen wait bands.
++rTop = plot(usable and showZones ? resistanceTop : na, "Resistance top", color=color.new(color.red, 35), style=plot.style_linebr)
++rBot = plot(usable and showZones ? resistanceBottom : na, "Resistance bottom", color=color.new(color.red, 35), style=plot.style_linebr)
++sTop = plot(usable and showZones ? supportTop : na, "Support top", color=color.new(color.green, 35), style=plot.style_linebr)
++sBot = plot(usable and showZones ? supportBottom : na, "Support bottom", color=color.new(color.green, 35), style=plot.style_linebr)
++lTop = plot(usable and showZones and waitLongRetest ? flippedSupportTop : na, "Long wait top", color=color.aqua, linewidth=2, style=plot.style_linebr)
++lBot = plot(usable and showZones and waitLongRetest ? flippedSupportBottom : na, "Long wait bottom", color=color.aqua, linewidth=2, style=plot.style_linebr)
++tTop = plot(usable and showZones and waitShortRetest ? flippedResistanceTop : na, "Short wait top", color=color.orange, linewidth=2, style=plot.style_linebr)
++tBot = plot(usable and showZones and waitShortRetest ? flippedResistanceBottom : na, "Short wait bottom", color=color.orange, linewidth=2, style=plot.style_linebr)
++fill(rTop, rBot, color=color.new(color.red, 93))
++fill(sTop, sBot, color=color.new(color.green, 93))
++fill(lTop, lBot, color=color.new(color.aqua, 91))
++fill(tTop, tBot, color=color.new(color.orange, 91))
++plotshape(showMarks and bullishRejection, title="Long rejection candidate", style=shape.triangleup, location=location.belowbar, color=color.lime, size=size.tiny, text="L", textcolor=chart.fg_color)
++plotshape(showMarks and bearishRejection, title="Short rejection candidate", style=shape.triangledown, location=location.abovebar, color=color.red, size=size.tiny, text="S", textcolor=chart.fg_color)
++plotshape(showMarks and bullishRetest, title="Long retest candidate", style=shape.circle, location=location.belowbar, color=color.aqua, size=size.tiny, text="L", textcolor=chart.fg_color)
++plotshape(showMarks and bearishRetest, title="Short retest candidate", style=shape.circle, location=location.abovebar, color=color.orange, size=size.tiny, text="S", textcolor=chart.fg_color)
++
++// Display only. Both modes read the same closed-bar state and use the same rules above.
++string panelPosition = panelCorner == "Top right" ? position.top_right : position.bottom_right
++string panelTextSize = panelSize == "Large" ? size.large : panelSize == "Small" ? size.small : size.normal
++var table panel = table.new(panelPosition, 2, 9, border_width=1)
++f_row(int row, string title, string value) =>
++    table.cell(panel, 0, row, title, bgcolor=color.rgb(38, 51, 68), text_color=color.white, text_halign=text.align_left, text_size=panelTextSize)
++    table.cell(panel, 1, row, f_wrap(value, 34), bgcolor=color.rgb(20, 29, 40), text_color=color.white, text_halign=text.align_left, text_size=panelTextSize)
++f_bandSummary(string value) =>
++    array<string> lines = str.split(value, "\n")
++    array.get(lines, 0)
++if barstate.islast
++    table.clear(panel, 0, 0, 1, 8)
++    if showPanel
++        if panelMode == "Compact"
++            f_row(0, "Last close", usable ? closeText : "Paused · check chart settings")
++            f_row(1, "Now", usable ? statusText : "Select regular 5-minute candles and a higher source timeframe.")
++            f_row(2, "Band", usable ? f_bandSummary(bandText) : "Paused")
++            f_row(3, "Next check", usable ? nextText : "Check chart settings first.")
++            f_row(4, "Marks", showMarks ? "Triangle = rejection · circle = retest. L = long · S = short." : "Candidate marks hidden.")
++            f_row(5, "Limits", "Study only · assumes flat. No orders or broker fills." + (showZones ? "" : "\nZone drawings hidden."))
++        else
++            f_row(0, "QSS Zone reference", "Signal only · assumes flat\nVerify regular candles")
++            f_row(1, "Bar closed", usable ? closeText : "Paused")
++            f_row(2, "Now", usable ? statusText : "Select standard 5-minute candles and a higher source timeframe.")
++            f_row(3, "Which band", usable ? bandText : "Paused")
++            f_row(4, "Next check", usable ? nextText : "Paused")
++            f_row(5, "Preview only", usable ? previewText : "Paused")
++            f_row(6, "Chart marks", (showMarks ? "Triangle = rejection · circle = retest. L = long · S = short." : "Candidate marks hidden.") + (showZones ? "" : "\nZone drawings hidden.") + "\nNo orders or broker fills.")
++            f_row(7, "Rules", "Source " + f_tf() + " · " + str.tostring(pivotRight) + " source bars to confirm\nRejection " + (useRejections ? "on" : "off") + " · break/retest " + (useBreakRetest ? "on" : "off"))
++            if showWaitReceipt
++                f_row(8, "Wait changes", usable ? waitChangeText : "Paused")
+--- /dev/null
++++ qss_zone_compact_preview.html
+@@ -0,0 +1,75 @@
++<!doctype html>
++<html lang="en">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width, initial-scale=1">
++<title>QSS Zone Compact — fictional display preview</title>
++<style>
++:root{color-scheme:dark;--bg:#101923;--card:#1c2937;--line:#52677c;--text:#f3f7fb;--muted:#c2d1df;--accent:#85d5ff}
++*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.55 system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:clamp(16px,3vw,36px)}h1,h2,p{margin:0 0 .7rem}h1{font-size:clamp(1.8rem,4vw,2.8rem)}h2{font-size:1.3rem}a{color:var(--accent)}.controls,.card{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--card);margin:16px 0}.controls{display:flex;flex-wrap:wrap;gap:16px;align-items:end}label{display:block;font-weight:650}select,button{font:inherit;color:var(--text);background:#101923;border:1px solid #8096ac;border-radius:6px;padding:8px 12px}select{max-width:100%}button[aria-pressed=true]{background:#c4ebff;color:#102333;border-color:#c4ebff}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}.modes{display:flex;gap:6px;flex-wrap:wrap}.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(290px,1fr);gap:16px}.card{margin:0;min-width:0}.note{color:var(--muted);font-size:.93rem}svg{display:block;width:100%;height:auto;background:#111c28;border:1px solid var(--line);border-radius:7px}.readout{width:100%;border-collapse:collapse;overflow-wrap:anywhere}th,td{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}th{background:#263344;width:29%}td{background:#141d28;white-space:pre-line}.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}.badge{border:1px solid var(--line);padding:3px 8px;border-radius:6px}.section{margin-top:20px}.values{font-variant-numeric:tabular-nums}.limit{border-left:4px solid var(--accent);padding-left:12px;margin-top:18px}
++@media(max-width:760px){.grid{grid-template-columns:1fr}}
++</style>
++</head>
++<body><main>
++<h1>Zone Compact display preview</h1>
++<p>Explore the proposed panel using fictional candles. Choose a situation and switch between Compact and Detail.</p>
++<div class="controls">
++<div><label for="case">Situation</label><select id="case"></select></div>
++<div><span id="mode-label">Panel view</span><div class="modes" role="group" aria-labelledby="mode-label"><button id="compact" aria-pressed="true">Compact</button><button id="detail" aria-pressed="false">Detail</button></div></div>
++</div>
++<div class="grid">
++<section class="card" aria-labelledby="chart-title"><h2 id="chart-title">Fictional chart</h2>
++<p class="note">The shaded band runs from 103.20 to 104.80. Each candle shows open, high, low and close.</p>
++<svg id="chart" viewBox="0 0 600 260" role="img" aria-labelledby="chart-svg-title chart-svg-desc"><title id="chart-svg-title">Fictional candles</title><desc id="chart-svg-desc"></desc><g id="drawing"></g></svg>
++<p id="ohlc" class="values"></p><p id="context" class="note"></p>
++<div class="legend"><span class="badge">Triangle = rejection</span><span class="badge">Circle = retest</span><span class="badge">L = long · S = short</span></div></section>
++<section class="card" aria-labelledby="panel-title"><h2 id="panel-title">Proposed panel</h2><table class="readout"><caption class="note">Illustrative text, with sample values</caption><tbody id="rows"></tbody></table></section>
++</div>
++<div class="limit"><strong>Study only.</strong> These examples are hand-authored. The preview has no market connection, order placement, fills, performance calculation or strategy replay. The Pine draft has its own rendering and must be checked in TradingView.</div>
++</main>
++<script>
++const band="103.20–104.80";
++const source="Swing pivot 2026-06-04 14:00\nConfirmed at source close 2026-06-05 06:00";
++const common=[[101.0,102.0,100.7,101.8],[101.8,103.0,101.5,102.7],[102.7,104.3,102.5,104.2]];
++const cases=[
++ {name:"No candidate",bars:[[100.8,101.6,100.5,101.3],[101.3,102.1,101.0,101.8],[101.8,102.6,101.5,102.0],[102.0,102.7,101.8,102.3]],status:"No candidate on the last closed bar",band:"Resistance "+band,next:"Rejection needs a touch and close below the band and open. A close crossing above starts a wait.",preview:"No candidate preview",wait:"No wait change on this bar",context:"The last candle remains below the band. No candidate is shown."},
++ {name:"Short rejection",bars:[...common,[104.4,104.6,102.7,103.0]],status:"Short rejection candidate",band:band,next:"A rule matched. This study assumes flat for wait consumption.",preview:"Close 103.00 · stop 105.00 · target 99.00\n1R = 2.00",wait:"No wait change on this bar",mark:"S ▽",context:"The last candle touches the band and closes below it and its open."},
++ {name:"Break starts a wait",bars:[...common,[104.3,105.5,104.2,105.2]],status:"Close crossed above resistance · long wait started",band:band,next:"Later touch and close above the band and open. Age 0/20",preview:"No candidate preview",wait:"Long wait started · "+band,context:"The close crosses above the band. A later candle is needed for a retest."},
++ {name:"Waiting without a touch",bars:[...common,[104.3,105.5,104.2,105.2],[105.2,106.0,105.0,105.8]],status:"Waiting for a long retest",band:band,next:"Later touch and close above the band and open. Age 1/20",preview:"No candidate preview",wait:"No wait change on this bar",context:"The last candle stays above the band. The wait remains open."},
++ {name:"Later long retest",bars:[...common,[104.3,105.5,104.2,105.2],[105.2,106.0,105.0,105.8],[104.9,105.8,104.1,105.5]],status:"Long retest candidate",band:band,next:"A rule matched. This study assumes flat for wait consumption.",preview:"Close 105.50 · stop 102.00 · target 112.50\n1R = 3.50",wait:"Long wait consumed · flat assumed",mark:"L ○",context:"The later candle touches the frozen band and closes above it and its open."},
++ {name:"Cancellation and rejection",bars:[...common,[104.3,105.5,104.2,105.2],[105.2,106.0,105.0,105.8],[105.0,105.2,102.5,102.9]],status:"Short rejection candidate",band:band,next:"A rule matched. This study assumes flat for wait consumption.",preview:"Close 102.90 · stop 106.50 · target 95.70\n1R = 3.60",wait:"Long wait cancelled · "+band,mark:"S ▽",context:"The close cancels the long wait and also meets the separate short rejection rule. Detail shows the cancellation."},
++ {name:"Wait expires",bars:[...common,[104.3,105.5,104.2,105.2],[105.5,106.0,105.2,105.6]],status:"Long wait expired",band:band,next:"A new break is needed for another wait.",preview:"No candidate preview",wait:"Long wait expired · "+band,context:"The example assumes more than 20 bars have elapsed since the break. Intermediate bars are omitted."},
++ {name:"Chart settings paused",bars:[],status:"Select regular 5-minute candles and a higher source timeframe.",band:"Paused",next:"Check chart settings first.",preview:"Paused",wait:"Paused",context:"The study pauses its decision display when the chart or source timeframe is ineligible.",paused:true}
++];
++const $=id=>document.getElementById(id);
++let mode="compact";
++const ns="http://www.w3.org/2000/svg";
++function svgEl(tag,attrs,text){const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(text!==undefined)e.textContent=text;return e}
++function draw(c){
++ const g=$("drawing");g.replaceChildren();
++ if(c.paused){g.append(svgEl("text",{x:30,y:55,fill:"#f3f7fb","font-size":18},"Chart display paused"));$("chart-svg-desc").textContent="Chart display paused.";return}
++ const y=v=>223-(v-100)*27;
++ g.append(svgEl("rect",{x:25,y:y(104.8),width:492,height:y(103.2)-y(104.8),fill:"#684252",opacity:.7}));
++ for(const v of [100,102,103.2,104.8,106]){g.append(svgEl("line",{x1:25,y1:y(v),x2:517,y2:y(v),stroke:"#52677c","stroke-dasharray":"4 4"}));g.append(svgEl("text",{x:523,y:y(v)+4,fill:"#f3f7fb","font-size":13},v.toFixed(2)))}
++ c.bars.forEach(([o,h,l,cl],i)=>{const x=65+i*77;const col=cl>=o?"#85d5ff":"#ffb198";g.append(svgEl("line",{x1:x,y1:y(h),x2:x,y2:y(l),stroke:col,"stroke-width":2}));g.append(svgEl("rect",{x:x-11,y:Math.min(y(o),y(cl)),width:22,height:Math.max(2,Math.abs(y(o)-y(cl))),fill:col,stroke:"#101923"}));if(i===c.bars.length-1)g.append(svgEl("text",{x,y:250,fill:"#f3f7fb","font-size":13,"text-anchor":"middle"},"Last"))});
++ if(c.mark){const last=c.bars[c.bars.length-1],x=65+(c.bars.length-1)*77;const labelY=c.mark.startsWith("S")?Math.max(15,y(last[1])-12):Math.min(238,y(last[2])+18);g.append(svgEl("text",{x,y:labelY,fill:"#ffffff","font-size":15,"font-weight":"bold","text-anchor":"middle"},c.mark))}
++ $("chart-svg-desc").textContent=c.context;
++}
++function row(k,v){const tr=document.createElement("tr"),th=document.createElement("th"),td=document.createElement("td");th.scope="row";th.textContent=k;td.textContent=v;tr.append(th,td);return tr}
++function render(){
++ const c=cases[Number($("case").value)],last=c.bars[c.bars.length-1];draw(c);
++ $("ohlc").textContent=last?"Last candle · Open "+last[0].toFixed(2)+" · High "+last[1].toFixed(2)+" · Low "+last[2].toFixed(2)+" · Close "+last[3].toFixed(2):"No eligible candle shown.";
++ $("context").textContent=c.context;
++ const close=c.paused?"Paused":"2026-06-05 10:05 America/New_York";
++ const rows=mode==="compact"?[["Last close",close],["Now",c.status],["Band",c.band],["Next check",c.next],["Marks","Triangle = rejection · circle = retest. L = long · S = short."],["Limits","Study only · assumes flat. No orders or broker fills."]]:
++ [["QSS Zone reference","Signal only · assumes flat\nVerify regular candles"],["Bar closed",close],["Now",c.status],["Which band",c.paused?"Paused":c.band+"\n"+source],["Next check",c.next],["Preview only",c.preview],["Chart marks","Triangle = rejection · circle = retest. L = long · S = short.\nNo orders or broker fills."],["Rules","Source 4 h · 3 source bars to confirm\nRejection on · break/retest on"],["Wait changes",c.wait]];
++ $("rows").replaceChildren(...rows.map(([k,v])=>row(k,v)));
++ $("compact").setAttribute("aria-pressed",String(mode==="compact"));$("detail").setAttribute("aria-pressed",String(mode==="detail"));
++}
++cases.forEach((c,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=c.name;$("case").append(o)});
++$("case").addEventListener("change",render);
++$("compact").addEventListener("click",()=>{mode="compact";render()});
++$("detail").addEventListener("click",()=>{mode="detail";render()});
++render();
++</script>
++</body></html>
+--- /dev/null
++++ README_qss_zone_compact_reference.md
+@@ -0,0 +1,45 @@
++# QSS Zone Compact Reference
++
++## Purpose
++
++This is a separate, local Pine v6 display draft derived from `qss_zone_original_signal_reference.pine`. It addresses a concrete issue seen in the December 18 temporary TradingView review. The original explanation panel conveyed useful information but occupied a substantial part of the lower-right chart. The new default gives a shorter reading path while keeping a detailed view available in settings.
++
++The compact draft is **uncompiled and uninspected in TradingView**. It is a signal study, assumes flat for wait consumption, and has no order, alert or broker integration. The original repository strategy and all existing drafts remain unchanged.
++
++## What changed
++
++- **Compact** shows the last closed bar time, current state, band, next check, mark legend and study limits. The band summary uses the first line of the existing band text. Choose **Detail** for the pivot time, confirmation time, hypothetical risk preview, rules and last-bar wait changes.
++- **Panel position** offers bottom-right and top-right placement. **Panel text size** offers Small, Normal and Large. Normal is the default. The actual chart space and overlap still need inspection. TradingView warns that an oversized table can extend beyond the visible pane.
++- Candidate marks retain their existing shapes and positions and add **L** or **S**. A triangle denotes rejection and a circle denotes retest. A mark below the candle is long and a mark above is short. Text and position carry direction alongside color. Labels may add clutter on dense charts, so inspect them before adopting the display.
++- The two rule switches now say “Enable … candidates.” They affect which rules participate. The show/hide switches for marks, zones and the panel affect their display.
++
++## What stays the same
++
++The higher-timeframe source requests, pivot-ATR bands, confirmed-bar decision block, wait transitions, risk preview calculation and original plot series are preserved as text. The default source is four hours and the chart must be a standard five-minute chart with a higher source timeframe. Confirm regular candles manually. The draft tracks the latest high and low and assumes flat when consuming a valid candidate’s wait. It can differ from the original strategy when a position is open.
++
++The display reports the last closed bar. A break starts a wait, a later touch and directional close can produce a retest candidate, and a wait can cancel or expire. A same-bar rejection can coexist with cancellation. Detail exposes the wait change. No candidate, preview or mark establishes a broker fill. The script provides no performance evidence.
++
++## Try the fictional preview
++
++Open [the local preview](qss_zone_compact_preview.html). Select a situation and switch between Compact and Detail. The chart, text and prices are hand-authored illustrations. The preview does not run Pine, connect to market data or simulate trades. The cancellation example shows a short rejection and the cancellation receipt together. The expiry example omits intermediate candles. The preview is a design aid and its layout does not reproduce TradingView’s rendering.
++
++## Evidence and next checks
++
++The source comparison checks that the decision section remains unchanged. Local checks cover source structure and the preview’s controls and sample values. They cannot establish compilation, runtime equivalence, usability or profitability.
++
++With separate approval to share this exact draft with TradingView, compile it in an unsaved editor and inspect a temporary five-minute regular-candle chart. Preserve the layout and restore autosave. Compare Compact and Detail at both positions and text sizes. Check dense marks, hidden zones, a wait, an ended wait and the paused state where available. Record the feed, session, settings and exact source hash. Further event comparisons or trading tests require a separate plan and authorization.
++
++Ask a first-time reader to explain the last close, band, next check, mark direction and study limits without coaching. Record errors and help needed. A single visual review cannot establish comprehension or accessibility. TradingView’s chart tables have platform constraints and this draft has no verified screen-reader support.
++
++## Design sources
++
++- [W3C Use of Color](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html) recommends additional cues such as shape or text. This informed the L/S marks.
++- [W3C Contrast Minimum](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) describes text contrast. The panel uses light text on dark cells. No formal accessibility conformance is claimed.
++- [W3C Complex Images](https://www.w3.org/WAI/tutorials/images/complex/) describes textual alternatives for complex charts. The preview includes candle values and a written explanation.
++- [TradingView tables](https://www.tradingview.com/pine-script-docs/visuals/tables/) describes table sizing and clipping. [Text and shapes](https://www.tradingview.com/pine-script-docs/visuals/text-and-shapes/) documents plot text and sizes.
++- [SEC performance claims bulletin](https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-47) explains the limits of hypothetical performance. This draft makes no return claim.
++
++## Source identity
++
++Original reference SHA-256 `c36790479e999eb14b176c7f658727e3ae18bdb183127c51c1f8b9d768d18860`.
++Compact draft SHA-256 `751db86b75f8d9099e92a61ccae4d3522f8755b18326cb260042d0eaa4019388`.
 ```
