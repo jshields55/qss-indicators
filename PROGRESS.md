@@ -268,3 +268,11 @@
 - Recorded why the displayed outcomes are not durable edge evidence: 14 trades on one stock, an acknowledged 100%-equity sizing assumption, a limited selected-symbol test, and a 30-day/32-stock Python example while iteration was ongoing. Cost/slippage assumptions were not fully reproducible from the transcript.
 - Updated the beginner-readiness gap analysis: condition-level diagnostics, full assumptions beside metrics, outcome measures beyond win rate, and explicit separation between pattern detection, simulated fills, and broker orders.
 - No Pine code or trade rules changed. No compile, replay, or tests were run. The critical runtime/parity gate and novice comprehension review remain open.
+
+
+
+## Update 2026-12-17 (Repeated-search and selection-bias audit)
+- Added an experiment-wide selection-bias caveat to `TRADINGVIEW_AI_RESEARCH.md`: many hundreds of variants are recorded across the shared 2024–2025 TRAIN window; some feature audits apply BH FDR, but the handoff does not document one correction covering every later search.
+- Linked TradingView's strategy research guidance and Bailey et al.'s paper on backtest overfitting.
+- Clarified how to treat existing holdout evidence: Phase 5's frozen holdout applies to its preregistered candidate set; keep 2026 sealed for Phase 6–7 until exact rules and evaluation criteria are frozen. A best TRAIN result remains exploratory.
+- No code, rules, or result files changed. No tests or TradingView verification were run.
