@@ -280,6 +280,8 @@ The current START_HERE alert section already says alerts use a snapshot and shou
 
 
 
+| [PineTester — 8 TradingView Strategies: +108% Afterwards, +2% in Real Time](https://pinetester.io/blog/tradingview-strategies-hindsight-vs-real-time) | Public open-source Pine models; PineTester report: 24-month selection windows rolled every 6 months, costs, buy-and-hold and random-setting comparisons | Tests the result a person could select at the time against the hindsight-best setting; reports rules, input grids, fees, drawdowns, and model limitations. | Vendor-authored test of 8 BTC/USDT 4h strategies over one market; only 9 walk-forward windows; not independently reproduced here. All selected walk-forward results trailed buy-and-hold; not proof no strategy can work. |
+
 ## Broad strategy-family study: 9,000 tests — 2026-12-17
 
 Reviewed AI Pathways' *Claude Tested Over 9,000 Trading Strategies (Here's What Works)* using YouTube-generated English captions via Prepublish. The creator reports a study across 30 assets and about 15 years, using a walk-forward setup and a multi-filter validation funnel. The walkthrough describes out-of-sample scoring, transaction costs, multiple-search correction, bootstrap resampling of surviving trade sequences, and regime context. The creator reports 524 of more than 9,000 configurations survived and says only 44% of strong in-sample results remained strong out of sample. He also reports mean-reversion as the only broad family positive on average in the tested stripped-down versions. These are creator-reported figures and have not been independently reproduced here.
@@ -289,4 +291,18 @@ The transferable point is not “use mean reversion.” It is that a broad famil
 ### TradingView report scope for a novice
 
 TradingView's [strategy FAQ](https://www.tradingview.com/pine-script-docs/faq/strategies/) says each Pine strategy evaluates one chart dataset at a time; users must switch symbols or export reports to compare instruments. It also describes Strategy Tester results as hypothetical broker-emulator simulations, not executed broker trades. Added a plain-language note to `START_HERE.md`: a Strategy Tester report applies to the current chart symbol/feed and chart timeframe, not a pooled multi-market result or a broker-confirmed return.
+
+
+
+## Open-source TradingView models: hindsight versus selectable results — 2026-12-17
+
+Reviewed PineTester's study of eight open-source TradingView strategies, including full model rules and code for examples such as the Hull/Kaufman/Supertrend cloud and RSI mean-reversion. In the cloud model, a long entry occurs when the high crosses above the highest of three lines (Kaufman adaptive average, Hull average, Supertrend); it exits when price crosses below the cloud floor. The RSI example buys an oversold RSI only above an EMA trend filter, with fixed stop and target settings. These are concrete, mechanically describable model templates, not independently verified profitable recommendations.
+
+The report tested unchanged strategy rules across input grids on Binance BTC/USDT 4h bars, April 2020 to November 2026, with 0.1% commission per order and two ticks of slippage. The eight best settings selected after seeing the full period averaged about +108%; the walk-forward settings selected using only the prior 24 months and applied to the following six months averaged about +2%, five of eight lost, and none beat buy-and-hold over the same months. The author notes only nine six-month windows, so statistical power is limited. PineTester is a commercial research product; its study and calibration are vendor-authored, and its Python runtime may differ slightly from TradingView.
+
+This directly answers the “what models do successful-looking public indicators use?” question with an important boundary: familiar model families and complex indicator stacks are easy to find, and full Pine code can make their rules reproducible, but selecting the best historical settings can dominate the apparent return. A rule template alone does not establish edge. Any comparison needs the exact code, all input ranges, timing, costs, fills, capital sizing, a realistic selection process, and a same-period benchmark. The [published methods](https://pinetester.io/methodology/walk-forward-monte-carlo) explicitly distinguish a single walk-forward path from a forecast and disclose limits such as few windows and single-market scope.
+
+### Application to QSS
+
+QSS already tracks variants, uses cost scenarios, and preserves TRAIN/HOLDOUT separation. The high-value addition after Pine/Python parity is a frozen, reproducible candidate-selection report that distinguishes: (1) the best setting chosen after seeing the entire history; (2) the setting that could have been selected at each historical decision point; and (3) the same-period benchmark and risk. Keep 2026 sealed for newer candidates until the rule set and scoring criteria are fixed. This is a research/reporting gate, not a request to add more indicator filters or to optimize C2a against the holdout.
 
