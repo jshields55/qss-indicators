@@ -39,11 +39,11 @@ end_date        = input.time(1798761540000, "End Date (2026-12-31 UTC)", group=g
 
 // Example risk-sizing inputs. Verify all contract settings with the broker.
 grp_risk = "4. Risk Sizing (Example Account)"
-risk_pct        = input.float(0.50, "Risk Per Trade (%)", minval=0.05, maxval=5.0, step=0.05, group=grp_risk)
-compound_eq     = input.bool(false, "Compound From Current Equity? (False=Fixed $10k)", group=grp_risk)
-contract_mult   = input.float(1.0, "Contract/Lot Multiplier Override", minval=0.0001, step=0.1, group=grp_risk)
-min_lot         = input.float(0.01, "Broker Min Lot / Unit", minval=0.0001, step=0.01, group=grp_risk)
-lot_step        = input.float(0.01, "Broker Lot / Unit Step", minval=0.0001, step=0.01, group=grp_risk)
+risk_pct        = input.float(0.50, "Risk Per Trade (%)", minval=0.05, maxval=5.0, step=0.05, group=grp_risk, tooltip="Sizing budget used to calculate quantity from the modeled stop. It is not a maximum-loss guarantee; gaps, costs, leverage, and broker rules can change actual loss.")
+compound_eq     = input.bool(false, "Compound From Current Equity? (False=Fixed $10k)", group=grp_risk, tooltip="When off, quantity uses the example initial capital. When on, it uses current Strategy Tester equity. Neither setting guarantees real account risk.")
+contract_mult   = input.float(1.0, "Contract/Lot Multiplier Override", minval=0.0001, step=0.1, group=grp_risk, tooltip="Broker-specific multiplier used with TradingView point value to estimate position size. Verify this exact symbol's contract specification.")
+min_lot         = input.float(0.01, "Broker Min Lot / Unit", minval=0.0001, step=0.01, group=grp_risk, tooltip="Smallest order quantity accepted by your broker for this exact symbol. An incorrect value can make sizing invalid.")
+lot_step        = input.float(0.01, "Broker Lot / Unit Step", minval=0.0001, step=0.01, group=grp_risk, tooltip="Quantity increment accepted by your broker for this exact symbol. Confirm it alongside the minimum order size.")
 skip_below_min  = input.bool(true, "Skip Trade If Size < Min Lot? (Recommended)", group=grp_risk, tooltip="When the risk-based size rounds below the broker minimum, skip the trade instead of forcing min_lot. Forcing the minimum can exceed the stated risk budget. Verify the minimum and size step for this exact symbol.")
 
 // Visual UX (Preserved Golden Zone + TP1/TP2 Style)
