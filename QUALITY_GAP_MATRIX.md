@@ -129,3 +129,10 @@ Empirical support/resistance studies suggest bounce probability can depend on pr
 Static source review found that a pending retest uses the frozen zone edges saved at the break, while the chart only plots current active zones. Current zone width changes with the latest completed HTF ATR even when the pivot center stays fixed; a newer pivot can also replace the plotted center. The script does not separately plot the saved retest band, waiting state, expiry age, or invalidation level. A novice may not be able to tell what exact price area the armed setup is waiting to revisit.
 
 The Pine file uses prior-source-bar values with barmerge.lookahead_on, the documented confirmed-HTF pattern. The README and Python lab docstring incorrectly described it as lookahead_off; those descriptions are corrected. Realtime/reload parity still needs TradingView compile/replay. Next UX requirement after rule semantics are settled: visibly freeze the pending band and explain its state and invalidation. This is separate from changing the trading rule. See TRADINGVIEW_AI_RESEARCH.md and README_zone_retest_module.md.
+
+
+## Zone retest state-machine correction (2026-12-18)
+
+A static audit found the Pine strategy and Python port could count the breakout candle itself as the retest because the state was armed before retest evaluation on that bar. Both now enforce a later bar than the breakout for the retest predicate. The Pine chart also shows the exact frozen pending band and a latest-bar WAIT RT+ / WAIT RT- badge.
+
+This changes the set of qualifying entries. Prior zone_retest_lab result cells describe the pre-correction implementation and cannot be used as current-draft performance evidence. The corrected script is not compiled or replay-verified, and its result metrics have not been rerun. See the source review in TRADINGVIEW_AI_RESEARCH.md and the detailed zone README.
