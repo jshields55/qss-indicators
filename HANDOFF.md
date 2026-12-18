@@ -357,3 +357,9 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Static review found that the Strategy Tester risk-sizing path forced `min_lot` whenever the calculated size rounded below the broker minimum unless the user enabled a default-off skip option. This can make exposure exceed the displayed risk budget.
 - Changed the default to skip undersized trades, added an input tooltip explaining why forcing the minimum can exceed budget, and made the dashboard's event row show `SKIP: below configured minimum size` when a detected setup is not submitted.
 - `START_HERE.md` now explains this behavior. This changes which Strategy Tester trades are submitted; no signal rules changed. The UI and code remain uncompiled/unreplayed, and results have not been regenerated. Verify the skip behavior and align symbol-specific minimum/step settings before interpreting performance.
+
+
+## Beginner idle-state diagnostic — 2026-12-17
+- Added an idle-state explanation when the latest confirmed signal-timeframe RVOL is below the configured threshold: the dashboard shows the observed multiple and required multiple, and explicitly says a qualifying gap is also required.
+- The message appears only when the volume filter is enabled and available data is below threshold; unavailable data retains its existing fail-closed warning. A prior TP/SL/expiry result remains visible rather than being replaced by the low-volume status.
+- Updated `START_HERE.md` with the same wording. This is display/documentation only; setup eligibility and trade rules are unchanged. No compile/render/replay was run, so the longer dashboard text still needs visual-fit review.
