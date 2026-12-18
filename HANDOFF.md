@@ -506,3 +506,12 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Added the key interpretation: a broad family average or surviving configuration is not a ready-to-use trading product and does not validate QSS. Do not replace C2a with mean reversion based on this video.
 - Updated `START_HERE.md` to explain that a Strategy Tester report represents the active chart symbol/feed and chart timeframe, not pooled multi-market performance; users must compare instruments separately under matching assumptions.
 - No Pine signal logic changed; no tests or TradingView runs were performed.
+
+
+
+## Update 2026-12-17 (Public TradingView model and selection-process review)
+
+- Reviewed PineTester's study and code examples for eight open-source TradingView strategies. It compares hindsight-best parameter settings with settings selected on prior data and tested on subsequent windows. The full source review, model examples, methods, and limits are in `TRADINGVIEW_AI_RESEARCH.md`.
+- The report describes a Hull/Kaufman/Supertrend cloud breakout and an RSI+EMA mean-reversion model among its examples. Across eight models on BTC/USDT 4h, PineTester reports hindsight-best settings averaging about +108%, but walk-forward selected settings averaging about +2%; five of eight lost and none beat same-period buy-and-hold. The report has only nine walk-forward windows and is vendor-authored, so treat this as a cautionary, single-market study rather than independent proof.
+- Product lesson: show the result of a realistic selection process separately from the after-the-fact best cell; include the benchmark over the exact same dates, capital assumptions, and costs. QSS's current high-priority step remains Pine/Python parity; after that, freeze the candidate-selection protocol before any new holdout scoring. Do not tune Phase 6–7 against the sealed 2026 holdout.
+- No Pine rules or results changed. No tests or TradingView runs were performed.
