@@ -16,13 +16,13 @@ Do not commit account identifiers, broker credentials, private account screensho
 - Status: Draft / compile verified / historical simulation / out-of-sample / paper forward / verified account / audited
 - Research hypothesis in one sentence:
 - Rule set frozen before this run? Yes / No
+- If no, what changed and why?
 - Freeze timestamp (UTC) and rule-spec revision/link:
 - Candidate/family ID:
 - Number of candidates/variants tried in this search before this run:
 - How was this candidate selected? (pre-registered / chosen after reviewing results / other):
 - Has this test window or its results influenced earlier design/selection? Yes / No / Unknown
 - Evaluation role for this period: Development / Validation / Sealed holdout / Paper forward
-- If no, what changed and why?
 
 ## 2. Market and chart
 
