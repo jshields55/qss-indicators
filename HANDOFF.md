@@ -8610,10 +8610,10 @@ The approved zone-learning source was pasted into a newly created untitled Tradi
 
 The preferred zone-retest track and the existing C2a indicator remain separate. Two local display candidates address specific beginner ambiguities. They do not replace repository trading scripts.
 
-- Zone Focus keeps the selected event, band, source receipt and preview together while listing other active waits in Detail. The chart key explains source labels and the yellow highest-priority wait. Target SHA-256 `71e74aeda98f6cbde02aeeb2a3832d0b3f7159e74b5438dcd16f59f63dd057e3`, blob `6178955ea8ae657b80ded5f85a0f353edcd226ca`.
+- Zone Focus keeps the selected event, band, source receipt and preview together while listing other active waits in Detail. The chart key explains source labels and the yellow highest-priority wait. Target SHA-256 `cc4841bc34d45c8cb33b1919be0666a221963170e3cfecb172f42441d22666d1`, blob `5bcf9dbc2926b2d9f6dd4904d6fc08cbfdb5f848`.
 - C2a Guided Decision records the latest completed source review, including a blocked volume condition, unsuitable middle candle or an existing model state that prevented arming. It separates that source result from the last chart event. Target SHA-256 `92b6c369ed3da6c4d03624a137daa90473559f8e128f758f1620dec02e7df54a`, blob `a0a816b54a0eb2ace743dfd5e52121f01efceca3`.
 
-The changes are intended as display-only. Both exact revisions remain uncompiled and unrendered. Event parity, performance and novice comprehension remain unverified. No tests, alerts, replays, publications or broker orders were run. The older zone-learning draft was pasted into a fresh editor previously. The saved QSS layout has autosave on. Adding a script creates a temporary TradingView draft. A new, specific authorization is needed for the two revisions and any temporary autosave change.
+The changes are intended as display-only. On 2026-12-18, with the user's approval, both exact revisions were pasted into fresh unsaved TradingView editors and added to the 5-minute FX:SPX500 chart. Both appeared on the chart with no visible compile error. The saved QSS layout used Heikin Ashi. Zone Focus displayed its paused message and instruction to select regular candles. Its active bands, candidate selection and Detail view remain unverified. C2a Guided displayed the nonstandard-chart warning, a long setup waiting from the 11:00 source close, a latest 14:00 source close and a source result that no gap met the required size. The volume row showed 1.27× latest and 1.76× previous against 1.50× required. Existing panels overlapped the new display. Their visibility was temporarily changed to inspect C2a, then restored. Both temporary chart instances were removed and autosave was restored. No script was saved to the library or published. No strategy was added or manually run, and no alerts, replays or broker orders were created. Event parity, performance, Detail display and novice comprehension remain unverified.
 
 Public English auto-caption passages from Michael Whitman and Mind Math Money informed the zone legend and explanations. They describe approximate zones, break/retest, volume and chart intervals. Visuals and profitability were not independently verified. The detailed review and examples are in the notes below.
 
@@ -8763,7 +8763,25 @@ The base files already appear in earlier sections of this handoff. Copy each bas
      sourceNote := str.tostring(countVisible) + " visible bands · " + str.tostring(countWait) + " active waits"
      allWaitText := countWait == 0 ? "No active waits" : waits
  
-@@ -402,7 +422,7 @@
+@@ -389,8 +409,16 @@
+     color head = color.rgb(38, 51, 68)
+     color body = color.rgb(20, 29, 40)
+     string status = usable ? eventText : "Paused · use a standard 5-minute chart"
++    bool exampleInputs = boundary == "Wick to body" and leftBars == 3 and rightBars == 3 and atrLength == 14 and widthAtr == 0.20 and waitLimit == 20 and stopBars == 5 and stopPad == 0.10 and targetR == 2.0
++    string headerNote = usable ? "Study · no orders\n" + (exampleInputs ? "Example inputs" : "Custom inputs") + " · confirm candles" : "Paused · select 5m candles"
++    if usable and not showMarkers
++        headerNote += "\nCandidate markers hidden"
++    if usable and not showZoneLabels
++        headerNote += "\nSource labels hidden"
++    if panelView == "Detail"
++        headerNote := standardSymbol + " · " + boundary + "\n" + headerNote
+     table.cell(panel, 0, 0, "QSS Zone Guide", bgcolor=head, text_color=color.white, text_halign=text.align_left)
+-    table.cell(panel, 1, 0, panelView == "Detail" ? standardSymbol + " · " + boundary : "Study · no orders", bgcolor=head, text_color=color.white, text_halign=text.align_left)
++    table.cell(panel, 1, 0, headerNote, bgcolor=head, text_color=color.white, text_halign=text.align_left)
+     table.cell(panel, 0, 1, "Last closed bar", bgcolor=head, text_color=color.white)
+     table.cell(panel, 1, 1, usable ? f_wrap(closedText, 38) : "Standard 5-minute chart required", bgcolor=body, text_color=color.white, text_halign=text.align_left)
+     table.cell(panel, 0, 2, "What happened", bgcolor=head, text_color=color.white)
+@@ -402,7 +430,7 @@
      table.cell(panel, 0, 5, "Preview only", bgcolor=head, text_color=color.white)
      table.cell(panel, 1, 5, f_wrap(usable ? previewText : "Paused", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
      table.cell(panel, 0, 6, "Chart key", bgcolor=head, text_color=color.white)
@@ -8781,7 +8799,7 @@ The base files already appear in earlier sections of this handoff. Copy each bas
 
 ## Recommended local candidate
 
-`qss_fvg_guided_decision_draft.pine` builds on the separate source-receipt draft. It gives a plain-language result for the latest source candle the model reviewed. The original repository indicator and strategy remain unchanged. This is a local display proposal. It has not been compiled or viewed in TradingView, and event equivalence and performance have not been tested.
+`qss_fvg_guided_decision_draft.pine` builds on the separate source-receipt draft. It gives a plain-language result for the latest source candle the model reviewed. The original repository indicator and strategy remain unchanged. This is a display proposal. The exact draft was added successfully to a temporary TradingView chart on 2026-12-18. Event equivalence and performance remain unverified.
 
 The earlier source-receipt panel separated the latest source close, active setup source close and last modeled event. It still required a beginner to infer why a new setup did not appear. The new **Source result** row explains the first applicable reason. It can remain visible while later chart candles arrive. Its timestamp identifies the source candle it describes.
 
@@ -8795,7 +8813,7 @@ The earlier source-receipt panel separated the latest source close, active setup
 6. **Chart key** explains the three-candle gap and volume comparison when idle. When a plan is active, Guided shows its modeled levels and risk estimate. Detail adds the individual gap checks, size assumptions and pending invalidation levels.
 7. **Last event** records the most recent model event and chart-bar close time. It can be older than the source result. The panel describes the latest chart state and does not follow the cursor over historical bars.
 
-Guided uses eight rows and Detail uses fifteen. The table can obscure chart data on small screens. Its size and wording still need real chart inspection and observation with first-time readers.
+Guided uses eight rows and Detail uses fifteen. The table can obscure chart data on small screens. A desktop chart inspection showed the Guided panel. Its size and wording still need observation with first-time readers and inspection across screen sizes.
 
 The companion [fictional walkthrough](qss_guided_decision_walkthrough.html) illustrates six source outcomes with candle drawings and questions. In the panel, a candle's open and close are the ends of its body. Its high and low are the ends of the thin line. The source movement measure is the average true range, or ATR, calculated over the configured period. A gap of 0.80 with an ATR of 2.00 is 0.40 ATR. A modeled 1R is the distance between the planned entry and stop.
 
@@ -8822,7 +8840,7 @@ The existing signal, entry, stop, target and state transitions were carried forw
 
 ## Verification still needed
 
-With specific permission, compile this exact revision and inspect Guided and Detail on an appropriate temporary chart. TradingView documents that [Add to chart creates a temporary draft](https://www.tradingview.com/support/solutions/43000711497-how-to-create-a-new-script/). The saved QSS layout previously had autosave on. The pending permission for the separate zone draft does not cover sending this C2a revision.
+On 2026-12-18, the exact draft was added to a temporary 5-minute FX:SPX500 chart in TradingView. The editor showed the indicator on the chart with no visible compile error. The chart used Heikin Ashi and the panel warned that timing may differ. With the original overlapping indicator and strategy temporarily hidden, Guided showed a long setup waiting from the 11:00 source close, a latest source close at 14:00, and a source result of no gap meeting the required size. The volume row showed 1.27× latest and 1.76× previous against a 1.50× requirement. These are observations from one display, not performance results. The original panels overlapped the draft before their visibility was temporarily changed. The draft was removed, original visibility and autosave were restored, and no script was saved to the library or published. Detail was not inspected. TradingView documents that [Add to chart creates a temporary draft](https://www.tradingview.com/support/solutions/43000711497-how-to-create-a-new-script/).
 
 With separate authorization, compare the baseline and draft on identical data and settings for each event, including a source match while busy, missing volume, expiration and same-bar exits. Review the display with first-time readers and ask them to identify the source time, the reason for waiting and whether an actual order exists. Record confusion and revise the design. No participant study or parity run has been performed.
 ```
@@ -8836,13 +8854,15 @@ With separate authorization, compare the baseline and draft on identical data an
 
 `qss_zone_focused_receipt_draft.pine` is a local display revision of the separate multi-timeframe zone learning draft. It keeps the user's zone-retest foundation separate from C2a. The original repository strategy and all earlier drafts remain unchanged.
 
-The exact focused revision has not been compiled or rendered in TradingView. Its event behavior has not been compared with the earlier draft or the Python research implementation. It has no order commands. Existing candidate alert conditions remain in the source. No alerts were created.
+The exact focused revision was added successfully to a temporary TradingView chart on 2026-12-18. Its active candle display and event behavior have not been verified against the earlier draft or the Python research implementation. It has no order commands. Existing candidate alert conditions remain in the source. No alerts were created.
 
 ## The problem
 
 The learning draft chooses an event across source bands. It also keeps independent waits for earlier breaks. When an event occurred while another wait was active, the panel could show the event in **What happened** and the other wait's band in **Band**. The preview still belonged to the selected event. A beginner could reasonably read the two prices as one setup.
 
 The focused draft keeps the selected event, its band, pivot receipt, next condition and preview together. It continues to list active waits in Detail. The yellow band on the chart represents the highest-priority active wait, which can differ from the selected event. The chart key explains that distinction.
+
+The header distinguishes example inputs from custom inputs and flags hidden candidate markers or source labels. Confirm regular candlesticks manually. A standard chart can also be a line or bar chart. Matching these inputs does not verify the feed, session, performance or broker execution.
 
 Open the [focused practice lesson](qss_zone_focus_practice.html) for three fictional chart moments. It shows a rejection beside another active wait, a retest of the waiting band and a cancellation.
 
@@ -8871,9 +8891,9 @@ Source bands are based on confirmed daily, 4-hour and 1-hour pivots. The default
 
 ## Next evidence
 
-The focused revision needs its own permission before it is sent to TradingView. Permission for the earlier learning draft does not cover this new source. TradingView documents that adding a script creates a temporary draft. Layout autosave can also affect a saved layout.
+On 2026-12-18, the exact revision was added to the temporary 5-minute FX:SPX500 chart with autosave off. The editor showed the indicator on the chart with no visible compile error. The existing chart used Heikin Ashi, so the guide displayed its paused message and regular-candle instruction. The active bands, candidate selection, and Detail view were not observed. The draft was removed and autosave restored. No script was saved to the library or published. TradingView documents that adding a script creates a temporary draft.
 
-After authorization, inspect Guided and Detail on a temporary regular-candle 5-minute chart. Look for a candidate while another wait remains active, a direction conflict, an expired wait and a new break. Record which cases were actually visible. With separate authorization, compare event times and band edges against the prior revision and research implementation. First-time readers should be able to identify the event band, the yellow waiting band, the next condition and the difference between a candidate and a fill. No such study or comparison has been performed for this revision.
+A future authorized inspection on a temporary regular-candle 5-minute chart should cover Guided and Detail. Look for a candidate while another wait remains active, a direction conflict, an expired wait and a new break. Record which cases were actually visible. With separate authorization, compare event times and band edges against the prior revision and research implementation. First-time readers should be able to identify the event band, the yellow waiting band, the next condition and the difference between a candidate and a fill. No such study or comparison has been performed for this revision.
 
 ## Beginner tutorial review
 
@@ -9061,4 +9081,3 @@ render();
 </body>
 </html>
 ```
-
