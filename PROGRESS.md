@@ -9,6 +9,9 @@
 
 ## Current Files
 
+- `START_HERE.md` — concise novice first-session path (~390 words).
+- `QSS_REFERENCE.md` — full chart, dashboard, risk-sizing, alert, and Strategy Tester guide.
+- `BACKTEST_RUN_TEMPLATE.md` — reproducible per-run record including candidate-search and holdout-exposure fields.
 - `qss_fvg.pine` — TradingView Pine Script v6 (`QSS FVG Momentum [C2a]`): C2a research implementation for confirmed `1h` `FVG_MIT` + `rvol15` (`max(rvol[0], rvol[1]) >= 1.5`), with an `IDLE -> PENDING -> OPEN` state machine, fail-closed volume guard, preserved Golden Zone + SL + TP1/TP2 UX, and example-account sizing dashboard. TradingView compile/replay and Pine/Python parity remain pending.
 - `qss_ultimate.pine` — TradingView Pine Script v6 (`Quant-Scored Scalper [Ultimate]`, legacy).
 - `qss_refined.pine` — TradingView Pine Script v6 (`Quant-Scored Scalper [Refined Manual Edge]`, legacy).
