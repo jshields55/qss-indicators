@@ -551,3 +551,10 @@
 - Reordered START_HERE.md so the initial chart setup precedes Bar Replay instructions; the prior order asked the learner to replay before the indicator was added.
 - Clarified the path: install QSS with defaults, then practice a full example in no-order replay, then create alerts.
 - Documentation flow only. No novice walkthrough, chart render, or Pine runtime test was performed.
+
+
+## Update 2026-12-17 (candidate search / holdout exposure record)
+
+- Expanded BACKTEST_RUN_TEMPLATE.md to record rule freeze timing/revision, strategy-family/candidate ID, the number of variants explored, candidate selection method, the split role, and whether the test window or results were previously viewed during development.
+- This addresses repeated-search and holdout-contamination risks already documented in TRADINGVIEW_AI_RESEARCH.md. It does not retroactively correct prior search exposure or re-evaluate any candidate.
+- No new backtest or holdout run was performed.
