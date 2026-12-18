@@ -64,6 +64,12 @@ Create alerts separately in TradingView from the chart's alert control. Choose t
 
 TradingView alerts use a snapshot of the script, its inputs, and chart context from when the alert was created. Recreate relevant alerts after changing the script, its settings, symbol, or timeframe. Check the alert message and run it in paper/replay before relying on notifications.
 
+## Strategy Tester settings
+
+`qss_fvg_strategy.pine` is a historical simulation. Its example starting balance is $10,000 and its script default is 100% margin (1:1 leverage). TradingView's strategy Properties can override this; use the leverage/margin for the exact account you are studying. The script does not set broker commission or slippage, so those costs are zero unless you enter them in Strategy Settings → Properties. Set both before interpreting profit, drawdown, or trade results, and repeat the same assumptions when comparing symbols. These simulated fills are not broker orders or guaranteed execution.
+
+The Strategy Tester display repeats this reminder. Pine/Python timing and fill parity remains pending, so current Strategy Tester results are not evidence that the indicator's model matches the broker or the Python research.
+
 ## Evidence and limits
 
 The C2a profile is a research baseline with a relatively low hit rate and a larger target: prior results were around 33–36% winners at 2.5R. That is a historical research snapshot, not a forecast. It can have multiple losses in a row and can lose money. Results depend on symbol, feed, costs, execution, and market conditions.
