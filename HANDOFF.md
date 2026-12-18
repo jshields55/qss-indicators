@@ -258,7 +258,7 @@ Current presentation gaps confirmed from the code: IDLE does not say why there i
 ### Verification boundary and next work
 - Changes were committed to main in commits 541f7b5 (dashboard), ea2e96e / c471974 (dashboard wording and escaped line break), 2d4b545 (readable timeframe labels), and f7bbfaa (START_HERE.md).
 - No tests were run and the Pine script was not compiled or rendered in TradingView during this pass. Treat the UI as an implementation draft until the Pine Editor confirms it compiles and the table is visually checked at 5m on desktop and a smaller chart.
-- The dashboard is intentionally explanatory and currently has 16 rows; verify that the text does not crowd the chart. If it is too tall, keep the plain-language status, next condition, risk estimate, and alert caveat visible, then move definitions and research detail into collapsible inputs or the guide.
+- The dashboard is explanatory and currently has 12 rows after compacting the first-use view. Verify that the cells still fit on desktop and small/mobile chart displays; TradingView notes that table content can be unavailable if a table exceeds display space. The quick-start guide and input tooltips carry the expanded explanations.
 - Next: verify compile/render and every state string in TradingView replay; add chart-timeframe and symbol/feed compatibility warnings; compare indicator event/price sequences with the Python reference on named feeds; verify broker-specific sizing and fresh alerts; paper-forward. Keep this separate from any C2a rule experiment and do not claim beginner readiness before those gates.
 
 
@@ -274,3 +274,8 @@ Current presentation gaps confirmed from the code: IDLE does not say why there i
 ### Research-profile flag
 - The dashboard's top banner now compares the chart timeframe and signal/volume/entry/stop/target/overlap inputs with the C2a default profile. It displays “C2a research settings” only when those values match and the chart is 5m; otherwise it flags CUSTOM and says the baseline may not apply.
 - Account-size, risk-percent, contract multiplier, minimum-unit, and lot-step settings affect the estimate rather than the signal profile. Tooltips and the risk rows explain these as configurable broker-dependent assumptions; they are not part of the C2a signal-profile comparison.
+
+
+### Compact dashboard pass
+- Reduced the dashboard from 16 rows to 12 by merging the size/risk summary, combining glossary with price basis, and removing historical chart counts from the first-use panel. Kept status, next condition, entry/stop/targets, stop distance, volume, research caveat, and alert/no-order explanation.
+- TradingView's [table documentation](https://www.tradingview.com/pine-script-docs/concepts/tables/) notes that table content may not be accessible when the table exceeds available display space. A visual fit check on desktop and small/mobile layouts remains required.
