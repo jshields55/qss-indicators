@@ -594,3 +594,8 @@ Completed a local interactive lesson for the zone-retest foundation. It covers c
 ## Guided no-setup reasons · 2026-12-18
 
 Reviewed selective-classification research and the existing dashboard. Created a separate local decision-guide draft that explains unusable source history, a nonmatching gap or direction, a blocking volume check and a skipped qualifying signal. The draft is intended to preserve model rules. The research guide separates coverage and accuracy from net trading outcomes and outlines an untouched-period evaluation. The patch and guide are in [HANDOFF.md](HANDOFF.md). No compilation, performance test, beginner evaluation, upload or broker action was performed. The repository indicator remains unchanged.
+
+
+## Zone beginner panel · 2026-12-18
+
+Created a separate local zone study with an eight-row Guided view and the prior 15-row Full detail view. Guided keeps the closed-bar reason, next condition, pending band, candidate-only preview and latest zone confirmations visible. Older context bands default to zero. The draft is intended to preserve candidate and alert conditions. A study of AI explanations cautions that hiding detail alone may not reduce cognitive load. The guide and reconstruction patch are in [HANDOFF.md](HANDOFF.md). The draft has not been compiled, rendered, compared or reviewed with beginners. No performance test, upload or broker action was performed.
