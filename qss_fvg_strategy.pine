@@ -44,7 +44,7 @@ compound_eq     = input.bool(false, "Compound From Current Equity? (False=Fixed 
 contract_mult   = input.float(1.0, "Contract/Lot Multiplier Override", minval=0.0001, step=0.1, group=grp_risk)
 min_lot         = input.float(0.01, "Broker Min Lot / Unit", minval=0.0001, step=0.01, group=grp_risk)
 lot_step        = input.float(0.01, "Broker Lot / Unit Step", minval=0.0001, step=0.01, group=grp_risk)
-skip_below_min  = input.bool(false, "Skip Trade If Size < Min Lot?", group=grp_risk)
+skip_below_min  = input.bool(true, "Skip Trade If Size < Min Lot? (Recommended)", group=grp_risk, tooltip="When the risk-based size rounds below the broker minimum, skip the trade instead of forcing min_lot. Forcing the minimum can exceed the stated risk budget. Verify the minimum and size step for this exact symbol.")
 
 // Visual UX (Preserved Golden Zone + TP1/TP2 Style)
 grp_ux = "5. Golden Zone & Dashboard UX"
@@ -436,6 +436,8 @@ if barstate.isconfirmed
             sl_lbl := slb
             tp1_lbl := t1b
             tp2_lbl := t2b
+        else
+            last_event := "SKIP: below configured minimum size"
 
 // ==========================================
 // --- E. PLOTS & TOP-RIGHT DASHBOARD
@@ -474,7 +476,7 @@ if barstate.islast and show_dashboard
     table.cell(tab, 0, 6, "1h RVOL (2-bar)", bgcolor=vol_bg, text_color=color.white)
     table.cell(tab, 1, 6, vol_txt, bgcolor=vol_bg, text_color=color.white)
 
-    table.cell(tab, 0, 7, "Last Event", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 0, 7, "Last Event / Skip Reason", bgcolor=color.black, text_color=color.white)
     table.cell(tab, 1, 7, last_event, bgcolor=color.black, text_color=color.white)
 
     int n_cl = strategy.closedtrades
