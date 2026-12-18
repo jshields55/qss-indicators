@@ -693,3 +693,7 @@ Assembled a local 15-file starter ZIP with a chart primer, Zone Retest and separ
 ## Zone selected-band plot receipt · 2026-12-18
 
 Corrected the local Zone First Session panel to explain when its selected band has no current plot, including nearby frozen bands. It also distinguishes an unavailable display range. The decision, plot and alert blocks are unchanged as text. The updated ZIP, local links, JavaScript syntax and portable patch were checked. The revised source is uncompiled and uninspected. A TradingView request is pending, and the source changed after the request. Confirm the scope of a response before transmitting the revised source. No trading tests, replays, alerts, strategy runs or orders were initiated. The patch and manifest are in [HANDOFF.md](HANDOFF.md).
+
+## Zone source structural audit · 2026-12-18
+
+Checked the exact Zone First Session source against documented Pine plot and tuple limits and confirmed the source uses one-bar higher-timeframe offsets with lookahead on. The conservative plot-count estimate is 50 of 64 and the requests return 24 of 127 tuple elements. These are static checks. Compilation and chart inspection remain outstanding, and no trading test, replay, alert or order was run. The updated starter archive and portable documentation patch are verified. Details are in [HANDOFF.md](HANDOFF.md).
