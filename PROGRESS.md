@@ -448,3 +448,10 @@ A separate, unsaved sensitivity pass on the same Dec 16 replay used zone half-wi
 - Refreshed NOVICE_VALIDATION_PLAN.md to keep user testing deferred until zone state events and parity are verified and pending age/invalidation explanations are visible.
 - Retried a focused broader TubeAlfred search for TradingView/Pine strategy validation tutorials; the request was not run because the connected account still has 0 credits. No new videos were consumed; continue using accessible primary sources and state source limits.
 - Next priorities: locate and replay a real frozen-zone break/retest lifecycle and a controlled minimum-tick blocked-entry case; separately, compile/review the C2a pair when the appropriate TradingView source-send approval is in place. No Pine rule or strategy performance result changed.
+
+
+## Public strategy/bot benchmark update (2026-12-18)
+
+`TRADINGVIEW_AI_RESEARCH.md` now compares three public evidence examples: Quantzee's seven-open-strategy cost grid, TradeIQ's 52-indicator ranked sweep, and QuantVue's vendor-posted backtest/forward record. The comparison separates reproducible-but-Python-reimplemented tests, large search-and-rank results, and self-published live-forward logs. It does not treat any as independent proof of future profitability. Key product requirements carried into QSS: show exact source/revision and settings, costs, trade count, open-position contribution, benchmark, full search/selection history, and separate backtest/forward results; never promote a win-rate or vendor claim as evidence by itself.
+
+TubeAlfred's latest search remained unavailable at 0 credits. The TradeIQ/FXStreet materials were inspected only through indexed or mirrored descriptions; they were not directly watched and their workbook/trade ledgers were not independently inspected. New external research and its evidence limits are recorded in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md). The zone module still lacks observed pending-retest and minimum-tick cases; C2a still lacks its own compile/render and event-parity verification. The immediate build priority remains evidence and state clarity, not adding another model.
