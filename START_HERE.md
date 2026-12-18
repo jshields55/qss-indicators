@@ -30,7 +30,7 @@ Before creating alerts, watch the indicator in Bar Replay or paper observation a
 
 ## First chart setup
 
-1. Open a TradingView chart and choose the exact market feed you intend to study.
+1. Open a TradingView chart and choose the exact market feed you intend to study. The QSS dashboard header shows the exchange-prefixed ticker identity (for example, `EXCHANGE:SYMBOL`) so you can tell which data feed the chart uses. This identifies the chart feed; it does not mean that feed has been validated for QSS.
 2. Set the chart to **5 minutes**. The default setup is evaluated on a **1-hour** signal timeframe and processed on the chart timeframe.
 3. Use regular candles while learning. The script calculates with standard OHLC prices even if the chart is displayed as Heikin Ashi, so a smoothed candle can look different from the prices used by the script.
 4. Open Pine Editor, paste or open `qss_fvg.pine`, save it, and add it to the chart.
@@ -82,7 +82,7 @@ The default account and risk inputs are example settings, not personal advice or
 
 ## Alerts
 
-Create alerts separately in TradingView from the chart's alert control. Choose the QSS FVG C2a script and the event you need, such as a setup being armed, a modeled fill, TP2, or a stop. An **armed** alert means “a setup is waiting”; it does not mean a fill. A fill alert is still an indicator message, not broker confirmation. For one alert containing the detailed dynamic messages for arm, fill, TP2/stop, expiry, and invalidation events, choose **Any alert() function call**. The named alert conditions provide shorter event-specific messages. Avoid enabling both paths for the same event unless you want duplicate notifications.
+Create alerts separately in TradingView from the chart's alert control. Choose the QSS FVG C2a script and the event you need, such as a setup being armed, a modeled fill, TP2, or a stop. Alert messages include the exchange and symbol so you can identify the chart feed. An **armed** alert means “a setup is waiting”; it does not mean a fill. A fill alert is still an indicator message, not broker confirmation. For one alert containing the detailed dynamic messages for arm, fill, TP2/stop, expiry, and invalidation events, choose **Any alert() function call**. The named alert conditions provide shorter event-specific messages. Avoid enabling both paths for the same event unless you want duplicate notifications.
 
 TradingView alerts use a server-side snapshot of the script, its inputs, and chart context from when the alert was created. Recreate relevant alerts after changing the script, its settings, symbol, or timeframe. Strategy order-fill alerts are generated only in realtime when TradingView's broker emulator simulates a fill; they are not historical notifications or confirmation from your broker. Pine strategies do not directly place orders through TradingView's integrated brokers or built-in paper trading. Treat the chain as separate steps: QSS signal/model event → TradingView notification → any separately configured automation → broker or paper-account acknowledgement. Check the alert message and confirm the full path in paper/replay before relying on notifications.
 
