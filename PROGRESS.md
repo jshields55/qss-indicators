@@ -284,3 +284,11 @@
 - Recorded the remaining idle-state clarity gap in `TRADINGVIEW_AI_RESEARCH.md`: it does not show the measured FVG size versus the minimum or distinguish no pattern from a too-small candidate. A compact “Why no setup?” aid should depend on an actual novice comprehension review.
 - This was a read-only static review; TradingView visual fit is still unverified. No code or trading rules changed.
 - Sequence remains: compile and replay; establish Pine/Python parity on matching data; then conduct a first-use comprehension review and revise only demonstrated confusion.
+
+
+
+## Update 2026-12-17 (TradingView-to-paper bot reality check)
+- Reviewed the follow-up Humbled Trader AI/IBKR workflow using the original YouTube video and a public-caption transcript mirror (not TubeAlfred; links and limitations are in `TRADINGVIEW_AI_RESEARCH.md`).
+- The creator describes beginning with IBKR paper trading, then reports that bot results were “very meh” against the backtest; the presenter cites limited backtest scope and discretionary decisions not yet fully codified. This is a self-reported demonstration, not independent proof.
+- Added a four-gate product sequence: strategy evidence, Pine/Python parity, TradingView fill/alert behavior, and paper-forward reconciliation. A working API connection proves connectivity only.
+- No Pine changes or tests were made. Compile/replay, parity and paper observation are still outstanding.
