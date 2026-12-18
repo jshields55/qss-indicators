@@ -68,7 +68,7 @@ TradingView alerts use a snapshot of the script, its inputs, and chart context f
 
 The C2a profile is a research baseline with a relatively low hit rate and a larger target: prior results were around 33–36% winners at 2.5R. That is a historical research snapshot, not a forecast. It can have multiple losses in a row and can lose money. Results depend on symbol, feed, costs, execution, and market conditions.
 
-The Python research is not yet proof of bar-for-bar TradingView parity, real-time alert behavior, broker sizing accuracy, or forward performance. A “ready for beginners” claim requires those checks plus paper-forward comparison. The 5-minute zone-retest module is a separate research idea and is not part of this C2a engine.
+The current Pine indicator and strategy request the live higher-timeframe candle without a prior-bar confirmation offset. TradingView documents that higher-timeframe request.security() values can fluctuate on realtime bars; confirming a 5-minute chart bar does not confirm the requested 1-hour candle. Treat the current Pine-to-Python timing as unverified and do not rely on live alerts or fills until this is corrected and checked. The Python research is not proof of bar-for-bar TradingView parity, real-time alert behavior, broker sizing accuracy, or forward performance. A “ready for beginners” claim requires those checks plus paper-forward comparison. The 5-minute zone-retest module is a separate research idea and is not part of this C2a engine.
 
 For the project's current decisions, research sources, exact metrics, and next verification tasks, read [HANDOFF.md](HANDOFF.md) and [PROGRESS.md](PROGRESS.md).
 
