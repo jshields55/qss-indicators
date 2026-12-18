@@ -216,3 +216,8 @@ The Pine signal state-machine port and the Python trade outcome model are not ye
 - **Order acceptance and P&L units:** The Python lab is R-normalized and does not model the Strategy Tester's fixed one-unit order, account balance, contract/point value, quantity increments, or capital/margin rejection (see the sizing caveat above).
 
 The lab's "Pine draft" group should therefore be read as a signal-port comparison with a conservative R outcome model and explicit cost sensitivities. Before using it as an exact-draft performance result, resolve these cases with symbol-specific metadata and event-level comparison against a compiled/replayed TradingView Strategy Tester. No backtest or Pine replay was run for this static audit.
+
+
+## Pine ATR warm-up alignment (2026-12-18)
+
+The frozen-zone revision stores the ATR measured at the pivot bar, and the stop pad also uses chart-timeframe ATR. Pine's `ta.rma`/`ta.atr` use an initial simple-average seed before Wilder recursion. The shared Python helper `qb.rma` starts its EWM recursion from the first value, so using it here could produce different ATR values during warm-up. The zone lab now has a local SMA-seeded RMA for source-timeframe zone width and 5m/15m ATR inputs. This aligns the formula's seed more closely; no runtime parity is established until identical feed bars, timestamps, and Pine values are compared in TradingView. The zone results from before this change are stale for the revised draft.
