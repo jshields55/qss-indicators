@@ -164,3 +164,21 @@ Passing one gate does not prove the next. In particular, an API connection or su
 
 For a beginner, the practical lesson should appear in the product language: a setup marker is not an order; an indicator's modeled fill is not a guaranteed broker fill; and a Strategy Tester result is not a forecast. The existing dashboard already says the first two in important places, but these statements still need a first-use comprehension review.
 
+
+
+
+## Proposed beginner-release acceptance gates
+
+These are proposed checks derived from the source review and current QSS gaps; they are not claims that the project has passed them. Freeze and identify the exact source revision, settings, symbol/feed, and data before each run.
+
+| Gate | Evidence required to pass | Current status |
+|---|---|---|
+| 1. Pine behavior | Both Pine v6 scripts compile in TradingView. Replay a scenario set covering confirmed higher-timeframe boundaries, long/short setup arming, missing/low volume, passive entry touch, reclaim mode if retained, expiry, invalidation, stop, target, gaps, and same-bar stop/target ambiguity. Reload after realtime observation and confirm the documented signals do not move or appear in the past. | Not verified; compile/replay not yet recorded. |
+| 2. Research-to-Pine parity | On identical symbol/feed bars and frozen settings, export or log setup, arm, fill, cancel/expiry, stop, and target timestamps and prices from Python and Pine. Explain every mismatch; require exact event agreement and documented price tolerance before calling the port aligned. Include losing/no-trade windows, not only attractive charts. | Not verified; handoff says parity is pending. |
+| 3. Strategy Tester assumptions | Record chart type, symbol/feed, dates, initial capital/currency, sizing, margin, commission, slippage, session, and fill settings with every result. Reconcile broker-emulator assumptions and same-bar/gap fills with the model. Re-run reported performance only after the simulation settings are fixed. | Some defaults and warnings improved; run-specific settings and fill parity remain unverified. |
+| 4. Evidence quality | Keep a dated registry of all variants and selection decisions. Freeze a candidate before an untouched evaluation; disclose the number of experiments, per-market outcomes, sample size, trade frequency, expectancy after costs, drawdown and losing streaks, and comparisons to appropriate controls. Preserve failures and do not turn a single favorable cell into a profitability claim. | TRAIN research and a Phase 5 holdout exist; cumulative search-adjustment and later-candidate evaluation need explicit handling. |
+| 5. Beginner comprehension | Render at typical chart sizes and conduct an uncoached first-use review. A novice must distinguish waiting, armed, modeled fill, stop/target, expiry/invalidation, and alert versus order; explain that size is an estimate before costs and not a guaranteed loss cap; and find what condition is currently blocking a setup. Record questions and revise only observed failures. | Guide/code are detailed; visual fit and user comprehension are not verified. |
+| 6. Paper-forward reconciliation | Observe the same frozen revision and inputs in paper use. Reconcile every alert and model event to the chart and broker-paper acknowledgement; cover the documented event paths and record missed/duplicate/delayed events, sizing differences, and pause conditions. Do not infer edge from a short quiet period. | Not started or evidenced in the repository. |
+
+Until Gates 1–5 pass, describe QSS as an unverified research/learning draft. Gate 6 is needed before describing its operational alert workflow as dependable. These gates assess correct behavior, evidence quality, and comprehension; passing them still cannot promise future trading profits.
+
