@@ -24,6 +24,7 @@ The research project has data for NAS100, US30, SPX500, DAX, XAUUSD, XAGUSD, USD
 
 - **No active setup:** The script is waiting for a confirmed setup. This does not predict which way price will move.
 - **No setup — volume data unavailable:** The default volume filter is fail-closed. Check whether the selected feed has usable volume.
+- **No setup — volume below threshold:** The latest confirmed signal-timeframe RVOL is below the configured minimum. A qualifying price gap is also required; passing the volume check by itself does not create a setup.
 - **Long setup waiting / Short setup waiting:** A setup is armed and waiting for its entry condition. It is not a market order.
 - **Entry level:** The price line used by the chosen entry mode.
 - **Modeled fill (not broker):** The script's price rules detected a possible fill. Confirm any real order separately with your broker.
