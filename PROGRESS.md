@@ -419,3 +419,10 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - run_pine_draft_signals clears the pending retest immediately after emitting a one-sided signal; it does not model strategy position state or minimum-tick order eligibility. This can change later events if the signal occurs during a trade or its stop is too tight.
 - This is a source-path mismatch, not an observed TradingView discrepancy. No rule, test, compile, replay, or backtest changed or ran.
 - The temporary TradingView editor remains at a login prompt after the approved unsaved paste; compile status is still unknown. Once signed in, compile without saving/publishing, replay the pending-state edge cases, reconcile events, then decide how the Python port should model entry acceptance before rerunning results.
+
+## Update 2026-12-18 (zone draft TradingView compile and render)
+
+- After user sign-in and explicit authorization, added the current zone_retest_module.pine main-branch revision (blob 2a0728db2ae9bbbb152b9c9f6879cdb392d717f0) to a fresh standard-candle 5-minute BATS:AAPL chart; the default zone source is 240 minutes.
+- TradingView displayed the active strategy title and plotted zone levels with no compile or runtime error shown. This verifies compile and a basic render on that chart only.
+- The source remains an Untitled, unsaved editor draft. No script save, publish, or chart-layout save was performed. Strategy Tester performance was not inspected, and no replay or event parity test was run.
+- Next: reconcile the Python pending-state clearing mismatch already recorded above; then replay named accepted/blocked-entry and zone lifecycle cases, compare signal/pending events, and only afterward rerun matched performance/null-control research. Keep zone retest separate from the C2a core.
