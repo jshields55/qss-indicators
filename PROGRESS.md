@@ -61,3 +61,10 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Renamed the Strategy Tester title/short title to `QSS FVG C2a Strategy Tester [Simulation Only]` / `QSS Sim`; added a source comment that it does not submit broker orders.
 - Updated START_HERE.md and QSS_REFERENCE.md to use the visible name and explain its role.
 - No rule/order logic changed. Pine compile and TradingView display remain unverified.
+
+
+## Update 2026-12-17 (broader research and next milestone)
+
+- Compared the existing QSS workflow against current TradingView strategy/repaint/broker-emulator guidance and a large historical study of 888 algorithmic strategies. The useful lesson is to treat Strategy Tester output as per-symbol simulation, record exact fills/cost settings and search history, and avoid promoting a best-looking backtest cell.
+- No new signal/filter was added. The immediate next milestone is a frozen, shared C2a execution contract across the Pine indicator, Strategy Tester, and Python lab, followed by compile, boundary-case replay, and event/price parity on the same standard-OHLC data.
+- The broader review is curated, not exhaustive. TubeAlfred transcript access was unavailable in this pass; no new video is claimed as directly consumed. No compile, replay, backtest, or novice comprehension study was run.
