@@ -345,3 +345,11 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Updated the Python port to match the current Pine expression literally. Documented that this does not settle the intended rule: the boundary can move when the latest pivot or HTF ATR updates.
 - Next zone decision before new metrics: preserve the moving-boundary rule, freeze the band until a new zone is selected, or suppress break detection on zone-update bars; then compile/replay and compare event-by-event.
 - Previous zone lab results remain pre-correction. No tests, backtests, compile, or replay were run; no Pine signal behavior changed.
+
+
+## Update 2026-12-18 (zone module beginner-readiness defaults)
+
+- Audited `zone_retest_module.pine` against current TradingView Pine documentation. With no explicit order size or qty, the strategy uses fixed size of one share/lot/contract/unit per trade; commission is set to zero and unspecified slippage defaults to zero. The omitted margin property defaults to 100% (1:1).
+- Recorded that the zone draft has no risk-based sizing, no plain-language state/cancel dashboard, and no explicit 5m guard even though research runs are 5m. Its plots help inspect the zones but do not make the workflow beginner-ready.
+- Updated `README_zone_retest_module.md`, `QUALITY_GAP_MATRIX.md`, `TRADINGVIEW_AI_RESEARCH.md`, and `HANDOFF.md` with source links and the proof needed before novice use.
+- Documentation/static review only: no Pine code, backtest, compile, replay, or novice study changed or ran.
