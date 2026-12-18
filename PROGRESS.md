@@ -219,3 +219,11 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Found three distinct mismatches: band checked against next-bar open in the indicator vs touch-bar close in Strategy Tester; expiry is suspended after indicator reclaim arming vs Strategy Tester can expire an aged watcher; bracket calculations use next-open modeled fill vs reclaim close before the Strategy Tester market fill.
 - Recorded this in `EXECUTION_CONTRACT_DRAFT.md`, `QUALITY_GAP_MATRIX.md`, `TRADINGVIEW_AI_RESEARCH.md`, and this handoff trail. Keep reclaim mode outside parity and beginner-facing performance claims until unified and replayed.
 - Static review only: no Pine compile, replay, backtest, or event-level outcome comparison was run.
+
+## Update 2026-12-18 (AI trading course and Pine workflow transcript review)
+
+- Reviewed the English auto-caption transcript exports for AI Pathways' full three-hour course and Michael Automates' full TradingView/Pine strategy tutorial. TubeAlfred had zero credits, so the public YouTube transcripts were accessed directly; links and limitations are recorded in TRADINGVIEW_AI_RESEARCH.md.
+- Carried forward workflow lessons: define all rule components before coding; test the test harness with known-answer cases; model costs/fills; log every tried variant; keep a change process; compare modeled outcomes against later paper/forward observations; and make “alert → approve → automate” an appropriate maturity ladder.
+- Recorded evidence cautions: creator-reported returns are not independent verification; test data loses its holdout status after repeated inspection; altering rules after studying losing trades can fit noise; a few correlated symbols do not establish generality; and the Michael tutorial defers its stated repaint check to the viewer.
+- Reaffirmed current QSS next step: resolve the existing execution contract, then compile/replay known cases and reconcile indicator/Strategy Tester/Python event semantics before more filters, fusion, or novice sessions.
+- Updated the research report, quality matrix, and handoff. No Pine logic changed. No compilation, replay, backtest, broker test, or novice study was run.
