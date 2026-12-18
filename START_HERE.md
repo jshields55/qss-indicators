@@ -6,7 +6,7 @@ QSS is a chart study for learning and research. On the intended 5-minute chart, 
 
 1. In the symbol search, choose the exact source of prices (the **feed**) for your market. For example, `OANDA:XAUUSD` means XAUUSD prices from OANDA. Different sources can show different prices.
 2. Set the chart to **5-minute regular candles**. Each candle summarizes five minutes.
-3. Add `qss_fvg.pine` and leave its default settings unchanged. `qss_fvg_strategy.pine` is a separate Strategy Tester script.
+3. Add `qss_fvg.pine` and leave its default settings unchanged. `qss_fvg_strategy.pine` is listed as **QSS FVG C2a Strategy Tester [Simulation Only]**; it does not send broker orders.
 4. Read the dashboard. **No active setup** is normal. **Long/Short setup waiting** means the model is waiting for another condition.
 5. Practice a complete example in [Bar Replay](QSS_REFERENCE.md#practice-one-setup-in-bar-replay-no-orders) before creating alerts. Do not place orders during this practice.
 
