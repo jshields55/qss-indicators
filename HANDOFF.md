@@ -43,6 +43,12 @@ Bar Magnifier is not a required validation dependency; the user previously recor
 
 TubeAlfred searches recently returned `insufficient_credits` (0 available). The existing research report contains selected prior video coverage and clearly records when a source was only available through an indexed companion page or transcript mirror. Do not describe inaccessible videos as directly consumed.
 
+
+
+## Immediate next milestone
+
+Research points to a parity-first step: freeze one written execution contract for the current C2a rules across the indicator, Strategy Tester, and Python lab. Decide how opening gaps/better-price limit fills, bracket anchoring, entry-plus-invalidation bars, and same-bar stop/target ambiguity are handled. Then compile both Pine drafts, replay named boundary cases on standard OHLC, and reconcile event timestamps and prices against Python before regenerating performance summaries. Do not add filters or reopen the inspected holdout during this gate. The wider tutorial and model review is curated rather than exhaustive; the current source-access limits and evidence boundaries are documented in `TRADINGVIEW_AI_RESEARCH.md`.
+
 ## Evidence standard
 
 Keep historical simulations, TradingView broker-emulator results, Bar Replay observations, paper-forward events, broker-verified account records, and independent audits labeled separately. A successful compile, a published strategy, a positive cell, or a seller's track record does not establish that QSS will be profitable or that another user's fills will match.
