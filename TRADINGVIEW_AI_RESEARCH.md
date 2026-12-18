@@ -693,3 +693,38 @@ The cross-video and public-model review suggests that QSS's main gap is not anot
 **Recommended immediate move:** finish Gate A with the proposed standard-OHLC emulator-parity approach in EXECUTION_CONTRACT_DRAFT.md, then enter Gate B using a separate unsaved test script and standard-candle 5m chart. This is a recommendation, not an approved code change. A TradingView UI check on 2026-12-18 found the visible Pine Editor toggle did not open; no script was pasted, saved, published, or compiled. The saved layout was not intentionally saved or altered. Compile remains outstanding and the chart session must be reopened through a working editor view before claiming verification.
 
 **Do not add an AI classifier, filter, or signal to C2a as the next step.** First prove the current deterministic behavior, improve the user-facing explanations without altering rules, then preregister any new model as a separate experiment. That protects interpretability and keeps the current holdout meaningful.
+
+
+## Source-backed audit of the current QSS product (2026-12-18)
+
+Inspected the current main-branch sources: qss_fvg.pine (blob 0e97c398a4d33ce88e453f4d4fbd02f962cd8d80), qss_fvg_strategy.pine (blob 277c32cd74970d82c7b9fb83c813727cefe1919c), START_HERE.md, QSS_REFERENCE.md, and BACKTEST_RUN_TEMPLATE.md. This was a static source/document review only; it does not establish compiler behavior, chart fit, correct fills, or novice comprehension.
+
+### Strengths already present in the draft
+
+- The indicator explicitly requests standard OHLC via ticker.standard and returns prior, completed signal-timeframe values through an offset HTF expression with lookahead_on. TradingView's current guidance describes this offset-plus-lookahead pattern as the robust way to keep HTF values confirmed and stable. It still needs a TradingView compile, realtime/reload check, and chart review.
+- The dashboard goes beyond a colored buy/sell marker: it states current status, next condition, entry, stop, targets, stop distance, risk/size estimate, volume, basic terms/price basis, no-order alert status, and an evidence caveat. It includes explicit gap/middle-candle/RVOL pass states and custom-settings warning.
+- The onboarding docs explain candle bodies/wicks, timeframe/feed, the setup lifecycle, risk-size assumptions, standard-OHLC price basis, and no-order replay practice. The strategy source labels itself simulation-only, uses 1:1 margin by default, warns that costs default to zero, and skips a trade below configured minimum size by default.
+- Alerts distinguish modeled events from broker orders, and the run template records revision, candidate count, selection history, feed, costs, fill assumptions, negative outcomes, and parity evidence.
+
+These are meaningful design foundations. The evidence does not yet show that the UI fits or that a novice can use it unaided.
+
+### Code-level gaps that matter to a beginner
+
+1. **Indicator versus Strategy Tester risk basis:** the indicator calculates the planned quantity display and then recalculates bracket/risk levels around the modeled fill; the strategy sizes and attaches its exits from the planned limit when it arms. On price-improved or marketable fills the user can see a different stop/risk picture from the simulated strategy result. This is an implementation/parity blocker, not a copywriting issue.
+2. **Intrabar chronology:** indicator logic gives a valid same-bar limit touch priority after checking opening invalidation and may stop a newly modeled fill on that candle; Strategy Tester delegates fills to a broker emulator and later evaluates pending invalidation at bar close. Historical OHLC does not reveal the actual order of touches. The drafts must select and implement one shared model, expose ambiguous bars, or exclude them from parity claims.
+3. **Unverified presentation load:** the indicator dashboard is a 12-row, two-column table, and rows can contain long prose. The chart can be viewed with many user-set inputs. No render inspection at ordinary chart sizes, narrow/mobile display, or novice usability session has been recorded. A tutorial-like copy can still overwhelm a first-time chart user.
+4. **Performance summary salience:** the custom Strategy Tester table highlights trade count, win rate, and simulated net P&L with sample context and a zero-cost reminder; expectancy, average win/loss, drawdown, and profit factor live in the broader TradingView report and reference guide rather than that compact table. A beginner should be directed to the complete report and should not be left with win rate or gross/zero-cost P&L as the headline.
+5. **Setting discipline:** the defaults and dashboard warn when settings depart from the research profile, but the strategy exposes research alternatives (reclaim, partial exits, replacement, date filters, compounding) near the normal workflow. Usability testing should establish whether novices can keep to the documented defaults and understand that custom values invalidate direct comparison with the baseline.
+6. **Feed/contract specificity:** size calculation depends on broker multiplier, point value, currency conversion, lot minimum and step; tick volume varies by feed. The code documents these, but there is no verified per-symbol profile or account-level reconciliation. Displayed stop distance and size are estimates, not a hard-loss cap.
+
+### New research control: log the search, not only the selected result
+
+The existing run template already records the candidate count and whether selection followed result inspection. Preserve this. Bailey and López de Prado's Deflated Sharpe Ratio work explains that trying many candidates creates selection bias and inflates apparent performance; their method adjusts for the number of trials and non-normal returns. This does not make a small trading sample trustworthy, nor does it certify a model. For QSS, at minimum preserve every tested variant, define a frozen candidate before evaluation, and report the number of experiments and failed results. If the sample and return series support it, an appropriate multiple-testing-aware statistic can supplement—not replace—locked holdout, per-market reporting, realistic costs, and economic reasoning.
+
+Source: [Bailey & López de Prado, The Deflated Sharpe Ratio](https://papers.ssrn.com/sol3/Delivery.cfm/SSRN_ID2460551_code87814.pdf?abstractid=2460551). TradingView references: [confirmed higher-timeframe data](https://www.tradingview.com/pine-script-docs/faq/other-data-and-timeframes/), [repainting](https://www.tradingview.com/pine-script-docs/concepts/repainting/), [broker emulator and conservative limit fills](https://www.tradingview.com/support/solutions/43000786181-broker-emulator/), and [strategy properties](https://www.tradingview.com/support/solutions/43000628599-strategy-properties/).
+
+### Updated immediate product decision
+
+Do not add a new model yet. The highest-value next sequence remains: (1) choose shared fill/bracket/exit semantics, (2) compile both scripts and verify the confirmed-HTF behavior in TradingView, (3) replay and reconcile events/prices/size against Python, (4) only then interpret performance, and (5) test the 12-row dashboard and default-settings path with a novice. This review found a strong explanation layer in source, but no runtime or user evidence to claim high-quality beginner readiness.
+
+TubeAlfred search was retried on 2026-12-18 and again returned insufficient credits (0 available); those requests did not run. This addition relies on current public Pine documentation and statistical literature plus static repository review. It does not claim the additional tutorials were directly watched.
