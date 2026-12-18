@@ -294,3 +294,11 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Added a critical-error criterion for believing that a Paper Trading or connected-broker order during ordinary Bar Replay follows the historical candles. Added this distinction to the study record template and linked the plan from `HANDOFF.md`.
 - This strengthens the existing formative study plan; no participant sessions were run. The chart/docs remain unrendered and the Pine compile/parity gate remains open.
 
+
+
+## Update 2026-12-18 (replay sequence wording consistency)
+
+- Static pass found one older line in `QSS_REFERENCE.md` still said “use replay or paper observation first,” which blurred the now-documented distinction between historical chart replay and live-data Paper Trading.
+- Reworded first-use step 7 to lead with the no-order Bar Replay exercise, identify Paper Trading as a separate live-data stage, reiterate that QSS does not submit those orders, and retain the symbol/feed/contract checks before interpreting a size estimate.
+- Documentation only; no script behavior changed and no UI render or user study was performed.
+
