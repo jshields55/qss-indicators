@@ -359,3 +359,12 @@
 - Captured reusable research practice: make discretionary ideas explicit parameters; compare with a same-risk random baseline; account for broad variant search; transfer survivors to a second market without retuning; and keep a final window locked.
 - The reported sweep/reversal plus one-minute FVG result is not the same strategy as C2a's HTF FVG+RVOL or the tested pivot-zone retest. The creator acknowledges that the best result was heavily tuned, its locked period favored dip-buying, and touch fills can overstate winners. No QSS rules or metrics are changed.
 - Current next gate remains Pine compile/replay and timestamp/price parity against Python. Any later sweep/FVG idea must be separately specified and tested; no use of the sealed holdout for tuning. No tests or TradingView runs were performed.
+
+
+
+## Update 2026-12-17 (Strategy-family review and alert lifecycle)
+
+- Reviewed AI Pathways' *Claude Tested Over 9,000 Trading Strategies* using the video's YouTube captions via a public transcript mirror. Added the reported study design and evidence limits to `TRADINGVIEW_AI_RESEARCH.md`; results remain creator-reported and do not validate QSS.
+- Cross-checked TradingView's official strategy-alert and strategy FAQ documentation. A strategy alert is a server-side script/settings snapshot, fill alerts are realtime broker-emulator events, and Pine strategies do not directly place orders via TradingView integrated brokers or built-in paper trading.
+- Updated `START_HERE.md` to explain the difference among a QSS event, TradingView notification, external automation, and broker/paper acknowledgement. Added alert lifecycle as a separate release gate in the research checklist.
+- No Pine code or signal rules changed. Alert delivery/end-to-end execution are unverified; no tests or TradingView runs were performed.
