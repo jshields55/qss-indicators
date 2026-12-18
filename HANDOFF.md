@@ -139,3 +139,8 @@ The existing `EXECUTION_CONTRACT_DRAFT.md` already has a recommended first parit
 ## Beginner validation protocol (2026-12-18)
 
 [NOVICE_VALIDATION_PLAN.md](NOVICE_VALIDATION_PLAN.md) now specifies the formative user-study tasks, neutral facilitation, session context to record, severity levels, and iteration criteria. This makes the novice gate actionable. No sessions have been run, and the plan should only be used once the chart/script state is stable enough to reproduce. Small qualitative sessions can identify problems; they cannot certify population-wide usability or profitability. The broader roadmap remains in [QUALITY_GAP_MATRIX.md](QUALITY_GAP_MATRIX.md).
+
+
+## Reclaim-mode parity correction (2026-12-18)
+
+A new static audit found that optional reclaim mode diverges beyond its known bracket/fill timing: the indicator checks the reclaim band on the next bar's open and suspends expiry after reclaim arms, while the Strategy Tester checks the touch-bar close and may expire an aged unfilled watcher. Their brackets are also based on different prices. This is documented in [EXECUTION_CONTRACT_DRAFT.md](EXECUTION_CONTRACT_DRAFT.md) and [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md). Keep reclaim excluded from shared performance claims and novice recommendations until its state machine is unified and replayed. These are source-level observations only; they have not been replay-verified.
