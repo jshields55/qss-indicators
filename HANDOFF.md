@@ -9422,3 +9422,1000 @@ The existing QSS project reports C2a and zone experiments in its handoff and res
 
 The [Zone View notes](README_qss_zone_readable_chart.md) and [C2a guided notes](README_qss_guided_decision.md) explain the current display proposals and the limited chart inspection.
 ```
+
+## C2a First Session draft and learning guide · 2026-12-18
+
+A separate local C2a First Session proposal explains the model state, latest source check, active setup source, next condition, plan and chart marks in a seven-row default panel. The existing Guided and Detail views remain available. Historical-zone drawings default off and event marks have a display toggle. The source signal, requests, state transitions and sizing formulas were carried forward by design. Event equivalence remains unverified.
+
+The accompanying standalone guide teaches candle reading, chart preparation, panel interpretation and troubleshooting. It distinguishes a recorded earlier Guided observation from fictional examples. Its JavaScript syntax and local links were checked statically. Browser visual inspection of the local guide was blocked by the browser URL policy, so its appearance and interactions remain unverified.
+
+The new Pine draft has not been compiled or inspected in TradingView. No trading tests, replay, alerts, strategy runs or orders were initiated. Existing repository trading files remain unchanged. The earlier Zone View proposal still requires its own authorized chart inspection. A separate TradingView check of this new C2a revision would create a temporary draft and should preserve the layout and restore autosave. First-time reader comprehension, event parity and performance remain unverified.
+
+The complete portable files follow. The Pine source is Git blob 373f79956d1e293ff99164aaed051db1a132d8a7 and SHA-256 0d4e3b2320c1300b58d18226de054e9ebab289afa46eda14c7077419bb5e847e. Its base is the Guided Decision draft, Git blob a0a816b54a0eb2ace743dfd5e52121f01efceca3. The files below are embedded for cross-chat handoff. They have not been added as separate repository scripts.
+
+### qss_fvg_first_session_draft.pine
+
+```pine
+//@version=6
+indicator("QSS FVG C2a [First Session Draft]", shorttitle="C2a First", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
+
+// ==========================================
+// --- A. INPUTS
+// ==========================================
+
+// Core Signal (C2a research defaults: 1h FVG + RVOL >= 1.5; standard OHLC calculations)
+grp_sig = "1. Signal Engine (C2a defaults)"
+signal_tf       = input.timeframe("60", "Signal Timeframe (C2a default=1h)", group=grp_sig, tooltip="The larger chart interval used to find the setup. The C2a default is 1 hour; use a 5-minute chart for its intended entry tracking.")
+fvg_min_atr     = input.float(0.30, "Min FVG Gap (Signal ATR)", minval=0.05, step=0.05, group=grp_sig, tooltip="A gap must be at least this fraction of the signal-timeframe ATR. FVG means the three-candle price-gap pattern used by this script.")
+atr_len         = input.int(14, "ATR Length (RMA)", minval=1, group=grp_sig, tooltip="Bars used to estimate recent price movement. Changing it changes gap and stop calculations.")
+use_rvol        = input.bool(true, "Require Volume Spike (RVOL >= Threshold)?", group=grp_sig, tooltip="When on, a setup needs enough volume compared with its recent average. Some feeds provide tick volume or no usable volume.")
+vol_len         = input.int(20, "Volume SMA Length", minval=1, group=grp_sig, tooltip="Number of signal-timeframe bars used for the volume average. The C2a default is 20.")
+rvol_thresh     = input.float(1.50, "RVOL Threshold", minval=1.0, step=0.1, group=grp_sig, tooltip="Minimum volume-to-average multiple. 1.5 means volume must be at least one and a half times its recent average.")
+rvol_lookback2  = input.bool(true, "Use max(RVOL[0], RVOL[1]) (C2a Spec)?", group=grp_sig, tooltip="When on, the current or immediately previous signal bar can satisfy the volume condition. This is part of the researched C2a default.")
+fail_closed_vol = input.bool(true, "Fail-Closed When Volume Unavailable?", group=grp_sig, tooltip="When on, the script will not arm new setups if the feed has no usable volume data.")
+
+// Entry & Trade Management
+grp_trade = "2. 5m Execution, Stop & Targets"
+entry_mode      = input.string("Passive Limit (Recommended)", "Entry Trigger Mode", options=["Passive Limit (Recommended)", "5m Reclaim Confirm"], group=grp_trade, tooltip="Passive Limit waits for price to touch or cross the entry level. Reclaim Confirm waits for a touch, a close back to the trade side, then a qualifying next-bar open.")
+entry_depth_pct = input.float(0.0, "Limit Depth % Inside FVG (0=Front Edge)", minval=0.0, maxval=80.0, step=5.0, group=grp_trade, tooltip="Moves the planned entry farther inside the marked gap. Zero uses its front edge. Changing this creates a custom setup.")
+reclaim_band    = input.float(0.25, "Reclaim Max Open Dist (Signal ATR)", minval=0.05, step=0.05, group=grp_trade, tooltip="Maximum distance from the entry level for the next chart bar's open in Reclaim Confirm mode.")
+mit_bars        = input.int(16, "Max Signal-TF Bars Waiting For Fill", minval=1, maxval=100, group=grp_trade, tooltip="How many signal-timeframe bars a pending setup may wait. With the default 1-hour signal timeframe, 16 bars is up to 16 hours, not 16 five-minute bars.")
+sl_buffer_atr   = input.float(0.20, "Structural SL Buffer (Signal ATR)", minval=0.0, step=0.05, group=grp_trade, tooltip="Extra distance beyond the setup's structural stop anchor, measured in signal-timeframe ATR. Changes the planned stop.")
+min_risk_atr    = input.float(0.50, "Min Stop Distance (Signal ATR)", minval=0.1, step=0.05, group=grp_trade, tooltip="Minimum entry-to-stop distance. If the structural stop would be closer, the model moves the stop farther away to meet this minimum. This changes stop, target, and size estimates.")
+max_risk_atr    = input.float(2.50, "Max Stop Distance (Signal ATR)", minval=0.5, step=0.1, group=grp_trade, tooltip="Maximum entry-to-stop distance. If the structural stop would be farther, the model caps the distance, which can place the stop closer than the structural anchor. This changes stop, target, and size estimates.")
+tp1_rr          = input.float(1.50, "TP1 Reference R-Multiple (Visual)", minval=0.5, step=0.25, group=grp_trade, tooltip="TP1 is a visual reference only. R is the distance from modeled entry to stop; this indicator tracks TP2 as its main target.")
+tp2_rr          = input.float(2.50, "TP2 Primary Target R-Multiple (C2a=2.5)", minval=0.5, step=0.25, group=grp_trade, tooltip="Main target measured in multiples of the modeled entry-to-stop distance. The C2a default is 2.5R; it is not a win probability or return guarantee.")
+overlap_mode    = input.string("Ignore While Active", "New Signal While Setup Active", options=["Ignore While Active", "Replace Pending"], group=grp_trade, tooltip="When another setup appears while one is pending, either ignore it or cancel and replace the pending setup. It does not replace an open modeled trade.")
+keep_history    = input.bool(false, "Keep Historical Golden Zones on Chart?", group=grp_trade, tooltip="Display only: keep or remove completed setup drawings. This does not change signal, fill, stop, or target calculations.")
+
+// Example risk-sizing inputs. Verify all contract settings with the broker.
+grp_risk = "3. Risk Sizing (Example Account)"
+acct_size       = input.float(10000.0, "Account Size (USD)", minval=100.0, step=500.0, group=grp_risk, tooltip="Example account value in USD. The script converts symbol-currency point value to USD with TradingView's daily currency rate when available. Verify the broker contract details.")
+risk_pct        = input.float(0.50, "Risk Per Trade (%)", minval=0.05, maxval=5.0, step=0.05, group=grp_risk, tooltip="Sets the intended risk budget for the size estimate. It does not cap actual loss; gaps, costs, and broker rules can change the result.")
+contract_mult   = input.float(1.0, "Contract/Lot Multiplier Override", minval=0.0001, step=0.1, group=grp_risk, tooltip="Broker-specific multiplier for the contract/lot unit relative to TradingView's point value. Currency conversion to USD is automatic where available; do not use this input as an FX rate. Verify it with the broker.")
+min_lot         = input.float(0.01, "Broker Min Lot / Unit", minval=0.0001, step=0.01, group=grp_risk, tooltip="Smallest size your broker accepts for this exact symbol. Verify before using the estimate.")
+lot_step        = input.float(0.01, "Broker Lot / Unit Step", minval=0.0001, step=0.01, group=grp_risk, tooltip="Increment your broker accepts when changing size. Verify this symbol's contract specification.")
+
+// Visual UX (Preserved Golden Zone + TP1/TP2 Style)
+grp_ux = "4. Golden Zone & Dashboard UX"
+golden_color_long  = input.color(color.new(color.green, 85), "Golden Zone Long", group=grp_ux, tooltip="Changes the long setup zone's chart color only. It does not change the model.")
+golden_color_short = input.color(color.new(color.red, 85), "Golden Zone Short", group=grp_ux, tooltip="Changes the short setup zone's chart color only. It does not change the model.")
+line_extend_bars   = input.int(12, "TP/SL Line Extend Bars", minval=0, maxval=60, group=grp_ux, tooltip="How far the stop/target drawings extend to the right. Display only; it does not extend an order or change its validity.")
+show_tp1_line      = input.bool(true, "Show TP1 Reference Line (Dotted)", group=grp_ux, tooltip="Shows or hides the TP1 reference drawing. In this indicator TP1 is visual only; the model's main exit is TP2.")
+show_dashboard     = input.bool(true, "Show Dashboard?", group=grp_ux, tooltip="Show or hide the explanation and risk-estimate panel. This does not change signals or calculations.")
+show_event_marks   = input.bool(true, "Show model event markers", group=grp_ux, tooltip="Display only. Hiding markers leaves model events and alert conditions unchanged.")
+dashboard_view     = input.string("First use", "Dashboard View", options=["First use", "Guided", "Detail"], group=grp_ux, tooltip="First use explains the current state and chart marks. Guided and Detail show additional model information.")
+
+// ==========================================
+// --- B. STANDARD OHLC & HTF C2a ENGINE
+// ==========================================
+// Strips Heikin Ashi / non-standard modifiers so FVGs, RVOL, fills, SL & TP use true OHLC prices.
+
+string std_sym = ticker.standard(syminfo.tickerid)
+
+[std_o, std_h, std_l, std_c] = request.security(std_sym, timeframe.period, [open, high, low, close])
+
+f_htf_fvg(float _min_atr, int _atr_n, int _vol_n, float _rv_thr, bool _rv2, bool _use_rv, bool _fc_vol, float _sl_buf) =>
+    float _eps = math.max(nz(close, 1.0) * 1e-7, 1e-9)
+    float _atr = math.max(ta.rma(ta.tr(true), _atr_n), _eps)
+    float _avg_v = ta.sma(volume, _vol_n)
+    bool _v_ok = not na(volume) and volume > 0 and not na(_avg_v) and _avg_v > 0
+    float _rv_now = _v_ok ? (volume / _avg_v) : 0.0
+    float _rv_prev = nz(_rv_now[1], 0.0)
+    float _rv_eff = _rv2 ? math.max(_rv_now, _rv_prev) : _rv_now
+    bool _v_gate = not _use_rv ? true : (_v_ok ? (_rv_eff >= _rv_thr) : (not _fc_vol))
+    float _bgap = bar_index >= 2 ? (low - high[2]) : 0.0
+    float _sgap = bar_index >= 2 ? (low[2] - high) : 0.0
+    bool _bull = bar_index >= 2 and (_bgap >= _min_atr * _atr) and (close[1] > open[1]) and _v_gate
+    bool _bear = bar_index >= 2 and (_sgap >= _min_atr * _atr) and (close[1] < open[1]) and _v_gate
+    float _zt = _bull ? low : (_bear ? low[2] : na)
+    float _zb = _bull ? high[2] : (_bear ? high : na)
+    float _anc = _bull ? (low[1] - _sl_buf * _atr) : (_bear ? (high[1] + _sl_buf * _atr) : na)
+    // Return only completed signal-timeframe values; paired with lookahead_on below.
+    float _bull_gap_atr = math.max(_bgap, 0.0) / _atr
+    float _bear_gap_atr = math.max(_sgap, 0.0) / _atr
+    bool _bull_middle_dir = close[1] > open[1]
+    bool _bear_middle_dir = close[1] < open[1]
+    [time[1], _bull[1], _bear[1], _zt[1], _zb[1], _anc[1], _atr[1], _rv_eff[1], _v_ok[1], close[1], _bull_gap_atr[1], _bear_gap_atr[1], _bull_middle_dir[1], _bear_middle_dir[1], _rv_now[1], _rv_prev[1], _v_ok[2], time_close[1]]
+
+[htf_t, htf_bull, htf_bear, htf_zt, htf_zb, htf_anc, htf_atr, htf_rvol, htf_vol_ok, htf_close, htf_bull_gap_atr, htf_bear_gap_atr, htf_bull_middle_dir, htf_bear_middle_dir, htf_rv_now, htf_rv_prev, htf_prev_vol_ok, htf_close_time] = request.security(std_sym, signal_tf, f_htf_fvg(fvg_min_atr, atr_len, vol_len, rvol_thresh, rvol_lookback2, use_rvol, fail_closed_vol, sl_buffer_atr), lookahead=barmerge.lookahead_on)
+
+if timeframe.in_seconds(timeframe.period) >= timeframe.in_seconds(signal_tf)
+    runtime.error("Chart timeframe must be lower than the signal timeframe. Default: 5m chart with 1h signal.")
+
+bool is_new_htf = ta.change(htf_t) != 0
+bool raw_sig_bull = barstate.isconfirmed and is_new_htf and htf_bull
+bool raw_sig_bear = barstate.isconfirmed and is_new_htf and htf_bear
+
+int sig_sec = timeframe.in_seconds(signal_tf)
+int cht_sec = math.max(1, timeframe.in_seconds(timeframe.period))
+int tf_ratio = math.max(1, int(math.round(sig_sec / cht_sec)))
+int box_bars_fwd = math.min(450, mit_bars * tf_ratio)
+
+// ==========================================
+// --- C. STATE MACHINE (IDLE -> PENDING -> OPEN)
+// ==========================================
+
+var int state = 0                 // 0=IDLE, 1=PENDING, 2=OPEN
+var int active_side = 0
+var int armed_bar = na
+var int htf_bars_waiting = 0
+var bool reclaim_armed = false
+var float sig_atr = na
+var float fvg_top = na
+var float fvg_bot = na
+var float struct_sl_anchor = na
+var float limit_px = na
+var float inv_sl_px = na
+var float inv_tp_px = na
+var float fill_px = na
+var float sl_px = na
+var float tp1_px = na
+var float tp2_px = na
+var float trade_risk_pts = na
+var float trade_risk_atr = na
+var string last_event = "NONE"
+var int last_event_time = na
+var int setup_source_close_time = na
+var int hist_armed = 0
+var int hist_filled = 0
+var int hist_wins = 0
+var int hist_losses = 0
+
+var box golden_box = na
+var box entry_box = na
+var line sl_line = na
+var line tp1_line = na
+var line tp2_line = na
+var label sl_lbl = na
+var label tp1_lbl = na
+var label tp2_lbl = na
+
+f_clear_drawings() =>
+    if not na(golden_box)
+        box.delete(golden_box)
+    if not na(entry_box)
+        box.delete(entry_box)
+    if not na(sl_line)
+        line.delete(sl_line)
+    if not na(tp1_line)
+        line.delete(tp1_line)
+    if not na(tp2_line)
+        line.delete(tp2_line)
+    if not na(sl_lbl)
+        label.delete(sl_lbl)
+    if not na(tp1_lbl)
+        label.delete(tp1_lbl)
+    if not na(tp2_lbl)
+        label.delete(tp2_lbl)
+
+f_close_drawings(bool _keep_boxes, int _end_bar) =>
+    if not _keep_boxes
+        f_clear_drawings()
+    else
+        if not na(golden_box)
+            box.set_right(golden_box, _end_bar)
+        if not na(entry_box)
+            box.set_right(entry_box, _end_bar)
+        if not na(sl_line)
+            line.set_x2(sl_line, _end_bar)
+        if not na(tp1_line)
+            line.set_x2(tp1_line, _end_bar)
+        if not na(tp2_line)
+            line.set_x2(tp2_line, _end_bar)
+        if not na(sl_lbl)
+            label.delete(sl_lbl)
+        if not na(tp1_lbl)
+            label.delete(tp1_lbl)
+        if not na(tp2_lbl)
+            label.delete(tp2_lbl)
+
+f_draw_setup(int _side, float _ztop, float _zbot, float _lim, float _sl, float _tp1, float _tp2, int _start_bar, int _end_box_bar) =>
+    float _risk = math.abs(_lim - _sl)
+    float _inner_h = math.max((_ztop - _zbot) * 0.25, _risk * 0.15)
+    float _in_top = math.min(_ztop, _lim + _inner_h * 0.5)
+    float _in_bot = math.max(_zbot, _lim - _inner_h * 0.5)
+    int _line_end = _end_box_bar + line_extend_bars
+    color _bg = _side == 1 ? golden_color_long : golden_color_short
+    color _bd = _side == 1 ? color.new(color.green, 35) : color.new(color.red, 35)
+    color _in_bd = _side == 1 ? color.new(color.lime, 0) : color.new(color.maroon, 0)
+    color _in_bg = _side == 1 ? color.new(color.lime, 88) : color.new(color.maroon, 88)
+    box _gbox = box.new(_start_bar, _ztop, _end_box_bar, _zbot, border_color=_bd, bgcolor=_bg)
+    box _ebox = box.new(_start_bar, _in_top, _end_box_bar, _in_bot, border_color=_in_bd, bgcolor=_in_bg)
+    line _sll = line.new(_start_bar, _sl, _line_end, _sl, color=color.red, width=2)
+    line _t1l = show_tp1_line ? line.new(_start_bar, _tp1, _line_end, _tp1, color=color.orange, width=1, style=line.style_dotted) : line(na)
+    line _t2l = line.new(_start_bar, _tp2, _line_end, _tp2, color=color.teal, width=2)
+    label _slb = label.new(_line_end, _sl, "SL", style=label.style_label_left, color=color.red, textcolor=color.white, size=size.tiny)
+    label _t1b = show_tp1_line ? label.new(_line_end, _tp1, "TP1 (Ref)", style=label.style_label_left, color=color.orange, textcolor=color.white, size=size.tiny) : label(na)
+    label _t2b = label.new(_line_end, _tp2, "TP2 (" + str.tostring(tp2_rr, "#.##") + "R)", style=label.style_label_left, color=color.teal, textcolor=color.white, size=size.tiny)
+    [_gbox, _ebox, _sll, _t1l, _t2l, _slb, _t1b, _t2b]
+
+bool ev_arm_long = false
+bool ev_arm_short = false
+bool ev_fill_long = false
+bool ev_fill_short = false
+bool ev_win_tp2 = false
+bool ev_loss_sl = false
+bool ev_expired = false
+bool trade_closed_this_bar = false
+
+if barstate.isconfirmed
+    // 1. Pending state on standard OHLC
+    if state == 1 and bar_index > armed_bar
+        if is_new_htf
+            htf_bars_waiting += 1
+
+        bool filled_now = false
+        bool invalidated_now = false
+        float px_fill = na
+
+        if entry_mode == "Passive Limit (Recommended)"
+            if active_side == 1
+                if std_o <= inv_sl_px or std_o >= inv_tp_px
+                    invalidated_now := true
+                else if std_o <= limit_px
+                    filled_now := true
+                    px_fill := std_o
+                else if std_l <= limit_px
+                    filled_now := true
+                    px_fill := limit_px
+                else if std_l <= inv_sl_px or std_h >= inv_tp_px
+                    invalidated_now := true
+            else
+                if std_o >= inv_sl_px or std_o <= inv_tp_px
+                    invalidated_now := true
+                else if std_o >= limit_px
+                    filled_now := true
+                    px_fill := std_o
+                else if std_h >= limit_px
+                    filled_now := true
+                    px_fill := limit_px
+                else if std_h >= inv_sl_px or std_l <= inv_tp_px
+                    invalidated_now := true
+        else
+            // 5m Reclaim Confirm (GPT Spec A):
+            // Previous bar closed after reclaiming edge -> enter at this bar's standard open if inside band
+            if reclaim_armed
+                bool in_band = active_side == 1 ? (std_o >= limit_px and std_o <= limit_px + reclaim_band * sig_atr) : (std_o <= limit_px and std_o >= limit_px - reclaim_band * sig_atr)
+                bool sl_broken = active_side == 1 ? (std_o <= struct_sl_anchor) : (std_o >= struct_sl_anchor)
+                if in_band and not sl_broken
+                    filled_now := true
+                    px_fill := std_o
+                else
+                    invalidated_now := true
+            else
+                // Check if parent SL or TP broken before first touch, or first touch fails reclaim
+                bool pre_inv = active_side == 1 ? (std_l <= struct_sl_anchor or std_h >= inv_tp_px) : (std_h >= struct_sl_anchor or std_l <= inv_tp_px)
+                bool touched = active_side == 1 ? (std_l <= limit_px) : (std_h >= limit_px)
+                if pre_inv
+                    invalidated_now := true
+                else if touched
+                    bool reclaimed = active_side == 1 ? (std_c > limit_px) : (std_c < limit_px)
+                    if reclaimed
+                        reclaim_armed := true
+                    else
+                        invalidated_now := true
+
+        if invalidated_now
+            f_close_drawings(keep_history, bar_index)
+            ev_expired := true
+            last_event := "INVALIDATED"
+            last_event_time := time_close
+            state := 0
+            active_side := 0
+            armed_bar := na
+            htf_bars_waiting := 0
+            reclaim_armed := false
+            limit_px := na
+            inv_sl_px := na
+            inv_tp_px := na
+            fill_px := na
+            sl_px := na
+            tp1_px := na
+            tp2_px := na
+            trade_risk_pts := na
+            trade_risk_atr := na
+        else if filled_now
+            float raw_d = active_side == 1 ? (px_fill - struct_sl_anchor) : (struct_sl_anchor - px_fill)
+            float clamped_d = math.max(min_risk_atr * sig_atr, math.min(max_risk_atr * sig_atr, raw_d))
+            float live_sl = px_fill - active_side * clamped_d
+            float live_tp1 = px_fill + active_side * clamped_d * tp1_rr
+            float live_tp2 = px_fill + active_side * clamped_d * tp2_rr
+
+            bool same_bar_sl = active_side == 1 ? (std_l <= live_sl) : (std_h >= live_sl)
+            hist_filled += 1
+            if same_bar_sl
+                f_close_drawings(keep_history, bar_index)
+                hist_losses += 1
+                ev_loss_sl := true
+                trade_closed_this_bar := true
+                last_event := active_side == 1 ? "FILL+SL LONG" : "FILL+SL SHORT"
+                last_event_time := time_close
+                state := 0
+                active_side := 0
+                armed_bar := na
+                htf_bars_waiting := 0
+                reclaim_armed := false
+                limit_px := na
+                inv_sl_px := na
+                inv_tp_px := na
+                fill_px := na
+                sl_px := na
+                tp1_px := na
+                tp2_px := na
+                trade_risk_pts := na
+                trade_risk_atr := na
+            else
+                state := 2
+                reclaim_armed := false
+                fill_px := px_fill
+                sl_px := live_sl
+                tp1_px := live_tp1
+                tp2_px := live_tp2
+                trade_risk_pts := clamped_d
+                trade_risk_atr := clamped_d / sig_atr
+                if active_side == 1
+                    ev_fill_long := true
+                    last_event := "OPEN LONG"
+                    last_event_time := time_close
+                else
+                    ev_fill_short := true
+                    last_event := "OPEN SHORT"
+                    last_event_time := time_close
+                int x_end = math.max(bar_index + line_extend_bars, armed_bar + box_bars_fwd)
+                if not na(sl_line)
+                    line.set_xy1(sl_line, armed_bar, sl_px)
+                    line.set_xy2(sl_line, x_end, sl_px)
+                if not na(sl_lbl)
+                    label.set_xy(sl_lbl, x_end, sl_px)
+                if not na(tp1_line)
+                    line.set_xy1(tp1_line, armed_bar, tp1_px)
+                    line.set_xy2(tp1_line, x_end, tp1_px)
+                if not na(tp1_lbl)
+                    label.set_xy(tp1_lbl, x_end, tp1_px)
+                if not na(tp2_line)
+                    line.set_xy1(tp2_line, armed_bar, tp2_px)
+                    line.set_xy2(tp2_line, x_end, tp2_px)
+                if not na(tp2_lbl)
+                    label.set_xy(tp2_lbl, x_end, tp2_px)
+        else if htf_bars_waiting >= mit_bars and not reclaim_armed
+            f_close_drawings(keep_history, bar_index)
+            ev_expired := true
+            last_event := "EXPIRED"
+            last_event_time := time_close
+            state := 0
+            active_side := 0
+            armed_bar := na
+            htf_bars_waiting := 0
+            reclaim_armed := false
+            limit_px := na
+            inv_sl_px := na
+            inv_tp_px := na
+            fill_px := na
+            sl_px := na
+            tp1_px := na
+            tp2_px := na
+            trade_risk_pts := na
+            trade_risk_atr := na
+
+    // 2. Open trade state on standard OHLC
+    else if state == 2
+        int live_end = bar_index + line_extend_bars
+        if not na(sl_line)
+            line.set_x2(sl_line, live_end)
+        if not na(sl_lbl)
+            label.set_x(sl_lbl, live_end)
+        if not na(tp1_line)
+            line.set_x2(tp1_line, live_end)
+        if not na(tp1_lbl)
+            label.set_x(tp1_lbl, live_end)
+        if not na(tp2_line)
+            line.set_x2(tp2_line, live_end)
+        if not na(tp2_lbl)
+            label.set_x(tp2_lbl, live_end)
+
+        bool sl_hit = active_side == 1 ? (std_l <= sl_px) : (std_h >= sl_px)
+        bool tp2_hit = active_side == 1 ? (std_h >= tp2_px) : (std_l <= tp2_px)
+
+        if sl_hit
+            f_close_drawings(keep_history, bar_index)
+            hist_losses += 1
+            ev_loss_sl := true
+            trade_closed_this_bar := true
+            last_event := active_side == 1 ? "SL LONG" : "SL SHORT"
+            last_event_time := time_close
+            state := 0
+            active_side := 0
+            armed_bar := na
+            htf_bars_waiting := 0
+            limit_px := na
+            inv_sl_px := na
+            inv_tp_px := na
+            fill_px := na
+            sl_px := na
+            tp1_px := na
+            tp2_px := na
+            trade_risk_pts := na
+            trade_risk_atr := na
+        else if tp2_hit
+            f_close_drawings(keep_history, bar_index)
+            hist_wins += 1
+            ev_win_tp2 := true
+            trade_closed_this_bar := true
+            last_event := active_side == 1 ? "TP2 LONG" : "TP2 SHORT"
+            last_event_time := time_close
+            state := 0
+            active_side := 0
+            armed_bar := na
+            htf_bars_waiting := 0
+            limit_px := na
+            inv_sl_px := na
+            inv_tp_px := na
+            fill_px := na
+            sl_px := na
+            tp1_px := na
+            tp2_px := na
+            trade_risk_pts := na
+            trade_risk_atr := na
+
+    // 3. Arm new 1h C2a setup on standard OHLC
+    bool can_arm = (not trade_closed_this_bar) and ((state == 0) or (state == 1 and overlap_mode == "Replace Pending"))
+    if can_arm and (raw_sig_bull or raw_sig_bear)
+        if state == 1
+            f_close_drawings(keep_history, bar_index)
+
+        int new_side = raw_sig_bull ? 1 : -1
+        float zt = htf_zt
+        float zb = htf_zb
+        float anchor = htf_anc
+        float s_atr = htf_atr
+        float s_close = htf_close
+
+        float gap_h = math.max(zt - zb, 1e-9)
+        float frac = entry_depth_pct / 100.0
+        float raw_lim = new_side == 1 ? (zt - frac * gap_h) : (zb + frac * gap_h)
+        float eff_lim = new_side == 1 ? math.min(raw_lim, s_close) : math.max(raw_lim, s_close)
+
+        float raw_risk = new_side == 1 ? (eff_lim - anchor) : (anchor - eff_lim)
+        float eff_risk = math.max(min_risk_atr * s_atr, math.min(max_risk_atr * s_atr, raw_risk))
+        float eff_sl = eff_lim - new_side * eff_risk
+        float eff_tp1 = eff_lim + new_side * eff_risk * tp1_rr
+        float eff_tp2 = eff_lim + new_side * eff_risk * tp2_rr
+
+        float r_ref = new_side == 1 ? math.max(0.60 * s_atr, math.min(2.80 * s_atr, s_close - anchor)) : math.max(0.60 * s_atr, math.min(2.80 * s_atr, anchor - s_close))
+        float eff_inv_sl = new_side == 1 ? zb : zt
+        float eff_inv_tp = s_close + new_side * 2.50 * r_ref
+
+        state := 1
+        setup_source_close_time := htf_close_time
+        hist_armed += 1
+        active_side := new_side
+        armed_bar := bar_index
+        htf_bars_waiting := 0
+        reclaim_armed := false
+        sig_atr := s_atr
+        fvg_top := zt
+        fvg_bot := zb
+        struct_sl_anchor := anchor
+        limit_px := eff_lim
+        inv_sl_px := eff_inv_sl
+        inv_tp_px := eff_inv_tp
+        fill_px := na
+        sl_px := eff_sl
+        tp1_px := eff_tp1
+        tp2_px := eff_tp2
+        trade_risk_pts := eff_risk
+        trade_risk_atr := eff_risk / s_atr
+
+        [gb, eb, sll, t1l, t2l, slb, t1b, t2b] = f_draw_setup(new_side, zt, zb, eff_lim, eff_sl, eff_tp1, eff_tp2, bar_index, bar_index + box_bars_fwd)
+        golden_box := gb
+        entry_box := eb
+        sl_line := sll
+        tp1_line := t1l
+        tp2_line := t2l
+        sl_lbl := slb
+        tp1_lbl := t1b
+        tp2_lbl := t2b
+
+        if new_side == 1
+            ev_arm_long := true
+            last_event := "ARM LONG"
+            last_event_time := time_close
+        else
+            ev_arm_short := true
+            last_event := "ARM SHORT"
+            last_event_time := time_close
+
+// Display-only record of the most recent source review. The state machine
+// above remains the authority for whether a setup was actually armed.
+var string source_decision = "No completed source candle reviewed yet"
+var int source_decision_time = na
+if barstate.isconfirmed and is_new_htf
+    source_decision_time := htf_close_time
+    if ev_arm_long or ev_arm_short
+        source_decision := "Setup armed. The model now waits for its entry conditions."
+    else if raw_sig_bull or raw_sig_bear
+        source_decision := trade_closed_this_bar ? "Pattern matched. The model closed on this chart bar, so no new setup armed." : "Pattern matched. An existing setup or modeled fill prevented a new setup."
+    else if na(htf_atr) or na(htf_close_time) or na(htf_bull_gap_atr) or na(htf_bear_gap_atr)
+        source_decision := "More source history is needed to read the pattern."
+    else if use_rvol and not htf_vol_ok and fail_closed_vol
+        source_decision := "Volume is unavailable. The volume rule blocks new setups."
+    else if use_rvol and htf_vol_ok and htf_rvol < rvol_thresh
+        source_decision := "Volume was below the required level. No new setup armed."
+    else if htf_bull_gap_atr >= fvg_min_atr and not htf_bull_middle_dir
+        source_decision := "An upward gap was large enough. The middle candle did not close above its open."
+    else if htf_bear_gap_atr >= fvg_min_atr and not htf_bear_middle_dir
+        source_decision := "A downward gap was large enough. The middle candle did not close below its open."
+    else
+        source_decision := "No gap met the required size on this source candle."
+
+// ==========================================
+// --- D. PLOTS & POSITION SIZING CALC
+// ==========================================
+
+plotshape(show_event_marks and ev_arm_long, title="Arm Long FVG", style=shape.triangleup, location=location.belowbar, color=color.new(color.green, 0), size=size.small, text="ARM L")
+plotshape(show_event_marks and ev_arm_short, title="Arm Short FVG", style=shape.triangledown, location=location.abovebar, color=color.new(color.red, 0), size=size.small, text="ARM S")
+plotshape(show_event_marks and ev_fill_long, title="Filled Long", style=shape.circle, location=location.belowbar, color=color.lime, size=size.tiny)
+plotshape(show_event_marks and ev_fill_short, title="Filled Short", style=shape.circle, location=location.abovebar, color=color.fuchsia, size=size.tiny)
+
+risk_budget_usd = acct_size * (risk_pct / 100.0)
+quote_to_usd_rate = syminfo.currency == "USD" ? 1.0 : request.currency_rate(syminfo.currency, currency.USD, true)
+loss_per_unit = not na(trade_risk_pts) and not na(quote_to_usd_rate) ? (trade_risk_pts * syminfo.pointvalue * contract_mult * quote_to_usd_rate) : na
+raw_units = (not na(loss_per_unit) and loss_per_unit > 0) ? (risk_budget_usd / loss_per_unit) : na
+rounded_units = not na(raw_units) ? (math.floor(raw_units / lot_step) * lot_step) : na
+estimated_cash_risk = not na(rounded_units) and not na(loss_per_unit) ? rounded_units * loss_per_unit : na
+size_str = na(rounded_units) ? "Unavailable" : (rounded_units < min_lot ? "Below broker minimum" : str.tostring(rounded_units, "#.##") + " units (estimate)")
+cash_risk_str = na(estimated_cash_risk) ? "—" : (rounded_units < min_lot ? "Below minimum; check broker rules" : "$" + str.tostring(estimated_cash_risk, "#.##") + " before costs")
+
+f_timeframe_label(string _tf) =>
+    int tf_sec = timeframe.in_seconds(_tf)
+    string tf_label = _tf
+    if not na(tf_sec)
+        if tf_sec >= 86400 and tf_sec % 86400 == 0
+            tf_label := str.tostring(int(tf_sec / 86400)) + "d"
+        else if tf_sec >= 3600 and tf_sec % 3600 == 0
+            tf_label := str.tostring(int(tf_sec / 3600)) + "h"
+        else if tf_sec >= 60 and tf_sec % 60 == 0
+            tf_label := str.tostring(int(tf_sec / 60)) + "m"
+    tf_label
+
+// ==========================================
+// --- E. SOURCE RECEIPT DASHBOARD
+// ==========================================
+
+// Display-only helpers. The source values come from the completed signal bar.
+f_receipt_stamp(int stamp) =>
+    na(stamp) ? "Unavailable" : str.format_time(stamp, "yyyy-MM-dd HH:mm", syminfo.timezone)
+
+f_receipt_wrap(string value, int limit) =>
+    string result = ""
+    array<string> paragraphs = str.split(value, "\n")
+    for p = 0 to array.size(paragraphs) - 1
+        if p > 0
+            result += "\n"
+        string line = ""
+        array<string> words = str.split(array.get(paragraphs, p), " ")
+        for w = 0 to array.size(words) - 1
+            string word = array.get(words, w)
+            if line != "" and str.length(line) + 1 + str.length(word) > limit
+                result += line + "\n"
+                line := word
+            else
+                line += (line == "" ? "" : " ") + word
+        result += line
+    result
+
+f_receipt_event(string event_code) =>
+    switch event_code
+        "ARM LONG" => "Long setup armed"
+        "ARM SHORT" => "Short setup armed"
+        "OPEN LONG" => "Long modeled fill"
+        "OPEN SHORT" => "Short modeled fill"
+        "FILL+SL LONG" => "Long modeled fill and stop on one bar"
+        "FILL+SL SHORT" => "Short modeled fill and stop on one bar"
+        "SL LONG" => "Long model stop"
+        "SL SHORT" => "Short model stop"
+        "TP2 LONG" => "Long model main target"
+        "TP2 SHORT" => "Short model main target"
+        "EXPIRED" => "Setup expired before fill"
+        "INVALIDATED" => "Setup invalidated before fill"
+        => "No recorded event"
+
+f_receipt_row(table panel, int row, string label_text, string value_text) =>
+    table.cell(panel, 0, row, label_text, bgcolor=color.rgb(38, 51, 68), text_color=color.white, text_size=size.small, text_halign=text.align_left)
+    table.cell(panel, 1, row, f_receipt_wrap(value_text, 38), bgcolor=color.rgb(20, 29, 40), text_color=color.white, text_size=size.small, text_halign=text.align_left)
+
+var table receipt_panel = table.new(position.bottom_right, 2, dashboard_view == "Detail" ? 15 : dashboard_view == "First use" ? 7 : 8, border_width=1, border_color=color.new(color.gray, 60))
+if barstate.islast and show_dashboard
+    bool example_rules = (
+        signal_tf == "60" and fvg_min_atr == 0.30 and atr_len == 14 and
+        use_rvol and vol_len == 20 and rvol_thresh == 1.50 and rvol_lookback2 and fail_closed_vol and
+        entry_mode == "Passive Limit (Recommended)" and entry_depth_pct == 0.0 and reclaim_band == 0.25 and mit_bars == 16 and
+        sl_buffer_atr == 0.20 and min_risk_atr == 0.50 and max_risk_atr == 2.50 and
+        tp1_rr == 1.50 and tp2_rr == 2.50 and overlap_mode == "Ignore While Active"
+    )
+    string chart_note = not chart.is_standard ? "Nonstandard chart; model still runs. Select regular 5m candles" : timeframe.period == "5" ? "5m interval; confirm candle style" : "Outside the 5m example"
+    string profile_note = example_rules ? "Example model settings" : "Custom model settings"
+    string chart_text = f_timeframe_label(timeframe.period) + " chart / " + f_timeframe_label(signal_tf) + " source\n" + chart_note + " · " + profile_note
+    string state_text = state == 0 ? "No active setup" : state == 1 ? (active_side == 1 ? "Long setup waiting" : "Short setup waiting") : (active_side == 1 ? "Long modeled fill active" : "Short modeled fill active")
+    string next_text = "Wait for a new completed source candle."
+    if state == 1
+        if entry_mode == "Passive Limit (Recommended)"
+            next_text := "Wait for the entry level. The setup can cancel before a modeled fill."
+        else if reclaim_armed
+            next_text := "The next chart bar must open in the allowed band."
+        else
+            next_text := "Wait for a touch and a close back to the trade side."
+        next_text += " " + str.tostring(math.max(0, mit_bars - htf_bars_waiting)) + " source bars left."
+    else if state == 2
+        next_text := "The model tracks the stop or main target. No broker order is placed."
+    string source_text = "Latest source close " + f_receipt_stamp(htf_close_time) + " " + syminfo.timezone
+    if state != 0
+        source_text += "\nSetup source close " + f_receipt_stamp(setup_source_close_time)
+    string now_vol = htf_vol_ok ? str.tostring(htf_rv_now, "#.##") + "×" : "unavailable"
+    string prev_vol = htf_prev_vol_ok ? str.tostring(htf_rv_prev, "#.##") + "×" : "unavailable"
+    string vol_result = not use_rvol ? "Filter off" : not htf_vol_ok ? (fail_closed_vol ? "Unavailable; blocks setup" : "Unavailable; allowed by setting") : htf_rvol >= rvol_thresh ? "Pass" : "Below threshold"
+    string volume_text = "Latest " + now_vol
+    if rvol_lookback2
+        volume_text += " · previous " + prev_vol
+    volume_text += "\n" + vol_result + (use_rvol ? " · needs " + str.tostring(rvol_thresh, "#.##") + "×" : "")
+    string selected_ratio = not use_rvol ? "Filter disabled" : not htf_vol_ok ? "No current ratio" : rvol_lookback2 and htf_prev_vol_ok and htf_rv_prev > htf_rv_now ? "Previous ratio selected" : "Latest ratio selected"
+    volume_text += "\n" + selected_ratio + " · " + str.tostring(vol_len) + "-bar average"
+    string checks_text = "Source history unavailable"
+    if not na(htf_bull_gap_atr) and not na(htf_bear_gap_atr)
+        string up_gap = htf_bull_gap_atr <= 0 ? "no gap" : htf_bull_gap_atr >= fvg_min_atr ? "pass" : "below min"
+        string down_gap = htf_bear_gap_atr <= 0 ? "no gap" : htf_bear_gap_atr >= fvg_min_atr ? "pass" : "below min"
+        checks_text := "Up gap " + str.tostring(htf_bull_gap_atr, "#.##") + " ATR · " + up_gap + " · middle up " + (htf_bull_middle_dir ? "yes" : "no")
+        checks_text += "\nDown gap " + str.tostring(htf_bear_gap_atr, "#.##") + " ATR · " + down_gap + " · middle down " + (htf_bear_middle_dir ? "yes" : "no")
+        checks_text += "\nMinimum gap " + str.tostring(fvg_min_atr, "#.##") + " ATR"
+    string plan_text = state == 0 ? "No active plan" : (state == 1 ? "Planned entry " + str.tostring(limit_px, format.mintick) : "Modeled fill " + str.tostring(fill_px, format.mintick))
+    if state != 0
+        plan_text += "\nStop " + str.tostring(sl_px, format.mintick) + " · main target " + str.tostring(tp2_px, format.mintick)
+    string risk_text = "No active size estimate"
+    if state != 0
+        risk_text := "$" + str.tostring(risk_budget_usd, "#.##") + " intended budget\n"
+        risk_text += na(rounded_units) ? "Size unavailable; check currency and contract inputs" : rounded_units < min_lot ? "Below configured broker minimum" : size_str + "\nEstimated stop loss " + cash_risk_str
+        risk_text += "\nVerify broker units and costs."
+    string event_text = f_receipt_event(last_event)
+    if not na(last_event_time)
+        event_text += "\n" + f_receipt_stamp(last_event_time) + " " + syminfo.timezone
+    string decision_text = source_decision
+    if not na(source_decision_time)
+        decision_text += "\nSource closed " + f_receipt_stamp(source_decision_time) + " " + syminfo.timezone
+    if dashboard_view == "First use"
+        string first_header = std_sym + " · study only\n" + chart_text
+        string first_next = next_text
+        if state == 1 and entry_mode == "Passive Limit (Recommended)"
+            first_next := "The model waits for price to reach its entry. It can expire or cancel before a modeled fill. " + str.tostring(math.max(0, mit_bars - htf_bars_waiting)) + " source bars left."
+        else if state == 2
+            first_next := "The model watches its stop and main target. Check your broker separately for any actual position."
+        else if state == 0
+            first_next := "Wait for a completed source candle. A new setup needs the gap, middle-candle direction and enabled volume check."
+        string first_check = decision_text + "\n" + (not use_rvol ? "Volume filter off" : "Volume " + now_vol + (rvol_lookback2 ? " · previous " + prev_vol : "") + " · " + vol_result + " (needs " + str.tostring(rvol_thresh, "#.##") + "×)")
+        string first_plan = state == 0 ? "No active plan. A setup can appear later." : plan_text + "\n" + risk_text
+        string marks_text = show_event_marks ? "Triangle = setup armed. Circle = modeled fill. Below = long, above = short. Marks can be historical." : "Event markers are hidden. The model and alert conditions still operate."
+        f_receipt_row(receipt_panel, 0, "QSS C2a · first use", first_header)
+        f_receipt_row(receipt_panel, 1, "Now", state_text)
+        f_receipt_row(receipt_panel, 2, "Source times", source_text)
+        f_receipt_row(receipt_panel, 3, "Latest check", first_check)
+        f_receipt_row(receipt_panel, 4, "What to watch", first_next)
+        f_receipt_row(receipt_panel, 5, "Plan only", first_plan)
+        f_receipt_row(receipt_panel, 6, "Chart marks", marks_text + "\nStudy only · no broker orders")
+    else
+        f_receipt_row(receipt_panel, 0, "QSS C2a", std_sym)
+        f_receipt_row(receipt_panel, 1, "Chart / source", chart_text)
+        f_receipt_row(receipt_panel, 2, "Model state", state_text + "\n" + next_text)
+        f_receipt_row(receipt_panel, 3, "Source close", source_text)
+        f_receipt_row(receipt_panel, 4, "Volume", volume_text)
+        f_receipt_row(receipt_panel, 5, "Source result", decision_text)
+        if dashboard_view == "Detail"
+            f_receipt_row(receipt_panel, 6, "Latest checks", checks_text)
+            f_receipt_row(receipt_panel, 7, "Plan only", plan_text)
+            f_receipt_row(receipt_panel, 8, "Risk estimate", risk_text)
+            f_receipt_row(receipt_panel, 9, "Last event", event_text)
+            f_receipt_row(receipt_panel, 10, "Volume basis", "Each ratio uses its own " + str.tostring(vol_len) + "-bar average, including that source bar. A missing current volume can block setup even when the previous ratio is available.")
+            f_receipt_row(receipt_panel, 11, "Other levels", state == 0 ? "No active plan" : "Reference target " + str.tostring(tp1_px, format.mintick) + "\nStop distance " + str.tostring(trade_risk_atr, "#.##") + " source ATR")
+            f_receipt_row(receipt_panel, 12, "Before fill", state == 1 ? "Invalidation edge " + str.tostring(inv_sl_px, format.mintick) + " · extension " + str.tostring(inv_tp_px, format.mintick) : "No pending setup")
+            f_receipt_row(receipt_panel, 13, "Price basis", "Standard OHLC used for model prices. A modeled fill is an inference from bars. Real execution can differ or never occur.")
+            f_receipt_row(receipt_panel, 14, "Evidence", "Historical simulation. Pine/Python parity and live results remain unverified. Alerts are messages.")
+        else
+            f_receipt_row(receipt_panel, 6, state == 0 ? "Chart key" : "Plan / risk", state == 0 ? "A gap separates the outer candles of a three-candle pattern. Volume compares the source candle with its recent average." : plan_text + "\n" + risk_text)
+            f_receipt_row(receipt_panel, 7, "Last event", event_text)
+// ==========================================
+// --- F. BAR-CONFIRMED ALERTS
+// ==========================================
+
+alertcondition(ev_arm_long, title="C2a Model Setup Armed Long", message="QSS FVG C2a MODEL SETUP ARMED LONG on {{exchange}}:{{ticker}} ({{interval}})")
+alertcondition(ev_arm_short, title="C2a Model Setup Armed Short", message="QSS FVG C2a MODEL SETUP ARMED SHORT on {{exchange}}:{{ticker}} ({{interval}})")
+alertcondition(ev_fill_long or ev_fill_short, title="C2a Modeled Fill (Not Broker)", message="QSS FVG C2a MODELED FILL (NOT BROKER) on {{exchange}}:{{ticker}} ({{interval}})")
+alertcondition(ev_win_tp2, title="C2a Model Main Target Detected", message="QSS FVG C2a MODEL MAIN TARGET DETECTED on {{exchange}}:{{ticker}} ({{interval}})")
+alertcondition(ev_loss_sl, title="C2a Model Stop Detected", message="QSS FVG C2a MODEL STOP DETECTED on {{exchange}}:{{ticker}} ({{interval}})")
+
+if ev_arm_long
+    alert("QSS FVG MODEL SETUP ARMED LONG | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Size " + size_str, alert.freq_once_per_bar_close)
+
+if ev_arm_short
+    alert("QSS FVG MODEL SETUP ARMED SHORT | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Size " + size_str, alert.freq_once_per_bar_close)
+
+if ev_fill_long
+    alert("QSS FVG MODELED FILL LONG (NOT BROKER ORDER) | " + syminfo.tickerid + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick), alert.freq_once_per_bar_close)
+
+if ev_fill_short
+    alert("QSS FVG MODELED FILL SHORT (NOT BROKER ORDER) | " + syminfo.tickerid + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick), alert.freq_once_per_bar_close)
+
+if ev_win_tp2 or ev_loss_sl or ev_expired
+    alert("QSS FVG MODEL EVENT: " + last_event + " | " + syminfo.tickerid + " | not a broker event", alert.freq_once_per_bar_close)
+```
+
+### README_qss_first_session.md
+
+```markdown
+# QSS C2a First Session
+
+## Purpose
+
+`qss_fvg_first_session_draft.pine` is a local first-use indicator proposal built from the previously inspected C2a Guided Decision draft. The companion [First Session Guide](qss_first_session_guide.html) takes a new reader from a candle diagram through chart setup, example panel states and a chart-reading checklist. It works locally without a market connection.
+
+The new Pine source has not been compiled or viewed in TradingView. The earlier Guided draft appeared without a visible compiler error during the approved regular-candle inspection. The new source, its display and its event equivalence remain unverified. No trading script in the repository was changed. No backtest, replay, alert, strategy or order was initiated for this work.
+
+## Why this view exists
+
+During the 2026-12-18 inspection of FX:SPX500 on regular 5-minute candles, the Guided panel showed a long setup waiting from an 11:00 source close. The latest source closed at 14:00 America/New_York and had no qualifying gap. The volume row showed 1.27× latest and 1.76× previous, with the previous ratio selected against a 1.50× threshold. A historical FVG marker and an active wait appeared together. The displayed entry, stop and target were model values. A beginner could reasonably confuse the latest source check, the older setup and the historical marker.
+
+The new First use view places the current model state, both source times, the latest check, the next condition, the plan and a marker key in one sequence. It uses a short explanation when there is no active setup. The source check includes the available volume readings and threshold. The existing Guided and Detail views remain available for more information.
+
+## Read the First use panel
+
+1. **QSS C2a** identifies the standard-price symbol, chart interval, source interval and example or custom model settings. Select regular 5-minute candles for the example. A standard-chart flag cannot identify every chart style. On nonstandard charts the model can still run and the panel warns about this.
+2. **Now** shows no active setup, a waiting setup, or a modeled fill being tracked. The indicator cannot confirm a real broker position.
+3. **Source times** gives the latest completed source close and, while a setup is active, the source close that created that setup. Times use the symbol's exchange time zone.
+4. **Latest check** gives the recorded source result and volume readings when enabled. The result can describe a later source than the active setup. A previous reading can satisfy the default two-bar volume rule when current volume is usable.
+5. **What to watch** explains the next model condition. A pending setup can expire or be invalidated. A modeled fill is tracked toward its stop or main target. Reclaim mode has a different next-bar condition.
+6. **Plan only** shows the modeled levels and an estimated risk when a plan exists. One R is the planned entry-to-stop price distance. Broker units, currency conversion, costs and actual execution require independent verification. A stop can execute beyond its planned price.
+7. **Chart marks** explains that triangles mark armed setups and circles mark modeled fills, with long below and short above the bar. Marks can be historical. An immediate modeled fill and stop on the same bar is recorded in the event state and may lack a separate fill circle. The indicator places no broker orders.
+
+The new `Show model event markers` input hides marker drawings without changing model events or alert conditions. The existing historical-zone display now defaults off to reduce completed drawings. It can be enabled for review. Existing alert conditions and alert calls remain in the source and can be used if a user separately creates an alert. No alert was created here.
+
+## What remains unchanged by design
+
+The source signal, higher-timeframe requests, state transitions, entry, stop, target and sizing formulas were carried forward. The source changes are confined to display inputs, marker text and visibility, historical drawing retention, the chart warning and panel presentation. Exact event equivalence has not been established. Changing a display setting does not validate model assumptions or broker execution.
+
+The default C2a example uses a 1-hour source, a 0.30 ATR gap minimum and a 1.50 relative-volume threshold. It uses a 20-source-bar average, with the current or preceding ratio eligible under the default rule. The passive-limit example can wait up to 16 source bars. Its main target is 2.5 times the modeled entry-to-stop distance. These are model settings, not a claim of suitable risk or expected return.
+
+## Guide behavior
+
+The HTML guide contains four steps and a self-reported setup checklist. Its first chart is a fictional candle diagram. Its panel cases include the observed waiting state and fictional low volume, modeled fill, expiry and gap examples. Each question provides an explanation. The page does not inspect TradingView, store answers after reload, evaluate a strategy, connect to a broker or send data. The historical case describes the earlier Guided display. The new First use presentation is proposed.
+
+## Review still needed
+
+1. Review the source and the guide. The new Pine revision needs a separate authorized TradingView compile and visual inspection. Adding a script creates a temporary TradingView draft. Preserve the user's layout and restore any temporarily changed autosave setting.
+2. Inspect First use, Guided and Detail on regular 5-minute candles. Review a waiting setup with a newer failed source, no setup, a modeled fill and an ended wait when those states are available. Record cases that cannot be observed.
+3. With separate authorization, compare timestamped model events against the baseline on identical data. Include same-bar fills and stops, expiry, invalidation and missing volume. Performance, execution assumptions and Python parity require their own review.
+4. Observe first-time readers using the guide and panel. Ask them to identify the source that created a wait, explain the latest check and distinguish a modeled fill from a broker execution. Record misunderstandings and revise accordingly.
+
+## Source identity
+
+The base is `qss_fvg_guided_decision_draft.pine`, Git blob `a0a816b54a0eb2ace743dfd5e52121f01efceca3`. The new draft is Git blob `373f79956d1e293ff99164aaed051db1a132d8a7` and SHA-256 `0d4e3b2320c1300b58d18226de054e9ebab289afa46eda14c7077419bb5e847e`.
+
+## References
+
+- [W3C step-by-step instructions](https://www.w3.org/WAI/WCAG2/supplemental/patterns/o4p07-step-instructions/) and [status feedback](https://www.w3.org/WAI/WCAG2/supplemental/patterns/o4p10-status-feedback/) informed the sequence and feedback. They do not certify this draft's accessibility.
+- [TradingView script creation](https://www.tradingview.com/support/solutions/43000711497-how-to-create-a-new-script/) explains temporary drafts and separate saving.
+- [Investor.gov stop-order bulletin](https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-15) explains why stop prices do not guarantee execution prices.
+```
+
+### qss_first_session_guide.html
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QSS First Session Guide</title>
+<style>
+:root{color-scheme:dark;--bg:#101722;--card:#192535;--line:#465b70;--text:#f0f5fa;--muted:#bdccd9;--accent:#9bd7ff;--gold:#ffd586;--up:#69d5b2;--down:#f29ca6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,sans-serif}
+main{max-width:950px;margin:auto;padding:24px 16px 48px}h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(2rem,5vw,3.1rem);line-height:1.1}h2{font-size:clamp(1.5rem,3vw,2rem);line-height:1.2}h3{font-size:1.15rem}
+.eyebrow{color:var(--accent);font-weight:700;font-size:.8rem;letter-spacing:.09em;text-transform:uppercase}.muted,small{color:var(--muted)}a{color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}.notice{border-left:4px solid var(--gold);background:#28271f;padding:12px 14px;border-radius:5px;margin:14px 0}
+nav,.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}button,select{font:inherit;border:1px solid #70859a;border-radius:8px;background:#25354a;color:var(--text);padding:9px 13px}
+button{cursor:pointer}button[aria-current=step]{background:#24445a;border-color:var(--accent);color:var(--accent);font-weight:700}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.controls{justify-content:space-between;margin-top:18px}.primary{background:var(--accent);color:#101722;font-weight:700}
+.grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(220px,1fr);gap:16px;align-items:start}
+svg{width:100%;height:auto;display:block;background:#111c29;border:1px solid var(--line);border-radius:10px}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.9rem;color:var(--muted);margin:10px 0}.swatch{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px}
+dl{margin:0}.row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,2.7fr);border-bottom:1px solid var(--line)}.row:last-child{border:0}.row dt,.row dd{margin:0;padding:9px;overflow-wrap:anywhere;white-space:pre-line}.row dt{background:#26384a;font-weight:650}.row dd{background:#14202e}
+.check{display:flex;gap:10px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}.check:last-child{border:0}.check input{width:18px;height:18px;flex:none}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:12px;margin:14px 0}legend{font-weight:700;padding:0 5px}.answer{display:block;padding:7px 0}.feedback{border-left:4px solid var(--accent);padding:10px 12px;background:#20374a;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:left;border-bottom:1px solid var(--line);padding:6px}details{margin-top:12px}summary{cursor:pointer;color:var(--accent);font-weight:650}
+[hidden]{display:none!important}@media(max-width:680px){.grid{grid-template-columns:1fr}.card{padding:13px}.row{grid-template-columns:1fr 2.4fr}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="eyebrow">QSS learning guide</p>
+<h1>Your first chart session</h1>
+<p class="muted">Learn to read the chart, set up a study and explain what the C2a panel is showing.</p>
+<p class="notice"><strong>Learning only.</strong> This page has no market connection and sends no orders or alerts. The proposed First use script is a local draft awaiting compilation. Trading involves risk.</p>
+</header>
+<nav id="nav" aria-label="Learning steps"></nav>
+<p id="progress" class="muted" aria-live="polite"></p>
+
+<section class="card" id="step0" aria-labelledby="title0">
+<p class="eyebrow">Step 1</p>
+<h2 id="title0" tabindex="-1">Read a candle</h2>
+<p>Time moves left to right. Price moves up and down. A five-minute candle summarizes five minutes of prices.</p>
+<div class="grid">
+<div>
+<svg viewBox="0 0 480 285" role="img" aria-labelledby="chart-title chart-desc">
+<title id="chart-title">Five fictional price candles</title>
+<desc id="chart-desc">Price rises and falls over five intervals. The highlighted third candle opens at 101, reaches 104, falls to 100, and closes at 103.</desc>
+<g stroke="#35495b" stroke-width="1">
+<path d="M46 32H462 M46 77H462 M46 122H462 M46 167H462 M46 212H462"/>
+</g>
+<g fill="#bdccd9" font-size="12" text-anchor="end">
+<text x="39" y="36">104</text><text x="39" y="81">103</text><text x="39" y="126">102</text><text x="39" y="171">101</text><text x="39" y="216">100</text>
+</g>
+<rect x="207" y="17" width="55" height="211" rx="6" fill="#9bd7ff" fill-opacity=".1" stroke="#9bd7ff" stroke-dasharray="4 3"/>
+<g stroke="#69d5b2" stroke-width="3" fill="#69d5b2">
+<path d="M88 122V212"/><rect x="76" y="167" width="24" height="28" rx="2"/>
+<path d="M235 32V212"/><rect x="223" y="77" width="24" height="90" rx="2"/>
+<path d="M382 32V122"/><rect x="370" y="65" width="24" height="40" rx="2"/>
+</g>
+<g stroke="#f29ca6" stroke-width="3" fill="#f29ca6">
+<path d="M161 77V167"/><rect x="149" y="105" width="24" height="37" rx="2"/>
+<path d="M309 32V167"/><rect x="297" y="77" width="24" height="65" rx="2"/>
+</g>
+<g fill="#bdccd9" font-size="12" text-anchor="middle">
+<text x="88" y="250">1</text><text x="161" y="250">2</text><text x="235" y="250">3</text><text x="309" y="250">4</text><text x="382" y="250">5</text>
+<text x="250" y="274">Time →</text>
+</g>
+</svg>
+<div class="legend"><span><i class="swatch" style="background:var(--up)"></i>Close above open</span><span><i class="swatch" style="background:var(--down)"></i>Close below open</span></div>
+</div>
+<div>
+<h3>Highlighted candle 3</h3>
+<dl>
+<div class="row"><dt>Open</dt><dd>101 · first price</dd></div>
+<div class="row"><dt>High</dt><dd>104 · highest price</dd></div>
+<div class="row"><dt>Low</dt><dd>100 · lowest price</dd></div>
+<div class="row"><dt>Close</dt><dd>103 · last price</dd></div>
+</dl>
+<p class="muted"><small>The thick body spans open to close. The thin wick reaches the high and low. A candle alone cannot tell you the order of every move inside the interval.</small></p>
+</div>
+</div>
+<fieldset>
+<legend>Which price was the highest in candle 3?</legend>
+<label class="answer"><input type="radio" name="candle" value="101"> 101</label>
+<label class="answer"><input type="radio" name="candle" value="104"> 104</label>
+<label class="answer"><input type="radio" name="candle" value="103"> 103</label>
+<button id="check-candle">Check answer</button>
+<p id="candle-feedback" class="feedback" role="status" hidden></p>
+</fieldset>
+<p class="muted"><small>All prices in this drawing are invented for learning.</small></p>
+</section>
+
+<section class="card" id="step1" aria-labelledby="title1" hidden>
+<p class="eyebrow">Step 2</p>
+<h2 id="title1" tabindex="-1">Prepare the study</h2>
+<p>Use a separate chart view if you want to preserve an existing layout. These checks are self-reported and reset when you reload this page.</p>
+<div id="setup-checks">
+<label class="check"><input type="checkbox"> I selected a specific symbol and feed in TradingView.</label>
+<label class="check"><input type="checkbox"> I selected regular Candles and the 5-minute interval.</label>
+<label class="check"><input type="checkbox"> I checked the chart session and displayed time zone.</label>
+<label class="check"><input type="checkbox"> I know the C2a example uses a 1-hour source and a 5-minute chart.</label>
+<label class="check"><input type="checkbox"> I reviewed the draft and understand that adding it sends the source to TradingView as a temporary draft.</label>
+</div>
+<p id="setup-progress" class="muted" role="status">0 of 5 checks marked.</p>
+<details>
+<summary>How to add the local draft</summary>
+<ol>
+<li>Open <a href="qss_fvg_first_session_draft.pine">the First Session source</a> in a text editor. Copy the complete text.</li>
+<li>In TradingView, open Pine Editor and create a new indicator.</li>
+<li>Replace the template text with the copied source. Select Add to chart only if you choose to send this source to TradingView.</li>
+<li>Look for the QSS C2a First use panel. Review any editor message. This draft has not yet been compiled in TradingView.</li>
+<li>Use the panel to read the state. Avoid creating alerts or placing orders as part of this lesson.</li>
+</ol>
+<p class="muted">TradingView documents that Add to chart creates a temporary draft. Save and Publish are separate actions.</p>
+</details>
+<p class="notice"><strong>Check the chart style yourself.</strong> The draft can warn about nonstandard charts, and the model may still run. A standard-chart flag cannot confirm that you chose candlesticks.</p>
+</section>
+
+<section class="card" id="step2" aria-labelledby="title2" hidden>
+<p class="eyebrow">Step 3</p>
+<h2 id="title2" tabindex="-1">Read the panel</h2>
+<p>Choose a moment. The panel below is a learning example, not a live chart. One case uses the recorded desktop observation from 2026-12-18. The other cases are fictional.</p>
+<label for="case">Practice moment</label><br>
+<select id="case">
+<option value="observed">Earlier setup still waiting · observed</option>
+<option value="low">Volume below threshold · fictional</option>
+<option value="fill">Modeled fill · fictional</option>
+<option value="expired">Wait expired · fictional</option>
+<option value="gap">Price gaps beyond a stop · fictional</option>
+</select>
+<p id="case-note" class="muted"></p>
+<dl id="panel"></dl>
+<fieldset>
+<legend id="case-question">What does the panel mean?</legend>
+<div id="answers"></div>
+<button id="check-case">Check explanation</button>
+<p id="case-feedback" class="feedback" role="status" hidden></p>
+</fieldset>
+</section>
+
+<section class="card" id="step3" aria-labelledby="title3" hidden>
+<p class="eyebrow">Step 4</p>
+<h2 id="title3" tabindex="-1">Read your own chart</h2>
+<p>Use the panel as a study aid. Read one closed candle at a time. If no setup is active, record that state and stop there.</p>
+<ol>
+<li>Read <strong>Now</strong>. Is there no setup, a waiting setup, or a modeled fill?</li>
+<li>Read <strong>Source times</strong>. When did the latest source close? If a setup exists, when did its source close?</li>
+<li>Read <strong>Latest check</strong>. What did that source pass or fail? The current wait may come from an earlier source.</li>
+<li>Read <strong>What to watch</strong> and <strong>Plan only</strong>. Entry, stop and target are model levels. A modeled fill is inferred from bars.</li>
+<li>Read <strong>Chart marks</strong>. Triangles mark armed setups and circles mark modeled fills. Marks can refer to earlier candles.</li>
+</ol>
+<p class="notice"><strong>Risk reminder.</strong> A planned stop can execute at a different price and a limit may never fill. Costs, contract size and currency conversion require separate verification. The panel cannot confirm your broker position.</p>
+<details>
+<summary>The chart does not match the example</summary>
+<p>Confirm the symbol and feed, regular candles, 5-minute interval, session, and the panel's example or custom settings label. If the editor shows an error, record the message and source revision. If the panel is absent, check Show Dashboard and the indicator's visibility.</p>
+<p>Use Guided or Detail in the dashboard settings for more checks. A different feed or setting can produce different observations. These steps do not establish performance.</p>
+</details>
+<details>
+<summary>Where the zone guide fits</summary>
+<p>The zone guide studies support and resistance bands and their rejection or break-and-retest behavior. C2a studies a higher-timeframe three-candle gap and volume. They are separate models with separate candidates. The Zone View draft is available for review and remains uncompiled.</p>
+</details>
+<p class="muted">The <a href="qss_fvg_first_session_draft.pine">First Session source</a> and <a href="README_qss_first_session.md">design notes</a> accompany this guide.</p>
+</section>
+<div class="controls">
+<button id="prev">Previous</button><span id="count" class="muted"></span><button class="primary" id="next">Next step</button>
+</div>
+<details class="card">
+<summary>Sources and limits</summary>
+<p>The step-by-step structure follows <a href="https://www.w3.org/WAI/WCAG2/supplemental/patterns/o4p07-step-instructions/">W3C's step guidance</a> and <a href="https://www.w3.org/WAI/WCAG2/supplemental/patterns/o4p10-status-feedback/">status feedback guidance</a>. The temporary draft workflow follows <a href="https://www.tradingview.com/support/solutions/43000711497-how-to-create-a-new-script/">TradingView's script instructions</a>. Order risks are described in the <a href="https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-15">Investor.gov stop-order bulletin</a>.</p>
+<p>This guide has not been evaluated with first-time traders. It does not verify model results or brokerage execution.</p>
+</details>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const titles=['Read a candle','Prepare the study','Read the panel','Read your chart'];
+let step=0;
+function go(i,focus=true){
+ step=Math.max(0,Math.min(titles.length-1,i));
+ titles.forEach((t,j)=>{$('step'+j).hidden=j!==step;const b=$('nav').children[j];if(j===step)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
+ $('progress').textContent='Step '+(step+1)+' of '+titles.length+' · '+titles[step];
+ $('count').textContent=(step+1)+' / '+titles.length;
+ $('prev').disabled=step===0;$('next').disabled=step===titles.length-1;
+ if(focus)$('title'+step).focus();
+}
+titles.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent=(i+1)+' · '+t;b.addEventListener('click',()=>go(i));$('nav').append(b);});
+$('prev').addEventListener('click',()=>go(step-1));$('next').addEventListener('click',()=>go(step+1));
+$('check-candle').addEventListener('click',()=>{
+ const a=document.querySelector('input[name=candle]:checked');
+ $('candle-feedback').textContent=!a?'Choose a price first.':a.value==='104'?'The high was 104. The candle reached that price during the interval.':'The high is 104, at the top of the wick. '+a.value+' is another price in the candle.';
+ $('candle-feedback').hidden=false;
+});
+function checks(){const all=[...$('setup-checks').querySelectorAll('input')];$('setup-progress').textContent=all.filter(x=>x.checked).length+' of '+all.length+' checks marked.';}
+$('setup-checks').addEventListener('change',checks);
+const cases={
+ observed:{note:'Recorded display on FX:SPX500, 5-minute regular candles, 2026-12-18. Times shown in America/New_York. This is a historical observation from the earlier Guided draft.',rows:[['Now','Long setup waiting'],['Source times','Latest source close 14:00\nSetup source close 11:00'],['Latest check','No gap met the required size on the latest source.\nVolume 1.27× latest, 1.76× previous. Previous selected against 1.50×.'],['What to watch','The model was waiting for its entry level.'],['Plan only','Entry 7203.81 · stop 7173.20 · main target 7280.35\nIllustrative model levels.'],['Chart marks','An earlier FVG marker appeared on the chart.']],q:'Which source created the waiting setup?',a:['The 14:00 source','The 11:00 source','A broker order'],correct:1,why:'The setup source closed at 11:00. The 14:00 source had no qualifying gap. A waiting setup can continue while a later source fails.'},
+ low:{note:'Fictional example with an idle model and the default volume rule.',rows:[['Now','No active setup'],['Source times','Latest source close 14:00'],['Latest check','Price pattern qualifies. Volume 1.10× latest, 1.20× previous. Required 1.50×.'],['What to watch','Wait for another completed source.'],['Plan only','No active plan.'],['Chart marks','No new setup marker.']],q:'Why did this example have no setup?',a:['Both volume readings were below the threshold','The model filled a position','The previous volume passed'],correct:0,why:'The higher reading is 1.20×, below 1.50×. A qualifying price pattern alone is insufficient with this volume rule.'},
+ fill:{note:'Fictional model example. The entry, stop and target are illustrative prices.',rows:[['Now','Long modeled fill active'],['Source times','Setup source close 11:00\nLatest source close 12:00'],['Latest check','The latest source did not arm a new setup.'],['What to watch','The model tracks the stop or main target.'],['Plan only','Planned entry 100 · modeled fill 100 · stop 98 · target 105\nPlanned distance 2 = 1R.'],['Chart marks','A circle below a bar marks a modeled long fill.']],q:'What does the circle establish?',a:['The broker confirmed a fill','The model inferred a fill from price bars','The target was reached'],correct:1,why:'The circle represents a modeled fill. A broker record is needed to establish an actual execution.'},
+ expired:{note:'Fictional example after a pending setup reached its waiting limit.',rows:[['Now','No active setup'],['Source times','Latest source close 16:00'],['Latest check','No new setup armed.'],['What to watch','Wait for a new completed source.'],['Plan only','No active plan.'],['Chart marks','A historical triangle may still show the earlier setup.']],q:'Does the old triangle mean a setup is still waiting?',a:['Yes, until the next target','No, the earlier wait expired','Yes, a broker order remains open'],correct:1,why:'The model expired the earlier wait. Historical markers can remain visible after a setup ends.'},
+ gap:{note:'Fictional risk example. Actual execution depends on the market and broker.',rows:[['Now','A modeled long position had a planned stop at 98.'],['Source times','Earlier setup source close 11:00'],['Latest check','A later price bar opens at 95, below the planned stop.'],['What to watch','Review the assumed fill price and actual execution separately.'],['Plan only','Entry 100 · planned stop 98 · gap open 95\nThe planned distance was 2. The gap to 95 is 5.'],['Chart marks','A marker cannot establish the broker execution price.']],q:'Is the planned stop a guaranteed loss limit?',a:['Yes, the stop fixes the loss','No, a gap can result in a different execution price'],correct:1,why:'A stop price does not guarantee the execution price. Gaps and costs can increase the actual loss.'}
+};
+function renderCase(){
+ const c=cases[$('case').value];$('case-note').textContent=c.note;$('panel').replaceChildren();
+ c.rows.forEach(([k,v])=>{const div=document.createElement('div');div.className='row';const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;div.append(dt,dd);$('panel').append(div);});
+ $('case-question').textContent=c.q;$('answers').replaceChildren();
+ c.a.forEach((v,i)=>{const label=document.createElement('label');label.className='answer';const input=document.createElement('input');input.type='radio';input.name='case-answer';input.value=i;label.append(input,document.createTextNode(' '+v));$('answers').append(label);});
+ $('case-feedback').hidden=true;
+}
+$('case').addEventListener('change',renderCase);
+$('check-case').addEventListener('click',()=>{const a=document.querySelector('input[name=case-answer]:checked'),c=cases[$('case').value];$('case-feedback').textContent=!a?'Choose an answer first.':(Number(a.value)===c.correct?'That matches the example. ':'Review the source times and model state. ')+c.why;$('case-feedback').hidden=false;});
+renderCase();go(0,false);
+</script>
+</body>
+</html>
+```
