@@ -23,6 +23,101 @@ text = re.sub(pattern, restore, text)
 text = re.sub(
     r"\A<!-- QSS-COMPACTION-GUIDE -->[\s\S]*?<!-- /QSS-COMPACTION-GUIDE -->
 
+## December 18, 2026 — Zone Compact chart review
+
+The exact Zone Compact draft (SHA-256 `751db86b75f8d9099e92a61ccae4d3522f8755b18326cb260042d0eaa4019388`) compiled and displayed without a visible compiler error on a temporary FX:SPX500 (FXCM) regular five-minute chart. The market was closed, with the default four-hour source and three right-side pivot confirmation bars. Compact and Detail were inspected at bottom-right/Normal and top-right/Large. Compact showed six rows and Detail nine, including separate pivot and source-confirmation times. Historical L/S triangle and circle marks were visible. The last closed bar had no candidate and showed resistance 7198.10–7220.80. Top-right/Large overlapped chart content; bottom-right/Normal was clearer on this screen.
+
+Autosave was disabled for the temporary inspection, the temporary tab was closed without saving, and autosave was restored and visually confirmed on in the original tab. No manual layout save, script save, publish, alert, replay, strategy run, order or performance test was initiated. A fresh QSS tab initially showed the older Zone Ref while the original tab showed its existing QSS studies. The cause and persisted layout state were not established. The check covers one closed-market view and does not verify live behavior, other states or screens, runtime parity, accessibility, novice comprehension or profitability.
+
+The source remains unchanged. The documentation-only patch below updates `QSS_START_HERE.html`, `README_qss_zone_compact_reference.md`, `REVIEW_STATUS.md` and `FILES.sha256` from the preceding 27-file starter package. Extract the fenced diff to a file and run `patch -p0 -i <patch-file>` inside the unpacked preceding starter directory. The resulting archive was verified locally.
+
+```diff
+--- QSS_START_HERE.html
++++ QSS_START_HERE.html
+@@ -13,7 +13,7 @@
+ <p class="tag">QSS study starter</p>
+ <h1>Start with the chart</h1>
+ <p class="muted">Extract the complete starter folder first, then open this page. Follow the Zone Retest path or explore the separate C2a study.</p>
+-<p class="note"><strong>Draft status.</strong> The First Session and Compact drafts still need TradingView compilation and visual review. The original signal reference was viewed on one temporary chart. The examples are fictional. No model here establishes a profitable trade or confirms a broker fill.</p>
++<p class="note"><strong>Draft status.</strong> The Compact and original signal references were viewed on one temporary chart each. The First Session drafts still need TradingView compilation and visual review. The examples are fictional. No model here establishes a profitable trade or confirms a broker fill.</p>
+ <section class="card">
+ <p class="tag">Step 1 · Chart basics</p>
+ <h2>Read one five-minute candle</h2>
+--- README_qss_zone_compact_reference.md
++++ README_qss_zone_compact_reference.md
+@@ -4,12 +4,12 @@
+ 
+ This is a separate, local Pine v6 display draft derived from `qss_zone_original_signal_reference.pine`. It addresses a concrete issue seen in the December 18 temporary TradingView review. The original explanation panel conveyed useful information but occupied a substantial part of the lower-right chart. The new default gives a shorter reading path while keeping a detailed view available in settings.
+ 
+-The compact draft is **uncompiled and uninspected in TradingView**. It is a signal study, assumes flat for wait consumption, and has no order, alert or broker integration. The original repository strategy and all existing drafts remain unchanged.
++The exact compact draft was compiled and visually inspected on one temporary TradingView chart on December 18, 2026. It remains a draft. It is a signal study, assumes flat for wait consumption, and has no order, alert or broker integration. The original repository strategy and all existing drafts remain unchanged.
+ 
+ ## What changed
+ 
+ - **Compact** shows the last closed bar time, current state, band, next check, mark legend and study limits. The band summary uses the first line of the existing band text. Choose **Detail** for the pivot time, confirmation time, hypothetical risk preview, rules and last-bar wait changes.
+-- **Panel position** offers bottom-right and top-right placement. **Panel text size** offers Small, Normal and Large. Normal is the default. The actual chart space and overlap still need inspection. TradingView warns that an oversized table can extend beyond the visible pane.
++- **Panel position** offers bottom-right and top-right placement. **Panel text size** offers Small, Normal and Large. Normal is the default. A temporary chart review found that placement and size affect overlap. TradingView warns that an oversized table can extend beyond the visible pane.
+ - Candidate marks retain their existing shapes and positions and add **L** or **S**. A triangle denotes rejection and a circle denotes retest. A mark below the candle is long and a mark above is short. Text and position carry direction alongside color. Labels may add clutter on dense charts, so inspect them before adopting the display.
+ - The two rule switches now say “Enable … candidates.” They affect which rules participate. The show/hide switches for marks, zones and the panel affect their display.
+ 
+@@ -27,8 +27,14 @@
+ 
+ The source comparison checks that the decision section remains unchanged. Local checks cover source structure and the preview’s controls and sample values. They cannot establish compilation, runtime equivalence, usability or profitability.
+ 
+-With separate approval to share this exact draft with TradingView, compile it in an unsaved editor and inspect a temporary five-minute regular-candle chart. Preserve the layout and restore autosave. Compare Compact and Detail at both positions and text sizes. Check dense marks, hidden zones, a wait, an ended wait and the paused state where available. Record the feed, session, settings and exact source hash. Further event comparisons or trading tests require a separate plan and authorization.
++### Temporary TradingView review, December 18, 2026
+ 
++The exact compact source compiled and rendered without a visible compiler error on FX:SPX500 (FXCM), standard five-minute candles, with the default four-hour source and three right-side pivot confirmation bars. The market was closed. Compact and Detail were inspected at bottom-right/Normal and top-right/Large. Compact used six rows and Detail used nine. Detail showed the pivot and confirming source times separately. Historical triangle and circle marks with L/S text were visible. The last closed bar showed no candidate and a resistance band of 7198.10–7220.80. The large top-right panel overlapped the chart header or candles, so bottom-right/Normal is a better starting point on this screen.
++
++Autosave was turned off for the temporary inspection. The temporary tab was closed without saving, then autosave was restored and visually confirmed on in the original QSS tab. No script was saved or published, and no alert, strategy, replay, order or performance test was initiated. A fresh QSS tab initially showed the older Zone Ref while the original tab showed its existing QSS studies. The cause and persisted layout state were not established. No manual layout save was selected.
++
++This single closed-market view does not verify live behavior, all panel sizes and positions, every wait or cancellation state, source-to-runtime parity, accessibility, novice comprehension or profitability. Further event comparisons or trading tests require a separate plan and authorization.
++
+ Ask a first-time reader to explain the last close, band, next check, mark direction and study limits without coaching. Record errors and help needed. A single visual review cannot establish comprehension or accessibility. TradingView’s chart tables have platform constraints and this draft has no verified screen-reader support.
+ 
+ ## Design sources
+--- REVIEW_STATUS.md
++++ REVIEW_STATUS.md
+@@ -88,4 +88,11 @@
+ 
+ ## Compact original-zone display proposal
+ 
+-The closed-market chart review showed that the original reference panel occupied substantial chart space. A separate Compact draft keeps the original decision block and adds a shorter default panel, optional Detail view, placement and text-size settings, and L/S text on candidate marks. The source has not been compiled or inspected in TradingView. A fictional preview demonstrates eight situations. Local structural, sample-value and interaction checks passed using a simplified document model. Actual chart fit, accessibility and novice comprehension remain unverified. No strategy, replay, order or alert was run or created. See README_qss_zone_compact_reference.md.
++The closed-market chart review showed that the original reference panel occupied substantial chart space. A separate Compact draft keeps the original decision block and adds a shorter default panel, optional Detail view, placement and text-size settings, and L/S text on candidate marks. The exact source was subsequently compiled and inspected on one temporary chart, as recorded below. A fictional preview demonstrates eight situations. Local structural, sample-value and interaction checks passed using a simplified document model. Actual chart fit, accessibility and novice comprehension remain unverified. No strategy, replay, order or alert was run or created. See README_qss_zone_compact_reference.md.
++
++
++## Compact original-zone display — temporary TradingView review
++
++Source SHA-256 `751db86b75f8d9099e92a61ccae4d3522f8755b18326cb260042d0eaa4019388` compiled and rendered without a visible compiler error on FX:SPX500 (FXCM), standard five-minute candles, four-hour source, three right-side confirmation bars. The market was closed. Compact and Detail were viewed at bottom-right/Normal and top-right/Large. Compact showed six rows and Detail nine, including separate pivot and source-confirmation times. Historical L/S triangle and circle marks were visible. The last closed bar had no candidate and showed resistance 7198.10–7220.80. The large top-right panel overlapped chart content. Bottom-right/Normal was the clearer starting point on this screen.
++
++The temporary tab was closed without saving, and autosave was restored and visually confirmed on in the original tab. No script save, publish, alert, replay, strategy run, order or performance test was initiated. The fresh QSS tab initially showed the older Zone Ref while the original tab showed its existing QSS studies. The cause and persisted layout state were not established; no manual layout save was selected. Live behavior, other chart states, parity, accessibility, novice comprehension and profitability remain unverified.
+--- FILES.sha256
++++ FILES.sha256
+@@ -1,17 +1,17 @@
+ 9ce07712edeccf67a2787da349a7d893df2950853a9aa8f57647c0e19a2f2a0d  EXECUTION_CONTRACT_DRAFT.md
+-bb003892ffc4faa4cb03178dd5feafdc294ccd1ebfa1f5f41fc1f6246020a80b  QSS_START_HERE.html
++5e1e63970282e9a7a2f6c095a26cac71bc522772eb6cb92f5e03f927b15b9cb7  QSS_START_HERE.html
+ 32a9f66405bf68c782cb5215421914760427d9eb3b10e1020d1c1ad1aab9d2ec  README_jooviers_gems_five_video_review.md
+ e7066026ee6ab4350b0767cf8abfc391102a65854e5097498507a3e67a939888  README_qss_first_session.md
+ 5bcbee0c7b5916ed096cf7eb641c184f9c46e4f9db28e35525ef15941f85aba5  README_qss_luxalgo_mtf_source_comparison.md
+ 1a5325c01b5bb87a801831e659cfb1a6371152b92b5e2c692e10a761b290b0c2  README_qss_model_evidence.md
+ 99e8e9be39e9618fc3e7f68d0a72f7f73af890f89b5b8b73f06c600ad9bf1ebd  README_qss_novice_research.md
+ de5028f53e501d5b71c82e2641467b825baf1cefc1fdf2e07f2ec10d780c2888  README_qss_public_model_comparison.md
+-fe3bfb03a01b4c7cc40a58230059048150091d9402713c6a773fe6a97267288a  README_qss_zone_compact_reference.md
++eb895c1b45ed23f7be7ee6d62a34d34504652de68e946a34287eb87ff47af3c4  README_qss_zone_compact_reference.md
+ 9d251a707ec1ca4252ec86b59ee7112a7b5b82391fb440855a8de8ef54e95f0c  README_qss_zone_first_session.md
+ 8cfb88c9fc30172a307dae19b1873ba613422daac062b7184d1eaaff3acca13d  README_qss_zone_original_reference.md
+ f8c0ed7678b95d48a02735658751ac6270444e4ff57bebd9521c2d61b88fe235  README_qss_zone_selected_band.md
+ 3c6a7683b4f84fac21e655a533ddf39688b87c3bc59ea9a7e9dc654a4cab65f3  README_qss_zone_tutorial_comparison.md
+-d76bda28afce6ddf4fea8e7f10304e543c0de311fd039a6f989f6256d6846204  REVIEW_STATUS.md
++1d467286ac6680f5045ecc658048764e30b9ed63ffe39fda75c36e7f082471e1  REVIEW_STATUS.md
+ 4df79bd447597b7d1d138c4c2c4956091bd45a966d45e4a86235d511c8da0f9e  TRADINGVIEW_AI_RESEARCH.md
+ aa610c317aed4a1183a7d10df3de744015b1bacb596bc2f6e135bc3ad7578886  qss_first_session_guide.html
+ 0d4e3b2320c1300b58d18226de054e9ebab289afa46eda14c7077419bb5e847e  qss_fvg_first_session_draft.pine
+```
+
+
+
 ## December 18, 2026 — Compact original-zone display proposal
 
 The prior TradingView review showed that the original signal reference panel occupied substantial lower-right chart space. A separate local draft, `qss_zone_compact_reference_draft.pine`, proposes a shorter default panel with optional Detail, position and text-size settings. Candidate marks add L/S text alongside shape and placement. The decision and higher-timeframe calculation blocks match the original reference as text. The draft still assumes flat for wait consumption and has no orders, alerts or broker integration.
