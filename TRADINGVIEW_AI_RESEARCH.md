@@ -475,3 +475,14 @@ This review reinforces a product rule: every displayed performance figure should
 
 
 **Source-access boundary:** I opened the linked FX Blue Apex and Meridian account pages, but their dynamic statistics did not render in this research interface. I therefore did not independently inspect those account-level values. The seller's page itself says the top-line figures were read on 19 August 2026; those are a dated seller-page snapshot, not a current-value audit. The evidence comparison above is limited to the seller's own descriptions/disclaimers and the evidence categories explained by the platform provider.
+
+
+## Official Strategy Tester controls and a visible zero-cost default — 2026-12-17
+
+TradingView's current [Broker Emulator guide](https://www.tradingview.com/support/solutions/43000786181-broker-emulator/) documents the controls that determine how simulated trades appear: commission on entry and exit, slippage on market/stop fills, requested-price versus one-tick-through limit fills, order execution delay, margin/leverage, and whether Heikin Ashi charts use standard or synthetic OHLC. The official [Pine strategy declaration reference](https://www.tradingview.com/pine-script-docs/language/declaration-statements/) also explains that limit verification changes whether and when a limit order is considered filled. These controls are part of the strategy being evaluated, not cosmetic report options.
+
+Static inspection of the current `qss_fvg_strategy.pine` declaration found no commission or slippage values set, so TradingView's default zero-cost assumptions remain until the user changes Strategy Settings → Properties. Its dashboard warned “Set fees/slippage,” but did not state they begin at zero. The panel now says that fees/slippage default to 0 and tells the user to enter actual costs. `START_HERE.md` now has a preflight to record account currency/capital/margin, commission/slippage, limit fill mode, order delay, and standard OHLC assumptions before interpreting or comparing a report.
+
+This is a novice-facing guardrail, not a cost model: actual fees and slippage vary by venue, instrument, order type, time, and size. The interface cannot infer the user's broker costs, and a stricter one-tick limit setting is only a stress scenario. There is no claim that these settings reproduce real fills. TradingView's official [Strategy Tester tutorial video](https://www.youtube.com/watch?v=FKICHC0kF3o) is useful for basic navigation and reading common metrics, but it dates to 2021; current documentation should govern the newer broker-emulator settings and current UI labels.
+
+No Pine compile, render, Strategy Tester run, fill comparison, or novice comprehension review was performed. The panel wording and quick-start edits are unverified for fit and runtime display.
