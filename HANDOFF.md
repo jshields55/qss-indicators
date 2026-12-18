@@ -699,3 +699,10 @@ No chart/UI test or novice walkthrough was run. Verify the page flow with a firs
 Updated `BACKTEST_RUN_TEMPLATE.md` to capture candidate/family ID, number of variants explored, selection method, when and where the rule set was frozen, the role of the evaluation period, and whether that period or its outcomes influenced earlier design. This addresses a known QSS multiple-search risk: a well-documented final backtest can still be selected from many attempts or use previously viewed holdout data. See `TRADINGVIEW_AI_RESEARCH.md` → “Follow-up source audit: selection bias across repeated strategy searches” and the new run-record refinement.
 
 This addition cannot retroactively unseal/reseal data or correct prior selection bias. Mark unknown exposure honestly; do not describe Phase 5 or later candidate evaluations as untouched without candidate-specific evidence. No tests or new performance runs were performed.
+
+
+## First-session quick path — 2026-12-17
+
+The 3,355-word START_HERE reference had no short route at the top for a beginner who just wanted to put the indicator on a chart and learn the basic states. Added a five-step first-session summary: pick the exact exchange/feed, use the intended 5m standard-candle chart, load the indicator with defaults, interpret the top-level dashboard states, then practice in no-order Bar Replay before alerts. It points chart novices to the chart-literacy section and sends readers to the full reference for detail.
+
+This reduces the first-use reading burden; it is not evidence that an actual novice understands the terminology or interface. A comprehension review and runtime chart inspection remain outstanding.
