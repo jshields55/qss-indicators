@@ -613,3 +613,7 @@ Created separate indicator, Strategy Tester and Python price-event reference dra
 ## C2a lab adapter draft · 2026-12-18
 
 Created a separate Python adapter for the existing lab data packs. It reconstructs the chart draft's hourly signal conditions, maps completed source bars to 5-minute chart bars and uses the previously documented execution reference. Receipts include skipped, pending, expired, invalidated, replaced and modeled trade outcomes. The adapter preserves the original lab and Pine scripts. The original lab's warmup, range initialization and fill-based stops can differ from the reference. The adapter omits costs, sizing and margin. It has not been run or compared with TradingView, and no performance or parity conclusion follows. The adapter and its guide are in [HANDOFF.md](HANDOFF.md).
+
+## C2a first-chart lesson and learning research · 2026-12-18
+
+Reviewed two TradingView tutorials using English auto-generated captions through Firecrawl, plus the FCA trading-app experiment and a financial-education RCT. Created a separate order-free C2a lesson with fictional source checks, waiting, modeled fill, cancellation, gap loss and long/short target paths. The lesson illustrates the proposed reference, and the current Pine can differ. The local guide records source limits and priority gaps. Source and guide are preserved in [HANDOFF.md](HANDOFF.md). No browser review, participant study, TradingView upload, backtest or broker action was performed. The compile, event-parity and novice-comprehension gates remain open.
