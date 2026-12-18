@@ -219,7 +219,7 @@ Zone path: settle the full zone lifecycle; mirror it in Pine and Python; compile
 
 ## Workstream ordering clarification (2026-12-18)
 
-The user specifically named zone retest as a favored foundation. Start future foundation work there by resolving its zone lifecycle and moving-boundary behavior; keep it separate from C2a and do not assume integration. C2a remains the existing main indicator and has its own execution-contract/parity milestone. The two tracks require separate code revision IDs, event comparisons, cost assumptions, and performance records.
+The user specifically named zone retest as a favored foundation. Continue with compile/replay and event parity for the frozen pivot-bar ATR lifecycle, then evaluate it as a separate track from C2a; do not assume integration. C2a remains the existing main indicator and has its own execution-contract/parity milestone. The two tracks require separate code revision IDs, event comparisons, cost assumptions, and performance records.
 
 
 ## Zone lab sizing and capital caveat (2026-12-18)
