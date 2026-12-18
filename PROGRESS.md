@@ -514,3 +514,8 @@ Read the New York Fed's published-level study and the related Journal of Finance
 Created a local strategy draft paired with the guided study. Candidate rules are shared in source, while the strategy adds emulator requests and an open-bracket display. Its illustrative cost and fixed-size defaults need review. The original strategy is unchanged. Full source and guide are in [HANDOFF.md](HANDOFF.md).
 
 An approved temporary 5-minute OANDA:XAUUSD replay of the original strategy showed a pending long band and a later `RT+` confirmation under 15-minute zones and 1/1 pivots. The sampled visible candles did not exercise the minimum-tick guard. Temporary inputs were restored and nothing was saved or published. The new drafts remain uncompiled and unverified in TradingView.
+
+
+## Zone retest beginner walkthrough
+
+Created a local interactive chart lesson using the observed original-strategy replay. It explains the break, waiting, touch and later confirmation, with a comprehension question and cancellation explanation. The guided study README links to it. The full HTML is recorded in [HANDOFF.md](HANDOFF.md). The lesson has not been rendered or evaluated with novices. TradingView approval for the two new Pine drafts remains pending.
