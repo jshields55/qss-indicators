@@ -343,7 +343,7 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 
 - Static comparison found Pine checks the prior close against the current bar's resistance/support boundary, while the Python port used the prior bar's boundary. A changed confirmed HTF pivot or ATR width could make their break events differ.
 - Updated the Python port to match the current Pine expression literally. Documented that this does not settle the intended rule: the boundary can move when the latest pivot or HTF ATR updates.
-- Next zone decision before new metrics: preserve the moving-boundary rule, freeze the band until a new zone is selected, or suppress break detection on zone-update bars; then compile/replay and compare event-by-event.
+- That audit's design choice was resolved in the subsequent frozen-pivot revision: zone width is captured from pivot-bar ATR, and a pivot replacement bar cannot arm a break. Remaining gate is compile/replay and event-by-event comparison before any new metrics.
 - Previous zone lab results remain pre-correction. No tests, backtests, compile, or replay were run; no Pine signal behavior changed.
 
 
