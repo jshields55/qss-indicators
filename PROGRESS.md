@@ -167,3 +167,11 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Added a provider-authored Gold AI report strictly as a disclosure-format example: returns with drawdown, losing streaks, costs/omissions, and regime limits; the rules are proprietary and it is not independent verification.
 - Future bot work needs portfolio-level caps, loss pauses, alert idempotency, missed/duplicate alert handling, and broker-state reconciliation. This remains out of scope until indicator parity and paper-forward review.
 - No Pine changes. TubeAlfred still reports 0 credits; the added examples were reviewed through public documentation/reports, not directly consumed as videos.
+
+
+## Update 2026-12-18 (benchmark reports and TradingView recheck)
+
+- Added three public-source benchmarks: LuxAlgo's Universal Signal Backtester for metric UX (with its cost-off default and internal-engine mismatch caveats); a Pine-to-MT5 report for trade-by-trade parity process; and a provider-authored Gold AI report only as an example of fuller risk disclosure, not independent proof of profitability.
+- Updated the next parity evidence requirement: record script hash, feed, session/bar timestamps, warm-up, each event and price, planned/actual risk, and evidence-backed mismatch cause. Keep novice-facing state dashboard separate from full performance analysis; don't expose parameter optimization as guidance.
+- Rechecked TradingView: Pine Editor stayed off. URL parameter shows FOREXCOM:US30 while chart label/image shows CRYPTO:BTCUSD on 1h Heikin Ashi. No source was pasted or compiled and no layout save was clicked. Treat workspace consistency and compile as unresolved.
+- TubeAlfred searches remain at 0 credits; outside reports/docs were inspected as written sources, not direct video consumption.
