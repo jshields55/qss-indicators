@@ -477,3 +477,13 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Transferable method: define market/timeframe/data and exact rules up front; log every candidate; use a sealed newer test window, realistic costs, and no-lookahead execution; then check a distinct stress era and nearby parameter/family consistency. For a portfolio, include correlation, sizing, leverage caps, and explicit shutoff conditions.
 - The video's roughly 3% survival rate and displayed portfolio results are self-reported and not independently reproducible from the presented details. Filtering many candidates does not eliminate selection bias.
 - QSS already has a TRAIN/HOLDOUT split, multi-market studies, and cost scenarios. Current priority remains fixing and verifying Pine/Python event and fill parity before scoring any new candidate or using later holdout evidence. Zone retest stays separate; its tested mechanical variants and fusions were negative after costs.
+
+
+
+## Update 2026-12-17 (Price-action / ICT strategy research)
+
+- Reviewed AI Pathways' *Claude Tested Over 25,000 ICT Strategies* using the video's YouTube auto-captions through a public transcript mirror; TubeAlfred could not return the transcript because the connected account had zero credits. The detailed source review and limits are in `TRADINGVIEW_AI_RESEARCH.md`.
+- Transferable methods: parameterize subjective concepts (sweep, gap size, entry, stop, bias, session); use same-risk random baselines; account for searching many variants; test transfer to another instrument without retuning; and lock a final evaluation window.
+- The video reports that a sweep/reversal plus one-minute FVG was the useful core in its NQ/ES sample, while several extra rules did not help. This is a separate research hypothesis from C2a's HTF FVG+RVOL and the pivot-zone retest module.
+- The creator also acknowledges the result's key limitations: favorable rising holdout regime, highly tuned best configuration, and optimistic touch-limit fills that may miss winners while keeping stop-through losses. It is not independently verified and does not establish QSS performance.
+- Do not add these rules to C2a or reopen the failed zone-retest rules based on this video. If explored later, use a distinct preregistered candidate after the current Pine compile/replay and Pine/Python parity gate; keep the sealed holdout untouched.
