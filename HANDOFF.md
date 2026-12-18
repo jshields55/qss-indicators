@@ -42,7 +42,7 @@ Bar Magnifier is not a required validation dependency; the user previously recor
 - `qss_fvg.pine`, `qss_fvg_strategy.pine`: primary indicator and separate Strategy Tester draft.
 - `zone_retest_module.pine`, `README_zone_retest_module.md`: separate five-minute zone-retest scaffold and documentation.
 
-TubeAlfred searches recently returned `insufficient_credits` (0 available). The existing research report contains selected prior video coverage and clearly records when a source was only available through an indexed companion page or transcript mirror. Do not describe inaccessible videos as directly consumed.
+TubeAlfred searches recently returned `insufficient_credits` (0 available). A recent FXStreet AI-indicator comparison was discovered through indexed search, but its video/transcript and trade-level assumptions were inaccessible; treat its published performance claims as unverified. The research report contains selected prior video coverage and clearly distinguishes direct review from indexed descriptions/transcript mirrors. Do not describe inaccessible videos as directly consumed.
 
 
 
