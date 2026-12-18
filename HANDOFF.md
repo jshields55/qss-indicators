@@ -662,3 +662,12 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Renamed Strategy Tester dashboard rows to “Simulated trades” and “Simulated Net P&L” so hypothetical results are less easily mistaken for account performance.
 - Sources: [backtested vs verified vs audited](https://www.darwinexzero.com/blog/backtested-verified-audited-trading-results) (platform-provider explainer; not an independent standard-setting source) and [Botsoto's linked track-record disclosure](https://botsoto.com/track-record) (seller-authored, figures shown there dated 2026-08-19, gross of several buyer costs).
 - Display/documentation wording only. No trade logic or metrics changed. No Pine compile, render, Strategy Tester run, alert check, or forward-trade evidence was generated.
+
+
+## Beginner practice workflow: Bar Replay — 2026-12-17
+
+The first-use guide now gives a no-order walkthrough for rehearsing QSS states in TradingView Bar Replay. It tells a novice to use the intended 5m chart and exact exchange-prefixed feed; select a historical start; advance candle by candle; record dashboard state, entry/cancellation/stop/target/expiry levels, and each state transition; stop at the first terminal outcome; include no-setup and losing/cancelled cases; and return to the real-time chart when finished. A compact per-example observation table is included. The text distinguishes manual historical observation from live server-side alerts and paper/broker orders.
+
+TradingView's [Bar Replay guide](https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/) says replay advances one step at a time, new server-side alerts cannot be created during replay, and Paper Trading/broker orders execute using real-time data. The walkthrough therefore avoids implying that replay can validate alert delivery or execute live/paper orders against historical candles. Replay availability and historical depth can vary by symbol, timeframe, and plan; use only the data TradingView makes available for the selected chart.
+
+This improves instruction, not the signal or evidence. No Pine compile, chart replay, order simulation, test, or user-comprehension review was run. The next concrete quality gate is a supervised first-use comprehension/replay review after Pine compile/render and fill/event rules have been reconciled.
