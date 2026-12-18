@@ -544,3 +544,8 @@ Added a **Why this bar** row to the separate context study. It explains the last
 ## Interactive context lesson · 2026-12-18
 
 Created a local walkthrough with hypothetical candles, two possible retest endings, a glossary and a comprehension question. It distinguishes the latest band from older reference bands. The lesson has not been rendered or evaluated with beginners. Its full HTML and the updated guide are in [HANDOFF.md](HANDOFF.md).
+
+
+## FVG size display precision · 2026-12-18
+
+The local FVG dashboard draft now displays small configured sizes with up to ten decimal places. It explains missing sizing inputs, identifies the configured step and minimum, and labels alert size as an estimate requiring broker-unit verification. The calculation and signal rules remain unchanged. The supplemental patch and guide are in [HANDOFF.md](HANDOFF.md). The draft remains uncompiled and no performance test or broker action was run.
