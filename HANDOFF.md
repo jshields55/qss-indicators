@@ -3511,3 +3511,486 @@ The drafts have not been compiled, exported, replayed or compared. No performanc
 - [TradingView chart-data download](https://www.tradingview.com/support/solutions/43000537255-how-to-export-chart-data/)
 - [TradingView strategy simulation and trade information](https://www.tradingview.com/pine-script-docs/concepts/strategies/)
 ```
+
+
+## Chart label accessibility and offline comparison · 2026-12-18
+
+A Firecrawl review of W3C's color-and-pattern technique and non-text contrast guidance supports redundant text and shapes for meaningful chart states. TradingView documents the available Pine text and shape tools. The local C2a display draft now labels setup, modeled fill, stop, target and waiting-end events, with a display-only toggle. No contrast measurement or accessibility conformance is claimed. The original repository scripts remain unchanged.
+
+The local CSV comparator reads the separate diagnostic exports, reports differences by input and event category, and flags incomplete coverage. It cannot verify source identity, all partial exits, quantity, costs, actual intrabar order or live execution. It has not been run on exports. No tests, compilation or trading were performed.
+
+### Apply the display-label addition
+
+After reconstructing the preceding dashboard draft, apply this patch from the workspace root with `patch -p1`. Then rerun the reconciliation builder described above to regenerate the diagnostic copies with the updated display labels.
+
+```diff
+--- a/outputs/qss_fvg_dashboard_draft.pine
++++ b/outputs/qss_fvg_dashboard_draft.pine
+@@ -45,6 +45,7 @@
+ line_extend_bars   = input.int(12, "TP/SL Line Extend Bars", minval=0, maxval=60, group=grp_ux, tooltip="How far the stop/target drawings extend to the right. Display only; it does not extend an order or change its validity.")
+ show_tp1_line      = input.bool(true, "Show TP1 Reference Line (Dotted)", group=grp_ux, tooltip="Shows or hides the TP1 reference drawing. In this indicator TP1 is visual only; the model's main exit is TP2.")
+ show_dashboard     = input.bool(true, "Show Top-Right Dashboard?", group=grp_ux, tooltip="Show or hide the explanation and risk-estimate panel. This does not change signals or calculations.")
++show_chart_marks   = input.bool(true, "Show Model Event Labels?", group=grp_ux, tooltip="Show or hide text and shapes for chart-model events. Signals, calculations and alerts stay the same.")
+ dashboard_detail   = input.string("Guided", "Dashboard Detail", options=["Guided", "Full detail"], group=grp_ux, tooltip="Guided shows the current state and next condition. Full detail adds the individual signal checks and terms. Display only.")
+ 
+ // ==========================================
+@@ -222,6 +223,7 @@
+ bool ev_loss_sl = false
+ bool ev_expired = false
+ bool trade_closed_this_bar = false
++bool mark_same_bar_fill_stop = false
+ 
+ if barstate.isconfirmed
+     // 1. Pending state on standard OHLC
+@@ -331,6 +333,7 @@
+                 path_note_this_bar := "Entry and a pending cancellation level were in the candle range. After opening checks, the model gives the intrabar entry priority."
+             hist_filled += 1
+             if same_bar_sl
++                mark_same_bar_fill_stop := true
+                 last_receipt := ModelReceipt.new(time, active_side, "Modeled fill and stop on one candle", limit_px, px_fill, live_sl, live_tp2, path_note_this_bar)
+                 f_close_drawings(keep_history, bar_index)
+                 hist_losses += 1
+@@ -542,10 +545,14 @@
+ // --- D. PLOTS & POSITION SIZING CALC
+ // ==========================================
+ 
+-plotshape(ev_arm_long, title="Arm Long FVG", style=shape.triangleup, location=location.belowbar, color=color.new(color.green, 0), size=size.small, text="FVG L")
+-plotshape(ev_arm_short, title="Arm Short FVG", style=shape.triangledown, location=location.abovebar, color=color.new(color.red, 0), size=size.small, text="FVG S")
+-plotshape(ev_fill_long, title="Filled Long", style=shape.circle, location=location.belowbar, color=color.lime, size=size.tiny)
+-plotshape(ev_fill_short, title="Filled Short", style=shape.circle, location=location.abovebar, color=color.fuchsia, size=size.tiny)
++plotshape(show_chart_marks and ev_arm_long, title="Arm Long FVG", style=shape.triangleup, location=location.belowbar, color=color.green, size=size.small, text="L setup", textcolor=chart.fg_color)
++plotshape(show_chart_marks and ev_arm_short, title="Arm Short FVG", style=shape.triangledown, location=location.abovebar, color=color.red, size=size.small, text="S setup", textcolor=chart.fg_color)
++plotshape(show_chart_marks and ev_fill_long, title="Modeled Long Fill", style=shape.circle, location=location.belowbar, color=color.lime, size=size.tiny, text="L model", textcolor=chart.fg_color)
++plotshape(show_chart_marks and ev_fill_short, title="Modeled Short Fill", style=shape.circle, location=location.abovebar, color=color.fuchsia, size=size.tiny, text="S model", textcolor=chart.fg_color)
++plotshape(show_chart_marks and mark_same_bar_fill_stop, title="Modeled Fill and Stop", style=shape.xcross, location=location.abovebar, color=color.red, size=size.small, text="Fill + SL", textcolor=chart.fg_color)
++plotshape(show_chart_marks and ev_loss_sl and not mark_same_bar_fill_stop, title="Model Stop", style=shape.xcross, location=location.abovebar, color=color.red, size=size.small, text="Model SL", textcolor=chart.fg_color)
++plotshape(show_chart_marks and ev_win_tp2, title="Model Main Target", style=shape.diamond, location=location.abovebar, color=color.teal, size=size.small, text="Model TP2", textcolor=chart.fg_color)
++plotshape(show_chart_marks and ev_expired and not ev_arm_long and not ev_arm_short, title="Waiting Setup Ended", style=shape.square, location=location.belowbar, color=color.orange, size=size.tiny, text="Wait ended", textcolor=chart.fg_color)
+ 
+ risk_budget_usd = acct_size * (risk_pct / 100.0)
+ quote_to_usd_rate = syminfo.currency == "USD" ? 1.0 : request.currency_rate(syminfo.currency, currency.USD, true)
+```
+
+### Updated README_qss_fvg_dashboard_draft.md
+
+~~~~markdown
+# QSS C2a dashboard display draft
+
+This separate review copy starts from [qss_fvg.pine](https://github.com/jshields55/qss-indicators/blob/main/qss_fvg.pine), source blob `0e97c398a4d33ce88e453f4d4fbd02f962cd8d80`. The repository indicator is unchanged.
+
+## Guided view
+
+The default **Guided** view gives the current state, the next condition to watch, the entry, stop, targets, and estimated size. While a setup is waiting, the next-condition row also shows its cancellation levels. With no active setup, the row explains the current blocking check or the need for a new confirmed signal.
+
+The **Last qualifying signal** row records how the model handled the most recent signal and the opening time of its chart bar in the exchange time zone. A signal can arm a setup, replace a waiting setup, or be skipped while a setup or modeled fill is active. Signals on a model exit bar are skipped. The row describes the last signal even if the current state has since changed.
+
+## Reading chart labels
+
+The chart uses text and shapes alongside color. The labels refer to the indicator's model and never confirm a broker order.
+
+| Label | Meaning |
+| --- | --- |
+| L setup / S setup | A long or short setup armed and is waiting for its entry condition. |
+| L model / S model | The model counted a long or short fill. |
+| Fill + SL | The model counted a fill and stop on the same candle. The actual price sequence may be unknown. |
+| Model SL / Model TP2 | The model counted the stop or main target. |
+| Wait ended | A waiting setup was invalidated or expired. The dashboard's **Last ended setup** row gives the reason. A replacement or a wait ending on a new-setup bar may have no separate chart label. |
+
+Use **Show Model Event Labels?** to hide these marks when the chart is crowded. It does not change signals, alerts or calculations. The dashboard and chart labels still need review on light and dark themes, small screens and zoomed charts. This is a design improvement, not a verified accessibility-conformance claim.
+
+The [W3C color-and-pattern technique](https://www.w3.org/WAI/WCAG21/Techniques/general/G111) explains why information conveyed by color should also have a non-color cue. Its [non-text contrast guidance](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast) describes contrast for meaningful graphics. [TradingView's text and shapes guide](https://www.tradingview.com/pine-script-docs/visuals/text-and-shapes/) explains the available Pine marks. Actual contrast and readability on the rendered chart remain unmeasured.
+
+The **Last closed source** row shows the opening time of the latest completed signal-timeframe candle, the upward and downward gap sizes, and the middle candle's direction. The size check and direction check are separate. A size pass alone does not create a setup. The **Volume gate** row shows the selected reading, threshold, and whether the filter passed, blocked, or was turned off. These rows describe the latest completed source candle. An active setup may have been armed earlier.
+
+For example, suppose the upward gap is 0.32 ATR and the minimum is 0.30 ATR. The size check passes. If the middle candle closed below its open, the upward pattern still fails. If the volume setting uses the higher of two readings, a current 1.1× and previous 1.7× select 1.7×. A passing volume check alone cannot create a setup. These figures are illustrative.
+
+The signal engine checks a newly available completed source candle on a confirmed chart bar. The dashboard shows rounded values for readability. Pass and fail labels use the underlying values, so a value displayed near the threshold can look equal after rounding. Missing or unusable current volume follows the configured blocking setting. If the previous reading is unusable, the current reading is used when the current one is usable.
+
+## Reading the last timing note
+
+One candle contains an open, high, low and close. Those four prices usually cannot tell us the complete order in which prices moved between the open and close. A chart-price model therefore needs rules for cases where several levels fall within one candle.
+
+TradingView's [Bar Magnifier explanation](https://www.tradingview.com/support/solutions/43000669285-what-is-bar-magnifier-backtesting-mode/) describes how its strategy emulator can use lower-timeframe data for more granular historical fills. This indicator's own model uses the chart's standard OHLC values and does not use Bar Magnifier.
+
+The **Last timing note** records the most recent selected mixed-level case in the loaded history, with the chart bar's opening time in the symbol's time zone. It can refer to an earlier setup. It does not flag every possible ambiguity or provide tick-by-tick evidence.
+
+| Situation | What this draft's existing model does |
+| --- | --- |
+| Entry and stop on the entry candle | Counts a stop on that candle. If the main target is also in range, the stop still takes precedence. |
+| Entry and main target on the entry candle, without a stop | Keeps the modeled fill open. The target is not counted on the entry candle. |
+| Passive intrabar entry and pending cancellation condition on one candle | After checking the open, the model gives the entry priority. The intrabar sequence can be unknown. |
+| Reclaim touch and cancellation condition on one candle | Reclaim mode cancels before checking whether the close reclaimed the entry. |
+| An already-open model reaches both stop and main target in one candle | Counts the stop first. The candle alone does not establish which level came first. |
+
+For example, a hypothetical long modeled at 100 with a stop at 98 and target at 105 might be followed by a candle with a low of 97 and a high of 106. The model counts the stop when both conditions are hit. The high and low alone do not establish whether 98 or 105 came first. These are illustrative prices.
+
+The draft's dynamic model alerts include the timing note when one is recorded on that bar. If a waiting setup ends and a new one arms on the same bar, the new setup's dynamic alert also identifies the previous setup's end. Separate TradingView alert conditions have fixed messages and may not include that detail. Alerts are not broker fills or orders.
+
+## Full detail
+
+Choose **Full detail** in the dashboard settings to show the individual gap and volume checks, stop distance, terms, alert explanation, and evidence status. The volume row identifies whether the displayed RVOL is the higher of two readings or the latest reading alone. The averaging length comes from the current input. The row also distinguishes a disabled volume filter from missing volume that blocks or permits setups.
+
+The idle status labels an earlier outcome as the last model result. The script has the distinct TradingView title **QSS FVG C2a [Display Draft]** and short name **QSS Draft**.
+
+## Reading the size estimate
+
+The display uses the configured account budget, modeled stop distance, symbol point value, contract multiplier and, where needed, TradingView's daily currency conversion. It rounds the calculated size down in steps measured from zero. The panel shows the configured step and minimum. A value below that minimum is labelled as such. The displayed size uses up to ten decimal places so small configured units do not appear as zero solely because of two-decimal formatting.
+
+For illustration, a $50 budget and a $40,000 modeled loss per configured unit give a raw size of 0.00125. With a configured step of 0.0001 and minimum of 0.0001, the displayed size would be 0.0012 and the modeled loss would be $48 before costs. These are invented values. The example does not establish a valid broker lot size.
+
+Confirm how the broker defines a unit or lot, its point value and its permitted size increments. The estimate does not include spread, fees, slippage, gaps or a guarantee of the stop price. When a usable currency rate or point value is missing, the panel explains why the estimate is unavailable. Draft alert messages label size as an estimate and ask the reader to verify broker units.
+
+TradingView describes [symbol point values and minimum contracts](https://www.tradingview.com/pine-script-docs/concepts/chart-information/). The exchange's symbol metadata alone does not establish a particular broker's lot rules.
+
+## Reading the last ended setup
+
+The **Last ended setup** row preserves the most recent setup that ended or was replaced in the loaded chart history. It shows the direction, outcome and opening time of the chart candle where the model recorded that outcome. The displayed time uses the symbol's exchange time zone. A new active setup can appear alongside an older receipt.
+
+For a modeled fill that later reached a stop or main target, the row shows the planned entry, modeled entry, stop and main target. A gap can make the modeled entry differ from the planned entry. The stop and target are model levels, and the receipt does not establish a real execution price or realized profit. When the model records a fill and stop on one candle, the row includes both modeled entry and the resulting levels.
+
+For a setup that was cancelled, expired or replaced before a modeled fill, the row shows the planned entry, says no modeled fill and explains the selected rule. A cancellation can follow an opening price beyond a cancellation level, a candle reaching a cancellation level without a modeled entry, or a failed reclaim. Expiry means the configured signal-bar waiting limit was reached. Replacement means a new qualifying signal took the place of the waiting setup. The row does not reconstruct an unobserved intrabar price sequence.
+
+If the outcome coincided with one of the selected mixed-level cases described above, its timing note is included in the receipt. For example, a model that counts a stop on a candle containing both the stop and main target cannot establish which level price reached first. The separate **Last timing note** can refer to another candle.
+
+This is a single latest receipt, not a complete trade log. Changing settings, symbol, timeframe or loaded history can change the result. The receipt does not place orders, send new alerts or change model decisions. Its readability and behavior still need review in TradingView.
+
+## Review limits
+
+The setup, entry, stop, target, sizing, alert, and state transition calculations are copied from the source revision. The added signal note records a display value when the existing signal and eligibility conditions are evaluated. No performance was calculated.
+
+The size formatting, unavailable-data explanation, alert wording, source-check rows and timing notes are display and messaging changes. The underlying size calculation, signal conditions and model event decisions remain unchanged. The precision display is limited to ten decimal places. The source-check rows use additional completed-source values returned alongside the existing signal data.
+
+This draft has not been compiled or viewed in TradingView. Text fit, chart readability, and runtime behavior remain unverified. The guided wording is a design proposal and has not been observed with a novice.
+
+For review, inspect the guided and full views at normal chart size. Pay particular attention to waiting, skipped signals, missing volume, and the distinction between a modeled fill and a broker order. The repository handoff contains the patch for recreating this draft from the source blob.
+~~~~
+
+### outputs/qss_compare_chart_exports.py
+
+```python
+#!/usr/bin/env python3
+"""Compare QSS diagnostic chart CSV exports without placing or simulating orders."""
+
+import argparse
+import csv
+from collections import Counter
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+import sys
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+
+FIELDS = {
+    "Standard Open": "Inputs",
+    "Standard High": "Inputs",
+    "Standard Low": "Inputs",
+    "Standard Close": "Inputs",
+    "Source Time ms": "Inputs",
+    "Signal": "Signal",
+    "Arm Side": "Arm",
+    "Arm Entry": "Arm",
+    "Arm Stop": "Arm",
+    "Arm Target": "Arm",
+    "Cancel": "Cancel",
+    "Fill Side": "Fill",
+    "Fill Price": "Fill",
+    "Fill Stop": "Fill",
+    "Fill Target": "Fill",
+    "Exit Side": "Exit",
+    "Exit Kind": "Exit",
+    "Exit Price": "Exit",
+    "Exit Entry": "Exit",
+    "Exit Records": "Exit",
+}
+PRICE_FIELDS = {
+    "Standard Open", "Standard High", "Standard Low", "Standard Close",
+    "Arm Entry", "Arm Stop", "Arm Target", "Fill Price", "Fill Stop",
+    "Fill Target", "Exit Price", "Exit Entry",
+}
+EMPTY = {"", "na", "nan", "null", "none", "—"}
+EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+CODE_VALUES = {
+    "Signal": {-1, 0, 1},
+    "Arm Side": {-1, 1},
+    "Cancel": {-3, -2, -1, 1, 2, 3},
+    "Fill Side": {-1, 1},
+    "Exit Side": {-1, 1},
+    "Exit Kind": {1, 2, 3, 4},
+}
+
+
+def number(value):
+    value = value.strip()
+    if value.lower() in EMPTY:
+        return None
+    try:
+        parsed = Decimal(value)
+    except InvalidOperation as exc:
+        raise ValueError(f"invalid number {value!r}") from exc
+    if not parsed.is_finite():
+        raise ValueError(f"non-finite number {value!r}")
+    return parsed
+
+
+def timestamp(value, naive_zone):
+    value = value.strip()
+    if not value:
+        raise ValueError("empty timestamp")
+    try:
+        numeric = Decimal(value)
+    except InvalidOperation:
+        numeric = None
+    if numeric is not None:
+        if not numeric.is_finite():
+            raise ValueError(f"invalid timestamp {value!r}")
+        magnitude = abs(numeric)
+        divisor = (Decimal(1_000_000) if magnitude >= 10**14 else
+                   Decimal(1_000) if magnitude >= 10**11 else Decimal(1))
+        return EPOCH + timedelta(microseconds=int(numeric * 1_000_000 / divisor))
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError(f"unrecognized timestamp {value!r}") from exc
+    if parsed.tzinfo is not None:
+        return parsed.astimezone(timezone.utc)
+    if naive_zone is None:
+        raise ValueError("timestamp has no offset; supply --naive-timezone")
+    # Reject ambiguous and nonexistent local times at daylight-saving changes.
+    candidates = set()
+    for fold in (0, 1):
+        local = parsed.replace(tzinfo=naive_zone, fold=fold)
+        utc = local.astimezone(timezone.utc)
+        if utc.astimezone(naive_zone).replace(tzinfo=None) == parsed:
+            candidates.add(utc)
+    if len(candidates) != 1:
+        raise ValueError("ambiguous or nonexistent local time; export with UTC offsets")
+    return candidates.pop()
+
+
+def locate_columns(header):
+    times = [i for i, name in enumerate(header)
+             if name.strip().lower() in {"time", "timestamp", "datetime", "date"}]
+    if len(times) != 1:
+        raise ValueError("expected exactly one time column")
+    columns = {}
+    for field in FIELDS:
+        title = "QSS Audit " + field
+        matches = [i for i, name in enumerate(header)
+                   if name.strip() == title or name.strip().endswith(": " + title)]
+        if len(matches) != 1:
+            raise ValueError(f"expected one {title!r} column, found {len(matches)}")
+        columns[field] = matches[0]
+    return times[0], columns
+
+
+def read_export(path, naive_zone):
+    rows = {}
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
+        reader = csv.reader(handle)
+        try:
+            header = next(reader)
+        except StopIteration as exc:
+            raise ValueError(f"{path}: empty CSV") from exc
+        try:
+            time_column, columns = locate_columns(header)
+        except ValueError as exc:
+            raise ValueError(f"{path}: {exc}") from exc
+        for line, row in enumerate(reader, 2):
+            if not row or all(not cell.strip() for cell in row):
+                continue
+            if len(row) != len(header):
+                raise ValueError(f"{path}:{line}: expected {len(header)} columns, got {len(row)}")
+            try:
+                time = timestamp(row[time_column], naive_zone)
+                values = {field: number(row[index]) for field, index in columns.items()}
+                for field, allowed in CODE_VALUES.items():
+                    if values[field] is not None and values[field] not in allowed:
+                        raise ValueError(f"unexpected {field} code {values[field]}")
+                records = values["Exit Records"]
+                if records is not None and (records < 0 or records != records.to_integral_value()):
+                    raise ValueError(f"invalid Exit Records count {records}")
+            except (ValueError, OverflowError) as exc:
+                raise ValueError(f"{path}:{line}: {exc}") from exc
+            if time in rows:
+                raise ValueError(f"{path}:{line}: duplicate timestamp {time.isoformat()}")
+            rows[time] = values
+    if not rows:
+        raise ValueError(f"{path}: no data rows")
+    return rows
+
+
+def equal(field, left, right, tolerance):
+    if left is None or right is None:
+        return left is right
+    if field in PRICE_FIELDS:
+        return abs(left - right) <= tolerance
+    return left == right
+
+
+def shown(value):
+    return "" if value is None else str(value)
+
+
+def observations(rows):
+    return {
+        "signals": sum(row["Signal"] not in (None, 0) for row in rows.values()),
+        "arms": sum(row["Arm Side"] is not None for row in rows.values()),
+        "cancellations": sum(row["Cancel"] is not None for row in rows.values()),
+        "fills": sum(row["Fill Side"] is not None for row in rows.values()),
+        "exit records": sum(int(row["Exit Records"] or 0) for row in rows.values()),
+    }
+
+
+def coverage_gaps(rows):
+    gaps = Counter()
+    for row in rows.values():
+        if any(row[field] is None for field in
+               ("Standard Open", "Standard High", "Standard Low", "Standard Close", "Source Time ms", "Signal", "Exit Records")):
+            gaps["missing input or baseline fields"] += 1
+        for event, side, fields in (
+            ("arm", "Arm Side", ("Arm Entry", "Arm Stop", "Arm Target")),
+            ("fill", "Fill Side", ("Fill Price", "Fill Stop", "Fill Target")),
+            ("exit", "Exit Side", ("Exit Kind", "Exit Price", "Exit Entry")),
+        ):
+            if row[side] is not None and any(row[field] is None for field in fields):
+                gaps[f"incomplete {event} fields"] += 1
+        if (row["Exit Records"] or 0) > 0 and row["Exit Side"] is None:
+            gaps["exit record without side"] += 1
+    return dict(gaps)
+
+
+def compare(left, right, tolerance, output, max_details):
+    counts = Counter()
+    first = []
+    writer = None
+    handle = None
+    try:
+        if output:
+            # Never overwrite an existing file, including either input export.
+            handle = output.open("x", encoding="utf-8", newline="")
+            writer = csv.writer(handle)
+            writer.writerow(["time_utc", "category", "field", "indicator", "strategy"])
+        for time in sorted(left.keys() | right.keys()):
+            stamp = time.isoformat()
+            if time not in left or time not in right:
+                item = (stamp, "Missing bar", "row",
+                        "present" if time in left else "missing",
+                        "present" if time in right else "missing")
+                counts["Missing bar"] += 1
+                if len(first) < max_details:
+                    first.append(item)
+                if writer:
+                    writer.writerow(item)
+                continue
+            for field, category in FIELDS.items():
+                a, b = left[time][field], right[time][field]
+                if equal(field, a, b, tolerance):
+                    continue
+                item = (stamp, category, field, shown(a), shown(b))
+                counts[category] += 1
+                if len(first) < max_details:
+                    first.append(item)
+                if writer:
+                    writer.writerow(item)
+    finally:
+        if handle:
+            handle.close()
+    return counts, first
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("indicator", type=Path, help="CSV exported with the indicator draft")
+    parser.add_argument("strategy", type=Path, help="CSV exported with the strategy draft")
+    parser.add_argument("--naive-timezone", help="IANA zone for timestamps without an offset, such as America/New_York")
+    parser.add_argument("--price-tolerance", default="0", help="absolute price tolerance, default 0")
+    parser.add_argument("--output", type=Path, help="new CSV file for all differences; must not already exist")
+    parser.add_argument("--max-details", type=int, default=20, help="maximum differences printed, default 20")
+    args = parser.parse_args()
+    try:
+        if args.indicator.samefile(args.strategy):
+            raise ValueError("provide two different CSV exports")
+        tolerance = Decimal(args.price_tolerance)
+        if not tolerance.is_finite() or tolerance < 0 or args.max_details < 0:
+            raise ValueError("tolerance and max-details must be nonnegative")
+        zone = ZoneInfo(args.naive_timezone) if args.naive_timezone else None
+        left = read_export(args.indicator, zone)
+        right = read_export(args.strategy, zone)
+        counts, first = compare(left, right, tolerance, args.output, args.max_details)
+    except (OSError, ValueError, InvalidOperation, ZoneInfoNotFoundError, csv.Error) as exc:
+        print(f"Cannot compare: {exc}", file=sys.stderr)
+        return 2
+
+    print(f"Indicator bars: {len(left)}  Strategy bars: {len(right)}")
+    print(f"Matching timestamps: {len(left.keys() & right.keys())}")
+    print(f"Absolute price tolerance: {tolerance}")
+    left_observed, right_observed = observations(left), observations(right)
+    left_gaps, right_gaps = coverage_gaps(left), coverage_gaps(right)
+    print(f"Indicator observations: {left_observed}")
+    print(f"Strategy observations:  {right_observed}")
+    print(f"Indicator coverage gaps: {left_gaps}")
+    print(f"Strategy coverage gaps:  {right_gaps}")
+    print(f"Difference counts by category: {dict(counts)}")
+    for time, category, field, a, b in first:
+        print(f"{time} | {category} | {field} | indicator={a!r} | strategy={b!r}")
+    if args.output:
+        print(f"All differences saved to {args.output}")
+    if counts:
+        print("Differences found. Inspect the earliest one and its chart context.")
+        return 1
+    if (left_gaps or right_gaps or
+            any(any(observed[key] == 0 for key in ("signals", "arms", "fills", "exit records"))
+                for observed in (left_observed, right_observed))):
+        print("No differences in supplied fields, but event or data coverage is incomplete.")
+        return 3
+    print("No differences in the supplied fields. This does not establish full parity or live fills.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+```
+
+### outputs/README_qss_compare_chart_exports.md
+
+~~~~markdown
+# Comparing QSS chart exports
+
+`qss_compare_chart_exports.py` reads two TradingView chart CSV exports from the separate QSS reconciliation drafts. It reports the first differing fields and can save every difference to a new CSV. It runs locally and does not connect to TradingView, place orders, calculate strategy performance or establish that the strategy is profitable.
+
+## Prepare the exports
+
+1. Use the [indicator draft](qss_fvg_reconciliation_indicator_draft.pine) and [strategy draft](qss_fvg_reconciliation_strategy_draft.pine) described in the [comparison guide](README_qss_fvg_reconciliation_drafts.md). Compilation and chart review are still outstanding.
+2. Use the same exchange-prefixed symbol, standard 5-minute candles, chart interval, loaded history and indicator inputs. Begin with passive limit and full TP2. Record the strategy properties, including costs, sizing, margin, limit verification and Bar Magnifier. The scripts do not enforce identical settings.
+3. Export chart data with the indicator draft loaded, then export the same interval with the strategy draft loaded. Keep the original files and record which is which. Include the QSS Audit plots. TradingView documents [exporting plotted indicator data](https://www.tradingview.com/pine-script-docs/faq/indicators/).
+4. The comparator expects one set of QSS Audit columns in each file. It accepts bare column titles or titles preceded by a script name and `: `. Missing or duplicate columns stop the comparison.
+
+## Run locally
+
+With Python 3.9 or newer, open a terminal in the folder containing the comparator. Replace the example paths with the two exported files.
+
+```sh
+python3 qss_compare_chart_exports.py indicator.csv strategy.csv --output differences.csv
+```
+
+The output file must be new. The command prints up to 20 differences by default and saves all differences when `--output` is supplied. Use `--max-details 50` to change the printed limit. For timestamps without a UTC offset, supply the actual export time zone, for example `--naive-timezone America/New_York` only if that is the zone used. Ambiguous or nonexistent daylight-saving times are rejected. An export with explicit offsets or Unix timestamps needs no timezone option.
+
+Prices are compared exactly by default. If export precision requires a tolerance, use an explicit absolute price amount such as `--price-tolerance 0.01` and record why. The tolerance applies only to price fields. Codes and source timestamps remain exact. A tolerance can hide real differences.
+
+## Read the result
+
+- **Missing bar** means one export lacks a timestamp found in the other. Check loaded history, session settings and the export interval first.
+- **Inputs** compares standard OHLC and the completed source candle timestamp. Resolve differences here before interpreting later event differences.
+- **Signal, Arm, Cancel, Fill and Exit** compare the corresponding plotted fields on matching timestamps. A blank event field means no value was exported. Exit prices have different meanings in the two drafts, as described in the comparison guide.
+- **Coverage gaps** identify missing baseline fields or incomplete event details. An unrecognized strategy exit can lack an exit-kind code. Review the Strategy Tester’s List of Trades for multiple exits on one bar.
+- Exit code `0` means the supplied plotted fields match within the chosen tolerance and the basic data and event coverage checks passed. It does not establish full parity. Code `1` means differences were found, `2` means the input or command could not be read, and `3` means no differences were found but coverage was incomplete.
+
+For example, if standard prices and the signal match but Fill Stop differs, inspect whether the indicator rebased the stop around its modeled fill while the strategy retained the planned bracket. This is a source-level possibility. The exports are needed to determine whether it occurred on a particular bar.
+
+## Limits
+
+The comparator cannot verify source identity, script settings, chart feed, the actual intrabar path or real broker fills. It compares only the plotted fields. It does not reconcile quantity, costs, realized R, all partial-exit records, Python events or every required replay scenario. If two files match, confirm their roles and settings independently and inspect the named cases in `EXECUTION_CONTRACT_DRAFT.md`. Preserve the original exports and record any deliberately excluded interval.
+
+The comparator has not been run on chart exports. No TradingView compilation, replay or performance test was performed while creating it.
+~~~~
