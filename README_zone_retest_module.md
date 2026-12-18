@@ -240,3 +240,8 @@ The user approved order-free, unsaved Bar Replay inspection on a temporary 5-min
 The Dec 16 snapshot showed the active support band from 3,644.193 to 3,660.677. The sampled decline reached a displayed low of 3,648.060, which stayed above the band's far edge, so the source's close-below-support breakout condition was not demonstrated. No RT+ / RT- marker or a qualifying pending break-and-retest sequence was observed in the inspected windows. The stop-distance guard (risk > syminfo.mintick) was not deliberately exercised at or below one tick; min-tick order blocking remains unverified. The Strategy Tester report was not opened, no orders were placed, and neither script nor chart layout was saved or published.
 
 Treat this as a narrow visual Bar Replay observation only. Next, select a historical window where price first closes beyond a frozen zone edge, then inspect each following bar for pending-band state, expiry/invalidation, and a later retest; separately arrange a controlled stop-distance case around the symbol's tick size. Reconcile those observed state changes with Python before drawing performance conclusions. Keep the draft separate from C2a.
+
+
+### Temporary input sensitivity follow-up
+
+A separate, unsaved sensitivity pass on the same Dec 16 replay used zone half-width 0.01, stop lookback 1, and zero ATR stop padding to make the zone/stop conditions easier to reach. The inspected later-bar snapshot still showed no pending-band series (the pending plots were empty). This does not establish that the branch can never trigger; the sample did not yield a confirmed and followed-through breakout. The script inputs were restored to their original defaults afterward, and no layout or source was saved.
