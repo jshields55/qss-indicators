@@ -90,3 +90,8 @@ The research report links the primary source pages and labels vendor-authored, h
 ## Current next-step clarification (2026-12-18)
 
 The repo's `EXECUTION_CONTRACT_DRAFT.md` already contains a proposed first parity contract: mirror the standard-OHLC TradingView broker emulator, keep planned bracket levels for the initial parity pass while distinguishing planned from realized risk, test the one-tick limit-fill setting separately, and exclude reclaim mode from parity until separately specified. A fresh check of TradingView's current strategy documentation confirms the documented OHLC path, favorable limit-price behavior, interbar gap fills at the next open, and the one-tick limit verification setting. The exact-distance OHLC path tie remains unspecified by the cited public docs. Therefore the immediate next action is to review that existing recommendation and verify each named replay case, not to invent a new strategy rule. None of these code behaviors has been compiled or replay-verified in QSS.
+
+
+## Novice research protocol (2026-12-18)
+
+Added [NOVICE_VALIDATION_PLAN.md](NOVICE_VALIDATION_PLAN.md) so the novice gate is a repeatable qualitative study rather than a vague “get user feedback” task. It includes neutral first-use tasks, five representative participants for formative problem discovery (not statistical claims), task-level observation fields, critical/major/minor severity, and concrete rules for iterating on misunderstandings between modeled fills, broker orders, alerts, risk estimates, and historical results. **No sessions have been run.** Until the actual rendered chart is stable and the Pine behavior is verified, the study is not ready to execute.
