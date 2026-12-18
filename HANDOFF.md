@@ -17,7 +17,7 @@ Instruments: US30, NAS100, SPX500, DAX, XAUUSD, XAGUSD, USDJPY, GBPUSD, BTCUSD.
 ## 3. Pine scripts (repo root)
 - `qss_ultimate.pine`: original 5m/15m scalper. Additive score; signal when score >= 10. Long max 13.5 (has a squeeze-fire bonus), short max is exactly 10.0 (no short squeeze term), so shorts need every factor and no VIX penalty. SL = lower of (close - 2 ATR) and EMA20 with NO cap on stop distance. Not bar-confirmed; setups are built on the first tick of a new bar. (Superseded by `qss_fvg.pine`.)
 - `qss_refined.pine`: newer 5m/15m scalper. Normalized 0-1 scores (trend, momentum, volume, regime, risk) with weights, dynamic thresholds, quality filters, cooldown, same-side lockout until SL or TP2 is touched, stop cap (min 0.6 / max 2.8 ATR). (Superseded by `qss_fvg.pine`.)
-- **`qss_fvg.pine`** *(NEW — validated Pine v6 `C2a` port, `QSS FVG Momentum [C2a]`)*: 1h causal 3-candle FVG (`>= 0.30 ATR`) + RVOL >= 1.5 (`max(rvol[0], rvol[1])`, fail-closed when volume is missing/zero) + `IDLE -> PENDING -> OPEN` `barstate.isconfirmed` state machine + preserved Golden Zone + SL + TP1/TP2 visual UX + `$10k` / `0.5%` risk sizing dashboard (`TP2=2.5R` primary target; `TP1=1.5R` visual reference).
+- **`qss_fvg.pine`** *(NEW — Pine v6 `C2a` research implementation (TradingView/Python parity pending), `QSS FVG Momentum [C2a]`)*: 1h causal 3-candle FVG (`>= 0.30 ATR`) + RVOL >= 1.5 (`max(rvol[0], rvol[1])`, fail-closed when volume is missing/zero) + `IDLE -> PENDING -> OPEN` `barstate.isconfirmed` state machine + preserved Golden Zone + SL + TP1/TP2 visual UX + `$10k` / `0.5%` risk sizing dashboard (`TP2=2.5R` primary target; `TP1=1.5R` visual reference).
 - Neither legacy QSS script has a session filter or position sizing. Volume on index/metal/FX CFDs is tick volume. VWAP resets daily.
 
 ## 4. Backtest harness (repo root)
@@ -330,3 +330,9 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Beginner-specific follow-up: the dashboard explains the broad idle state but does not diagnose all reasons a candidate was rejected (e.g. gap-size gate versus RVOL gate). Assess this in a novice comprehension review after the runtime gate; avoid adding panel detail blindly.
 - Next sequence: finish compile/replay/parity on the frozen default, regenerate TRAIN, evaluate the sealed 2026 holdout once without tuning, verify symbol-specific sizing and alert snapshots, paper-forward, then do a novice usability review. Keep zone retest separate; Phase 7 evidence remains negative after costs.
 - Research is curated, not exhaustive. Search results and promotional claims were not treated as evidence. Sources and transcript timecodes are in `TRADINGVIEW_AI_RESEARCH.md`.
+
+
+## Source-audit correction 2026-12-17 (Strategy Tester copy)
+- Static review found stale confidence/account labels in the current Pine scripts: the Strategy Tester exit option said “Validated Default,” its risk group said “$10k Funded Account,” and the indicator header comment called the C2a profile “Validated.”
+- Changed these to “C2a research default” and “Example Account,” and corrected this handoff's current-file description to state Pine/Python parity is pending. These are wording-only changes; no strategy logic or sizing formulas changed.
+- The code remains uncompiled and unverified in TradingView. Continue to describe this as a research draft until the compile, replay, parity, and execution gates pass.
