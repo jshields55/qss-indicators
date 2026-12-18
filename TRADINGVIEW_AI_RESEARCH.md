@@ -398,3 +398,8 @@ Implemented:
 - Tooltips now distinguish the broker contract/lot multiplier from FX conversion. Strategy Tester P&L and capital labels use its selected account currency.
 
 This does not remove broker-specific uncertainty: point value, multiplier, lot minimum/step, conversion timing, spread, fees, and execution still need verification. TradingView's daily reference rate may differ from a broker's conversion. Pine compile, runtime behavior, and USD/non-USD symbol sizing have not been checked in TradingView; no tests or backtests were run. Treat this as a risk-display/sizing draft until verified.
+
+
+### Currency-conversion failure behavior checked against Pine docs
+
+TradingView documents that syminfo.currency can be "NONE" for datasets whose prices do not represent currency amounts, and that request.currency_rate(..., ignore_invalid_currency=true) returns na when it cannot calculate a rate rather than halting the script. The indicator's current size formula propagates that na and displays “USD conversion unavailable ...; size estimate disabled.” The Strategy Tester also gates order quantity on a valid converted loss-per-unit. This is a source-level safety check; actual Pine runtime behavior remains uncompiled and unverified. Reference: [chart information](https://www.tradingview.com/pine-script-docs/concepts/chart-information/) and [request.currency_rate](https://www.tradingview.com/pine-script-docs/concepts/other-timeframes-and-data/#requestcurrency_rate).
