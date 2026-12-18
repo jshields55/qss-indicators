@@ -411,3 +411,11 @@
 - Under the screen's long-only Bybit crypto fee replay, the S/R model was roughly flat with 9/27 positive cells and 1 quality cell; sweep/BOS had 3/31 positive and 1 quality cell; RSI had 31/67 positive cells but a negative median. These are distinct third-party crypto models, not QSS's rules; the sweep model's extracted exit text is incomplete.
 - No reason emerged to combine them with the QSS zone-retest module. The report now calls for model-, timeframe-, cost-, side-, and trade-count-specific evidence rather than relying on labels.
 - No code or QSS results changed. No tests or TradingView runs were performed.
+
+
+## Update 2026-12-17 (TradingView publication quality review)
+
+- Added current official TradingView publishing expectations to the shared research report: realism, costs, no repaint/lookahead, short-timeframe sample context, transparent strategy defaults, self-contained novice-facing explanation, and a clear purpose for each module.
+- Recorded the key distinction: meeting publication/moderation criteria and reaching 100 trades do not establish a profitable edge.
+- Current next step remains technical/runtime verification and Pine/Python event-price parity, followed by novice comprehension and paper-forward gates. Keep modules distinct absent evidence of useful contribution.
+- No Pine code, settings, or result metrics changed; no TradingView compile/replay/tests were performed.
