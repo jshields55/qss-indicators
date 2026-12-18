@@ -402,3 +402,12 @@
 
 - Expanded `START_HERE.md` with a plain-language note to interpret trade count, net after-cost profit, profit factor, and drawdown together, and treat small samples as inconclusive regardless of green market counts.
 - No Pine code, rules, or reported results changed. No tests or TradingView runs were performed.
+
+
+
+## Update 2026-12-17 (Public support/resistance and sweep model comparison)
+
+- Reviewed CopyOrders pages for a pivot S/R model, an EMA/liquidity-sweep/BOS model, and a simple RSI 30/70 mean-reversion model. Added their mechanical rule summaries and limitations to `TRADINGVIEW_AI_RESEARCH.md`.
+- Under the screen's long-only Bybit crypto fee replay, the S/R model was roughly flat with 9/27 positive cells and 1 quality cell; sweep/BOS had 3/31 positive and 1 quality cell; RSI had 31/67 positive cells but a negative median. These are distinct third-party crypto models, not QSS's rules; the sweep model's extracted exit text is incomplete.
+- No reason emerged to combine them with the QSS zone-retest module. The report now calls for model-, timeframe-, cost-, side-, and trade-count-specific evidence rather than relying on labels.
+- No code or QSS results changed. No tests or TradingView runs were performed.
