@@ -5,7 +5,7 @@ indicator("QSS FVG Momentum [C2a MTF]", shorttitle="QSS FVG", overlay=true, max_
 // --- A. INPUTS
 // ==========================================
 
-// Core Signal (Validated C2a Preset: 1h FVG + RVOL >= 1.5, safe on 5m & Heikin Ashi charts)
+// Core Signal (C2a research defaults: 1h FVG + RVOL >= 1.5; standard OHLC calculations))
 grp_sig = "1. Signal Engine (C2a defaults)"
 signal_tf       = input.timeframe("60", "Signal Timeframe (C2a default=1h)", group=grp_sig, tooltip="The larger chart interval used to find the setup. The C2a default is 1 hour; use a 5-minute chart for its intended entry tracking.")
 fvg_min_atr     = input.float(0.30, "Min FVG Gap (Signal ATR)", minval=0.05, step=0.05, group=grp_sig, tooltip="A gap must be at least this fraction of the signal-timeframe ATR. FVG means the three-candle price-gap pattern used by this script.")
