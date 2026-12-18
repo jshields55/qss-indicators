@@ -6436,3 +6436,240 @@ el('boundary').onclick=()=>preset(100,150);el('prior').onclick=()=>preset(180,10
 </body></html>
 ```
 
+
+## Jooviers Gems five-video review · 2026-12-18
+
+Reviewed the five most recent uploads on the channel's Videos tab using English automatic captions. Shorts and live tabs were excluded. The support/resistance tutorial is directly relevant to the user's zone-retest foundation. It uses discretionary higher-timeframe selection and wick-to-body boundaries, while the current source uses symmetric pivot-ATR bands. The creator's Heikin Ashi and footprint confirmation examples are not equivalent to the current closed-bar rules. Reported returns and firm terms were not independently verified.
+
+The full review and design mapping follow. The local visual lesson uses fictional prices to compare the two zone definitions and show a later retest, cancellation or expiry. The lesson is not a strategy or a trading signal. No repository trading scripts were changed and no new tests or orders were run.
+
+### Jooviers Gems — five-video review and QSS design implications
+
+#### Scope and main finding
+
+The five most recent uploads on the channel's Videos tab were identified on December 18, 2026. Shorts and live-stream tabs were outside this selection. The review used the English auto-generated caption tracks and their timestamps. Captions can mishear numbers and terms. The chart images, order records, and live trade records were not independently inspected. The linked videos are the sources for the creator's statements, not proof of the claimed returns.
+
+The clearest connection to the user's preferred zone-retest foundation is the support/resistance tutorial. The creator describes choosing higher-timeframe areas, drawing boundaries from candle bodies and wicks, and looking for a separate lower-timeframe confirmation. The current QSS zone source uses confirmed pivots with symmetric ATR bands and simple candle-close rules. Those are useful mechanical definitions, but they do not reproduce the creator's discretionary zone selection, wick-to-body boundaries, or footprint interpretation.
+
+The proposed direction is a guided, closed-bar zone study with explicit provenance and reasons for waiting. Keep the existing C2a FVG model separate. A future wick/body or Heikin Ashi variant would be a new research hypothesis.
+
+#### 1. This New Prop Firm Just Changed The Game (No Max Loss Limits)
+
+[Video](https://www.youtube.com/watch?v=Vs36l36Msxg) · Published December 17, 2026 · 2:14
+
+- **0:00–0:55** The video introduces a firm promotion built around the claim that its accounts have no maximum-loss limit. The creator contrasts it with accounts that can be lost after a bad day.
+- **0:56–1:49** The creator describes a 90% share, up to five accounts and payout requests after five trading days. These are promotional statements. The review did not verify the firm's current terms, payout record, exclusions or financial condition.
+- **1:50–end** The creator directs viewers to a purchase link.
+
+**QSS implication.** This is a promotion with no testable chart-entry model. Do not treat account terms or a payout claim as proof that an indicator works. An educational interface should distinguish a risk budget from a guaranteed loss limit and should never imply that using a particular firm makes a trade safe.
+
+#### 2. How I Made $11,700 On A Brutal Trading Day (Full Breakdown)
+
+[Video](https://www.youtube.com/watch?v=Q95pA1fgae4) · Published December 15, 2026 · 8:14
+
+- **0:00–1:39** The creator describes an initial NQ long idea near a prior London or premarket low, based on an earlier New York reaction. The anticipated move above a high-volume area did not hold.
+- **1:40–3:19** After a break below the premarket low, the creator changed to a short idea. ES and YM were also considered. The described sequence is a break below a level, a return to it and a possible continuation downward.
+- **3:20–5:25** The creator says footprint activity and negative delta helped confirm the short. The entry was made during a five-minute candle before its close. A finished candle alone cannot establish what the delta looked like at that moment.
+- **5:26–6:33** The described stop was above the high-volume area and the full target at a daily support zone. The creator reports roughly $4,500 at risk and about 2.6R on the trade. These figures are self-reported.
+- **6:34–end** The creator discusses the value of confirmation and promotes a paid group. The account includes an initial thesis that did not work as expected.
+
+**QSS implication.** A break, retest, confirmation and target are distinct events. Record which one occurred and when. A closed-bar QSS candidate cannot be described as a replica of this intrabar entry. Ordinary OHLCV does not provide the trade-by-trade aggressor information described in a footprint.
+
+#### 3. How To Find Support and Resistance Zones That Actually Work
+
+[Video](https://www.youtube.com/watch?v=giarA_jcHDY) · Published December 11, 2026 · 29:05
+
+- **0:00–2:20** Support and resistance are introduced as areas of prior rejection. The creator argues that a single exact price can miss reactions and that touching a zone alone is insufficient confirmation.
+- **2:21–6:12** The creator favors higher-timeframe areas and explains role reversal after a break. One strong departure or several smaller rejections can make an area interesting in the creator's judgment. The claim that higher-timeframe zones are stronger is a hypothesis, not a demonstrated ranking here.
+- **6:13–9:44** The tutorial distinguishes rejection from break-and-retest and warns about marking too many minor levels. A band can fail or price can turn before touching it.
+- **10:51–13:54** The creator describes looking at 1-hour, 4-hour and daily charts. He uses Heikin Ashi as a visual aid for spotting changes of direction, then switches to regular candles to draw actual price zones.
+- **13:55–16:59** For support, the described boundaries run from the lowest wick to the lowest body in the selected area. For resistance, they run from the highest body to the highest wick. The band is extended forward to watch a later reaction. Choosing the relevant candles remains discretionary.
+- **17:12–21:50** The creator distinguishes 1-hour, 4-hour and daily zones with different colors. Overlapping zones are treated according to the highest timeframe where the area is visible. A broad daily zone may be refined using a lower timeframe while retaining its daily origin.
+- **21:51–26:48** On the five-minute Heikin Ashi chart, the creator looks for a small-bodied doji or a directional candle with a flat side at a zone. A recent swing can inform a stop and an opposite area can inform a target. These shapes are examples of discretionary confirmation, and the transcript does not specify numerical thresholds.
+- **26:49–end** The creator recommends repeated historical practice. The examples shown do not establish the frequency of failures, net expectancy, or whether a novice can apply the same selection consistently.
+
+**QSS implication.** Preserve the useful distinction between finding a zone, confirming a reaction and considering a target. The current symmetric ATR band around a confirmed pivot is a different rule from the described wick-to-body band. A source-timeframe label and a confirmation timestamp would help a beginner understand why a zone is visible now. A daily label must not be presented as a proven probability advantage.
+
+#### 4. I made $14,300 in ONE trade (Full Breakdown)
+
+[Video](https://www.youtube.com/watch?v=GXODBtY19Zo) · Published December 7, 2026 · 10:46
+
+- **0:00–2:08** The creator describes a YM short based on a higher-timeframe resistance area and context from NQ and ES. The cross-market directional expectation is discretionary and has not been established as a reliable rule.
+- **2:09–4:16** A 1-hour resistance area and a separate 4-hour support possibility frame alternative plans. The creator waits for price to return to resistance after the cash open.
+- **4:17–7:37** The described confirmation uses footprint volume and negative delta while the candle is forming. The creator says waiting for the close would have changed the potential reward-to-risk ratio. Intrabar data and entry timing are essential to that comparison.
+- **7:38–8:42** The described stop sits beyond a high-volume area. The creator reports a target near a recent low, approximately $5,000 risk and about 2.7R on the trade. The amounts and ratio are unverified and approximate.
+- **8:43–end** The creator describes multiple targets and a return toward the stop before the reported full target, then promotes the paid group.
+
+**QSS implication.** A zone study can show alternative long and short scenarios without assuming either will work. A fixed 2R preview and a target at the next confirmed zone are different target policies. Label them separately and keep any cross-market or footprint input optional and unverified until its data source and timing are defined.
+
+#### 5. I Finally Reveal My Most Effective Scalping Strategy
+
+[Video](https://www.youtube.com/watch?v=5P8eKOIB7O8) · Published December 2, 2026 · 20:11
+
+- **0:00–2:34** The creator presents a cash-open breakout idea and a nominal 3-to-1 reward-to-risk ratio. The reported monthly income is a claim without a verified trade ledger.
+- **2:35–3:54** The described instrument is YM on a one-minute chart. Before the New York cash open, the creator identifies recent swing highs and lows.
+- **3:55–5:21** The description uses stop-entry orders on both sides, with a nominal 20-tick stop and 60-tick target. The caption later says 26 ticks once, so the exact stop setting needs confirmation from the source chart or creator before any replication.
+- **5:22–6:49** A side already broken during the preceding minute is considered invalid. Only the opening minute is eligible, and the creator describes a maximum of one trade per day. An untriggered setup is a no-trade day.
+- **6:50–12:11** The creator uses a Heikin Ashi view to identify swings, describes preparing both sides, and explains canceling the unused side after a trigger. The chart drawing itself is not an order.
+- **12:12–18:35** Several examples include winners, a loss and an explanation of the one-trade limit. A nominal 3R win offsets three 1R losses only before costs and if the assumed fills occur. The theoretical break-even rate is 25% with equal 1R losses and 3R wins, before costs.
+- **18:36–end** The creator emphasizes the no-entry case, recommends historical practice and promotes a further video about funding.
+
+**QSS implication.** This is a separate timed breakout hypothesis. It is not a zone retest or C2a signal. A future study would need an explicit exchange time zone with daylight-saving handling, a precise swing rule, an opening-minute eligibility rule, cost and slippage assumptions, and a rule for simultaneous triggers. Ordinary OHLC cannot establish which side triggered first inside one bar.
+
+#### Map the ideas to the current QSS work
+
+| Idea in the videos | Current source or draft | Design decision |
+|---|---|---|
+| Higher-timeframe zone origin | The original zone module uses one selected source timeframe and the latest high and low pivots | Show source timeframe, pivot time and confirmation time. Consider daily, 4-hour and 1-hour views as separate layers before treating them as a strength ranking. |
+| Wick-to-body boundaries | The original source uses a symmetric band around a pivot, sized with pivot-bar ATR | Keep the current rule as the baseline. Define a separate wick-to-body variant using only confirmed standard-price candles. |
+| Reject versus break-and-retest | Both exist as separate candidate paths in the zone source | Explain the difference with a frozen band and distinct break and later retest times. Show cancellations, expiry and no-candidate outcomes. |
+| Heikin Ashi confirmation | The current zone source uses the chart candle direction and close relative to the band | Treat the creator's visual shapes as a separate hypothesis. If explored, calculate synthetic shapes for confirmation only and keep standard prices for levels and execution assumptions. |
+| Footprint confirmation | No equivalent in the source's ordinary OHLC inputs | Do not infer actual bid/ask delta from candle color or volume alone. Show unavailable if suitable data is absent. A closed-bar proxy needs its own label and evaluation. |
+| Opposing-zone target | The original source uses a fixed R target from a swing-based stop | Show the fixed-R preview as such. A target based on the next confirmed zone needs a defined selection rule and a separate comparison. |
+| Beginner action | The local first-use study has Guided and Full detail views | Keep the guided explanation, add a clear reason when nothing qualifies, and identify the last closed bar. A candidate is a study observation and does not place an order. |
+
+The source reviewed was `zone_retest_module.pine` blob `2a0728db2ae9bbbb152b9c9f6879cdb392d717f0`. The local `qss_zone_first_use_draft.pine` is a separate unverified study. Its optional older pivots are reference bands from one selected source timeframe. They do not implement the creator's daily/4-hour/1-hour hierarchy.
+
+#### Proposed next design
+
+##### 1. Establish the learning flow
+
+Start with a regular-candle chart and a specific feed. Explain time on the horizontal axis and price on the vertical axis. Show the selected higher timeframe and the lower chart timeframe. A zone is a price range, and a pivot is only available after its right-side confirmation bars close. Display when the pivot occurred and when it became known.
+
+For each closed chart bar, use plain language for one of these states.
+
+1. No confirmed zone yet. Explain that the source needs enough bars.
+2. Zone available, no qualifying reaction. Show the band and the missing condition.
+3. Break confirmed, waiting for a later retest. Show the frozen band, age in chart bars, expiration and cancellation edge.
+4. Candidate observed. Label rejection or break-and-retest, direction and the bar time. Show the illustrative close, stop and target with the definition of one R.
+5. Wait ended or conflicting conditions. Explain the reason and keep the last candidate visibly historical.
+
+Keep the guided view short. Put pivot receipts, older reference zones and detailed calculations in a selectable detail view. Use text and line styles alongside colors. A target or stop is a preview and can differ from an actual execution.
+
+##### 2. Define one change at a time
+
+The existing baseline uses a confirmed pivot and a symmetric ATR band. A proposed single-pivot wick/body variant can define support as the pivot low through the lower of the pivot candle's open and close. Resistance can run from the higher of its open and close through its high. This is a mechanical approximation of the tutorial's discretionary multi-candle selection.
+
+Specify how to handle a zero-width wick, missing data, overlapping bands, replacements and source-session boundaries before implementing the variant. A reasonable research choice is to mark a zero-width band as ineligible for candidates and explain why. Do not silently widen it. If multiple candles are used to select the boundary, define that selection separately.
+
+For a possible closed-bar confirmation variant, define a doji using a predeclared body-to-range threshold and a flat-side Heikin Ashi candle using a predeclared wick tolerance. Handle zero-range bars explicitly. These thresholds are proposed design parameters and have not been selected or evaluated. A Heikin Ashi shape is calculated from synthetic prices. Use actual standard-price data for zone boundaries and any modeled execution.
+
+Keep footprint and intrabar entries outside this first implementation. A later version requires data that actually provides the relevant observations and a clear rule for timing and unavailable data.
+
+##### 3. Separate evidence from presentation
+
+First reconcile the existing Pine and research definitions on the same feed, session, timestamps and settings, including pivot availability, band replacement, break, retest, expiry, cancellation and minimum-tick handling. Compare candidates and skipped cases, not just totals. Any replay or code upload requires the user's authorization.
+
+Then observe a first-time chart reader explain an inactive chart, a pending wait, a candidate and an ended wait without coaching. Ask what the preview can and cannot tell them. Record mistakes and assistance required. An interpretation that the study placed an order or guaranteed a loss limit is a critical problem to fix.
+
+Only after the behavior is defined and verified should a separately authorized study compare the frozen baseline and one variant at a time. Record costs, data coverage, search history, untouched evaluation periods, trade count and drawdown. Include nontrades and matched comparison rules. A selected winning example is insufficient to establish an edge.
+
+#### Evidence limits
+
+All five transcripts were English automatic captions retrieved from the channel's Videos tab. The captions contain possible transcription errors and do not reveal all chart details. The source's reported profits, account terms and fills were not independently verified. The review did not run a strategy test, change a trading script, place an order or publish anything.
+
+
+### Portable visual lesson source
+
+Save the following as `qss_jooviers_zone_learning_demo.html` to open the offline lesson.
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QSS zone boundaries and retest lesson</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101923;color:#e8eff7;font:16px/1.55 system-ui,sans-serif}main{max-width:950px;margin:auto;padding:28px 18px 45px}h1,h2{line-height:1.2}h1{font-size:clamp(1.9rem,5vw,3rem);margin:6px 0}h2{font-size:1.3rem;margin:0 0 10px}.tag{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:#7cdbcb;font-weight:700}.muted{color:#b6c7d8}.card{background:#1a2836;border:1px solid #36495b;border-radius:14px;padding:18px;margin:16px 0}.controls{display:flex;flex-wrap:wrap;gap:12px}label{font-weight:650;display:block;flex:1;min-width:180px}select,button{font:inherit;color:#e8eff7;background:#101923;border:1px solid #5a7084;border-radius:8px;padding:9px 12px}select{display:block;width:100%;margin-top:5px}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}button:focus-visible,select:focus-visible{outline:3px solid #ffcf78;outline-offset:2px}.steps{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.steps button[aria-current=step]{border-color:#7cdbcb;color:#7cdbcb;background:#233d42}svg{width:100%;display:block;background:#101923;border-radius:10px}.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.9rem;color:#becddd;margin-top:9px}.chip{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px}.callout{border-left:4px solid #7cdbcb;padding:9px 14px;background:#223942;border-radius:5px}.small{font-size:.9rem}a{color:#a4ceff}
+</style>
+</head>
+<body><main>
+<div class="tag">QSS · chart learning</div>
+<h1>From a zone to a retest</h1>
+<p class="muted">Explore how two ways of drawing the same resistance pivot change the band. All prices are invented. This lesson does not generate signals or orders.</p>
+<section class="card">
+<h2>Choose the example</h2>
+<div class="controls">
+<label>Zone boundary<select id="method"><option value="atr">QSS baseline · pivot ± ATR</option><option value="wick">Illustrative wick-to-body</option></select></label>
+<label>Source interval<select id="source"><option value="1 hour">1 hour</option><option value="4 hour" selected>4 hours</option><option value="daily">Daily</option></select></label>
+<label>Later outcome<select id="outcome"><option value="retest">Retest and close above</option><option value="cancel">Close below the band</option><option value="expire">Wait expires</option></select></label>
+</div>
+</section>
+<section class="card">
+<div class="tag">Step through the example</div>
+<div class="steps" id="steps">
+<button data-step="0">1 · Possible pivot</button><button data-step="1">2 · Confirmed</button><button data-step="2">3 · Break</button><button data-step="3">4 · Later bar</button>
+</div>
+<div id="narration" class="callout" aria-live="polite"></div>
+<p id="band" class="muted"></p>
+</section>
+<section class="card">
+<h2 id="chartTitle">Source candles</h2>
+<svg id="chart" viewBox="0 0 720 340" role="img" aria-labelledby="chartLabel chartDesc"><title id="chartLabel">Illustrative candlestick chart</title><desc id="chartDesc">The step explanation and price range describe the displayed candles and zone.</desc></svg>
+<div class="legend"><span><i class="chip" style="background:#56c5ad"></i>Close above open</span><span><i class="chip" style="background:#ef827c"></i>Close below open</span><span><i class="chip" style="background:#b69bfa"></i>Zone range</span></div>
+<p id="values" class="small muted"></p>
+</section>
+<section class="card">
+<h2>What to notice</h2>
+<ul>
+<li>Three source bars to the right are required in this example. The pivot is not available when its own candle first appears.</li>
+<li>The baseline uses a hypothetical source ATR of 4 and a half-width of 0.20 × ATR. The wick-to-body example uses the pivot candle's high and upper body edge. The tutorial's manual selection can involve several candles.</li>
+<li>A break is a close across a stable band edge. A retest is a later candle that touches the frozen band and closes on the breakout side with a directional body. A close beyond the opposite edge cancels the wait.</li>
+<li>The source interval label describes where the example pivot came from. The later break and retest use 5-minute standard-price candles. The label does not predict how strong the zone will be.</li>
+<li>Jooviers also describes Heikin Ashi shapes and, in trade examples, footprint information. Those observations are outside this example. Synthetic chart prices cannot establish a real fill.</li>
+</ul>
+<p class="small muted">The QSS source and proposed wick-to-body variant are different definitions. The variant is untested. Read the <a href="https://www.youtube.com/watch?v=giarA_jcHDY">support and resistance tutorial</a> and the accompanying five-video review for context.</p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const sourceBars=[
+ [100.2,102,99.8,101.1],[101.1,103,100.6,102.2],[102.2,103.5,101.4,102.7],
+ [100.8,104,100.2,101.2],[101.2,103.6,100.8,102.5],[102.5,103.2,101.5,102],[102,102.5,100.9,101.6]
+];
+let step=0;
+const fmt=n=>n.toFixed(1);
+function draw(bars,lo,hi,showZone,labels){
+ const svg=$('chart'), ns='http://www.w3.org/2000/svg';
+ const title=svg.querySelector('title').outerHTML,desc=svg.querySelector('desc').outerHTML;
+ svg.innerHTML=title+desc;
+ const min=98,max=107, left=54,right=690,top=18,bottom=282;
+ const y=p=>bottom-(p-min)/(max-min)*(bottom-top);
+ function add(tag,attrs,txt){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(txt!==undefined)n.textContent=txt;svg.appendChild(n);return n;}
+ for(let p=min;p<=max;p++){add('line',{x1:left,x2:right,y1:y(p),y2:y(p),stroke:'#304253','stroke-width':1});add('text',{x:43,y:y(p)+4,fill:'#aebfce','text-anchor':'end','font-size':12},p);}
+ if(showZone){add('rect',{x:left,y:y(hi),width:right-left,height:y(lo)-y(hi),fill:'#a990ee','fill-opacity':.24,stroke:'#c4aaff','stroke-dasharray':'5 4'});}
+ const space=(right-left)/Math.max(bars.length,4);
+ bars.forEach(([o,h,l,c],i)=>{
+  const x=left+space*(i+.5),color=c>=o?'#56c5ad':'#ef827c';
+  add('line',{x1:x,x2:x,y1:y(h),y2:y(l),stroke:color,'stroke-width':2});
+  add('rect',{x:x-Math.min(17,space*.23),y:Math.min(y(o),y(c)),width:Math.min(34,space*.46),height:Math.max(2,Math.abs(y(o)-y(c))),rx:2,fill:color});
+  add('text',{x,y:307,fill:'#c2d0de','text-anchor':'middle','font-size':11},labels[i]??'');
+ });
+}
+function render(){
+ const wick=$('method').value==='wick',lo=wick?101.2:103.2,hi=wick?104:104.8;
+ const out=$('outcome').value,src=$('source').value;
+ document.querySelectorAll('[data-step]').forEach(b=>{if(Number(b.dataset.step)===step)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
+ let title,description,bars,labels,zone=step>0;
+ if(step===0){title=src+' source · possible pivot';bars=sourceBars.slice(0,4);labels=['−3','−2','−1','Pivot?'];description='A high of 104 is visible, but the three right-side source bars have not closed. No confirmed zone is available yet.';}
+ if(step===1){title=src+' source · confirmed pivot';bars=sourceBars;labels=['−3','−2','−1','Pivot','+1','+2','+3'];description='The third right-side bar has closed. The pivot can now be confirmed. The zone is available to later chart bars.';}
+ if(step===2){title='5-minute chart · break';bars=[[102.1,102.8,101.8,102.5],[103.6,105.6,103.4,105.3]];labels=['Prior close','Break close'];description='The prior close was below the upper edge and the break bar closes above it. A long retest wait can start. The break bar cannot also be its retest.';}
+ if(step===3){
+  title='5-minute chart · later outcome';
+  if(out==='retest'){bars=[[103.6,105.6,103.4,105.3],[104.9,105.8,103.7,105.2]];labels=['Break','Later retest'];description='The later bar overlaps the frozen band and closes above its top and its own open. This is a retest candidate under the example rule.';}
+  else if(out==='cancel'){bars=[[103.6,105.6,103.4,105.3],[104.6,104.7,100.5,100.9]];labels=['Break','Cancel close'];description='The later close is below the band bottom. The wait ends. This bar does not qualify as a long retest.';}
+  else{bars=[[103.6,105.6,103.4,105.3],[106,106.8,105.2,106.3]];labels=['Break','Age 21'];description='The omitted intervening bars stayed above the band without a retest. At age 21 the example wait exceeds its 20-bar limit and expires.';}
+ }
+ $('chartTitle').textContent=title;$('narration').textContent=description;
+ $('band').textContent=zone?'Frozen resistance band, then potential support · '+fmt(lo)+' to '+fmt(hi):'Zone unavailable until confirmation.';
+ $('values').textContent=zone?(wick?'Wick-to-body uses 101.2 to 104.0 on the pivot candle.':'Baseline uses 104.0 ± (0.20 × 4.0), giving 103.2 to 104.8.'):'The candles are standard-price illustrations. A potential pivot can fail to confirm.';
+ draw(bars,lo,hi,zone,labels);
+}
+document.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>{step=Number(b.dataset.step);render();}));
+for(const id of ['method','source','outcome'])$(id).addEventListener('change',render);
+render();
+</script>
+</body>
+</html>
+```
