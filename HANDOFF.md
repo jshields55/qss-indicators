@@ -275,7 +275,7 @@ Current presentation state confirmed from the code and guide: the idle dashboard
 - Made chart and signal timeframes read as minutes/hours/days (for example 5m / 1h) instead of TradingView's raw period values.
 - Renamed dashboard fields, explained the FVG, relative-volume, ATR, R, TP1, and TP2 terms, and disclosed that calculations use standard OHLC even on Heikin Ashi charts.
 - Clarified the size and cash-risk display as estimates, shows an estimated loss at the stop before costs when the calculated size meets the configured minimum, and notes that an alert does not place an order.
-- Reworded the hard-coded C2a performance line as a prior research snapshot, not a forecast.
+- Replaced the indicator's bare win-rate display with an evidence status: historical simulation only; Pine/Python parity and live results unverified. The scoped research figures remain in START_HERE and the research report.
 - Added START_HERE.md with first-chart setup, state reading, glossary, risk-estimate checks, alert instructions, paper/replay guidance, and evidence limits.
 - Trading rules, C2a thresholds, entry/stop/target logic, and alert conditions were not changed. The formatted size string also appears in dynamic alert messages, so the message now calls the quantity an estimate.
 
@@ -653,3 +653,12 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Both Pine dashboards now show `syminfo.tickerid`; QSS indicator alert messages use the exchange and ticker, via `syminfo.tickerid` or TradingView placeholders. The quick-start guide explains that this identifies the chart dataset but does not validate its suitability.
 - Official TradingView docs define `syminfo.ticker` as the symbol without the exchange prefix and `syminfo.tickerid` as the ticker identifier with the prefix and potentially other dataset modifiers. Alert placeholders `{{exchange}}:{{ticker}}` are supported. References: [chart information](https://www.tradingview.com/pine-script-docs/concepts/chart-information/) and [alert placeholders](https://www.tradingview.com/support/solutions/43000531021-how-to-use-a-variable-value-in-alert/).
 - Display/message-only change. Exact feed support remains unverified; no compile, alert delivery check, or visual fit review was run.
+
+
+## Update 2026-12-17 (Separate simulated evidence from live records)
+
+- Broader review of strategy-verification models confirmed that a historical backtest, a platform-recorded live account, and an independent financial audit are different evidence types. A verified account proves what was recorded on that account for that period; it does not establish that a customer's setup/feed will match or predict future results. For example, Botsoto's seller page links broker-synced FX Blue records, but also states these are the seller's own accounts and that reported returns are gross of the software price and broker trading costs. Treat vendor claims as examples of disclosure, not independent proof of the strategy's portability.
+- Removed the indicator panel's bare 33–36% win-rate figure. It now says “Historical simulation only; Pine/Python parity and live results unverified.” Detailed prior results remain in START_HERE and the research report with caveats.
+- Renamed Strategy Tester dashboard rows to “Simulated trades” and “Simulated Net P&L” so hypothetical results are less easily mistaken for account performance.
+- Sources: [backtested vs verified vs audited](https://www.darwinexzero.com/blog/backtested-verified-audited-trading-results) (platform-provider explainer; not an independent standard-setting source) and [Botsoto's linked track-record disclosure](https://botsoto.com/track-record) (seller-authored, figures shown there dated 2026-08-19, gross of several buyer costs).
+- Display/documentation wording only. No trade logic or metrics changed. No Pine compile, render, Strategy Tester run, alert check, or forward-trade evidence was generated.
