@@ -245,7 +245,7 @@ The video says its search began with about 155 ideas and that roughly 3% survive
 
 QSS already has explicit hypotheses, a 2024–2025 TRAIN / 2026 HOLDOUT structure, multi-market research, logged variants, and 1x/2x cost scenarios in its Python work. The current gap is to finish the higher-priority implementation contract before treating newer experiments as evidence: reconcile confirmed-HTF and fill timing, define passive better-fill brackets and fill-bar exit ordering, compile/replay both Pine scripts, and match Pine events and prices to Python. Only after the exact profile and scoring rules are frozen should any still-sealed holdout or further robustness evaluation be used.
 
-The broader stress-test, parameter-neighborhood, and portfolio-correlation ideas are useful future research questions, not reasons to keep tuning the current candidate or to combine the zone-retest module into C2a. The zone-retest experiment remains a separate scaffold with negative standalone/fusion results after costs.
+The broader stress-test, parameter-neighborhood, and portfolio-correlation ideas are useful future research questions, not reasons to keep tuning the current candidate or to combine the zone-retest module into C2a. The pre-correction zone-retest experiment remains a separate scaffold with negative standalone/fusion results after costs. The source later received a guard that excludes same-bar retests; no updated performance run exists, so the earlier result is historical evidence about the earlier implementation only.
 
 
 
@@ -956,7 +956,7 @@ Thus, touch count and zone age are reasonable **registered variables to study**,
 
 ### Direct comparison with QSS's own module evidence
 
-QSS's separate rough zone-retest module has already been backtested in the repo's recorded Python study. The exact draft did not produce a positive net cell across its tested markets/timeframes at the stated costs; an upgraded multi-zone/wider-stop/RVOL/session configuration had only a small and statistically weak positive CORE5 result in its best cell, while C2a remained materially stronger in that research. Those prior numbers are themselves research outputs, not live validation, and their assumptions should be kept with the result. This third-party review does not change them or justify fusing the module into C2a.
+QSS's separate rough zone-retest module had a recorded Python study before the same-bar-retet correction. That earlier exact draft did not produce a positive net cell across its tested markets/timeframes at the stated costs; an upgraded multi-zone/wider-stop/RVOL/session configuration had only a small and statistically weak positive CORE5 result in its best cell, while C2a remained materially stronger in that pre-correction research. These figures are historical outputs for the earlier implementation, not live validation and not performance evidence for the corrected source. The corrected later-bar rule has not been rerun. This third-party review does not justify fusing the module into C2a.
 
 ### Recommended QSS experiment, only after the current parity gate
 
