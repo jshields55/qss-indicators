@@ -53,3 +53,8 @@ Research points to a parity-first step: freeze one written execution contract fo
 ## Evidence standard
 
 Keep historical simulations, TradingView broker-emulator results, Bar Replay observations, paper-forward events, broker-verified account records, and independent audits labeled separately. A successful compile, a published strategy, a positive cell, or a seller's track record does not establish that QSS will be profitable or that another user's fills will match.
+
+
+## New engineering reference (2026-12-17)
+
+The public AI Edge Lorentzian Classification repository is useful as a reproducibility example: it pins the Pine reference, records exact market/timeframe/settings/output fields, compares raw exported TradingView series under explicit per-column tolerances, and keeps mismatch artifacts. This is process inspiration only; parity does not establish profitability. The review was documentation-only and did not run the project's suite or validate QSS. Apply the same discipline to C2a by resolving `EXECUTION_CONTRACT_DRAFT.md`, exporting same-data Pine events, comparing event identity and prices with Python, recording mismatches, and covering supported non-default inputs before opening the preserved holdout. Full notes and source links are in `TRADINGVIEW_AI_RESEARCH.md`.
