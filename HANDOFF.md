@@ -1,18 +1,27 @@
 # QSS Algo: Handoff for any AI agent
 
-Last updated: 2026-12-15 by Antigravity swarm. Read this file first, then PROGRESS.md and `git log -n 10`.
+Last updated: 2026-12-17. Read this file first, then PROGRESS.md and `TRADINGVIEW_AI_RESEARCH.md`. The connected GitHub `main` branch is the shared source of truth; local data and generated results may not be present in every chat.
 
 ## 1. Who and how to work with them
 - The user trades TradingView indicators on a Mac (zsh, Homebrew, Terminal). TradingView is on the free plan.
 - They want short answers and exact copy-paste Terminal commands. Ask which folder a file is in before assuming. Do not give long multi-step explanations; they get frustrated with complexity.
 - They want honest feedback. Do not promise results. Flag overfitting and noise.
-- Chat-based Claude cannot access GitHub (write), Terminal or the Mac. It can only read files the user uploads, and read this repo when it is public. Agents with terminal access (for example Antigravity) should do the git work.
+- Tool access differs by chat. Check whether GitHub, local files, TradingView, and data are connected before assuming an operation is available. Keep this handoff and PROGRESS.md current when work is committed so another chat can resume.
 
-## 2. Goal
-Combine two TradingView Pine v6 indicators into one finished, sophisticated indicator that works for inexperienced traders.
-Targets: backtested win rate of at least 55% with risk-to-reward of at least 1:2 (ideally 1:2.5) across several instruments, validated on data the model was not tuned on. The golden zone drawing logic is considered good and must not be edited.
-How they trade: 5m chart (sometimes 15m), mainly the first 2 hours of the New York and Asia sessions, check that volume supports the signal and that the VIX is not spiking.
-Instruments: US30, NAS100, SPX500, DAX, XAUUSD, XAGUSD, USDJPY, GBPUSD, BTCUSD.
+## 2. Product goal and evidence target
+Build a clear, reliable TradingView chart study and decision-support tool that a novice can understand. The current primary implementation is `qss_fvg.pine` (C2a); `qss_fvg_strategy.pine` is a separate Strategy Tester implementation. Keep the favorite five-minute zone-retest module as a separate research scaffold unless later evidence justifies a separate integration experiment.
+
+The earlier performance aspiration remains a **target, not an achieved result**: at least 55% winners at 2:1 or better across several instruments, on data not used to select the rules. Existing research has not established that target, and current C2a historical results do not meet a 55% win-rate target. Do not distort rules or hide weak results to force a metric. The Golden Zone drawing logic is considered good and must not be edited without specific evidence and authorization.
+
+User's stated context: 5m chart (sometimes 15m), mainly the first 2 hours of New York and Asia sessions, with attention to supporting volume and VIX spikes. Instruments of interest: US30, NAS100, SPX500, DAX, XAUUSD, XAGUSD, USDJPY, GBPUSD, BTCUSD.
+
+## 2a. Current quality gate (2026-12-17)
+- Recent research and beginner documentation are in `TRADINGVIEW_AI_RESEARCH.md` and `START_HERE.md`.
+- Both Pine scripts have not yet been verified in TradingView by compile/replay. Event and price parity against Python is pending.
+- Static comparison found unresolved fill semantics: the indicator and Python re-anchor risk/targets to a better passive fill at the opening price; Strategy Tester brackets are initially anchored to the requested limit. Fill-bar TP2 behavior also needs an explicit rule.
+- The indicator's timeframe labels were made dynamic in source; this display-only change is still uncompiled and has not had a visual-fit review.
+- Keep the 2026 holdout sealed for later Phase 6–7 candidates until their exact rules, costs, candidate selection, and evaluation criteria are frozen. Phase 5's earlier result applies only to its preregistered candidate set; it does not validate later candidates.
+- Do not describe the indicator as profitable, ready for beginners, or operationally dependable until the relevant research, runtime, comprehension, and paper-forward gates in `TRADINGVIEW_AI_RESEARCH.md` are supported by evidence.
 
 ## 3. Pine scripts (repo root)
 - `qss_ultimate.pine`: original 5m/15m scalper. Additive score; signal when score >= 10. Long max 13.5 (has a squeeze-fire bonus), short max is exactly 10.0 (no short squeeze term), so shorts need every factor and no VIX penalty. SL = lower of (close - 2 ATR) and EMA20 with NO cap on stop distance. Not bar-confirmed; setups are built on the first tick of a new bar. (Superseded by `qss_fvg.pine`.)
@@ -94,7 +103,7 @@ Instruments: US30, NAS100, SPX500, DAX, XAUUSD, XAGUSD, USDJPY, GBPUSD, BTCUSD.
     - `TP1.5`: `n=2,584`, `fill=69.0%`, `win=43.42% +- 0.98%`, `gross=+0.0855 +- 0.0244 R`, `net_1x=+0.0362 R`, `net_2x=-0.0132 R` (`mkts>0`: `6/9` 1x, `3/9` 2x).
     - `TP2.0`: `n=2,392`, `fill=69.3%`, `win=37.63% +- 0.99%`, `gross=+0.1288 +- 0.0297 R`, `net_1x=+0.0801 R`, `net_2x=+0.0315 R` (`mkts>0`: `6/9` 1x, `6/9` 2x).
     - `TP2.5` (`C2a`): `n=2,230`, `fill=69.4%`, `win=33.05% +- 1.00%`, `gross=+0.1567 +- 0.0349 R`, `net_1x=+0.1084 R`, `net_2x=+0.0601 R` (`mkts>0`: `6/9` 1x, `6/9` 2x).
-- **Conclusion (Phases 1–5 Complete)**: **`C2a` (`1h` `FVG_MIT` + `rvol15` (`max(rvol[t], rvol[t-1]) >= 1.5`), `zone_edge` limit within 16 bars, `struct_cap [0.5, 2.5] ATR`, full `TP=2.5R`)** is ported to `qss_fvg.pine`. It is the sole candidate passing `+0.10 R` net `1x` on **both** TRAIN (`+0.1106 R` in `holdout_eval.py` / `+0.1084 R` in `orderflow_vp_lab.py`) and 2026 HOLDOUT (`+0.1263 R` 1x, `+0.0882 R` 2x) with zero OOS decay, symmetric L/S profitability, and `8/9` markets positive. Realistic performance is **`~33.3%` win rate at `1:2.5R`** (`~4.7` trades/market/month), NOT `55%` at `1:2R`.
+- **Conclusion (Phases 1–5 Complete)**: **`C2a` (`1h` `FVG_MIT` + `rvol15` (`max(rvol[t], rvol[t-1]) >= 1.5`), `zone_edge` limit within 16 bars, `struct_cap [0.5, 2.5] ATR`, full `TP=2.5R`)** has a Pine v6 draft in `qss_fvg.pine`. In the Phase 1–5 evaluation snapshot, it was the sole tested candidate passing `+0.10 R` net `1x` on both TRAIN (`+0.1106 R` in `holdout_eval.py` / `+0.1084 R` in `orderflow_vp_lab.py`) and its 2026 HOLDOUT (`+0.1263 R` 1x, `+0.0882 R` 2x), with `8/9` markets positive. This result is specific to that candidate and evaluation; it does not validate later Phase 6–7 variants or the uncompiled/unreconciled TradingView scripts. The research snapshot reported `~33.3%` winners at `2.5R` (`~4.7` trades/market/month), not the aspirational 55% at 2:1.
 - **Phase 6 — 5m / MTF High-Frequency C2a & Empirical Literature Patterns (TRAIN 2024-2025 ONLY; 2026 holdout untouched for Phase 6)**:
   - **Track A — MTF `1h -> 5m` & Cost-Gated `15m`/`30m` `C2a` (`m5_mtf_c2a_lab.py`, 84 variants, `ALL9` vs `CORE5 = NAS100, US30, DAX, XAUUSD, BTCUSD`)**:
     - `ALL9`: `48 / 84` positive at `net_1x`, `25 / 84` at `net_2x`, **`0 / 84` `>= +0.10 R` at `net_2x`**. Top `P1H_5m_passive_TP2.5` (`n=2,321`, `10.75/mkt/mo`, `68.0%` fill, `win=33.52%`, `gross=+0.1732 +- 0.0343 R`, `net_1x=+0.1255 R`, `net_2x=+0.0778 R`, `per_parent_net_2x=+0.0528 R`, `7/9` mkts `>0` 2x); `GPT_1h_5m_reclaim_TP2.5` (`n=1,586`, `41.8%` fill, `net_2x=+0.0756 R`, `per_parent_net_2x=+0.0315 R`).
@@ -122,7 +131,7 @@ Instruments: US30, NAS100, SPX500, DAX, XAUUSD, XAGUSD, USDJPY, GBPUSD, BTCUSD.
 8. ~~Test Phase 3 (`sr_orb_lab.py`, `ob_smc_lab.py`, `htf_lab.py`) and Phase 4 (`orderflow_vp_lab.py`, `ict_lab.py`) on 2024-2025 TRAIN.~~ (Done)
 9. ~~Run frozen zero-tuning 2026 Holdout validation (`holdout_eval.py`).~~ (Done; `C2a` validated at `+0.1263 R` net `1x` / `+0.0882 R` net `2x`, `8/9` markets positive)
 10. ~~Port `C2a` into a clean Pine v6 indicator (`qss_fvg.pine`) and Strategy Tester script (`qss_fvg_strategy.pine`) with `IDLE->PENDING->OPEN` bar-confirmed state machine, fail-closed volume guard, preserved Golden Zone + TP1/TP2 UX, and `$10k` `0.5%` risk sizing.~~ (Done)
-11. ~~Test Phase 6 5m MTF `1h->5m` `C2a`, cost-gated `15m`/`30m` `C2a`, and 5m empirical literature/chart patterns (`m5_mtf_c2a_lab.py`, `m5_patterns_lab.py`) on 2024-2025 TRAIN.~~ (Done; 2026 holdout untouched for Phase 6; parent `1h C2a` remains undefeated, especially on `CORE5` at `+0.15-0.17 R` net `2x`)
+11. ~~Test Phase 6 5m MTF `1h->5m` `C2a`, cost-gated `15m`/`30m` `C2a`, and 5m empirical literature/chart patterns (`m5_mtf_c2a_lab.py`, `m5_patterns_lab.py`) on 2024-2025 TRAIN.~~ (Done; 2026 holdout untouched for Phase 6; parent `1h C2a` was the strongest candidate in these TRAIN-only comparisons (`CORE5` `+0.15-0.17 R` net `2x`); these results are exploratory, not holdout evidence)
 12. ~~Evaluate `zone_retest_module.pine` standalone, structurally improved, and fused with `C2a` (`zone_retest_lab.py`) on 2024-2025 TRAIN.~~ (Done; 2026 holdout untouched for Phase 7; `0/18` Pine draft variants > 0 net `1x`, `0/68` improved >= `+0.10 R` net `2x`, fusion degrades `C2a` — keep `zone_retest_module.pine` strictly as a discretionary/research scaffold)
 13. Load `qss_fvg_strategy.pine` and `qss_fvg.pine` (upgraded with `ticker.standard`, `signal_tf="60"`, `fill_orders_on_standard_ohlc=true`, and optional `5m Reclaim Confirm`) onto TradingView `5m` charts (works visually on Heikin Ashi too, using feeds with tick volume like `CAPITALCOM:US100`, `OANDA:NAS100USD`, `OANDA:XAUUSD`, `COINBASE:BTCUSD`) and verify Strategy Tester results + signal parity against `m5_mtf_c2a_lab.py` (`P1H_5m_passive_TP2.5`).
 
@@ -453,3 +462,9 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 
 ### Python baseline comparison
 - Follow-up source inspection confirmed `m5_mtf_c2a_lab.py` also records a passive opening-gap fill at the bar open, calculates risk distance from that fill, and derives targets from the fill price in `_resolve_trade()`. This makes the Strategy Tester bracket anchoring the distinct implementation; it remains a source-level difference until matching-bar replay quantifies its impact.
+
+
+## Handoff accuracy update — 2026-12-17
+- Updated the opening notes to reflect the connected GitHub workflow and the current cross-chat source-of-truth documents.
+- Reframed the 55% win-rate target as unmet; replaced unqualified “undefeated” language with the scope and limits of the Phase 5 candidate result.
+- Added the current code-level parity decisions and novice-release gate status above.
