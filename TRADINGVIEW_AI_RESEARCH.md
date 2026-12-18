@@ -403,3 +403,22 @@ This does not remove broker-specific uncertainty: point value, multiplier, lot m
 ### Currency-conversion failure behavior checked against Pine docs
 
 TradingView documents that syminfo.currency can be "NONE" for datasets whose prices do not represent currency amounts, and that request.currency_rate(..., ignore_invalid_currency=true) returns na when it cannot calculate a rate rather than halting the script. The indicator's current size formula propagates that na and displays “USD conversion unavailable ...; size estimate disabled.” The Strategy Tester also gates order quantity on a valid converted loss-per-unit. This is a source-level safety check; actual Pine runtime behavior remains uncompiled and unverified. Reference: [chart information](https://www.tradingview.com/pine-script-docs/concepts/chart-information/) and [request.currency_rate](https://www.tradingview.com/pine-script-docs/concepts/other-timeframes-and-data/#requestcurrency_rate).
+
+
+## Next-step product audit: confirmed HTF inputs and beginner workflow — 2026-12-17
+
+A static review of `zone_retest_module.pine` found its `request.security()` call returned the current source-timeframe pivot state and ATR with `lookahead_off`. TradingView's current Pine documentation explains that an unconfirmed higher-timeframe request can fluctuate in realtime and differ after reload; its documented stable pattern offsets the requested expression by one higher-timeframe bar and pairs it with `barmerge.lookahead_on`. The zone draft now returns the prior completed source bar's latest confirmed pivot values and ATR with that pattern, and it raises a runtime error when the selected source timeframe is not strictly above the chart timeframe. See [TradingView's other-timeframe FAQ](https://www.tradingview.com/pine-script-docs/faq/other-data-and-timeframes/) and [repainting guide](https://www.tradingview.com/pine-script-docs/concepts/repainting/).
+
+This is a source-level correction. The delay is intentional: the zone is based on information available from a closed source-timeframe bar. The code was not compiled or replayed in TradingView, so syntax/runtime and exact plotted timing still need validation. This change can affect event timestamps versus prior research results; any subsequent evaluation must use the updated Pine rule and document the version used.
+
+### What the wider review says is missing for a novice
+
+QSS has substantial research notes, separate indicator/strategy implementations, risk-size messaging, and prior test harness work. That is useful for the builder, but it does not yet give a beginner a complete guided experience. The next product artifact should specify a simple on-chart state path: (1) no valid zone/setup yet; (2) price approaching or touching a zone; (3) break/retest armed and expiry/invalidation; (4) confirmation received; (5) hypothetical entry, stop, target, and account-risk estimate; (6) alert sent and the separate action needed at an external broker. Each state should say the next required condition in plain language and avoid suggesting that a signal is a recommendation or a guaranteed fill.
+
+Before more filters are added, prioritize: compile and chart replay; historical/realtime confirmation for HTF data; agreement on actual entry/fill, same-bar exit, stop/target, gap, and cost rules; beginner comprehension of each state; then alert lifecycle and paper-forward reconciliation. The latest literature and public strategy screens also support reporting trade count, symbol/feed, timeframe, costs, direction, drawdown, benchmark, concentration, and out-of-sample status together. Model popularity, complex filter stacks, and a profitable-looking historical cell are not adequate substitutes.
+
+### Research access note
+
+The TubeAlfred YouTube search request for broader Pine/backtesting tutorials returned `insufficient_credits` (zero available credits), so that query did not run. The current expansion used TradingView's official documentation and the existing repository's video/model research instead. Resume TubeAlfred-specific tutorial discovery if its connection has credits again; do not describe the failed query as a completed video review.
+
+No performance claims or test results changed. No tests, compilation, replay, or user-comprehension session were run.
