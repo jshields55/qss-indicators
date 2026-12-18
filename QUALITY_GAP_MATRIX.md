@@ -177,3 +177,8 @@ The general novice plan has been extended with zone-specific tasks for reading s
 ## Zone Pine/Python parity: independent active sides
 
 Static code comparison found the Python port previously required both latest pivot zones on each 5-minute bar before evaluating anything. Pine gates support and resistance conditions independently and continues expiry/invalidation checks for armed retests each bar. The port has been corrected to mirror that shape. This matters near warm-up and whenever one side lacks a confirmed pivot; previous Python metrics used a signal set that could omit one-sided events. Required evidence remains an event-by-event TradingView replay on named data, including support-only and resistance-only availability and pending expiry while the opposite zone is absent. No runtime comparison has been performed.
+
+
+## Zone Pine/Python parity: accepted-entry state clearing (2026-12-18)
+
+Static source review found that Pine clears an armed retest only after the strategy is flat and its stop distance passes the symbol minimum-tick check. The Python signal port clears the pending state as soon as it emits a one-sided signal and does not receive position or order-eligibility state. This can affect later events when an entry is blocked by an open position, a simultaneous opposite signal, or a too-tight stop. Add exact replay cases for each applicable blocked-entry path, compare subsequent pending flags/signals, and define the port's position-state contract before trusting new zone results. No runtime mismatch or performance effect has been measured.
