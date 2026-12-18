@@ -41,7 +41,7 @@ end_date        = input.time(1798761540000, "End Date (2026-12-31 UTC)", group=g
 grp_risk = "4. Risk Sizing (Example Account)"
 risk_pct        = input.float(0.50, "Risk Per Trade (%)", minval=0.05, maxval=5.0, step=0.05, group=grp_risk, tooltip="Sizing budget used to calculate quantity from the modeled stop. It is not a maximum-loss guarantee; gaps, costs, leverage, and broker rules can change actual loss.")
 compound_eq     = input.bool(false, "Compound From Current Equity? (False=Fixed $10k)", group=grp_risk, tooltip="When off, quantity uses the example initial capital. When on, it uses current Strategy Tester equity. Neither setting guarantees real account risk.")
-contract_mult   = input.float(1.0, "Contract/Lot Multiplier Override", minval=0.0001, step=0.1, group=grp_risk, tooltip="Broker-specific multiplier used with TradingView point value to estimate position size. Verify this exact symbol's contract specification.")
+contract_mult   = input.float(1.0, "Contract/Lot Multiplier Override", minval=0.0001, step=0.1, group=grp_risk, tooltip="Broker-specific multiplier for the contract/lot unit relative to TradingView's point value. The script converts symbol currency to the Strategy Tester account currency automatically where available. Do not use this input as an FX rate; verify the contract specification.")
 min_lot         = input.float(0.01, "Broker Min Lot / Unit", minval=0.0001, step=0.01, group=grp_risk, tooltip="Smallest order quantity accepted by your broker for this exact symbol. An incorrect value can make sizing invalid.")
 lot_step        = input.float(0.01, "Broker Lot / Unit Step", minval=0.0001, step=0.01, group=grp_risk, tooltip="Quantity increment accepted by your broker for this exact symbol. Confirm it alongside the minimum order size.")
 skip_below_min  = input.bool(true, "Skip Trade If Size < Min Lot? (Recommended)", group=grp_risk, tooltip="When the risk-based size rounds below the broker minimum, skip the trade instead of forcing min_lot. Forcing the minimum can exceed the stated risk budget. Verify the minimum and size step for this exact symbol.")
@@ -392,11 +392,12 @@ if barstate.isconfirmed
         float eff_inv_tp = s_close + new_side * 2.50 * r_ref
 
         float base_cap = compound_eq ? strategy.equity : strategy.initial_capital
-        float risk_usd = base_cap * (risk_pct / 100.0)
-        float loss_per_unit = eff_risk * syminfo.pointvalue * contract_mult
-        float raw_qty = loss_per_unit > 0 ? (risk_usd / loss_per_unit) : 0.0
+        float risk_budget = base_cap * (risk_pct / 100.0)
+        float loss_per_unit = strategy.convert_to_account(eff_risk * syminfo.pointvalue * contract_mult)
+        bool size_conversion_ok = not na(loss_per_unit) and loss_per_unit > 0
+        float raw_qty = size_conversion_ok ? (risk_budget / loss_per_unit) : 0.0
         float rounded_qty = math.floor(raw_qty / lot_step) * lot_step
-        float order_qty = rounded_qty >= min_lot ? rounded_qty : (skip_below_min ? 0.0 : min_lot)
+        float order_qty = not size_conversion_ok ? 0.0 : (rounded_qty >= min_lot ? rounded_qty : (skip_below_min ? 0.0 : min_lot))
 
         if order_qty > 0
             pending_active := true
@@ -450,7 +451,7 @@ if barstate.isconfirmed
             tp1_lbl := t1b
             tp2_lbl := t2b
         else
-            last_event := "SKIP: below configured minimum size"
+            last_event := size_conversion_ok ? "SKIP: below configured minimum size" : "SKIP: currency conversion unavailable"
 
 // ==========================================
 // --- E. PLOTS & TOP-RIGHT DASHBOARD
@@ -498,8 +499,8 @@ if barstate.islast and show_dashboard
     table.cell(tab, 1, 8, str.tostring(n_cl) + " · WR " + wr_str, bgcolor=color.black, text_color=color.white)
 
     color pnl_col = strategy.netprofit >= 0 ? color.lime : color.red
-    table.cell(tab, 0, 9, "Net P&L ($)", bgcolor=color.black, text_color=color.white)
-    table.cell(tab, 1, 9, "$" + str.tostring(strategy.netprofit, "#.##"), bgcolor=color.black, text_color=pnl_col)
+    table.cell(tab, 0, 9, "Net P&L (" + strategy.account_currency + ")", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 9, str.tostring(strategy.netprofit, "#.##") + " " + strategy.account_currency, bgcolor=color.black, text_color=pnl_col)
 
     table.cell(tab, 0, 10, "Tester assumptions", bgcolor=color.black, text_color=color.white)
-    table.cell(tab, 1, 10, "Example $10k, 1:1 margin. Set fees/slippage in Properties; fills are simulated.", bgcolor=color.black, text_color=color.yellow)
+    table.cell(tab, 1, 10, "Example " + str.tostring(strategy.initial_capital, "#") + " " + strategy.account_currency + ", 1:1 margin. Set fees/slippage; fills are simulated.", bgcolor=color.black, text_color=color.yellow)
