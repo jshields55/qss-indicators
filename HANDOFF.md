@@ -8602,3 +8602,6 @@ $('previous').addEventListener('click',()=>{if(current>0){current--;render();}})
 </html>
 ```
 
+## Zone-learning chart inspection status correction · 2026-12-18
+
+The approved zone-learning source was pasted into a newly created untitled TradingView editor. No Save, Publish or Add to chart action was taken. The saved QSS layout remained unchanged. The editor's own session state may be restored automatically. TradingView documents that [Add to chart creates a temporary draft](https://www.tradingview.com/support/solutions/43000711497-how-to-create-a-new-script/) and that [layout autosave can affect saved layouts](https://www.tradingview.com/blog/en/chart-layout-autosave-can-be-disabled-now-7338/). The saved QSS layout had autosave enabled. A new permission request covers the temporary draft and temporarily turning off and restoring autosave. Chart rendering and compilation remain unverified until that action is authorized.
