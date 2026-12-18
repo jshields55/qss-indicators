@@ -1,6 +1,6 @@
 # QSS Algo — Current Handoff
 
-Last updated: 2026-12-17. Read this briefing, then use [PROGRESS.md](PROGRESS.md) for current work/next steps and [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md) for source-based research. The previous long handoff is preserved in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md); do not load it unless a historical detail is needed. The connected `main` branch is the shared source of truth.
+Last updated: 2026-12-18. Read this briefing, then use [PROGRESS.md](PROGRESS.md) for current work/next steps and [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md) for source-based research. The previous long handoff is preserved in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md); do not load it unless a historical detail is needed. The connected `main` branch is the shared source of truth.
 
 ## Goal and working instructions
 
@@ -80,3 +80,12 @@ Preserve C2a's signal hypothesis and passive-limit entry for the first alignment
 A source/description audit of the seven model names in the indexed comparison covered Lorentzian classification, SuperTrend performance clustering, kNN classification, price-cluster channels, a momentum oscillator, a Gaussian-process moving average, and per-bar logistic regression. The useful ideas are making features, score meaning, response horizon, settings, and repaint status explicit. Two accessible capissimo scripts explicitly warn that signals repaint; the adaptive SuperTrend is a recent-performance parameter selector, not proof of future performance. None of the reviewed descriptions/sources provided independently verified profitability for QSS to borrow.
 
 This supports keeping the C2a core deterministic until execution parity and novice comprehension are proven. Detailed mechanics, source-quality caveats, and links are in TRADINGVIEW_AI_RESEARCH.md. TubeAlfred still has zero credits, so this audit used accessible public descriptions/source copies rather than claiming to have watched all seven videos.
+
+
+## Beginner-product gap audit and current state (2026-12-18)
+
+The curated tutorial/model review now has a ranked novice-product gap audit and six release gates in TRADINGVIEW_AI_RESEARCH.md. Main conclusion: keep C2a deterministic; the immediate gap is runtime truth and event parity, followed by risk explainability, novice comprehension, evidence quality, and paper-forward reconciliation. Do not add an AI classifier/filter or change the signal hypothesis as the next step.
+
+**TradingView check:** a temporary chart tab was opened from the current repository context. The visible Pine Editor toggle stayed off and did not open. No source was pasted, saved, published, or compiled; no script compile result is available. The chart remained at its initial selected one-hour interval after an attempted temporary interval change; the layout was not intentionally saved. The repo Pine files remain drafts. Resume compile only from a working editor view and a separate unsaved source copy; use standard candles and record the exact source revision and symbol/feed.
+
+**Recommended next sequence:** (A) resolve the written C2a timing/fill choices in EXECUTION_CONTRACT_DRAFT.md, without changing the signal hypothesis; (B) compile both Pine scripts and replay the boundary matrix; (C) reconcile event-by-event Pine/Python/Strategy Tester behavior; (D) only then regenerate candidate metrics and apply the preserved evaluation protocol; (E) conduct an uncoached novice walkthrough and record misunderstandings; (F) paper-forward frozen alerts/model events before discussing automation. The emulator-parity route is documented as a proposal, not a user-approved or verified implementation. Research details and beginner release gates: TRADINGVIEW_AI_RESEARCH.md.
