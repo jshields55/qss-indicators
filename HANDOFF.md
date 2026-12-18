@@ -442,3 +442,10 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Added an introductory chart-reading section to `START_HERE.md` for people new to candlesticks and chart timeframes. It explains the axes, candle body/wicks, default 5m chart versus 1h signal, and QSS states from idle to modeled exit.
 - Repeats that a setup, line touch, modeled fill, or alert is not a broker order, and recommends following one setup in replay/paper observation before creating alerts.
 - Added the change and remaining novice-comprehension caveat to `TRADINGVIEW_AI_RESEARCH.md`. This is documentation only; no user study or TradingView layout review has occurred.
+
+
+
+## Passive-limit better-fill parity question — 2026-12-17
+- Static source comparison: the indicator models a limit crossed at the bar open at that better open price, then recalculates its stop/targets from the modeled fill. The Strategy Tester submits the passive limit at `eff_lim` with exits calculated from that requested price; the passive branch does not visibly rebase the bracket from the later average fill.
+- TradingView's broker emulator can fill limit orders at the requested price or better, and price orders crossed across an opening gap can fill at the bar open. Linked official docs and line-level context are in `TRADINGVIEW_AI_RESEARCH.md`.
+- Before parity can be claimed, select the planned-price or actual-fill bracket rule, align both implementations and sizing semantics, and replay long/short opening gaps. This is static analysis, not a measured mismatch or revised performance result.
