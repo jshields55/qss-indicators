@@ -191,3 +191,54 @@ Instruments: US30, NAS100, SPX500, DAX, XAUUSD, XAGUSD, USDJPY, GBPUSD, BTCUSD.
 
 ### Product principle
 - Optimize first for correct interpretation and safe operation, not signal volume or a glamorous hit-rate claim. Give a beginner a small number of clear states, explain why the tool is waiting or invalidating a setup, and make every risk/execution assumption visible. Preserve the validated model as the evidence-backed engine; improve the teaching, configuration, and verification shell around it. Any material rule change becomes a new experiment and must be independently validated.
+
+
+## Beginner-first product spec — draft v0.1 (2026-12-17)
+
+### Product goal
+Build a clear decision-support and learning tool around the researched C2a setup. A novice should be able to tell what the indicator has detected, what it is waiting for, what would invalidate the idea, what the displayed risk estimate assumes, and what action is still theirs to take. The indicator cannot remove trading risk, guarantee an outcome, determine suitability, or place an exchange order by itself. The product should make its limits as visible as its setup drawings.
+
+Keep the C2a signal rules and research evidence unchanged during this UX phase. Any change to signal, entry, stop, target, or filters is a separate experiment with a new identifier and a sealed holdout.
+
+### What the current script actually does
+The Pine v6 indicator currently:
+- Evaluates a 1-hour three-candle Fair Value Gap using a minimum gap of 0.30 of the 1-hour ATR, a middle-candle direction check, and relative volume (RVOL) of at least 1.5. Its default RVOL is the larger of the current and previous 1-hour readings; missing volume fails closed.
+- Uses standard OHLC prices for its calculations, including when displayed on a Heikin Ashi chart. It requires a confirmed chart bar before arming or processing events.
+- Moves through three internal states: IDLE, PENDING, and OPEN. A pending setup uses a passive limit by default, and can expire after 16 signal-timeframe bars or be invalidated by the modeled price path. The alternative is a 5-minute reclaim confirmation.
+- Draws the setup/entry area, stop, a TP1 reference line, and a primary TP2 target at 2.5R by default. The current dashboard exposes prices, risk in 1-hour ATR units, an estimated size, RVOL, last event, and chart-history counts.
+- Emits separate armed, filled, TP2, and stop alert conditions. An armed alert means a setup is waiting; it is not evidence that an order was filled.
+- Estimates units from account size, risk percentage, stop distance, symbol point value, a user multiplier, and lot step/minimum. The text “verify” already signals that symbol/broker rules must be checked, but the interface does not yet teach a beginner how to do so.
+
+Current presentation gaps confirmed from the code: IDLE does not say why there is no active setup; the dashboard uses unexplained shorthand (FVG, RVOL, ATR, TP1, TP2, R); PENDING does not explain the entry condition in plain language; the risk-size estimate can still look executable; there is no symbol/timeframe compatibility warning or guided setup; and completion reasons are only partly represented by the single “Last Event” string. These are UX/spec gaps, not proof that signal logic is wrong.
+
+### First-use journey and required behavior
+1. **Choose a chart.** Guide the user to a supported symbol/feed and a standard 5-minute chart, explain that the setup is evaluated on the 1-hour signal timeframe, and identify unsupported or unverified combinations. Explain that Heikin Ashi candles are only a display view here: the indicator uses standard OHLC calculations.
+2. **Understand the screen before a signal.** Show a short “How to read this” panel: what a price gap (FVG) is in this strategy, what relative volume compares, why the 1-hour condition is checked while viewing a 5-minute chart, and what green/red/neutral drawings mean. Never require color alone to convey direction or state.
+3. **Explain waiting.** Replace an unexplained idle state with an honest plain-language status and a reason where the script can establish one: “No confirmed setup yet”; “Volume data unavailable; setup filter is paused”; “A setup is waiting for price to reach the marked entry”; “This setup expired”; or “The setup was invalidated before entry.” Do not invent a causal reason when the code cannot know it; use “No qualifying setup on this bar” rather than claiming a market explanation.
+4. **Explain an armed setup.** State direction, signal timeframe, entry style, exact planned entry, stop, target, remaining validity, and the event that would change state. Explicitly say “setup armed / waiting” instead of “buy” or “sell.” Distinguish the FVG zone from the narrower entry line/area.
+5. **Explain a fill and trade plan.** Show whether the fill is modeled by the indicator or is an actual broker execution (it is not), current entry, stop, target, and the estimated cash loss if the stop is reached under stated assumptions. Explain that gaps, slippage, spread, fees, and broker execution can make realized loss differ.
+6. **Explain finish and alert setup.** Use separate plain-language outcomes for target reached, stop reached, expired, and invalidated. Explain that TradingView alerts are created separately, that each alert uses a saved script/settings/chart snapshot, and that the user must recreate it after changing relevant settings. Provide a short, stepwise “create an alert” guide.
+7. **Practice before live use.** Include replay/paper-use instructions and a checklist for confirming the selected symbol, timeframe, volume availability, broker contract value, lot step, and alert message. Avoid language that implies a backtest or paper result guarantees future performance.
+
+### Acceptance criteria for a beginner-facing release
+- A person unfamiliar with FVG, RVOL, ATR, or R can explain the current dashboard state and next possible transition after reading the on-screen help once. Test this with first-time users; target at least 4 of 5 completing that task without verbal coaching.
+- Every visible state answers “What happened?”, “What is the indicator waiting for?”, and “What price/event changes the state?” when that information is knowable. No internal enum (IDLE, PENDING, OPEN) is the only explanation.
+- Signal, armed setup, simulated/model fill, TradingView alert, and broker order are named distinctly in UI and documentation.
+- Risk display includes the currency amount at risk, stop distance, sizing assumptions, and a conspicuous “estimate—verify with your broker” label. It warns when required price/volume/contract data is missing or when estimated size is below the configured minimum. No size is presented as guaranteed maximum loss.
+- Defaults remain locked to the researched C2a profile during this pass. Any changed setting is marked as custom/deviating from baseline; do not imply that a custom combination inherits the baseline research.
+- The screen remains readable on common chart sizes and in grayscale/color-vision simulation; every plotted direction/status also has text, shape, or line-style encoding.
+- Help text and the setup guide disclose the evidence boundary: Python research is not TradingView parity or forward results, and the roughly one-third win rate at 2.5R is not a promise or a target. Report costs, drawdown, frequency, sample size, and markets alongside return metrics.
+- Before any “ready for beginners” label: audit higher-timeframe confirmation/repainting behavior on realtime and historical bars; compare Pine events and prices with the Python reference bar by bar on named feeds; validate size against broker contract rules for each supported market; verify all alert types from fresh alerts; and complete a paper-forward comparison. Record failures and limits.
+
+### Recommended implementation sequence
+1. Turn this spec into a compact “Beginner mode” screen map and exact state/reason wording, including what can and cannot be determined from current calculations.
+2. Implement the minimal plain-language dashboard/help layer without changing the C2a engine; make unsupported data or chart context visible.
+3. Write START_HERE and an FAQ with chart setup, terminology, state examples, risk sizing, alerts, paper practice, and known limitations.
+4. Run the verification gate above. Only after the screen explains itself and the calculations/alerts pass parity checks should the team decide whether a new signal feature is warranted.
+
+### Research sources informing this draft
+- TradingView, [The Technical Analysis Essentials with TradingView](https://www.youtube.com/watch?v=x9-2Nq8adek): frames chart reading around simple questions (trend, activity, possible reaction) and demonstrates the platform in context. Used as an information-architecture cue, not a trading edge claim.
+- The Art of Trading, [The only video about REPAINTING in Pine Script you need to see](https://www.youtube.com/watch?v=3c4SpLElJBQ): distinguishes historical and real-time behavior and motivates a concrete repaint/realtime audit instead of a vague “non-repainting” badge.
+- Humbled Trader, [I Built an AI Trading System With Claude + TradingView](https://www.youtube.com/watch?v=IqvnryFzZD4): emphasizes that AI is a coding/planning aid rather than a source of trading expertise or guaranteed profitability; useful as a caution on workflow and automation claims.
+- Michael Automates’ strategy-building lesson and AI Pathways’ Claude course are recorded in the prior research section. Their workflow ideas support explicit rules, staged coding, proof, hardening, and careful adaptation; creator performance claims are not independent evidence.
+- TradingView Pine documentation: [Strategies](https://www.tradingview.com/pine-script-docs/concepts/strategies/), [Repainting](https://www.tradingview.com/pine-script-docs/concepts/repainting/), [Alerts](https://www.tradingview.com/pine-script-docs/concepts/alerts/), [Alert FAQ](https://www.tradingview.com/pine-script-docs/faq/alerts/), and [Strategy FAQ](https://www.tradingview.com/pine-script-docs/faq/strategies/). Use these as implementation references for simulation, realtime behavior, alert snapshots, and sizing/execution caveats.
