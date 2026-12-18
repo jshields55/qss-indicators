@@ -3307,3 +3307,207 @@ This draft has not been compiled or viewed in TradingView. Text fit, chart reada
 
 For review, inspect the guided and full views at normal chart size. Pay particular attention to waiting, skipped signals, missing volume, and the distinction between a modeled fill and a broker order. The repository handoff contains the patch for recreating this draft from the source blob.
 ```
+
+
+## C2a reconciliation export drafts · 2026-12-18
+
+Separate local diagnostic copies expose standard OHLC, source time, signal, arm, cancel, fill and exit data through Data Window plots for future CSV comparison. The indicator records model decisions; the strategy records broker-emulator observations. The strategy copy adds exit comments as order metadata. Existing source-level timing and bracket differences remain. No parity, performance or compilation result is claimed.
+
+### Reconstruct the diagnostic copies
+
+First reconstruct `outputs/qss_fvg_dashboard_draft.pine` using the preceding consolidated patch and receipt addition. Copy the exact repository `qss_fvg_strategy.pine` blob `277c32cd74970d82c7b9fb83c813727cefe1919c` to `work/qss_fvg_strategy_reference.pine`. Save the builder below as `work/build_fvg_reconciliation_drafts.py` and run it from the workspace root with Python 3. It writes the two diagnostic Pine files under `outputs/`. This is a source-generation step and does not compile, test or trade.
+
+```python
+from pathlib import Path
+
+
+def replace_once(source, old, new):
+    count = source.count(old)
+    if count != 1:
+        raise ValueError(f'Expected one source location, found {count}: {old[:90]}')
+    return source.replace(old, new, 1)
+
+
+output = Path('outputs')
+indicator = (output / 'qss_fvg_dashboard_draft.pine').read_text()
+strategy = Path('work/qss_fvg_strategy_reference.pine').read_text()
+
+indicator = replace_once(indicator, 'bool trade_closed_this_bar = false\n', '''bool trade_closed_this_bar = false
+
+// Diagnostic values reset on every chart bar. They do not control model events.
+float audit_cancel = na
+float audit_fill_side = na
+float audit_fill_px = na
+float audit_fill_stop = na
+float audit_fill_target = na
+float audit_exit_side = na
+float audit_exit_kind = na
+float audit_exit_px = na
+float audit_exit_entry = na
+''')
+indicator = replace_once(indicator, '        if invalidated_now\n', '''        if invalidated_now
+            audit_cancel := active_side * 1
+''')
+indicator = replace_once(indicator, '            float live_tp2 = px_fill + active_side * clamped_d * tp2_rr\n', '''            float live_tp2 = px_fill + active_side * clamped_d * tp2_rr
+            audit_fill_side := active_side
+            audit_fill_px := px_fill
+            audit_fill_stop := live_sl
+            audit_fill_target := live_tp2
+''')
+indicator = replace_once(indicator, '            if same_bar_sl\n', '''            if same_bar_sl
+                audit_exit_side := active_side
+                audit_exit_kind := 1
+                audit_exit_px := live_sl
+                audit_exit_entry := px_fill
+''')
+indicator = replace_once(indicator, '        else if htf_bars_waiting >= mit_bars and not reclaim_armed\n', '''        else if htf_bars_waiting >= mit_bars and not reclaim_armed
+            audit_cancel := active_side * 2
+''')
+indicator = replace_once(indicator, '        if sl_hit\n', '''        if sl_hit
+            audit_exit_side := active_side
+            audit_exit_kind := 1
+            audit_exit_px := sl_px
+            audit_exit_entry := fill_px
+''')
+indicator = replace_once(indicator, '        else if tp2_hit\n', '''        else if tp2_hit
+            audit_exit_side := active_side
+            audit_exit_kind := 2
+            audit_exit_px := tp2_px
+            audit_exit_entry := fill_px
+''')
+indicator = replace_once(indicator, '            last_receipt := ModelReceipt.new(time, active_side, "Replaced before modeled fill"', '''            audit_cancel := active_side * 3
+            last_receipt := ModelReceipt.new(time, active_side, "Replaced before modeled fill"''')
+
+strategy = replace_once(strategy, 'bool trade_closed_this_bar = false\n', '''bool trade_closed_this_bar = false
+// Diagnostic values reset on every chart bar. They do not control orders.
+float audit_cancel = na
+''')
+strategy = replace_once(strategy, '            if inv_hit or htf_bars_waiting >= mit_bars\n', '''            if inv_hit or htf_bars_waiting >= mit_bars
+                audit_cancel := active_side * (inv_hit ? 1 : 2)
+''')
+strategy = replace_once(strategy, '            if pre_inv or (htf_bars_waiting >= mit_bars and not touched)\n', '''            if pre_inv or (htf_bars_waiting >= mit_bars and not touched)
+                audit_cancel := active_side * (pre_inv ? 1 : 2)
+''')
+strategy = replace_once(strategy, '                    last_event := "FAILED RECLAIM"\n', '''                    audit_cancel := active_side * 1
+                    last_event := "FAILED RECLAIM"
+''')
+strategy = replace_once(strategy, '        if pending_active\n            strategy.cancel_all()\n', '''        if pending_active
+            audit_cancel := active_side * 3
+            strategy.cancel_all()
+''')
+
+# Add exit comments only to the diagnostic copy so the emulator's exit reason
+# can be exported without inferring it from price. This changes order metadata.
+lines = []
+for line in strategy.splitlines():
+    if 'strategy.exit(' in line:
+        profit = 'AUDIT_TP1' if '"TP1_' in line else 'AUDIT_TP2'
+        loss = 'AUDIT_BE' if 'stop=be_px' in line else 'AUDIT_STOP'
+        line = line[:-1] + f', comment_profit="{profit}", comment_loss="{loss}")'
+    lines.append(line)
+strategy = '\n'.join(lines) + '\n'
+
+common = '''
+// Data Window / chart CSV only. Side is +1 long, -1 short. Empty means no event.
+plot(std_o, "QSS Audit Standard Open", display=display.data_window)
+plot(std_h, "QSS Audit Standard High", display=display.data_window)
+plot(std_l, "QSS Audit Standard Low", display=display.data_window)
+plot(std_c, "QSS Audit Standard Close", display=display.data_window)
+plot(htf_t, "QSS Audit Source Time ms", display=display.data_window)
+plot(raw_sig_bull ? 1 : raw_sig_bear ? -1 : 0, "QSS Audit Signal", display=display.data_window)
+plot(ev_arm_long ? 1 : ev_arm_short ? -1 : na, "QSS Audit Arm Side", display=display.data_window)
+plot(ev_arm_long or ev_arm_short ? limit_px : na, "QSS Audit Arm Entry", display=display.data_window)
+plot(ev_arm_long or ev_arm_short ? sl_px : na, "QSS Audit Arm Stop", display=display.data_window)
+plot(ev_arm_long or ev_arm_short ? tp2_px : na, "QSS Audit Arm Target", display=display.data_window)
+// Cancel is signed side times reason: 1 invalidated, 2 expired, 3 replaced.
+plot(audit_cancel, "QSS Audit Cancel", display=display.data_window)
+plot(audit_fill_side, "QSS Audit Fill Side", display=display.data_window)
+plot(audit_fill_px, "QSS Audit Fill Price", display=display.data_window)
+plot(audit_fill_stop, "QSS Audit Fill Stop", display=display.data_window)
+plot(audit_fill_target, "QSS Audit Fill Target", display=display.data_window)
+plot(audit_exit_side, "QSS Audit Exit Side", display=display.data_window)
+// Exit kind: 1 stop, 2 main target, 3 TP1, 4 breakeven stop.
+plot(audit_exit_kind, "QSS Audit Exit Kind", display=display.data_window)
+plot(audit_exit_px, "QSS Audit Exit Price", display=display.data_window)
+plot(audit_exit_entry, "QSS Audit Exit Entry", display=display.data_window)
+'''
+indicator += common + '''plot(not na(audit_exit_side) ? 1 : 0, "QSS Audit Exit Records", display=display.data_window)
+'''
+strategy += '''
+// Broker-emulator observations at the chart bar close. A position can open
+// and close within one bar, so also inspect the most recent closed record.
+int audit_closed_count = math.max(0, strategy.closedtrades - nz(strategy.closedtrades[1], 0))
+int audit_closed_index = strategy.closedtrades - 1
+bool audit_opened = strategy.opentrades > 0 and strategy.opentrades.entry_bar_index(0) == bar_index
+bool audit_opened_closed = audit_closed_count > 0 and strategy.closedtrades.entry_bar_index(audit_closed_index) == bar_index
+float audit_fill_side = audit_opened ? (strategy.opentrades.size(0) > 0 ? 1 : -1) : audit_opened_closed ? (strategy.closedtrades.size(audit_closed_index) > 0 ? 1 : -1) : na
+float audit_fill_px = audit_opened ? strategy.opentrades.entry_price(0) : audit_opened_closed ? strategy.closedtrades.entry_price(audit_closed_index) : na
+// The initial bracket was submitted on an earlier bar. It is not rebased to the fill.
+float audit_fill_stop = not na(audit_fill_side) ? sl_px[1] : na
+float audit_fill_target = not na(audit_fill_side) ? tp2_px[1] : na
+float audit_exit_side = audit_closed_count > 0 ? (strategy.closedtrades.size(audit_closed_index) > 0 ? 1 : -1) : na
+string audit_exit_comment = audit_closed_count > 0 ? strategy.closedtrades.exit_comment(audit_closed_index) : ""
+float audit_exit_kind = audit_exit_comment == "AUDIT_STOP" ? 1 : audit_exit_comment == "AUDIT_TP2" ? 2 : audit_exit_comment == "AUDIT_TP1" ? 3 : audit_exit_comment == "AUDIT_BE" ? 4 : na
+float audit_exit_px = audit_closed_count > 0 ? strategy.closedtrades.exit_price(audit_closed_index) : na
+float audit_exit_entry = audit_closed_count > 0 ? strategy.closedtrades.entry_price(audit_closed_index) : na
+''' + common + '''plot(audit_closed_count, "QSS Audit Exit Records", display=display.data_window)
+'''
+
+indicator = replace_once(indicator, 'indicator("QSS FVG C2a [Display Draft]", shorttitle="QSS Draft",',
+                         'indicator("QSS FVG C2a [Audit Draft]", shorttitle="QSS Aud I", precision=10,')
+strategy = replace_once(strategy, 'strategy("QSS FVG C2a Strategy Tester [Simulation Only]", shorttitle="QSS Sim",',
+                        'strategy("QSS FVG C2a [Audit Strategy Draft]", shorttitle="QSS Aud S", precision=10,')
+
+(output / 'qss_fvg_reconciliation_indicator_draft.pine').write_text(indicator)
+(output / 'qss_fvg_reconciliation_strategy_draft.pine').write_text(strategy)
+```
+
+### README_qss_fvg_reconciliation_drafts.md
+
+```markdown
+# QSS C2a reconciliation drafts
+
+These two separate review copies expose bar-level events for a future comparison. They are diagnostic drafts, and neither has been compiled or run in TradingView. They do not establish parity, profitability, or live execution quality.
+
+- `qss_fvg_reconciliation_indicator_draft.pine` starts from the local C2a display draft.
+- `qss_fvg_reconciliation_strategy_draft.pine` starts from repository `qss_fvg_strategy.pine`, blob `277c32cd74970d82c7b9fb83c813727cefe1919c`.
+
+The repository indicator and strategy remain unchanged. The drafts have distinct titles. The additional plots appear in the Data Window and can be included in chart CSV exports without drawing on the price chart. The strategy copy adds exit comments to distinguish stop, target and breakeven outcomes. This changes order metadata and can affect messages that reference order comments. No new strategy entry or exit conditions are intended.
+
+## What each column means
+
+| Plot | Interpretation |
+| --- | --- |
+| Standard Open, High, Low, Close | Standard-candle prices requested by each script. Compare these first to establish matching inputs. |
+| Source Time ms | Opening time of the completed higher-timeframe source candle, in Unix milliseconds. |
+| Signal | `1` for a qualifying long signal, `-1` for a short signal, `0` for none. A qualifying signal can still be skipped. |
+| Arm Side, Entry, Stop, Target | Direction and planned prices when a setup is armed. The target is the main target. The strategy may skip a signal because its quantity or date rules block the order. |
+| Cancel | Signed direction multiplied by the reason. Absolute value `1` means invalidated, `2` expired, `3` replaced. Blank means no recorded cancellation. |
+| Fill Side, Price, Stop, Target | A modeled indicator fill or a simulated strategy fill. The stop and target are the indicator's fill-based levels or the strategy's initial submitted bracket levels. A fill and exit can appear on the same bar. |
+| Exit Side, Kind, Price, Entry | An indicator outcome at its counted model level or a strategy closed-trade record at the emulator's exit price. Kind is `1` stop, `2` main target, `3` TP1, `4` breakeven stop. An unrecognized strategy exit comment leaves Kind blank. |
+| Exit Records | The number of closed records detected on the bar. The strategy can close more than one record on a bar, especially with partial exits. The plotted exit fields show only the last record in that case. |
+
+Side is `1` for long and `-1` for short. Most event fields are blank on bars without that event. The chart CSV time identifies the chart bar; it does not establish the exact intrabar time of a modeled event.
+
+## Future comparison procedure
+
+1. Use the same exchange-prefixed symbol, standard candles, 5-minute chart, loaded date range and signal settings for both drafts. Record the exact inputs and source revisions. Start with passive limit and full TP2, with the same overlap setting. Keep date filtering off in the strategy unless the indicator sample is explicitly restricted to the same dates.
+2. Record the strategy's capital, account currency, sizing, margin, fees, slippage, order processing, limit-fill verification and Bar Magnifier settings. These can affect simulated fills. The indicator has no broker-emulator position or margin checks.
+3. Load one draft at a time and use TradingView's chart-data download. Export the same loaded interval with the other draft. Keep the column titles, time zone and full precision. TradingView documents that plots in the Data Window can be exported with chart data.
+4. Match bars by timestamp. Compare standard OHLC and source time first, then signal, arm, cancellation, fill and exit fields. Inspect a difference on the chart and in the strategy's List of Trades. Record the first divergence and its cause before comparing later results.
+5. Check the cases in `EXECUTION_CONTRACT_DRAFT.md`, including gaps, overlapping levels, same-bar exits and expiry. A matching subset is insufficient to establish full parity.
+
+## Known limits
+
+The indicator can count a stop on the entry bar and defer a target on that bar. The strategy uses the broker emulator's assumed price path and can produce a different result. The indicator can cancel on an opening gap where the strategy's resting order may have filled. The strategy keeps its planned bracket, while the indicator recalculates levels around its modeled fill. These are existing differences that the plots help expose.
+
+The first comparison should use passive limit and full TP2. Reclaim timing, partial exits and breakeven changes have additional differences. If multiple strategy records close on a bar, use the List of Trades to inspect every record. Margin exits or other unrecognized comments may have no kind code. Quantity, costs and realized R are outside these plotted fields and need separate comparison. A historical bar cannot establish the real price sequence or a broker fill.
+
+The drafts have not been compiled, exported, replayed or compared. No performance test or broker action was performed. This guide describes a future procedure requiring the relevant authorization.
+
+## Platform references
+
+- [TradingView indicator CSV export](https://www.tradingview.com/pine-script-docs/faq/indicators/)
+- [TradingView chart-data download](https://www.tradingview.com/support/solutions/43000537255-how-to-export-chart-data/)
+- [TradingView strategy simulation and trade information](https://www.tradingview.com/pine-script-docs/concepts/strategies/)
+```
