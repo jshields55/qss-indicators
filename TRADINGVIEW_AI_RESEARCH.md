@@ -324,3 +324,15 @@ This is a commercial research desk's own compilation/replay, not independent rep
 
 QSS's research checklist already asks for per-market outcomes, sample size, frequency, expectancy, drawdowns, controls, and honest failed candidates. This screen strengthens one novice UX requirement: do not let a simple green-cell count or aggregate return stand alone. Show how many trades support each cell, the costs and side tested, instrument/feed/timeframe, whether the model is long-only, how concentrated returns are in a few trades, and the state of out-of-sample validation. Use “insufficient sample” visibly when a cell cannot support a conclusion. These are reporting requirements; no QSS signal rules changed.
 
+
+
+### Direct comparison models for zone retest and liquidity-sweep ideas
+
+The same library contains closer conceptual relatives, but none is the same implementation as QSS's 5-minute zone-retest module:
+
+- **Dynamic Support and Resistance Pivot Strategy:** buys “near support” when the close crosses above a pivot low from two bars earlier; shorts near resistance when the close crosses below a pivot high. The published defaults use a 0.4% proximity distance, 10% stop, and 26% target. CopyOrders reports a −0.0% median across 27 cells after a long-only 0.12%-per-side replay, with 9/27 positive and only 1/27 clearing its quality check. Its 15-minute slice was 0/4 positive. That tests a particular pivot + wide fixed-bracket model, not all support/resistance retests.
+- **13 EMA Breakout + Liquidity Sweep + BOS Confirmation:** a complex strategy with Previous Day High/Low sweep logic, ATR/tick thresholds, pivot conditions, EMA and session gates, and many more options. The public page's extracted exit expressions contain “undefined,” so the summary alone is not a complete executable spec. CopyOrders reports a −0.3% median across 31 long-only fee-replayed cells, 3/31 positive and 1/31 clearing its quality check; 15-minute was 0/7 positive. This is an example of why impressive “A+ / institutional” names and extensive filters do not replace a clear, independently replayable rule set.
+- **30-70 RSI Strategy with Colored Bar:** a simpler long-only mean-reversion example, RSI(14) below 30 to enter and above 70 to exit. The study reports a −2.0% median across 67 long-only fee-replayed cells, 31/67 positive, and 11/67 passing the within-sample quality check. The 5-minute slice was 0/2, too small for a stable conclusion.
+
+The screen's only after-fee replay is long-only, uses Bybit crypto spot, and is not an independent rerun of these models in TradingView. These examples do not establish how the same ideas perform on QSS's CFD/FX feeds or on 5-minute execution. They reinforce two specific decisions: leave QSS's already-tested zone-retest module separate unless a new hypothesis is formally specified, and report execution timeframe, trade count, costs, and side tested beside each result.
+
