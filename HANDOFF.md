@@ -496,3 +496,13 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Added a seventh novice-release gate for alert lifecycle and the order boundary. Official TradingView docs say strategy alerts run a server-side snapshot, only notify for realtime broker-emulator fills, and require recreation after relevant changes. Pine strategies do not directly submit orders through TradingView integrated brokers or built-in paper trading.
 - Expanded `START_HERE.md` to distinguish QSS/model event → TradingView notification → any separate automation → broker or paper acknowledgement. This prevents a simulated fill notification from being mistaken for a real fill.
 - No Pine behavior or strategy rules changed. No tests or TradingView runs were performed; alert delivery and any end-to-end bridge remain unverified.
+
+
+
+## Update 2026-12-17 (Cross-asset strategy-family study)
+
+- Reviewed AI Pathways' *Claude Tested Over 9,000 Trading Strategies* from YouTube auto-captions via Prepublish and added the scope, reported validation methods, and evidence limitations to `TRADINGVIEW_AI_RESEARCH.md`.
+- The creator reports a 30-asset, roughly 15-year study with walk-forward scoring, costs, a multiple-search correction, bootstrap trade-sequence stress, and regime context. He reports that 524 of 9,000+ configurations survived and that only 44% of strong in-sample results stayed strong out of sample. These numbers and the reported positive mean-reversion family average are not independently reproduced.
+- Added the key interpretation: a broad family average or surviving configuration is not a ready-to-use trading product and does not validate QSS. Do not replace C2a with mean reversion based on this video.
+- Updated `START_HERE.md` to explain that a Strategy Tester report represents the active chart symbol/feed and chart timeframe, not pooled multi-market performance; users must compare instruments separately under matching assumptions.
+- No Pine signal logic changed; no tests or TradingView runs were performed.
