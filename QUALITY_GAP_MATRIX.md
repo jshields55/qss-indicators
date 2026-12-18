@@ -139,7 +139,7 @@ This changes the set of qualifying entries. Prior zone_retest_lab result cells d
 
 ## Zone retest code-to-port audit (2026-12-18)
 
-Pine compares the prior close with the current active zone boundary when detecting a break; the Python port previously used the prior bar's boundary. The lab port now matches Pine literally. Because the center can update on a newly confirmed pivot and the width follows the latest completed HTF ATR, the active band may move. That leaves a rule-definition choice unresolved: preserve this moving-boundary draft, freeze the band until a new zone is selected, or suppress a break on bars where the zone changes. Do not regenerate or interpret zone performance until the convention is chosen and the exact Pine/Python event series is replay-checked. Prior results are pre-correction.
+Historical audit: Pine compares the prior close with the current active zone boundary when detecting a break, and the Python port was corrected to match that expression. The later frozen-pivot revision resolved the lifecycle choice: ATR at the pivot bar sets the band width, and a pivot replacement bar cannot itself count as a breakout. The source rule is now consistent by design; compile/replay and exact event parity remain unverified. Do not interpret pre-revision results as evidence for the frozen-band version.
 
 
 ## Zone module: novice readiness audit (2026-12-18)
