@@ -73,3 +73,10 @@ Read-only inspection of the existing Safari session found TradingView open to th
 ## Recommended first parity implementation (proposed)
 
 Preserve C2a's signal hypothesis and passive-limit entry for the first alignment pass, and treat the TradingView Strategy Tester broker-emulator trace as the software reference. Mirror the documented standard-OHLC path in the indicator and Python, flag bars that also cross pending invalidation as emulator-assumed chronology, and show planned sizing risk separately from actual fill-to-stop distance. Check one-tick limit verification as a separate sensitivity; keep reclaim mode out of parity until its timing contract is defined. This gives a reproducible simulation contract without claiming that OHLC fills reproduce live intrabar ordering. The proposal and limitations are detailed in EXECUTION_CONTRACT_DRAFT.md; no code behavior has changed or been verified.
+
+
+## Broader model review — no ML model is ready to add
+
+A source/description audit of the seven model names in the indexed comparison covered Lorentzian classification, SuperTrend performance clustering, kNN classification, price-cluster channels, a momentum oscillator, a Gaussian-process moving average, and per-bar logistic regression. The useful ideas are making features, score meaning, response horizon, settings, and repaint status explicit. Two accessible capissimo scripts explicitly warn that signals repaint; the adaptive SuperTrend is a recent-performance parameter selector, not proof of future performance. None of the reviewed descriptions/sources provided independently verified profitability for QSS to borrow.
+
+This supports keeping the C2a core deterministic until execution parity and novice comprehension are proven. Detailed mechanics, source-quality caveats, and links are in TRADINGVIEW_AI_RESEARCH.md. TubeAlfred still has zero credits, so this audit used accessible public descriptions/source copies rather than claiming to have watched all seven videos.
