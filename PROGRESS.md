@@ -138,3 +138,12 @@
 - Added a beginner-first product goal, code-grounded description of present behavior and gaps, first-use journey, acceptance criteria, research references, and build order to HANDOFF.md. The spec explicitly keeps C2a rules locked and treats any strategy changes as separate experiments.
 - No Pine or strategy rules changed, no tests were run, and no beginner-ready claim is made. The next implementation step is a plain-language state/reason design (especially the unexplained IDLE state and the distinction between an armed setup, modeled fill, alert, and broker order), followed by the minimal dashboard/help pass.
 - Main commit: 401d359988bc0c817d579416fa8346de38b0a11e (beginner-first product spec).
+
+
+## Update 2026-12-17 (Beginner dashboard and Start Here draft)
+- Implemented a plain-language dashboard pass in qss_fvg.pine: status/next condition, readable timeframe labels, entry/stop/target names, volume check, glossary, price basis, explicit model-fill/alert boundaries, estimated size/cash-risk wording, and historical research caveat.
+- Added START_HERE.md for the first chart setup, status interpretation, key terms, broker sizing checks, alert creation, paper/replay use, and research limitations.
+- Preserved C2a signal and trade logic; changed display text only. User should treat this as a reviewable UI draft, not a verified TradingView release.
+- Updated HANDOFF.md with exact code-grounded changes, the unverified UI/compile boundary, and the next verification sequence.
+- No tests were run and Pine was not compiled/rendered in TradingView. Next concrete work: compile and inspect dashboard size/wording on the intended 5m chart, replay each state, then add compatibility guidance and verify Pine/Python/alerts/sizing before any beginner-ready claim.
+- Main commits: qss_fvg.pine 541f7b5 / ea2e96e / c471974 / 2d4b545; START_HERE.md f7bbfaa; handoff 4a60d63.
