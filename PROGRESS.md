@@ -709,3 +709,7 @@ Losslessly archived 40 older large source and patch blocks in HANDOFF.md to keep
 ## Public MTF source comparison · 2026-12-18
 
 Reviewed LuxAlgo’s publicly supplied Support and Resistance Signals MTF source. The source scales a chart-window pivot length, draws boxes back to pivot indices and uses different interaction conditions from QSS. Documented the source fingerprint, license and limitations in the portable comparison report. No reference code was run or incorporated. No QSS Pine source changed. The 17-file starter and incremental patch were verified. Details are in [HANDOFF.md](HANDOFF.md).
+
+## Selected-band display proposal · 2026-12-18
+
+Created a separate local Zone draft that outlines the panel’s selected band near the last bar when in range. The prior First Session source remains unchanged. Static comparison found matching decision, plot, marker, alert and request sections. The fictional preview’s state and interaction checks passed in a simplified document model. The new Pine source remains uncompiled and uninspected in TradingView. No trading test, replay, alert or order was initiated. The 20-file starter archive and incremental patch were verified. Details are in [HANDOFF.md](HANDOFF.md).
