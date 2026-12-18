@@ -279,3 +279,13 @@ Current presentation gaps confirmed from the code: IDLE does not say why there i
 ### Compact dashboard pass
 - Reduced the dashboard from 16 rows to 12 by merging the size/risk summary, combining glossary with price basis, and removing historical chart counts from the first-use panel. Kept status, next condition, entry/stop/targets, stop distance, volume, research caveat, and alert/no-order explanation.
 - TradingView's [table documentation](https://www.tradingview.com/pine-script-docs/concepts/tables/) notes that table content may not be accessible when the table exceeds available display space. A visual fit check on desktop and small/mobile layouts remains required.
+
+
+## Critical HTF confirmation audit finding — 2026-12-17
+
+- Current qss_fvg.pine and qss_fvg_strategy.pine call request.security() on the configured higher timeframe with the unoffset tuple returned by f_htf_fvg() and default lookahead behavior. The surrounding barstate.isconfirmed check confirms the chart bar; it does not confirm the requested higher-timeframe bar.
+- TradingView's current Pine docs state that HTF request.security() can return developing/unconfirmed values on realtime bars. Their stable HTF pattern offsets requested expressions by one HTF bar and uses barmerge.lookahead_on together; the two parts are interdependent and produce the prior confirmed HTF value.
+- The Python C2a parent builder in m5_mtf_c2a_lab.py explicitly activates each 1h zone after that 1h bar closes (active_ts = HTF bar timestamp + 1h). This creates a concrete Pine/Python event-timing parity question, not a proven result that every current signal repaints.
+- The dashboard and START_HERE.md now disclose that Pine/HTF parity is pending. Current historical research metrics must not be represented as verified performance of this exact Pine runtime.
+- Next critical engineering task: make confirmed-HTF behavior explicit in both Pine scripts using an offset-safe tuple/request pattern; ensure alerts arm only from completed signal bars; align the Python event timestamp; then verify bar-by-bar events/prices on known feeds and update results under a new version. Keep 2026 holdout sealed for any selection or tuning. Until this gate passes, do not call the scripts non-repainting, parity-matched, or live-ready.
+- Primary reference: [TradingView Pine Script repainting documentation](https://www.tradingview.com/pine-script-docs/concepts/repainting/) and [Other timeframes and data FAQ](https://www.tradingview.com/pine-script-docs/faq/other-data-and-timeframes/).
