@@ -38,6 +38,7 @@
 - Symlink dependency removed across all scripts; `qss_backtest.py` resolves all 9 markets + VIX directly under `data/` and enforces strict `TRAIN` (`2024-01-01`..`2025-12-31` UTC) vs `HOLDOUT` (`2026-01-01+` UTC) isolation.
 - Fixed FX `clip(lower=0.01)` bug on `atr_s` and `rng` (`EPS = 1e-9`), enabling accurate `GBPUSD` and `USDJPY` evaluation.
 - Completed Phases 1–4 on TRAIN (`2024-2025`), Phase 5 frozen 2026 Holdout validation (`holdout_eval.py`), Pine v6 `qss_fvg.pine` / `qss_fvg_strategy.pine` ports, Phase 6 (`m5_mtf_c2a_lab.py` + `m5_patterns_lab.py`), and Phase 7 (`zone_retest_lab.py` evaluating `zone_retest_module.pine`) strictly on TRAIN (`2024-2025`; 2026 holdout untouched for Phases 6–7), all independently verified.
+- **Strategy Tester cost warning:** The Pine strategy's commission/slippage defaults are zero; the chart panel now states this explicitly. START_HERE.md adds a preflight for costs, margin, limit-fill mode, execution delay, and OHLC assumptions. TradingView runtime/UI and report assumptions remain unverified.
 - **Beginner practice path:** START_HERE.md now contains a no-order Bar Replay walkthrough and a per-example log. It explicitly separates historical candle observation from server-side alerts and live-data paper/broker orders. No replay, compile, or novice comprehension review has been performed.
 - **C2a historical evidence (qualified):** The previously reported Phase 5 frozen 2026 holdout showed pooled ALL9 net `+0.1263 R` at 1x / `+0.0882 R` at 2x for its preregistered candidate and assumptions. This does not establish future profitability, does not validate the current uncompiled Pine port, and does not validate later Phase 6–7 candidates. Pine compile/replay and parity are pending. The 5m zone-retest module remains a separate research scaffold.
 
@@ -527,3 +528,11 @@
 - Added an observation log template for timestamp, exchange:symbol, chart/signal timeframe, starting state, event candle, outcome, and ambiguity.
 - Clarified TradingView's replay boundary: new server-side alerts cannot be created in replay, while paper/broker orders use real-time data. Replay practice is not evidence of alert delivery or broker fills. Source: [TradingView Bar Replay guide](https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/).
 - Documentation only. No compile, replay, order simulation, test, or novice comprehension review was run. Next product gate remains runtime validation and then a first-use walkthrough with observations recorded.
+
+
+## Update 2026-12-17 (Strategy Tester cost/fill preflight)
+
+- Static source inspection found no commission/slippage arguments in the strategy declaration. TradingView therefore starts with zero costs until users set them in Strategy Settings → Properties.
+- Made the dashboard's tester-assumptions cell explicit: fees/slippage default to 0; enter actual costs. Added a quick-start preflight for account currency/capital/margin, commission/slippage, limit-order fill mode, order delay, and standard OHLC.
+- Added current official TradingView Broker Emulator documentation and noted its 2021 Strategy Tester tutorial as basic navigation only; current docs govern current controls.
+- Documentation/display wording only. No compile, render, strategy run, fill test, or novice review was performed. Runtime fit and actual properties remain to be verified.
