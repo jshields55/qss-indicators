@@ -368,3 +368,10 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Static audit found the Python zone lab calculates R-normalized outcomes and cost-to-stop ratios but does not model TradingView's default one-unit order size, account capital, contract/point value, quantity increments, or capital/margin rejection.
 - Added a separate order-eligibility and quantity reconciliation requirement: signal/outcome parity is not the same as Strategy Tester order acceptance or account-currency risk.
 - This is documentation/static source review only. No code, tests, or backtest changed.
+
+
+## Update 2026-12-18 (zone outcome parity, minimum tick, and same-bar exits)
+
+- Static source audit found Pine skips setups when stop distance is <= symbol minimum tick, while the zone lab only requires positive distance. The lab also uses shared `_resolve_trade` logic that prioritizes stop before target on a same-bar collision; TradingView's emulator follows its inferred OHLC path.
+- Updated the zone lab's header and resolver comments to label current R results as conservative stop-first outcomes rather than Strategy Tester parity.
+- Added symbol-specific tick-size and replay reconciliation to README, handoff, research, and quality matrix. Current zone results remain pre-correction and no backtest/replay was run.
