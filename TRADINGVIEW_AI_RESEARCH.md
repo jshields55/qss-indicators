@@ -384,3 +384,17 @@ Static review found that the beginner dashboard said it was waiting for a confir
 The message uses offset values from the completed signal-timeframe candle. It explicitly says the candle-direction and volume checks also apply and does not predict the next candle. The user guide now explains that this is a snapshot, not a guarantee. RVOL warnings remain separate.
 
 This is a display-only source change. Pine compilation, runtime output, and table fit remain unverified; no tests or replay were run.
+
+
+## Follow-up source audit: quote-currency conversion in risk sizing
+
+TradingView documents that syminfo.pointvalue is a multiplier for the instrument price expressed in the chart symbol's currency, and that syminfo.currency identifies the quote/price currency. Its strategy documentation says account-currency risk values must be converted, and the Pine manual provides request.currency_rate() for conversion and strategy.convert_to_account() for strategy calculations. See [chart information](https://www.tradingview.com/pine-script-docs/concepts/chart-information/), [currency conversion](https://www.tradingview.com/pine-script-docs/concepts/other-timeframes-and-data/#currency), and [strategy currency](https://www.tradingview.com/pine-script-docs/concepts/strategies/#currency).
+
+Static review found both QSS sizing formulas previously multiplied stop distance by syminfo.pointvalue and the manual multiplier but did not convert the resulting currency amount to the account currency. The user-facing multiplier could have been misread as an FX conversion override, although it is meant to represent broker contract/lot sizing. This matters whenever a chart's price currency differs from the account currency; exact currency depends on the selected feed/symbol.
+
+Implemented:
+- The indicator converts the point-value risk from syminfo.currency to USD using TradingView's daily currency rate. If the rate is unavailable, it disables the size estimate and says why.
+- The Strategy Tester uses strategy.convert_to_account() before deriving quantity. If conversion is unavailable, it skips the order even when the optional "skip below minimum" setting is off.
+- Tooltips now distinguish the broker contract/lot multiplier from FX conversion. Strategy Tester P&L and capital labels use its selected account currency.
+
+This does not remove broker-specific uncertainty: point value, multiplier, lot minimum/step, conversion timing, spread, fees, and execution still need verification. TradingView's daily reference rate may differ from a broker's conversion. Pine compile, runtime behavior, and USD/non-USD symbol sizing have not been checked in TradingView; no tests or backtests were run. Treat this as a risk-display/sizing draft until verified.
