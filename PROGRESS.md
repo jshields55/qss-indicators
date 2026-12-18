@@ -419,3 +419,12 @@
 - Recorded the key distinction: meeting publication/moderation criteria and reaching 100 trades do not establish a profitable edge.
 - Current next step remains technical/runtime verification and Pine/Python event-price parity, followed by novice comprehension and paper-forward gates. Keep modules distinct absent evidence of useful contribution.
 - No Pine code, settings, or result metrics changed; no TradingView compile/replay/tests were performed.
+
+
+## Update 2026-12-17 (Three-way fill and same-bar source audit)
+
+- Confirmed by current-source read that the indicator and Python model share a better-fill opening-gap convention, structural bracket re-anchoring, and fill-bar stop-first / target-next-bar behavior.
+- Confirmed the Strategy Tester uses requested-limit bracket levels and a broad pending-bar invalidation check before its entry execution, so three-way event/price parity is not established.
+- TradingView's official docs warn that post-fill recalculation can expose historical final OHLC and create unrealistic results; do not use calc_on_order_fills as an unexamined workaround.
+- Required next gate: define and implement common behavior for gaps, bracket anchoring, same-bar exits, and entry+invalidation touches; then TradingView compile/replay and event/price comparison against Python.
+- No code/results changed and no compile, replay, or test was run.
