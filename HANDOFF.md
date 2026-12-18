@@ -9081,3 +9081,294 @@ render();
 </body>
 </html>
 ```
+
+## Regular-candle visual follow-up · 2026-12-18
+
+The exact Zone Focus and C2a Guided Decision drafts were inspected on temporary 5-minute FX:SPX500 regular candles. Both appeared with no visible compile errors. Zone Focus showed the selected 4-hour resistance band, source timestamps, four visible bands and zero active waits. Repeated rejection labels overlapped and distant bands occupied much of the price range. Existing drawings were present, so the contribution of each chart object to scaling was not isolated.
+
+C2a Guided showed an 11:00 setup source close, a 14:00 latest source close, a long setup waiting, and no qualifying gap on the latest source. The latest volume ratio was 1.27× and the previous ratio was 1.76×, selected against the 1.50× threshold. The plan displayed illustrative levels and size. An older FVG marker and the current wait describe different moments. One desktop view does not establish parity, performance or novice comprehension.
+
+The temporary tabs were closed without saving, the original Heikin Ashi layout was restored, and autosave was returned to on. No script was saved to the library or published. No alerts, orders, replay or new strategy runs were initiated.
+
+A new local Zone Readable proposal filters drawn bands by distance and defaults to symbols without repeated words. The decision engine remains intended to use all eligible bands. The new draft has not been compiled or inspected in TradingView. Its code and documentation follow as a patch and notes. The patch applies to the exact Zone Focus blob identified below. Only HANDOFF and PROGRESS are being updated in the repository. Trading scripts remain unchanged.
+
+Base blob `5bcf9dbc2926b2d9f6dd4904d6fc08cbfdb5f848`. Target blob `76f78faeebc1f8ae06e3402be5a723bc8cd622d5`. Target SHA-256 `c84348081dc1bbcb5c6732cb8b5e7aa306a84e21ac011961ba5810535fb6ea63`.
+
+### Patch from Zone Focus to Zone Readable
+
+```diff
+--- qss_zone_focused_receipt_draft.pine
++++ qss_zone_readable_chart_draft.pine
+@@ -1,5 +1,5 @@
+ //@version=6
+-indicator("QSS Zone Retest Guide [Focused Receipt Draft]", shorttitle="Zone Focus", overlay=true, max_labels_count=12)
++indicator("QSS Zone Retest Guide [Readable Chart Draft]", shorttitle="Zone View", overlay=true, max_labels_count=12)
+ 
+ // Local research draft. No orders, position tracking, or performance claims.
+ // Standard-price zones from completed higher-timeframe candles only.
+@@ -16,6 +16,9 @@
+ string panelView = input.string("Guided", "Panel view", options=["Guided", "Detail"])
+ bool showMarkers = input.bool(true, "Show candidate markers", tooltip="Display only. Hiding markers does not turn off candidate alert conditions.")
+ bool showZoneLabels = input.bool(true, "Label source zones")
++bool showAllBands = input.bool(false, "Show all eligible bands", tooltip="Display only. Nearby mode hides bands farther than the selected chart ATR distance.")
++float bandDistanceAtr = input.float(6.0, "Nearby band distance in chart ATR", minval=0.5, step=0.5, tooltip="Distance from the last closed price to the nearest band edge. Applies to source bands and the yellow waiting band.")
++bool showMarkerWords = input.bool(false, "Add words to candidate markers", tooltip="Display only. Triangles show rejection and circles show retest. The panel explains the selected event.")
+ 
+ // A pivot becomes known only after rightBars source candles close.
+ // Each returned value is offset one source bar with lookahead_on.
+@@ -87,6 +90,12 @@
+ 
+ f_band(float lo, float hi) =>
+     f_price(lo) + "–" + f_price(hi)
++
++// Display filter only. The decision engine continues to use all eligible bands.
++f_near(float lo, float hi, float price, float atr) =>
++    bool valid = not na(lo) and not na(hi)
++    float gap = valid ? math.max(math.max(lo - price, price - hi), 0.0) : na
++    valid and (showAllBands or (not na(price) and not na(atr) and atr > 0 and gap <= atr * bandDistanceAtr))
+ 
+ // Keep the guide readable without letting long sentences cover the chart.
+ f_wrap(string value, int limit) =>
+@@ -108,24 +117,31 @@
+     result
+ 
+ float chartAtr = ta.atr(atrLength)
++// Keep the display filter steady while the current candle is open.
++float displayPrice = barstate.isconfirmed ? close : close[1]
++float displayAtr = barstate.isconfirmed ? chartAtr : chartAtr[1]
+ float swingLow = ta.lowest(low, stopBars)
+ float swingHigh = ta.highest(high, stopBars)
+ 
+ var string closedText = "Waiting for a closed 5-minute bar"
+ var string eventText = "No event recorded"
+ var string watchText = "Waiting for confirmed zones"
+-var string bandText = "No visible band"
++var string bandText = "No eligible band"
+ var string originText = "No source receipt"
+ var string previewText = "No candidate on this closed bar"
+ var string endedText = "No wait has ended"
+ var string sourceNote = ""
+ var string allWaitText = "No active waits"
++var float focusLo = na
++var float focusHi = na
+ bool longCandidateNow = false
+ bool shortCandidateNow = false
+ int candidatePattern = 0
+ 
+ if barstate.isconfirmed and usable
+     closedText := f_time(time_close) + " " + syminfo.timezone
++    focusLo := na
++    focusHi := na
+     int chosenKind = 0
+     int chosenScore = 0
+     int chosenLane = -1
+@@ -261,6 +277,8 @@
+         watchText := (longWait ? "Wait for a later touch and close above " + f_price(wHi) : "Wait for a later touch and close below " + f_price(wLo))
+         watchText += longWait ? " and above the candle open. Cancels below " + f_price(wLo) : " and below the candle open. Cancels above " + f_price(wHi)
+         watchText += " · age " + str.tostring(age) + "/" + str.tostring(waitLimit) + " bars"
++        focusLo := wLo
++        focusHi := wHi
+         bandText := "Frozen " + array.get(names, active) + " · " + f_band(wLo, wHi)
+         originText := "Pivot " + f_time(array.get(frozenPivot, active)) + "\nConfirmed " + f_time(array.get(frozenKnown, active))
+         if chosenLane < 0
+@@ -285,6 +303,8 @@
+         if nearest >= 0
+             float lo = array.get(lows, nearest)
+             float hi = array.get(highs, nearest)
++            focusLo := lo
++            focusHi := hi
+             bandText := array.get(names, nearest) + " · " + f_band(lo, hi)
+             originText := "Pivot " + f_time(array.get(pivotTimes, nearest)) + "\nConfirmed " + f_time(array.get(knownTimes, nearest))
+             bool isR = nearest % 2 == 0
+@@ -293,7 +313,7 @@
+                 watchText := "This band is newly available. Wait for a later closed bar."
+                 eventText := "New confirmed band · first chart bar is excluded from candidates"
+             else if low > hi or high < lo
+-                eventText := "No touch of the nearest visible band"
++                eventText := "No touch of the nearest eligible band"
+             else if isR
+                 eventText := close >= lo ? "Touched the nearest band · no bearish close below it" : "Closed below the band · candle body was not bearish"
+             else
+@@ -305,10 +325,14 @@
+     // Keep the explanation, band, source receipt and preview on the same
+     // selected event when another lane also has an active wait.
+     if conflict
++        focusLo := na
++        focusHi := na
+         bandText := "Multiple bands · no candidate selected"
+         originText := "No single source band selected"
+         watchText := "Both directions matched. Wait for a later closed bar."
+     else if chosenLane >= 0
++        focusLo := chosenLo
++        focusHi := chosenHi
+         bandText := array.get(names, chosenLane) + " · " + f_band(chosenLo, chosenHi)
+         originText := "Pivot " + f_time(chosenPivot) + "\nConfirmed " + f_time(chosenKnown)
+         if chosenKind == 3
+@@ -330,18 +354,18 @@
+         int otherWaits = not conflict and chosenKind == 2 ? countWait - 1 : countWait
+         if otherWaits > 0
+             watchText += " · " + str.tostring(otherWaits) + " additional wait(s) listed in Detail."
+-    sourceNote := str.tostring(countVisible) + " visible bands · " + str.tostring(countWait) + " active waits"
++    sourceNote := str.tostring(countVisible) + " eligible bands · " + str.tostring(countWait) + " active waits"
+     allWaitText := countWait == 0 ? "No active waits" : waits
+ 
+ color dailyColor = color.rgb(151, 119, 222)
+ color fourColor = color.rgb(71, 151, 218)
+ color hourColor = color.rgb(46, 171, 148)
+-bool v0 = array.get(visible, 0) and not array.get(fresh, 0)
+-bool v1 = array.get(visible, 1) and not array.get(fresh, 1)
+-bool v2 = array.get(visible, 2) and not array.get(fresh, 2)
+-bool v3 = array.get(visible, 3) and not array.get(fresh, 3)
+-bool v4 = array.get(visible, 4) and not array.get(fresh, 4)
+-bool v5 = array.get(visible, 5) and not array.get(fresh, 5)
++bool v0 = array.get(visible, 0) and not array.get(fresh, 0) and f_near(array.get(lows, 0), array.get(highs, 0), displayPrice, displayAtr)
++bool v1 = array.get(visible, 1) and not array.get(fresh, 1) and f_near(array.get(lows, 1), array.get(highs, 1), displayPrice, displayAtr)
++bool v2 = array.get(visible, 2) and not array.get(fresh, 2) and f_near(array.get(lows, 2), array.get(highs, 2), displayPrice, displayAtr)
++bool v3 = array.get(visible, 3) and not array.get(fresh, 3) and f_near(array.get(lows, 3), array.get(highs, 3), displayPrice, displayAtr)
++bool v4 = array.get(visible, 4) and not array.get(fresh, 4) and f_near(array.get(lows, 4), array.get(highs, 4), displayPrice, displayAtr)
++bool v5 = array.get(visible, 5) and not array.get(fresh, 5) and f_near(array.get(lows, 5), array.get(highs, 5), displayPrice, displayAtr)
+ p0a = plot(v0 ? dRL : na, "Daily resistance lower", color=dailyColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+ p0b = plot(v0 ? dRH : na, "Daily resistance upper", color=dailyColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+ p1a = plot(v1 ? dSL : na, "Daily support lower", color=dailyColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+@@ -368,18 +392,18 @@
+ 
+ // Separate plots prevent a line connecting unrelated frozen bands when the
+ // highest-priority active wait changes source or direction.
+-w0a = plot(pendingLane == 0 ? array.get(frozenLo, 0) : na, "Daily resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+-w0b = plot(pendingLane == 0 ? array.get(frozenHi, 0) : na, "Daily resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+-w1a = plot(pendingLane == 1 ? array.get(frozenLo, 1) : na, "Daily support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+-w1b = plot(pendingLane == 1 ? array.get(frozenHi, 1) : na, "Daily support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+-w2a = plot(pendingLane == 2 ? array.get(frozenLo, 2) : na, "4h resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+-w2b = plot(pendingLane == 2 ? array.get(frozenHi, 2) : na, "4h resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+-w3a = plot(pendingLane == 3 ? array.get(frozenLo, 3) : na, "4h support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+-w3b = plot(pendingLane == 3 ? array.get(frozenHi, 3) : na, "4h support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+-w4a = plot(pendingLane == 4 ? array.get(frozenLo, 4) : na, "1h resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+-w4b = plot(pendingLane == 4 ? array.get(frozenHi, 4) : na, "1h resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+-w5a = plot(pendingLane == 5 ? array.get(frozenLo, 5) : na, "1h support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+-w5b = plot(pendingLane == 5 ? array.get(frozenHi, 5) : na, "1h support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
++w0a = plot(pendingLane == 0 and f_near(array.get(frozenLo, 0), array.get(frozenHi, 0), displayPrice, displayAtr) ? array.get(frozenLo, 0) : na, "Daily resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
++w0b = plot(pendingLane == 0 and f_near(array.get(frozenLo, 0), array.get(frozenHi, 0), displayPrice, displayAtr) ? array.get(frozenHi, 0) : na, "Daily resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
++w1a = plot(pendingLane == 1 and f_near(array.get(frozenLo, 1), array.get(frozenHi, 1), displayPrice, displayAtr) ? array.get(frozenLo, 1) : na, "Daily support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
++w1b = plot(pendingLane == 1 and f_near(array.get(frozenLo, 1), array.get(frozenHi, 1), displayPrice, displayAtr) ? array.get(frozenHi, 1) : na, "Daily support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
++w2a = plot(pendingLane == 2 and f_near(array.get(frozenLo, 2), array.get(frozenHi, 2), displayPrice, displayAtr) ? array.get(frozenLo, 2) : na, "4h resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
++w2b = plot(pendingLane == 2 and f_near(array.get(frozenLo, 2), array.get(frozenHi, 2), displayPrice, displayAtr) ? array.get(frozenHi, 2) : na, "4h resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
++w3a = plot(pendingLane == 3 and f_near(array.get(frozenLo, 3), array.get(frozenHi, 3), displayPrice, displayAtr) ? array.get(frozenLo, 3) : na, "4h support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
++w3b = plot(pendingLane == 3 and f_near(array.get(frozenLo, 3), array.get(frozenHi, 3), displayPrice, displayAtr) ? array.get(frozenHi, 3) : na, "4h support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
++w4a = plot(pendingLane == 4 and f_near(array.get(frozenLo, 4), array.get(frozenHi, 4), displayPrice, displayAtr) ? array.get(frozenLo, 4) : na, "1h resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
++w4b = plot(pendingLane == 4 and f_near(array.get(frozenLo, 4), array.get(frozenHi, 4), displayPrice, displayAtr) ? array.get(frozenHi, 4) : na, "1h resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
++w5a = plot(pendingLane == 5 and f_near(array.get(frozenLo, 5), array.get(frozenHi, 5), displayPrice, displayAtr) ? array.get(frozenLo, 5) : na, "1h support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
++w5b = plot(pendingLane == 5 and f_near(array.get(frozenLo, 5), array.get(frozenHi, 5), displayPrice, displayAtr) ? array.get(frozenHi, 5) : na, "1h support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+ fill(w0a, w0b, color=color.new(color.yellow, 91), fillgaps=false)
+ fill(w1a, w1b, color=color.new(color.yellow, 91), fillgaps=false)
+ fill(w2a, w2b, color=color.new(color.yellow, 91), fillgaps=false)
+@@ -387,10 +411,14 @@
+ fill(w4a, w4b, color=color.new(color.yellow, 91), fillgaps=false)
+ fill(w5a, w5b, color=color.new(color.yellow, 91), fillgaps=false)
+ 
+-plotshape(showMarkers and longCandidateNow and candidatePattern == 1 and barstate.isconfirmed, title="Long rejection candidate", style=shape.triangleup, location=location.belowbar, color=color.lime, size=size.tiny, text="Reject ↑", textcolor=chart.fg_color)
+-plotshape(showMarkers and shortCandidateNow and candidatePattern == 1 and barstate.isconfirmed, title="Short rejection candidate", style=shape.triangledown, location=location.abovebar, color=color.red, size=size.tiny, text="Reject ↓", textcolor=chart.fg_color)
+-plotshape(showMarkers and longCandidateNow and candidatePattern == 2 and barstate.isconfirmed, title="Long retest candidate", style=shape.circle, location=location.belowbar, color=color.aqua, size=size.tiny, text="Retest ↑", textcolor=chart.fg_color)
+-plotshape(showMarkers and shortCandidateNow and candidatePattern == 2 and barstate.isconfirmed, title="Short retest candidate", style=shape.circle, location=location.abovebar, color=color.orange, size=size.tiny, text="Retest ↓", textcolor=chart.fg_color)
++plotshape(showMarkers and not showMarkerWords and longCandidateNow and candidatePattern == 1 and barstate.isconfirmed, title="Long rejection candidate", style=shape.triangleup, location=location.belowbar, color=color.lime, size=size.tiny)
++plotshape(showMarkers and not showMarkerWords and shortCandidateNow and candidatePattern == 1 and barstate.isconfirmed, title="Short rejection candidate", style=shape.triangledown, location=location.abovebar, color=color.red, size=size.tiny)
++plotshape(showMarkers and not showMarkerWords and longCandidateNow and candidatePattern == 2 and barstate.isconfirmed, title="Long retest candidate", style=shape.circle, location=location.belowbar, color=color.aqua, size=size.tiny)
++plotshape(showMarkers and not showMarkerWords and shortCandidateNow and candidatePattern == 2 and barstate.isconfirmed, title="Short retest candidate", style=shape.circle, location=location.abovebar, color=color.orange, size=size.tiny)
++plotshape(showMarkers and showMarkerWords and longCandidateNow and candidatePattern == 1 and barstate.isconfirmed, title="Long rejection candidate with words", style=shape.triangleup, location=location.belowbar, color=color.lime, size=size.tiny, text="Reject ↑", textcolor=chart.fg_color)
++plotshape(showMarkers and showMarkerWords and shortCandidateNow and candidatePattern == 1 and barstate.isconfirmed, title="Short rejection candidate with words", style=shape.triangledown, location=location.abovebar, color=color.red, size=size.tiny, text="Reject ↓", textcolor=chart.fg_color)
++plotshape(showMarkers and showMarkerWords and longCandidateNow and candidatePattern == 2 and barstate.isconfirmed, title="Long retest candidate with words", style=shape.circle, location=location.belowbar, color=color.aqua, size=size.tiny, text="Retest ↑", textcolor=chart.fg_color)
++plotshape(showMarkers and showMarkerWords and shortCandidateNow and candidatePattern == 2 and barstate.isconfirmed, title="Short retest candidate with words", style=shape.circle, location=location.abovebar, color=color.orange, size=size.tiny, text="Retest ↓", textcolor=chart.fg_color)
+ alertcondition(longCandidateNow and barstate.isconfirmed, "Zone long candidate", "QSS zone study: long candidate on {{ticker}}. No order placed.")
+ alertcondition(shortCandidateNow and barstate.isconfirmed, "Zone short candidate", "QSS zone study: short candidate on {{ticker}}. No order placed.")
+ 
+@@ -402,7 +430,7 @@
+         if not na(prior)
+             label.delete(prior)
+         label newLabel = na
+-        if usable and showZoneLabels and array.get(visible, i) and not array.get(fresh, i)
++        if usable and showZoneLabels and array.get(visible, i) and not array.get(fresh, i) and f_near(array.get(lows, i), array.get(highs, i), displayPrice, displayAtr)
+             color c = i < 2 ? dailyColor : i < 4 ? fourColor : hourColor
+             newLabel := label.new(bar_index + 2, (array.get(lows, i) + array.get(highs, i)) / 2, array.get(tags, i), xloc=xloc.bar_index, style=label.style_label_left, color=c, textcolor=color.white, size=size.tiny)
+         array.set(zoneLabels, i, newLabel)
+@@ -426,11 +454,13 @@
+     table.cell(panel, 0, 3, "What to watch", bgcolor=head, text_color=color.white)
+     table.cell(panel, 1, 3, f_wrap(usable ? watchText : "Select regular candles and the 5-minute interval.", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
+     table.cell(panel, 0, 4, "Band", bgcolor=head, text_color=color.white)
+-    table.cell(panel, 1, 4, f_wrap(usable ? bandText : "Paused", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
++    bool focusHidden = usable and not na(focusLo) and not na(focusHi) and not f_near(focusLo, focusHi, displayPrice, displayAtr)
++    string bandDisplayText = bandText + (focusHidden ? "\nOutside chart band display range" : "")
++    table.cell(panel, 1, 4, f_wrap(usable ? bandDisplayText : "Paused", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
+     table.cell(panel, 0, 5, "Preview only", bgcolor=head, text_color=color.white)
+     table.cell(panel, 1, 5, f_wrap(usable ? previewText : "Paused", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
+     table.cell(panel, 0, 6, "Chart key", bgcolor=head, text_color=color.white)
+-    table.cell(panel, 1, 6, "D = daily (purple) · 4h = blue\n1h = teal · source interval\nres = resistance · sup = support\nYellow = highest-priority wait\nBand = event, wait or nearest zone\n↑ / ↓ = candidate direction", bgcolor=body, text_color=color.silver, text_halign=text.align_left)
++    table.cell(panel, 1, 6, "D purple · 4h blue · 1h teal\nres = resistance · sup = support\nYellow = highest-priority wait\nTriangle = rejection · circle = retest\nBelow/above bar = long/short\n" + (showAllBands ? "All eligible bands enabled" : "Nearby bands only"), bgcolor=body, text_color=color.silver, text_halign=text.align_left)
+     if panelView == "Detail"
+         table.cell(panel, 0, 7, "Source", bgcolor=head, text_color=color.white)
+         table.cell(panel, 1, 7, f_wrap(usable ? originText + "\n" + sourceNote : "Paused", 38), bgcolor=body, text_color=color.silver, text_halign=text.align_left)
+```
+
+### Readable Chart notes
+
+```markdown
+# QSS Zone Readable Chart draft
+
+## Status and purpose
+
+`qss_zone_readable_chart_draft.pine` is a separate local display proposal derived from the focused-receipt zone guide. It aims to keep candles readable on a five-minute chart and explain the symbols to a first-time reader. It does not add orders, position management or a claim of trading performance. The original repository scripts and the previously inspected drafts remain unchanged.
+
+The new revision has not been sent to TradingView, compiled there or visually inspected. The exact earlier Zone Focus and C2a Guided Decision drafts were inspected on a temporary regular-candle chart on 2026-12-18. Those observations are described below. No strategy was added or manually run for these checks. No alerts or orders were created, and neither draft was saved to the script library or published. The temporary tabs were closed without saving and autosave was restored to on.
+
+## What the chart inspection showed
+
+The temporary chart was FX:SPX500 on regular five-minute candles. The original saved QSS view used Heikin Ashi and was left as it was after the temporary views were closed. The temporary view retained existing drawings.
+
+### Zone Focus
+
+The guide appeared on the chart without a visible compiler error. Guided showed a four-hour resistance band at 7181.52–7209.45 and reported no touch of the nearest visible band on the last closed bar. It described the rejection and break conditions. Detail showed a pivot time of 2026-12-17 14:00 and confirmation at 2026-12-18 06:00, in the displayed exchange time zone. It reported four visible bands, zero active waits and an earlier ended wait. The panel's last closed chart bar was 2026-12-18 14:15 America/New_York.
+
+Repeated rejection words overlapped near several candles. Distant bands occupied a large vertical span and the chart also contained existing horizontal drawings. Both the script plots and other chart objects can affect scaling, so the observation does not isolate how much each contributed. The Detail panel used considerable chart space on this desktop display.
+
+### C2a Guided Decision
+
+The indicator appeared without a visible compiler error. The Guided panel showed a long setup waiting, an 11:00 setup source close and a latest source close at 14:00 America/New_York. The latest volume ratio was 1.27× and the previous ratio was 1.76×, with the previous ratio selected against a 1.50× requirement. The latest source result said no gap met the required size on that source candle. The existing wait and the latest source result described different moments.
+
+The plan row showed illustrative entry 7203.81, stop 7173.20, main target 7280.35 and an estimated 1.63 units with a $50 example budget. These figures were displayed by the indicator and do not establish a real order, actual fill, verified broker sizing or outcome. The chart's older FVG marker and the current waiting state could be mistaken for the same event. A clearer first-use explanation of the setup time and current source time remains useful.
+
+This inspection did not establish event equivalence, signal accuracy, profitability or how a first-time user would interpret the panels. It observed one symbol and one desktop view.
+
+## Changes in the new local zone draft
+
+### Nearby bands
+
+The default `Show all eligible bands` setting is off. A plotted source band or highest-priority yellow waiting band is shown only when its nearest edge is within `Nearby band distance in chart ATR` of the last closed price. The proposed default is 6 chart ATR. ATR is the average true range over the configured chart period. The distance is zero when price is inside the band. The filter uses the last closed chart candle during an open candle to avoid changing the distance decision with every tick.
+
+For example, with a last closed price of 100, chart ATR of 2 and a 6 ATR setting, the distance limit is 12. A band at 108–110 is within the limit. A band at 115–117 is outside it. These invented prices demonstrate the display rule alone.
+
+The underlying zone eligibility, overlap priority, rejection, break, retest, cancellation, expiry, candidate and preview calculations remain in the source. A band outside the display range can still matter to the decision logic. When the panel's selected band is outside the display range, the Band row says so and retains its prices. Detail counts eligible bands, which can exceed the number drawn. The yellow band represents the highest-priority active wait and can also be hidden by the distance filter. Detail lists active waits.
+
+Turning on all eligible bands bypasses the distance filter. Overlap suppression and the first-bar exclusion still apply. The filter does not guarantee that price autoscaling will look ideal. Historical plots, other indicators, drawings and chart scale settings can also influence the view. TradingView describes its chart-only scaling option in its [visuals guidance](https://www.tradingview.com/pine-script-docs/faq/programming/). Changing that chart preference was outside this inspection and was not done.
+
+### Candidate symbols
+
+The proposed default draws small shapes without repeated words. A triangle denotes a rejection candidate. A circle denotes a break-and-retest candidate. A marker below a bar denotes long direction and one above denotes short direction. The chart key describes these meanings. Color remains a secondary cue. The optional `Add words to candidate markers` setting restores words beside the symbols. `Show candidate markers` can hide the markers, while the existing candidate alert conditions remain in the source.
+
+TradingView's [text and shapes documentation](https://www.tradingview.com/pine-script-docs/visuals/text-and-shapes/) describes how plot shapes and their fixed text are displayed. The proposal uses separate plot calls for the word and symbol variants. Its compilation and actual appearance still need inspection.
+
+### What the panel means
+
+The panel still keeps a selected event, band, source receipt and preview together. When there is no selected event, it can show a waiting band or the nearest eligible band. The displayed band can differ from the yellow highest-priority wait. A candidate is a study observation on a closed candle. Its preview is hypothetical and does not place an order. The script is intended for standard five-minute candles. Select regular candles explicitly because the standard-chart check can also accept other standard chart styles.
+
+## Review and next evidence
+
+1. Review the source and settings before using the new draft. The 6 ATR display threshold is a design choice and has no measured optimum.
+2. With authorization for the new source, compile it in a fresh unsaved TradingView editor and inspect a temporary five-minute regular-candle chart. Keep autosave off during inspection and restore its original setting afterward.
+3. Compare nearby and all-band views on the same chart. Note whether candles are readable and whether an out-of-range Band row is understandable. Check the yellow wait, marker shapes and word option when those cases are visible.
+4. With separate authorization for any behavioral comparison, compare the same confirmed event times, directions, band prices and alert conditions against the focused draft on identical data. Include a new pivot, overlapping bands, a break, a later retest, cancellation, expiry and conflicting candidates. No parity or performance comparison has been run for this new draft.
+5. Ask first-time readers to identify the selected band, explain why a wait is active, find a hidden band in the panel and distinguish a candidate from an order. Record misunderstandings before deciding whether to change the design.
+
+## Source references
+
+The base is `qss_zone_focused_receipt_draft.pine`, Git blob `5bcf9dbc2926b2d9f6dd4904d6fc08cbfdb5f848`. The new draft is Git blob `76f78faeebc1f8ae06e3402be5a723bc8cd622d5` and SHA-256 `c84348081dc1bbcb5c6732cb8b5e7aa306a84e21ac011961ba5810535fb6ea63`.
+
+See the [focused receipt notes](README_qss_zone_focused_receipt.md) and [C2a guided notes](README_qss_guided_decision.md) for the earlier design and its limitations. The [TradingView plots guide](https://www.tradingview.com/pine-script-docs/visuals/plots/) explains plot scaling and hidden plots. These references support the display design discussion and do not validate trading results.
+```
