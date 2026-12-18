@@ -1,5 +1,5 @@
 //@version=6
-strategy("QSS FVG Momentum [C2a MTF] Strategy", shorttitle="QSS FVG", overlay=true, initial_capital=10000, currency=currency.USD, default_qty_type=strategy.cash, default_qty_value=10000, margin_long=0, margin_short=0, calc_on_every_tick=false, process_orders_on_close=false, fill_orders_on_standard_ohlc=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
+strategy("QSS FVG Momentum [C2a MTF] Strategy", shorttitle="QSS FVG", overlay=true, initial_capital=10000, currency=currency.USD, default_qty_type=strategy.cash, default_qty_value=10000, margin_long=100, margin_short=100, calc_on_every_tick=false, process_orders_on_close=false, fill_orders_on_standard_ohlc=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
 
 // ==========================================
 // --- A. INPUTS
@@ -445,7 +445,7 @@ plotshape(ev_arm_long, title="Arm Long FVG", style=shape.triangleup, location=lo
 plotshape(ev_arm_short, title="Arm Short FVG", style=shape.triangledown, location=location.abovebar, color=color.new(color.red, 0), size=size.small, text="FVG S")
 
 if barstate.islast and show_dashboard
-    var table tab = table.new(position.top_right, 2, 10, border_width=1)
+    var table tab = table.new(position.top_right, 2, 11, border_width=1)
 
     string state_txt = in_open_trade ? (active_side == 1 ? "OPEN LONG" : "OPEN SHORT") : (pending_active ? ((active_side == 1 ? "PENDING L " : "PENDING S ") + str.tostring(htf_bars_waiting) + "/" + str.tostring(mit_bars)) : "IDLE")
     color state_bg = (not in_open_trade and not pending_active) ? color.new(color.gray, 60) : (active_side == 1 ? color.new(color.green, 55) : color.new(color.red, 55))
@@ -485,3 +485,6 @@ if barstate.islast and show_dashboard
     color pnl_col = strategy.netprofit >= 0 ? color.lime : color.red
     table.cell(tab, 0, 9, "Net P&L ($)", bgcolor=color.black, text_color=color.white)
     table.cell(tab, 1, 9, "$" + str.tostring(strategy.netprofit, "#.##"), bgcolor=color.black, text_color=pnl_col)
+
+    table.cell(tab, 0, 10, "Tester assumptions", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 10, "Example $10k, 1:1 margin. Set fees/slippage in Properties; fills are simulated.", bgcolor=color.black, text_color=color.yellow)
