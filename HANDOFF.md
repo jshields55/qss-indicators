@@ -591,3 +591,12 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - TradingView documents that syminfo.currency may be NONE for non-monetary datasets and that request.currency_rate(..., true) returns na when it cannot convert.
 - Current sizing logic uses that missing value to disable indicator sizing; Strategy Tester sizing also requires a valid converted amount. Treat “unavailable” as no estimate, never as zero risk.
 - This is a source/docs check only; TradingView compile and runtime behavior remain unverified.
+
+
+## Update 2026-12-17 (Confirmed higher-timeframe zone data and next milestone)
+
+- Static review found the zone module requested the current higher-timeframe pivot state and ATR with `lookahead_off`; these values can change while the source bar is forming and may differ after reload.
+- Updated `zone_retest_module.pine` to return the previous completed source-timeframe bar's pivot values and ATR with `lookahead_on`, following TradingView's documented confirmed-HTF pattern. Added a clear runtime guard requiring the zone source timeframe to be higher than the chart timeframe.
+- Updated `README_zone_retest_module.md` with the intentional timing, limitation, and novice-first workflow goals. Expanded `TRADINGVIEW_AI_RESEARCH.md` with the source audit, evidence boundaries, and a proposed sequence: compile/replay, execution parity, state-by-state novice UX, alert lifecycle, paper-forward reconciliation.
+- TubeAlfred's broader tutorial search returned zero available credits and did not run. Existing video/model research remains in the research report; this latest audit used official TradingView documentation.
+- No tests, Pine compile, chart replay, performance run, or user-comprehension review was run. The zone script remains a research draft; the HTF source change may shift historical signal timing, so future evaluation must record this revision.
