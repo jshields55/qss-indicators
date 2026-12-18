@@ -8605,3 +8605,460 @@ $('previous').addEventListener('click',()=>{if(current>0){current--;render();}})
 ## Zone-learning chart inspection status correction · 2026-12-18
 
 The approved zone-learning source was pasted into a newly created untitled TradingView editor. No Save, Publish or Add to chart action was taken. The saved QSS layout remained unchanged. The editor's own session state may be restored automatically. TradingView documents that [Add to chart creates a temporary draft](https://www.tradingview.com/support/solutions/43000711497-how-to-create-a-new-script/) and that [layout autosave can affect saved layouts](https://www.tradingview.com/blog/en/chart-layout-autosave-can-be-disabled-now-7338/). The saved QSS layout had autosave enabled. A new permission request covers the temporary draft and temporarily turning off and restoring autosave. Chart rendering and compilation remain unverified until that action is authorized.
+
+## Guided source decisions and zone focus · 2026-12-18
+
+The preferred zone-retest track and the existing C2a indicator remain separate. Two local display candidates address specific beginner ambiguities. They do not replace repository trading scripts.
+
+- Zone Focus keeps the selected event, band, source receipt and preview together while listing other active waits in Detail. The chart key explains source labels and the yellow highest-priority wait. Target SHA-256 `71e74aeda98f6cbde02aeeb2a3832d0b3f7159e74b5438dcd16f59f63dd057e3`, blob `6178955ea8ae657b80ded5f85a0f353edcd226ca`.
+- C2a Guided Decision records the latest completed source review, including a blocked volume condition, unsuitable middle candle or an existing model state that prevented arming. It separates that source result from the last chart event. Target SHA-256 `92b6c369ed3da6c4d03624a137daa90473559f8e128f758f1620dec02e7df54a`, blob `a0a816b54a0eb2ace743dfd5e52121f01efceca3`.
+
+The changes are intended as display-only. Both exact revisions remain uncompiled and unrendered. Event parity, performance and novice comprehension remain unverified. No tests, alerts, replays, publications or broker orders were run. The older zone-learning draft was pasted into a fresh editor previously. The saved QSS layout has autosave on. Adding a script creates a temporary TradingView draft. A new, specific authorization is needed for the two revisions and any temporary autosave change.
+
+Public English auto-caption passages from Michael Whitman and Mind Math Money informed the zone legend and explanations. They describe approximate zones, break/retest, volume and chart intervals. Visuals and profitability were not independently verified. The detailed review and examples are in the notes below.
+
+### Reconstruct the two Pine candidates
+
+The base files already appear in earlier sections of this handoff. Copy each base to its target filename, then apply its corresponding unified patch to the target copy. Preserve line endings and verify the target SHA-256 above. The patches were generated from the local files and have not been applied in a verification run.
+
+- `qss_fvg_source_receipt_draft.pine` (SHA-256 `3a74ba97124d48fad673755bbfa0d5bb8223d890479451327ceed4b35a4a2036`) → `qss_fvg_guided_decision_draft.pine` with `qss_fvg_guided_decision.patch`.
+- `qss_zone_multitimeframe_learning_draft.pine` (SHA-256 `fb218ec082e8482f77203170b35226da61aa2e8c634cb729cd6d354cbd9cadf4`) → `qss_zone_focused_receipt_draft.pine` with `qss_zone_focused_receipt.patch`.
+
+### qss_fvg_guided_decision.patch
+
+```diff
+--- qss_fvg_source_receipt_draft.pine
++++ qss_fvg_guided_decision_draft.pine
+@@ -1,5 +1,5 @@
+ //@version=6
+-indicator("QSS FVG C2a [Source Receipt Draft]", shorttitle="C2a Guide", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
++indicator("QSS FVG C2a [Guided Decision Draft]", shorttitle="C2a Guide", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
+ 
+ // ==========================================
+ // --- A. INPUTS
+@@ -487,6 +487,29 @@
+             last_event := "ARM SHORT"
+             last_event_time := time_close
+ 
++// Display-only record of the most recent source review. The state machine
++// above remains the authority for whether a setup was actually armed.
++var string source_decision = "No completed source candle reviewed yet"
++var int source_decision_time = na
++if barstate.isconfirmed and is_new_htf
++    source_decision_time := htf_close_time
++    if ev_arm_long or ev_arm_short
++        source_decision := "Setup armed. The model now waits for its entry conditions."
++    else if raw_sig_bull or raw_sig_bear
++        source_decision := trade_closed_this_bar ? "Pattern matched. The model closed on this chart bar, so no new setup armed." : "Pattern matched. An existing setup or modeled fill prevented a new setup."
++    else if na(htf_atr) or na(htf_close_time) or na(htf_bull_gap_atr) or na(htf_bear_gap_atr)
++        source_decision := "More source history is needed to read the pattern."
++    else if use_rvol and not htf_vol_ok and fail_closed_vol
++        source_decision := "Volume is unavailable. The volume rule blocks new setups."
++    else if use_rvol and htf_vol_ok and htf_rvol < rvol_thresh
++        source_decision := "Volume was below the required level. No new setup armed."
++    else if htf_bull_gap_atr >= fvg_min_atr and not htf_bull_middle_dir
++        source_decision := "An upward gap was large enough. The middle candle did not close above its open."
++    else if htf_bear_gap_atr >= fvg_min_atr and not htf_bear_middle_dir
++        source_decision := "A downward gap was large enough. The middle candle did not close below its open."
++    else
++        source_decision := "No gap met the required size on this source candle."
++
+ // ==========================================
+ // --- D. PLOTS & POSITION SIZING CALC
+ // ==========================================
+@@ -563,7 +586,7 @@
+     table.cell(panel, 0, row, label_text, bgcolor=color.rgb(38, 51, 68), text_color=color.white, text_size=size.small, text_halign=text.align_left)
+     table.cell(panel, 1, row, f_receipt_wrap(value_text, 38), bgcolor=color.rgb(20, 29, 40), text_color=color.white, text_size=size.small, text_halign=text.align_left)
+ 
+-var table receipt_panel = table.new(position.bottom_right, 2, dashboard_view == "Detail" ? 14 : 7, border_width=1, border_color=color.new(color.gray, 60))
++var table receipt_panel = table.new(position.bottom_right, 2, dashboard_view == "Detail" ? 15 : 8, border_width=1, border_color=color.new(color.gray, 60))
+ if barstate.islast and show_dashboard
+     bool example_rules = (
+         signal_tf == "60" and fvg_min_atr == 0.30 and atr_len == 14 and
+@@ -617,24 +640,28 @@
+     string event_text = f_receipt_event(last_event)
+     if not na(last_event_time)
+         event_text += "\n" + f_receipt_stamp(last_event_time) + " " + syminfo.timezone
++    string decision_text = source_decision
++    if not na(source_decision_time)
++        decision_text += "\nSource closed " + f_receipt_stamp(source_decision_time) + " " + syminfo.timezone
+     f_receipt_row(receipt_panel, 0, "QSS C2a", std_sym)
+     f_receipt_row(receipt_panel, 1, "Chart / source", chart_text)
+     f_receipt_row(receipt_panel, 2, "Model state", state_text + "\n" + next_text)
+     f_receipt_row(receipt_panel, 3, "Source close", source_text)
+     f_receipt_row(receipt_panel, 4, "Volume", volume_text)
++    f_receipt_row(receipt_panel, 5, "Source result", decision_text)
+     if dashboard_view == "Detail"
+-        f_receipt_row(receipt_panel, 5, "Latest checks", checks_text)
+-        f_receipt_row(receipt_panel, 6, "Plan only", plan_text)
+-        f_receipt_row(receipt_panel, 7, "Risk estimate", risk_text)
+-        f_receipt_row(receipt_panel, 8, "Last event", event_text)
+-        f_receipt_row(receipt_panel, 9, "Volume basis", "Each ratio uses its own " + str.tostring(vol_len) + "-bar average, including that source bar. A missing current volume can block setup even when the previous ratio is available.")
+-        f_receipt_row(receipt_panel, 10, "Other levels", state == 0 ? "No active plan" : "Reference target " + str.tostring(tp1_px, format.mintick) + "\nStop distance " + str.tostring(trade_risk_atr, "#.##") + " source ATR")
+-        f_receipt_row(receipt_panel, 11, "Before fill", state == 1 ? "Invalidation edge " + str.tostring(inv_sl_px, format.mintick) + " · extension " + str.tostring(inv_tp_px, format.mintick) : "No pending setup")
+-        f_receipt_row(receipt_panel, 12, "Price basis", "Standard OHLC used for model prices. A modeled fill is an inference from bars. Real execution can differ or never occur.")
+-        f_receipt_row(receipt_panel, 13, "Evidence", "Historical simulation. Pine/Python parity and live results remain unverified. Alerts are messages.")
++        f_receipt_row(receipt_panel, 6, "Latest checks", checks_text)
++        f_receipt_row(receipt_panel, 7, "Plan only", plan_text)
++        f_receipt_row(receipt_panel, 8, "Risk estimate", risk_text)
++        f_receipt_row(receipt_panel, 9, "Last event", event_text)
++        f_receipt_row(receipt_panel, 10, "Volume basis", "Each ratio uses its own " + str.tostring(vol_len) + "-bar average, including that source bar. A missing current volume can block setup even when the previous ratio is available.")
++        f_receipt_row(receipt_panel, 11, "Other levels", state == 0 ? "No active plan" : "Reference target " + str.tostring(tp1_px, format.mintick) + "\nStop distance " + str.tostring(trade_risk_atr, "#.##") + " source ATR")
++        f_receipt_row(receipt_panel, 12, "Before fill", state == 1 ? "Invalidation edge " + str.tostring(inv_sl_px, format.mintick) + " · extension " + str.tostring(inv_tp_px, format.mintick) : "No pending setup")
++        f_receipt_row(receipt_panel, 13, "Price basis", "Standard OHLC used for model prices. A modeled fill is an inference from bars. Real execution can differ or never occur.")
++        f_receipt_row(receipt_panel, 14, "Evidence", "Historical simulation. Pine/Python parity and live results remain unverified. Alerts are messages.")
+     else
+-        f_receipt_row(receipt_panel, 5, state == 0 ? "Latest checks" : "Plan / risk", state == 0 ? checks_text : plan_text + "\n" + risk_text)
+-        f_receipt_row(receipt_panel, 6, "Last event", event_text)
++        f_receipt_row(receipt_panel, 6, state == 0 ? "Chart key" : "Plan / risk", state == 0 ? "A gap separates the outer candles of a three-candle pattern. Volume compares the source candle with its recent average." : plan_text + "\n" + risk_text)
++        f_receipt_row(receipt_panel, 7, "Last event", event_text)
+ 
+ // ==========================================
+ // --- F. BAR-CONFIRMED ALERTS
+```
+
+### qss_zone_focused_receipt.patch
+
+```diff
+--- qss_zone_multitimeframe_learning_draft.pine
++++ qss_zone_focused_receipt_draft.pine
+@@ -1,5 +1,5 @@
+ //@version=6
+-indicator("QSS Zone Retest Guide [Learning Draft]", shorttitle="QSS ZG Learn", overlay=true, max_labels_count=12)
++indicator("QSS Zone Retest Guide [Focused Receipt Draft]", shorttitle="Zone Focus", overlay=true, max_labels_count=12)
+ 
+ // Local research draft. No orders, position tracking, or performance claims.
+ // Standard-price zones from completed higher-timeframe candles only.
+@@ -302,6 +302,22 @@
+             bandText := "No eligible confirmed band"
+             originText := "A pivot needs enough source bars and a nonzero band."
+             watchText := "Wait for a confirmed pivot with a usable band."
++    // Keep the explanation, band, source receipt and preview on the same
++    // selected event when another lane also has an active wait.
++    if conflict
++        bandText := "Multiple bands · no candidate selected"
++        originText := "No single source band selected"
++        watchText := "Both directions matched. Wait for a later closed bar."
++    else if chosenLane >= 0
++        bandText := array.get(names, chosenLane) + " · " + f_band(chosenLo, chosenHi)
++        originText := "Pivot " + f_time(chosenPivot) + "\nConfirmed " + f_time(chosenKnown)
++        if chosenKind == 3
++            watchText := "Review this candidate and its preview. No order was placed."
++        else if chosenKind == 2
++            watchText := chosenDir == 1 ? "Wait for a later touch and close above " + f_price(chosenHi) + " and above the candle open. Cancels below " + f_price(chosenLo) : "Wait for a later touch and close below " + f_price(chosenLo) + " and below the candle open. Cancels above " + f_price(chosenHi)
++        else
++            watchText := "This wait ended. A new break is needed before another retest."
++
+     int countVisible = 0
+     int countWait = 0
+     string waits = ""
+@@ -310,6 +326,10 @@
+         if array.get(waiting, i)
+             countWait += 1
+             waits += (waits == "" ? "" : "\n") + array.get(names, i) + " · " + f_band(array.get(frozenLo, i), array.get(frozenHi, i)) + " · age " + str.tostring(bar_index - array.get(breakBar, i))
++    if chosenLane >= 0 and countWait > 0
++        int otherWaits = not conflict and chosenKind == 2 ? countWait - 1 : countWait
++        if otherWaits > 0
++            watchText += " · " + str.tostring(otherWaits) + " additional wait(s) listed in Detail."
+     sourceNote := str.tostring(countVisible) + " visible bands · " + str.tostring(countWait) + " active waits"
+     allWaitText := countWait == 0 ? "No active waits" : waits
+ 
+@@ -402,7 +422,7 @@
+     table.cell(panel, 0, 5, "Preview only", bgcolor=head, text_color=color.white)
+     table.cell(panel, 1, 5, f_wrap(usable ? previewText : "Paused", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
+     table.cell(panel, 0, 6, "Chart key", bgcolor=head, text_color=color.white)
+-    table.cell(panel, 1, 6, "D / 4h / 1h = source interval\nres = resistance · sup = support\n↑ / ↓ = candidate direction", bgcolor=body, text_color=color.silver, text_halign=text.align_left)
++    table.cell(panel, 1, 6, "D = daily (purple) · 4h = blue\n1h = teal · source interval\nres = resistance · sup = support\nYellow = highest-priority wait\nBand = event, wait or nearest zone\n↑ / ↓ = candidate direction", bgcolor=body, text_color=color.silver, text_halign=text.align_left)
+     if panelView == "Detail"
+         table.cell(panel, 0, 7, "Source", bgcolor=head, text_color=color.white)
+         table.cell(panel, 1, 7, f_wrap(usable ? originText + "\n" + sourceNote : "Paused", 38), bgcolor=body, text_color=color.silver, text_halign=text.align_left)
+```
+
+### README_qss_guided_decision.md
+
+```markdown
+# QSS C2a guided decision draft
+
+## Recommended local candidate
+
+`qss_fvg_guided_decision_draft.pine` builds on the separate source-receipt draft. It gives a plain-language result for the latest source candle the model reviewed. The original repository indicator and strategy remain unchanged. This is a local display proposal. It has not been compiled or viewed in TradingView, and event equivalence and performance have not been tested.
+
+The earlier source-receipt panel separated the latest source close, active setup source close and last modeled event. It still required a beginner to infer why a new setup did not appear. The new **Source result** row explains the first applicable reason. It can remain visible while later chart candles arrive. Its timestamp identifies the source candle it describes.
+
+## Read the screen
+
+1. **Chart / source** shows the chart interval and source interval. The example uses a 5-minute chart and a 1-hour source. Check the chart's candle style. Standard-price calculations do not make every chart style visually identical.
+2. **Model state** describes whether the model has no active setup, is waiting for its entry conditions, or is tracking a modeled fill. A modeled fill is an inference from chart bars. The indicator places no broker order.
+3. **Source close** separates the most recent completed source candle from the source candle that created the active setup. These times use the symbol's exchange time zone.
+4. **Volume** shows the latest ratio and, when enabled, the preceding ratio. The default uses the higher ratio. Each ratio uses its own configured average, including that candle. Missing current volume can block setup creation even when the previous ratio was high.
+5. **Source result** describes what happened when the latest source was reviewed on a confirmed chart bar. It may say a setup armed, a matching pattern was prevented by model state, volume blocked a setup, a middle candle pointed the wrong way, or no gap reached the minimum. More history may be needed. The first applicable explanation can coexist with other failed conditions.
+6. **Chart key** explains the three-candle gap and volume comparison when idle. When a plan is active, Guided shows its modeled levels and risk estimate. Detail adds the individual gap checks, size assumptions and pending invalidation levels.
+7. **Last event** records the most recent model event and chart-bar close time. It can be older than the source result. The panel describes the latest chart state and does not follow the cursor over historical bars.
+
+Guided uses eight rows and Detail uses fifteen. The table can obscure chart data on small screens. Its size and wording still need real chart inspection and observation with first-time readers.
+
+The companion [fictional walkthrough](qss_guided_decision_walkthrough.html) illustrates six source outcomes with candle drawings and questions. In the panel, a candle's open and close are the ends of its body. Its high and low are the ends of the thin line. The source movement measure is the average true range, or ATR, calculated over the configured period. A gap of 0.80 with an ATR of 2.00 is 0.40 ATR. A modeled 1R is the distance between the planned entry and stop.
+
+## Example with invented prices
+
+Suppose a 1-hour candle closes at 14:00. The first of the three candles has a high of 100.00. The third has a low of 100.80. Their separation is 0.80. With a source ATR of 2.00, the gap is 0.40 ATR, above the example minimum of 0.30 ATR. The middle candle opens at 100.10 and closes at 101.20, so its direction is upward. The latest volume ratio is 1.10 and the preceding ratio is 1.70. With the default two-bar volume rule, usable current volume and a 1.50 threshold, volume passes.
+
+On an uninterrupted 5-minute chart, the first chart bar after that source boundary can close at 14:05. If the model is idle and the other conditions permit, it can arm at that confirmed chart close. The source result still names 14:00. A setup waiting for entry is a modeled state, and no broker order was placed.
+
+If the current volume is unavailable and the fail-closed setting is on, the same high previous ratio cannot pass the gate. If a qualifying pattern arrives while an existing setup is being ignored under the overlap setting, the source result explains that state restriction. A model close on the same chart bar also prevents arming on that bar. These examples describe the code's intended behavior and are not measured trading results.
+
+## Implementation and limits
+
+The new source-result record is written after the existing state machine, only on a confirmed chart bar with a new completed source. The code first checks whether the model actually armed. It then checks for a matching raw pattern that could not arm, unavailable history, a blocking volume condition, a gap with an unsuitable middle candle, and finally an insufficient gap. The record retains its source close time. No new order commands were added. Existing alert conditions and messages remain in the indicator. No alerts were created.
+
+The existing signal, entry, stop, target and state transitions were carried forward by design. Exact equivalence has not been demonstrated. The source still uses the original model's assumptions about bar ranges, same-bar ordering and size estimates. A stop can be exceeded through gaps or slippage. The account amount, point value, currency conversion and broker units require independent verification.
+
+## Research basis
+
+- [W3C cognitive accessibility feedback pattern](https://www.w3.org/WAI/WCAG2/supplemental/patterns/o4p10-status-feedback/) recommends making process status clear. The source-result row applies that design idea to a chart. The guidance does not certify this Pine table as accessible.
+- [W3C step-by-step instructions](https://www.w3.org/WAI/WCAG2/supplemental/patterns/o4p07-step-instructions/) supports giving instructions at the start of a process. The Guided view names the current state and next condition.
+- [TradingView repainting documentation](https://www.tradingview.com/pine-script-docs/concepts/repainting/) describes the historical offset and lookahead approach for confirmed higher-timeframe values. [Bar states](https://www.tradingview.com/pine-script-docs/concepts/bar-states/) explains the chart's confirmation flag and notes that it does not work inside `request.security()`.
+- The [earlier FVG tutorial review](README_qss_c2a_source_receipt.md) distinguishes the creators' teaching examples from independently demonstrated results.
+
+## Verification still needed
+
+With specific permission, compile this exact revision and inspect Guided and Detail on an appropriate temporary chart. TradingView documents that [Add to chart creates a temporary draft](https://www.tradingview.com/support/solutions/43000711497-how-to-create-a-new-script/). The saved QSS layout previously had autosave on. The pending permission for the separate zone draft does not cover sending this C2a revision.
+
+With separate authorization, compare the baseline and draft on identical data and settings for each event, including a source match while busy, missing volume, expiration and same-bar exits. Review the display with first-time readers and ask them to identify the source time, the reason for waiting and whether an actual order exists. Record confusion and revise the design. No participant study or parity run has been performed.
+```
+
+### README_qss_zone_focused_receipt.md
+
+```markdown
+# QSS zone guide focused receipt
+
+## Status
+
+`qss_zone_focused_receipt_draft.pine` is a local display revision of the separate multi-timeframe zone learning draft. It keeps the user's zone-retest foundation separate from C2a. The original repository strategy and all earlier drafts remain unchanged.
+
+The exact focused revision has not been compiled or rendered in TradingView. Its event behavior has not been compared with the earlier draft or the Python research implementation. It has no order commands. Existing candidate alert conditions remain in the source. No alerts were created.
+
+## The problem
+
+The learning draft chooses an event across source bands. It also keeps independent waits for earlier breaks. When an event occurred while another wait was active, the panel could show the event in **What happened** and the other wait's band in **Band**. The preview still belonged to the selected event. A beginner could reasonably read the two prices as one setup.
+
+The focused draft keeps the selected event, its band, pivot receipt, next condition and preview together. It continues to list active waits in Detail. The yellow band on the chart represents the highest-priority active wait, which can differ from the selected event. The chart key explains that distinction.
+
+Open the [focused practice lesson](qss_zone_focus_practice.html) for three fictional chart moments. It shows a rejection beside another active wait, a retest of the waiting band and a cancellation.
+
+## Read the panel
+
+1. **Last closed bar** gives the close time of the last chart candle used for a decision. The intended chart is a regular-candle 5-minute chart. Times use the symbol's exchange time zone.
+2. **What happened** names the selected event or explains that no qualifying event occurred. When both directions match, it reports a conflict and selects no candidate.
+3. **What to watch** describes the selected event's next condition. A break starts a wait for a later touch and close. A candidate has a preview. An ended wait needs a new break before another retest.
+4. **Band** names the selected event's source and price range. If no event was selected, the panel can show the highest-priority active wait or the nearest visible band. During a direction conflict, it names no single band.
+5. **Preview only** gives a hypothetical close, stop and target for the selected candidate when a usable distance is available. One R is the distance from the preview close to the stop. A candidate and its preview do not establish a broker order or fill.
+6. **Detail** adds the selected pivot and confirmation times, the count of visible bands, all active waits and the last ended wait. The last ended wait can be older than the current event.
+
+## Fictional example
+
+A 4-hour support band at 104.00–105.00 previously broke downward. Its short retest wait is still active. A separate 1-hour resistance band spans 101.20–102.00. A later closed 5-minute candle opens at 102.50, reaches 103.80, falls to 100.70 and closes at 100.90.
+
+The candle overlaps the 1-hour resistance band and closes below both the band and its open. That can be a short rejection candidate. The candle has not touched the 4-hour band, and its close has not cancelled that wait above 105.00. The earlier panel could describe the rejection while displaying the 4-hour waiting band. The focused panel displays 101.20–102.00 beside the rejection and preview. The yellow band can still show the 4-hour wait. Detail lists that wait separately.
+
+This example assumes both source bands are confirmed, visible and eligible and no opposing candidate occurs. It illustrates display selection. It provides no evidence of profitability.
+
+## What stays the same
+
+The draft retains the previous pivot confirmation, overlap priority, break, retest, rejection, cancellation, expiry, candidate conflict and preview calculations. The added logic changes the displayed focus after those decisions. Exact event equivalence remains unverified.
+
+Source bands are based on confirmed daily, 4-hour and 1-hour pivots. The default wick-to-body band is a single-pivot approximation. It does not identify discretionary clusters or use footprint data. The highest-priority source wins overlapping bands. A frozen wait can persist after a newer pivot replaces its visible source band. The chart can show one yellow wait while Detail lists several.
+
+## Next evidence
+
+The focused revision needs its own permission before it is sent to TradingView. Permission for the earlier learning draft does not cover this new source. TradingView documents that adding a script creates a temporary draft. Layout autosave can also affect a saved layout.
+
+After authorization, inspect Guided and Detail on a temporary regular-candle 5-minute chart. Look for a candidate while another wait remains active, a direction conflict, an expired wait and a new break. Record which cases were actually visible. With separate authorization, compare event times and band edges against the prior revision and research implementation. First-time readers should be able to identify the event band, the yellow waiting band, the next condition and the difference between a candidate and a fill. No such study or comparison has been performed for this revision.
+
+## Beginner tutorial review
+
+Two public English auto-caption passages informed the chart key. The review covers the relevant passages. The chart visuals and creator performance were not independently examined.
+
+- [Michael Whitman, TradingView for Beginners: Every Tool You Need](https://www.youtube.com/watch?v=NEgq_RsJDaM), published May 22, 2023, describes drawing support and resistance as areas around 1:01:10–1:03:00. He also recommends keeping rectangle opacity low enough to see candles beneath it. The focused draft retains translucent bands and adds source labels.
+- [Mind Math Money, The ULTIMATE TradingView Tutorial](https://www.youtube.com/watch?v=duxYgnPPJsI), published January 13, 2024, describes a broken level later acting as support and explains why zones are approximate around 27:40–29:35. Around 33:10–35:55 the presenter explains volume bars and chart intervals. Around 38:50–39:50 the presenter introduces a candlestick-pattern indicator and the need to adjust its settings.
+
+These passages support teaching the meaning of a band, the source interval and the separate confirmation step. They do not establish that the QSS pivot rules reproduce the presenters' discretionary drawings or generate profitable signals. The focused draft uses interval text alongside colors so the key remains interpretable when colors are hard to distinguish.
+
+## References
+
+- [Earlier zone guide and source definitions](README_qss_zone_multitimeframe_guide.md)
+- [Zone reading practice](qss_zone_guide_reading_practice.html)
+- [W3C status feedback guidance](https://www.w3.org/WAI/WCAG2/supplemental/patterns/o4p10-status-feedback/)
+- [TradingView table documentation](https://www.tradingview.com/pine-script-docs/visuals/tables/)
+- [TradingView temporary drafts](https://www.tradingview.com/support/solutions/43000711497-how-to-create-a-new-script/)
+```
+
+### qss_guided_decision_walkthrough.html
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QSS guided decision practice</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101923;color:#eef4fa;font:16px/1.55 system-ui,sans-serif}main{max-width:900px;margin:auto;padding:26px 16px 50px}h1,h2{line-height:1.2}h1{font-size:clamp(2rem,5vw,3rem);margin:.2em 0}h2{font-size:1.35rem;margin:0 0 10px}.tag{color:#8de0d0;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700}.muted{color:#c0d0df}.card{background:#1a2836;border:1px solid #405568;border-radius:14px;padding:18px;margin:16px 0}.steps{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}button,select{font:inherit;color:#eef4fa;background:#101923;border:1px solid #657b90;border-radius:8px;padding:8px 12px}button{cursor:pointer}button[aria-current=step]{border-color:#8de0d0;color:#8de0d0;background:#233d42}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #ffcf78;outline-offset:3px}button:disabled{opacity:.5;cursor:default}select{display:block;width:100%;margin:7px 0 12px}svg{display:block;width:100%;background:#101923;border-radius:9px}.row{display:grid;grid-template-columns:minmax(100px,1fr) 3fr;border-bottom:1px solid #405568}.row:last-child{border:0}.row strong,.row span{padding:9px;white-space:pre-line;overflow-wrap:anywhere}.row strong{background:#26384a}.row span{background:#14202d}.callout{border-left:4px solid #8de0d0;background:#223942;padding:12px 14px;border-radius:5px;margin-top:12px}table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{text-align:left;padding:6px;border-bottom:1px solid #405568}summary{cursor:pointer}.small{font-size:.9rem}
+</style>
+</head>
+<body><main>
+<div class="tag">QSS · fictional practice</div>
+<h1>Why did the model wait?</h1>
+<p class="muted">Read six fictional scenarios, each with three source candles. Decide what the guided panel can explain. This lesson sends no orders.</p>
+<section class="card">
+<h2>Start with three candles</h2>
+<p>Time moves from left to right. The body joins a candle's opening and closing prices. The thin line reaches its high and low. An upward gap exists when the third candle's low is above the first candle's high.</p>
+<p class="muted small">For these examples the source is 1 hour, the chart is 5 minutes, the average movement measure is 2.00 price units, and the minimum gap is 0.30 of that measure. The volume threshold is 1.50 times the average.</p>
+</section>
+<section class="card">
+<div class="tag">Practice moments</div>
+<div id="steps" class="steps" aria-label="Choose a practice moment"></div>
+<h2 id="title"></h2>
+<p id="context" class="muted"></p>
+<svg id="chart" viewBox="0 0 650 290" role="img" aria-labelledby="chartTitle chartDesc"><title id="chartTitle">Three fictional source candles</title><desc id="chartDesc"></desc></svg>
+<p id="gapText" class="small"></p>
+<details><summary>Read exact candle prices</summary><table><thead><tr><th scope="col">Candle</th><th scope="col">Open</th><th scope="col">High</th><th scope="col">Low</th><th scope="col">Close</th></tr></thead><tbody id="prices"></tbody></table></details>
+</section>
+<section class="card">
+<h2>Read the panel</h2>
+<div id="panel"></div>
+<p class="muted small">The source result refers to the completed 1-hour candle. The model state describes what is currently being tracked. A setup can remain active after a later source candle fails.</p>
+</section>
+<section class="card">
+<h2>Choose the explanation</h2>
+<label for="choice">Which statement matches this example?</label>
+<select id="choice"><option value="">Select an observation</option></select>
+<button id="reveal" disabled>Show explanation</button>
+<div id="feedback" class="callout" aria-live="polite" hidden></div>
+<div class="steps"><button id="previous">Previous</button><button id="next">Next</button></div>
+</section>
+<p class="muted small">The examples simplify the model to an upward pattern. A real chart can have different sessions and data. A modeled setup or fill is not a broker order.</p>
+</main>
+<script>
+const base=[[99.6,100,99.4,99.8],[100.1,101.4,99.9,101.2],[101.2,101.5,100.8,101.1]];
+const scenes=[
+ {name:'Setup armed',context:'The model was idle when the source was reviewed.',latest:'1.10×',previous:'1.70×',state:'Long setup waiting',result:'Setup armed',choices:['The previous volume ratio passed and the pattern qualified','A broker order was filled','The latest ratio alone passed'],answer:0,why:'The gap is 0.80 ÷ 2.00 = 0.40, above the 0.30 minimum. The middle candle closed above its open. The previous ratio of 1.70× meets the 1.50× threshold. An idle model can arm a waiting setup.'},
+ {name:'Small gap',context:'The third candle has a higher low than the first candle’s high, but the separation is smaller.',third:[101.2,101.5,100.3,101.1],latest:'1.80×',previous:'1.20×',state:'No active setup',result:'No gap met the required size',choices:['The gap is large enough','The gap is 0.30 ÷ 2.00 = 0.15, below the minimum','Volume blocked the setup'],answer:1,why:'The 0.30 price-unit separation is only 0.15 of the example movement measure. Volume passes, but the gap is below 0.30 of that measure.'},
+ {name:'Middle candle',context:'The middle candle closes below its opening price.',middle:[101.2,101.4,99.9,100.1],latest:'1.80×',previous:'1.20×',state:'No active setup',result:'Middle candle did not close above its open',choices:['The upward gap alone is enough','The volume ratio failed','The middle candle points down'],answer:2,why:'The gap and volume qualify in this example. The middle candle closed at 100.10 after opening at 101.20. The upward pattern also requires the middle candle to close above its open.'},
+ {name:'Low volume',context:'The price pattern is the same as in the first example.',latest:'1.20×',previous:'1.30×',state:'No active setup',result:'Volume below required level',choices:['Both ratios are below 1.50×','The previous ratio passes','The model already filled'],answer:0,why:'The higher ratio is 1.30×. With the example threshold at 1.50×, the volume rule blocks a new setup.'},
+ {name:'Missing volume',context:'The latest source candle has no usable volume and the missing-volume guard is on.',latest:'Unavailable',previous:'1.70×',state:'No active setup',result:'Volume unavailable',choices:['The previous ratio overrides the guard','The guard blocks a new setup','The price gap has disappeared'],answer:1,why:'The previous ratio is high, but the default rule also requires usable current volume. The guard blocks a new setup. The price gap can still exist.'},
+ {name:'Already waiting',context:'An earlier setup is still pending and the overlap setting ignores new patterns while it waits.',latest:'1.10×',previous:'1.70×',state:'Long setup waiting from an earlier source',result:'Pattern matched; existing setup prevented a new setup',choices:['The new pattern replaces the old setup','A new broker order was placed','The existing wait continues under this setting'],answer:2,why:'The source pattern qualifies, but the example overlap setting keeps the existing pending setup. Compare the active setup’s source time with the latest source close.'}
+];
+const $=id=>document.getElementById(id),ns='http://www.w3.org/2000/svg';let current=0;
+function draw(bars){
+ const svg=$('chart');while(svg.children.length>2)svg.lastChild.remove();
+ const y=p=>254-(p-99.2)/2.6*225;
+ function add(tag,attrs,text){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(text!==undefined)n.textContent=text;svg.appendChild(n);}
+ for(const p of [99.5,100,100.5,101,101.5]){add('line',{x1:55,x2:630,y1:y(p),y2:y(p),stroke:'#344656'});add('text',{x:47,y:y(p)+4,fill:'#c0d0df','text-anchor':'end','font-size':12},p.toFixed(1));}
+ const low=bars[2][2],high=bars[0][1];
+ if(low>high){add('rect',{x:55,y:y(low),width:575,height:y(high)-y(low),fill:'#b69bfa','fill-opacity':.23});}
+ bars.forEach(([o,h,l,c],i)=>{const x=150+i*200,col=c>=o?'#56c5ad':'#ef827c';add('line',{x1:x,x2:x,y1:y(h),y2:y(l),stroke:col,'stroke-width':3});add('rect',{x:x-18,y:Math.min(y(o),y(c)),width:36,height:Math.max(2,Math.abs(y(o)-y(c))),fill:col,rx:2});add('text',{x,y:278,fill:'#c0d0df','text-anchor':'middle','font-size':14},'Candle '+(i+1));});
+ $('chartDesc').textContent='Three fictional candles. The shaded band shows the separation between the first high and third low. Exact prices are in the table.';
+}
+function render(){
+ const s=scenes[current],bars=[base[0],s.middle||base[1],s.third||base[2]],gap=bars[2][2]-bars[0][1];
+ $('title').textContent=(current+1)+' · '+s.name;$('context').textContent=s.context;draw(bars);
+ $('gapText').textContent='Gap '+gap.toFixed(2)+' price units ÷ 2.00 = '+(gap/2).toFixed(2)+' · minimum 0.30';
+ $('prices').replaceChildren();bars.forEach((bar,i)=>{const tr=document.createElement('tr');['Candle '+(i+1),...bar.map(v=>v.toFixed(2))].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td);});$('prices').appendChild(tr);});
+ $('panel').replaceChildren();
+ for(const [label,value] of [['Source close','14:00'],['Model state',s.state],['Volume','Latest '+s.latest+' · previous '+s.previous],['Source result',s.result+'\nSource closed 14:00']]){
+  const row=document.createElement('div');row.className='row';const a=document.createElement('strong'),b=document.createElement('span');a.textContent=label;b.textContent=value;row.append(a,b);$('panel').appendChild(row);
+ }
+ document.querySelectorAll('#steps button').forEach((b,i)=>i===current?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
+ $('choice').replaceChildren(new Option('Select an observation',''));s.choices.forEach((v,i)=>$('choice').add(new Option(v,String(i))));
+ $('feedback').hidden=true;$('reveal').disabled=true;$('previous').disabled=current===0;$('next').disabled=current===scenes.length-1;
+}
+scenes.forEach((s,i)=>{const b=document.createElement('button');b.textContent=(i+1)+' · '+s.name;b.addEventListener('click',()=>{current=i;render();});$('steps').appendChild(b);});
+$('choice').addEventListener('change',()=>{$('reveal').disabled=$('choice').value==='';$('feedback').hidden=true;});
+$('reveal').addEventListener('click',()=>{const s=scenes[current];$('feedback').textContent=($('choice').value===String(s.answer)?'That matches the example. ':'The example points to “'+s.choices[s.answer]+'”. ')+s.why;$('feedback').hidden=false;});
+$('previous').addEventListener('click',()=>{if(current>0){current--;render();}});
+$('next').addEventListener('click',()=>{if(current<scenes.length-1){current++;render();}});
+render();
+</script>
+</body>
+</html>
+```
+
+### qss_zone_focus_practice.html
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QSS zone focus practice</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101923;color:#eef4fa;font:16px/1.55 system-ui,sans-serif}main{max-width:850px;margin:auto;padding:26px 16px 48px}h1,h2{line-height:1.2}h1{font-size:clamp(2rem,5vw,3rem);margin:.2em 0}h2{font-size:1.3rem;margin:0 0 10px}.tag{color:#8de0d0;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700}.muted{color:#c0d0df}.card{background:#1a2836;border:1px solid #405568;border-radius:14px;padding:18px;margin:16px 0}.steps{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}button,select{font:inherit;color:#eef4fa;background:#101923;border:1px solid #657b90;border-radius:8px;padding:8px 12px}button{cursor:pointer}button[aria-current=step]{border-color:#8de0d0;color:#8de0d0;background:#233d42}button:focus-visible,select:focus-visible{outline:3px solid #ffcf78;outline-offset:3px}button:disabled{opacity:.5;cursor:default}select{display:block;width:100%;margin:7px 0 12px}svg{display:block;width:100%;background:#101923;border-radius:9px}.legend{display:flex;gap:16px;flex-wrap:wrap;color:#c0d0df;font-size:.9rem;margin:10px 0}.swatch{display:inline-block;width:13px;height:13px;margin-right:5px;border:1px solid white}.row{display:grid;grid-template-columns:minmax(95px,1fr) 3fr;border-bottom:1px solid #405568}.row:last-child{border:0}.row strong,.row span{padding:9px;overflow-wrap:anywhere}.row strong{background:#26384a}.row span{background:#14202d;white-space:pre-line}.callout{border-left:4px solid #8de0d0;background:#223942;padding:12px 14px;border-radius:5px;margin-top:12px}.small{font-size:.9rem}
+</style>
+</head>
+<body><main>
+<div class="tag">QSS · fictional chart practice</div>
+<h1>Which band does the panel mean?</h1>
+<p class="muted">A chart can contain a waiting band and a different band with a new event. Practice matching the explanation to the correct band.</p>
+<section class="card">
+<h2>Set the scene</h2>
+<p>A 4-hour support band at 104.00–105.00 broke downward earlier. The model is waiting for a later retest. A separate 1-hour resistance band sits at 101.20–102.00. Each example starts from this situation. The preceding close is above 102.00, and no other band produces an event.</p>
+<div class="steps" id="steps" aria-label="Choose a fictional moment"></div>
+<h2 id="title"></h2>
+<svg id="chart" viewBox="0 0 620 300" role="img" aria-labelledby="chartTitle chartDesc"><title id="chartTitle">Fictional chart candle and bands</title><desc id="chartDesc"></desc></svg>
+<div class="legend"><span><i class="swatch" style="background:#e6c65c"></i>4h frozen wait</span><span><i class="swatch" style="background:#2eab94"></i>1h resistance</span></div>
+<p id="prices" class="muted small"></p>
+</section>
+<section class="card">
+<h2>Read the focused panel</h2>
+<div id="panel"></div>
+<p class="muted small">The yellow chart band can remain visible when a different band produces a candidate. Detail lists active waits. A candidate is a rule match, and a preview is a hypothetical price calculation.</p>
+</section>
+<section class="card">
+<h2>Choose the matching band</h2>
+<label for="choice">Which band belongs to the event in “What happened”?</label>
+<select id="choice"><option value="">Choose a band</option><option value="0">1h resistance, 101.20–102.00</option><option value="1">4h frozen wait, 104.00–105.00</option><option value="2">No single band is selected</option></select>
+<button id="reveal" disabled>Show explanation</button>
+<div id="feedback" class="callout" aria-live="polite" hidden></div>
+</section>
+<p class="muted small">These invented examples illustrate the draft's display rules. They do not establish a profitable strategy. The study does not place orders.</p>
+</main>
+<script>
+const scenes=[
+ {name:'Rejection beside a wait',bar:[102.5,103.8,100.7,100.9],event:'1h resistance · short rejection candidate',band:'1h resistance · 101.20–102.00',watch:'Review this candidate and its preview. No order was placed.',preview:'Hypothetical levels for the 1h candidate, if distance is usable',answer:0,why:'The candle touched the 1h band and closed below it and below its open. The 4h wait remains active because the high did not reach 104.00. The focused band and preview belong to the 1h candidate.'},
+ {name:'Retest of the wait',bar:[104.3,104.7,103.2,103.6],event:'4h support · short break-retest candidate',band:'4h support · 104.00–105.00',watch:'Review this candidate and its preview. No order was placed.',preview:'Hypothetical levels for the 4h candidate, if distance is usable',answer:1,why:'The candle overlaps the frozen band and closes below its lower edge and below the open. This ends the wait with a short retest candidate.'},
+ {name:'Wait cancelled',bar:[104.4,105.4,104.2,105.2],event:'4h support · retest wait cancelled beyond the band',band:'4h support · 104.00–105.00',watch:'This wait ended. A new break is needed before another retest.',preview:'No candidate on this closed bar',answer:1,why:'The close is above 105.00, so the short wait cancels. The band identifies the ended wait. A cancellation has no candidate preview.'}
+];
+const $=id=>document.getElementById(id),ns='http://www.w3.org/2000/svg';let current=0;
+function draw(bar){
+ const svg=$('chart');while(svg.children.length>2)svg.lastChild.remove();
+ const y=p=>261-(p-100.4)/5.5*235;
+ function add(tag,attrs,text){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(text!==undefined)n.textContent=text;svg.appendChild(n);}
+ for(const p of [101,102,103,104,105]){add('line',{x1:57,x2:605,y1:y(p),y2:y(p),stroke:'#344656'});add('text',{x:49,y:y(p)+4,fill:'#c0d0df','text-anchor':'end','font-size':13},p.toFixed(1));}
+ for(const [lo,hi,col] of [[104,105,'#e6c65c'],[101.2,102,'#2eab94']]){add('rect',{x:57,y:y(hi),width:548,height:y(lo)-y(hi),fill:col,'fill-opacity':.23,stroke:col,'stroke-dasharray':'5 4'});}
+ const [o,h,l,c]=bar,col=c>=o?'#56c5ad':'#ef827c';
+ add('line',{x1:320,x2:320,y1:y(h),y2:y(l),stroke:col,'stroke-width':3});
+ add('rect',{x:299,y:Math.min(y(o),y(c)),width:42,height:Math.max(2,Math.abs(y(o)-y(c))),fill:col,rx:2});
+ add('text',{x:320,y:286,fill:'#c0d0df','text-anchor':'middle','font-size':14},'Last closed 5m candle');
+ $('chartDesc').textContent='A candle shown against a yellow 4-hour frozen band and teal 1-hour resistance band. Exact prices follow the chart.';
+}
+function render(){
+ const s=scenes[current];$('title').textContent=(current+1)+' · '+s.name;draw(s.bar);
+ $('prices').textContent=['Open','High','Low','Close'].map((v,i)=>v+' '+s.bar[i].toFixed(2)).join(' · ');
+ $('panel').replaceChildren();
+ for(const [label,value] of [['What happened',s.event],['Band',s.band],['What to watch',s.watch],['Preview only',s.preview]]){
+  const row=document.createElement('div');row.className='row';const a=document.createElement('strong'),b=document.createElement('span');a.textContent=label;b.textContent=value;row.append(a,b);$('panel').appendChild(row);
+ }
+ document.querySelectorAll('#steps button').forEach((b,i)=>i===current?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
+ $('choice').value='';$('reveal').disabled=true;$('feedback').hidden=true;
+}
+scenes.forEach((s,i)=>{const b=document.createElement('button');b.textContent=(i+1)+' · '+s.name;b.addEventListener('click',()=>{current=i;render();});$('steps').appendChild(b);});
+$('choice').addEventListener('change',()=>{$('reveal').disabled=$('choice').value==='';$('feedback').hidden=true;});
+$('reveal').addEventListener('click',()=>{const s=scenes[current];$('feedback').textContent=($('choice').value===String(s.answer)?'That matches the example. ':'Look at the band named in What happened. ')+s.why;$('feedback').hidden=false;});
+render();
+</script>
+</body>
+</html>
+```
+
