@@ -225,3 +225,8 @@ The user specifically named zone retest as a favored foundation. Start future fo
 ## Zone lab sizing and capital caveat (2026-12-18)
 
 The Python zone lab is R-normalized and subtracts cost points relative to stop distance; it does not model the Pine strategy's default one-unit order size, $10,000 account, contract value/point value, quantity minimum/step, or capital/margin rejection. Thus a zone lab candidate may exist as an R outcome without establishing that TradingView would accept the corresponding strategy order under the same symbol/feed. Future Pine/Python parity must include entry acceptance, quantity, currency P&L/risk, and account constraints in addition to signal times/prices. Keep normalized R and executable-size results clearly separate. No code/backtest changed.
+
+
+## Zone lab outcome-parity audit (2026-12-18)
+
+Static review of the current zone lab found two additional differences after the signal-port comparison: Pine skips a setup when stop distance is not greater than the symbol's minimum tick; Python only checks that distance is positive. The lab also uses the shared stop-first resolver for any bar where stop and target are both touched; TradingView's broker emulator uses an inferred OHLC path, so same-bar outcome ordering can differ. The lab's normalized R results therefore remain a conservative approximation, not exact Strategy Tester outcomes. Future parity requires exact symbol/feed tick metadata and reconciliation of same-bar fill ordering, in addition to account-size/quantity checks. No backtest or replay was run.
