@@ -40,6 +40,23 @@ def _in_ny_hm(idx: pd.DatetimeIndex, a: int, b: int) -> np.ndarray:
     return (hm >= a) & (hm < b)
 
 
+def _pine_rma(source: pd.Series, length: int) -> pd.Series:
+    """Pine ta.rma/ta.atr seed: SMA of first `length` values, then Wilder recursion."""
+    values = source.to_numpy(dtype=float)
+    out = np.full(len(values), np.nan)
+    valid = np.flatnonzero(np.isfinite(values))
+    if len(valid) < length:
+        return pd.Series(out, index=source.index)
+    seed_i = int(valid[length - 1])
+    seed_values = values[valid[:length]]
+    previous = float(np.mean(seed_values))
+    out[seed_i] = previous
+    for i in range(seed_i + 1, len(values)):
+        if np.isfinite(values[i]):
+            previous = (previous * (length - 1) + values[i]) / length
+            out[i] = previous
+    return pd.Series(out, index=source.index)
+
 def build_pine_zone_series(
     df_5m: pd.DataFrame, zone_tf: str, left: int = 3, right: int = 3, atr_len: int = 14
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, list[tuple[pd.Timestamp, float, float, int]]]:
@@ -59,7 +76,7 @@ def build_pine_zone_series(
     ns = len(h_s)
 
     eps_s = max(float(np.median(df_src["close"].to_numpy(dtype=float))) * 1e-7, 1e-9)
-    atr_src = qb.rma(qb.true_range(df_src), atr_len).clip(lower=eps_s).to_numpy(dtype=float)
+    atr_src = _pine_rma(qb.true_range(df_src), atr_len).clip(lower=eps_s).to_numpy(dtype=float)
     is_sh, is_sl = confirmed_swing_pivots(h_s, l_s, left=left, right=right)
 
     latest_h = np.full(ns, np.nan)
@@ -328,14 +345,14 @@ def prepare_market_phase7(market: str, data_dir: Path) -> dict:
     n5 = len(c)
 
     eps5 = max(float(np.median(c)) * 1e-7, 1e-9)
-    atr5 = qb.rma(qb.true_range(df_5m), 14).clip(lower=eps5).to_numpy(dtype=float)
+    atr5 = _pine_rma(qb.true_range(df_5m), 14).clip(lower=eps5).to_numpy(dtype=float)
     avg_v5 = df_5m["volume"].rolling(20).mean().to_numpy(dtype=float)
     rvol5 = np.where(avg_v5 > 0, v / avg_v5, 0.0)
 
     # Completed 15m ATR mapped onto 5m (strictly shift(1) + ffill)
     df_15m = qb.resample_ohlcv(df_5m, "15min")
     eps15 = max(float(df_15m["close"].median()) * 1e-7, 1e-9)
-    atr15_s = qb.rma(qb.true_range(df_15m), 14).clip(lower=eps15)
+    atr15_s = _pine_rma(qb.true_range(df_15m), 14).clip(lower=eps15)
     atr15_5m = atr15_s.shift(1).reindex(df_5m.index, method="ffill").to_numpy(dtype=float)
 
     # Pine draft rolling stopLookback=5
