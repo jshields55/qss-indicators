@@ -574,3 +574,8 @@ The local display draft now retains a single latest ended or replaced setup rece
 ## C2a reconciliation export drafts · 2026-12-18
 
 Created separate local indicator and strategy diagnostic drafts with Data Window plots for standard OHLC, source time, signals, arms, cancellations, fills and exits. TradingView documents CSV export of plot values. The strategy copy adds exit-comment metadata. Existing model/emulator differences remain and no parity is established. The reconstruction builder and comparison guide are in [HANDOFF.md](HANDOFF.md). Neither draft was compiled, replayed or exported. No performance test or broker action was run.
+
+
+## Chart label accessibility and offline comparison · 2026-12-18
+
+Reviewed W3C color and contrast guidance and TradingView text/shape tools. The local display draft adds text and shape labels for modeled events with a display toggle. No rendered contrast or usability review has been performed. The separate local CSV comparator reports input and event differences and incomplete coverage. It has not been run on chart exports. Reconstruction instructions, source links, comparator and guides are in [HANDOFF.md](HANDOFF.md). No original scripts, trading rules or broker activity changed.
