@@ -176,11 +176,7 @@ This changes which bars qualify and invalidates direct comparison with the previ
 
 ## Static audit: moving zone boundary and Python-port alignment (2026-12-18)
 
-A source comparison found that Pine's breakout conditions compare the previous close to the **current bar's** resistance top/support bottom:
-`close > resistanceTop and close[1] <= resistanceTop` (with the mirrored support expression). The Python port previously compared the prior close to the prior bar's boundary. That was not a faithful port whenever the boundary moved. The port now matches the Pine expression literally.
-
-This is a code-to-code alignment only. It does not establish TradingView event parity, and it preserves a draft behavior that still needs a design decision: zone centers can update when a newer confirmed pivot arrives, and zone width can change with completed higher-timeframe ATR. A moving boundary can affect a breakout comparison even when the prior bar was evaluated against another boundary. Before using new lab metrics, decide whether to preserve this exact draft rule, freeze the zone/band until replaced, or suppress break detection on zone-update bars; then keep Pine and Python identical. The earlier lab results remain pre-correction and do not validate the revised port.
-
+This section records the earlier moving-boundary audit and the mismatch it found: Pine compared the previous close with the current bar's zone edge, while the Python port used the prior bar's edge. That was corrected in the port. The next source revision then resolved the design question by freezing each confirmed pivot zone's width from ATR on the pivot bar and suppressing break detection on a bar that installs a new pivot. The current-boundary expression remains in both Pine and Python, but the edge stays fixed between pivot replacements. This is source-level alignment only; compile/replay parity remains unverified. Historical metrics from before the frozen-band revision do not describe the current draft.
 
 ## Beginner-readiness audit: sizing, costs, state, and timeframe (2026-12-18)
 
@@ -193,14 +189,11 @@ The script also has no risk-based quantity calculation, no on-chart status table
 Sources: [TradingView Pine declaration defaults for quantity and commission](https://www.tradingview.com/pine-script-docs/language/declaration-statements/#default_qty_type-and-default_qty_value), [margin and leverage defaults](https://www.tradingview.com/pine-script-docs/language/declaration-statements/#margin_long-and-margin_short), [slippage default](https://www.tradingview.com/pine-script-docs/concepts/strategies/#slippage-and-unfilled-limits).
 
 
-## Recommended zone lifecycle before the next retest experiment
+## Frozen-pivot zone lifecycle implemented in the current draft (2026-12-18)
 
-The current draft recalculates zone half-width from the latest completed source-timeframe ATR while retaining the latest pivot center. This lets the active band expand or contract between bars. It also replaces the center when a newer confirmed pivot arrives. Since a break is a close through a zone edge, a changing edge can alter break eligibility without the price having crossed a stable, previously drawn boundary.
+The current Pine and Python drafts now create a zone from a confirmed pivot, capture source-timeframe ATR from the pivot bar, and keep that center and half-width fixed until a newer pivot of the same type replaces it. The higher-timeframe value becomes available only after its source bar has completed. A replacement bar updates the reference but cannot by itself qualify as a close-through breakout. At breakout, the role-reversal retest continues to save and test the same frozen band.
 
-**Recommended next draft convention for review:** create a zone when a pivot becomes confirmed; freeze its center and outer edges using the ATR measured on the pivot bar; make it eligible only after confirmation is available to the lower-timeframe script; retain that exact band until it is replaced or retired. On a bar when a new zone replaces the active one, initialize the break-crossing reference and do not count a level update itself as a breakout. The retest state continues to save the frozen band at the breakout and uses that same band through touch, expiry, and invalidation.
-
-This recommendation favors a chart level that stays where it was drawn and an event history that can be reproduced. It does not claim the frozen pivot band is more profitable than a moving ATR band or that it matches the creator's discretionary charting. Keep the current version identifiable as the moving-band draft until the user reviews the revised rule; compare both as separately named variants if testing is later authorized. Do not use either variant's existing pre-correction result as evidence for the other.
-
+This is a mechanical rule chosen for stable, reviewable levels; it is not proven more profitable or equivalent to a discretionary trader's zone selection. The code has not been compiled or replayed in TradingView, and the Python event/ATR series have not been compared bar by bar against the platform. All result cells produced before this frozen-band source change are stale for the current draft. The next useful step is compile and replay boundary cases, then reconcile signals and only afterward regenerate a named, matched experiment.
 
 ## Lab-to-Strategy sizing boundary (2026-12-18)
 
