@@ -572,3 +572,12 @@ TradingView's current [script-publishing guide](https://www.tradingview.com/pine
 QSS already states the default 0-cost assumption and asks users to enter their actual fees/slippage. Broker cost defaults cannot be set generically without inventing a broker assumption, so the Strategy Tester dashboard continues to display the zero-cost warning. A static UX update adds sample context: fewer than 100 closed trades is labeled small; 100 or more is still explicitly labeled simulation. TradingView's “ideally 100+” is educational guidance, not a universal statistical sufficiency test or evidence of edge.
 
 No Pine compile, Strategy Tester run, visual-fit review, or publication check was performed. QSS is still a research draft; these recommendations do not imply it is ready to publish.
+
+
+## Recent public AI-indicator comparison: a discovery lead, not verified evidence — 2026-12-17
+
+A recent FXStreet video, [“I Tested 7 FREE TradingView AI Indicators: Do Any Actually Work?”](https://www.youtube.com/watch?v=r5zdogDG7Ko), appeared in current YouTube search results. Its indexed description says the presenter used ChatGPT Astra to translate indicator code into testable rules and tested seven free indicators on two years of EUR/USD 4h data; the indexed summary says one reportedly remained profitable after trading costs. Search-indexed FXStreet social copy reports a 38.65% win rate for its named ML Momentum Oscillator example and explicitly frames costs and win rate as important. These are publisher/creator claims only.
+
+**Access/evidence limit:** TubeAlfred returned insufficient_credits (0 available), and the web reader could not open the video or expose its full transcript. The underlying Pine code, trade list, exact cost/slippage values, position sizing, date boundaries, instrument feed, selection history, and independent reproduction were not available in this pass. Therefore none of the performance figures should be treated as verified, comparable to QSS, or proof that a model is profitable.
+
+**Useful process lesson, with that caveat:** translate each indicator into explicit entry/exit rules, compare them under common symbol/timeframe/date/cost assumptions, and evaluate expectancy/distribution rather than choosing by win rate. This is consistent with QSS's run template and cost-aware research practice, but adds no candidate signal to QSS. To use this case more strongly, the full video/transcript and exact trade-level assumptions would need review and reproduction; no such test was run here.
