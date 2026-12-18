@@ -188,3 +188,13 @@ Until Gates 1–5 pass, describe QSS as an unverified research/learning draft. G
 ## Static source correction: configurable timeframe labels
 
 A source-to-dashboard review found that the input allowed a custom signal timeframe while the risk ATR and volume rows remained labeled “1h.” That mismatch could teach a beginner the wrong timeframe after customization. Both dashboards now render those row labels from the selected signal timeframe. This changes display text only; calculations, signals, orders, and defaults are unchanged. The source edit is not yet compiled or visually checked in TradingView.
+
+
+
+## Static fill-bar behavior that must be fixed in the parity specification
+
+In the indicator's passive-entry branch, once the entry is modeled as filled, the code checks whether the stop was touched during that same chart bar. If not, it moves to the open-trade state; the TP2 check is only reached on later confirmed bars. Therefore a TP2 level touched on the fill bar is not reported as reached by the indicator on that bar.
+
+This is not automatically a false result: OHLC alone cannot reveal whether the bar's high/low sequence touched TP2 before or after the resting entry filled. It is an execution-model choice that must be stated. Before parity is claimed, define how the indicator and Python lab handle: (a) fill-bar stop only; (b) fill-bar TP2 without stop; (c) both stop and TP2 on the fill bar; and (d) a gap through the entry or exit. Decide whether conservative lower-timeframe sequencing is available for the target TradingView use case, or whether the model will conservatively defer ambiguous exits. Match and document the same rule in both implementations. Relevant code: [indicator fill-bar logic](https://github.com/jshields55/qss-indicators/blob/main/qss_fvg.pine#L274-L324).
+
+This was a read-only static finding, not a backtest result. The Pine and Python behavior on these cases remains unverified.
