@@ -6676,9 +6676,11 @@ render();
 
 ## QSS multi-timeframe zone guide draft · 2026-12-18
 
-Created a separate local Pine v6 indicator draft based on the Jooviers review. It uses confirmed daily, 4-hour and 1-hour pivot zones, offers wick-to-body and pivot-ATR boundary definitions, and explains closed-bar rejection, break, retest, expiry and cancellation. Overlaps prioritize the higher source interval. Frozen waits survive replacement of their source pivot. It is a study with preview levels and optional alert conditions, and contains no order commands.
+Created a separate Pine v6 indicator and guide based on the Jooviers review. It shows confirmed daily, 4-hour and 1-hour pivot zones, offers wick-to-body or pivot-ATR boundaries, and explains closed-bar rejection, break, retest, expiry and cancellation. Overlap priority is explicit. Frozen waits survive replacement of their source pivot. The study has preview levels and optional alert conditions and contains no order commands.
 
-The new draft is uncompiled, unrendered and unevaluated. Its wick-to-body rule uses one pivot candle, and does not reproduce discretionary multi-candle selection, Heikin Ashi confirmation or footprint entries. The original repository strategy remains unchanged. Save the portable sources below as separate local files if needed.
+The initial unsaved TradingView compile and visual inspection showed a wide top-right panel and an unwieldy synthetic-chart symbol header. The initial revision paused on Heikin Ashi. The revised source uses a compact lower-right Guided panel, wraps text, uses the standard symbol in Detail view, and removes plot values from the price scale and status line. It compiled in a fresh unsaved editor and displayed on FX:SPX500, 5-minute regular candles. Colored bands, source labels, rejection markers and the last-closed-bar panel were visible. Existing chart drawings crossed the panel. The Detail view, a break-retest event and revised Heikin Ashi behavior were not observed. Chart session settings were not independently verified.
+
+The revised Pine Git blob is `270d7330807f80e11fe8756c4f258172ab4ff469` and SHA-256 is `462a5fb9aafd431d39528a4903feca0a961180022e7ff1dc09de54c2bda7ceb2`. The initial source blob was `008c192ca1bd60c757e8b5c717ea0566e7e645e1`. The temporary charts were closed without saving. No scripts or layouts were saved or published in TradingView, no alerts were created, and no strategy runs, replays or orders were performed. Python event parity, profitability and beginner comprehension remain unverified. The original repository trading scripts remain unchanged. Save the portable sources below as separate local files if needed.
 
 ### README_qss_zone_multitimeframe_guide.md
 
@@ -6689,7 +6691,11 @@ The new draft is uncompiled, unrendered and unevaluated. Its wick-to-body rule u
 
 The companion [Pine draft](qss_zone_multitimeframe_guide_draft.pine) turns the zone-retest foundation into a guided chart study. It displays confirmed source zones, separates rejection from break-and-retest, and explains the last closed five-minute bar. It contains no order commands and does not track positions.
 
-The draft is inspired by the [Jooviers Gems zone tutorial](https://www.youtube.com/watch?v=giarA_jcHDY) and the [five-video review](README_jooviers_gems_five_video_review.md). It is an approximation of selected ideas. The original [zone module](https://github.com/jshields55/qss-indicators/blob/main/zone_retest_module.pine) remains unchanged. This draft has not been compiled or rendered in TradingView, compared with Python, or evaluated by beginners. It has no measured performance.
+The draft is inspired by the [Jooviers Gems zone tutorial](https://www.youtube.com/watch?v=giarA_jcHDY) and the [five-video review](README_jooviers_gems_five_video_review.md). It is an approximation of selected ideas. The original [zone module](https://github.com/jshields55/qss-indicators/blob/main/zone_retest_module.pine) remains unchanged. The revised draft compiled and was visually inspected on a temporary TradingView 5-minute SPX500 candle chart on 2026-12-18. Python event parity and beginner comprehension remain unverified. It has no measured performance.
+
+The initial visual check exposed a wide panel and a synthetic-chart symbol display issue. The revised draft moves the default guide to the lower right, limits Guided view to six rows, wraps text and hides plot values from the price scale and status line. Detail view retains source and wait receipts. Existing chart drawings can still cross the panel, as observed on the temporary chart. The initial revision paused on Heikin Ashi. The revised revision was inspected on regular candles only. No replay, alerts, strategy runs, saves, publishing or orders were performed. The temporary chart was closed without saving.
+
+The inspected Pine Git blob is `270d7330807f80e11fe8756c4f258172ab4ff469`, with SHA-256 `462a5fb9aafd431d39528a4903feca0a961180022e7ff1dc09de54c2bda7ceb2`.
 
 ## What a first-time reader sees
 
@@ -6742,7 +6748,7 @@ A later close below the frozen lower edge cancels a long wait. If price never re
 
 ## What to review before considering release
 
-1. Check the code in a separately authorized TradingView session and inspect the intended 5-minute display. Record the exact source revision, feed, session, settings and chart type. This draft has not been uploaded or compiled.
+1. The revised draft compiled in a fresh unsaved TradingView editor and displayed on FX:SPX500, 5-minute regular candles, using default Guided view and wick-to-body boundaries. Colored bands, source labels, rejection markers and the last-closed-bar panel were visible. A break-retest candidate and the Detail view were not observed. Chart session settings were not independently verified. Record the exact source revision, feed, session, settings and chart type for any further review.
 2. Compare the source pivot time, confirmation time, band edges and each event with the same standard-price data. Include zero-width wicks, overlaps, a new pivot, a frozen older wait, an expired wait, a cancellation and simultaneous opposing candidates.
 3. Ask a first-time reader to explain a missing zone, a touch without confirmation, a break, a later retest, an old ended wait and the difference between a preview and a broker fill. Record errors and help needed. No user study has been conducted.
 4. If research testing is later authorized, compare the frozen original band rule and the wick-to-body variant using matched data and cost assumptions. Track skipped cases, multiple searches, untouched periods and drawdown. This draft has no strategy results.
@@ -6848,6 +6854,25 @@ f_time(int t) =>
 
 f_band(float lo, float hi) =>
     f_price(lo) + "–" + f_price(hi)
+
+// Keep the guide readable without letting long sentences cover the chart.
+f_wrap(string value, int limit) =>
+    string result = ""
+    array<string> paragraphs = str.split(value, "\n")
+    for p = 0 to array.size(paragraphs) - 1
+        if p > 0
+            result += "\n"
+        string line = ""
+        array<string> words = str.split(array.get(paragraphs, p), " ")
+        for w = 0 to array.size(words) - 1
+            string word = array.get(words, w)
+            if line != "" and str.length(line) + 1 + str.length(word) > limit
+                result += line + "\n"
+                line := word
+            else
+                line += (line == "" ? "" : " ") + word
+        result += line
+    result
 
 float chartAtr = ta.atr(atrLength)
 float swingLow = ta.lowest(low, stopBars)
@@ -7064,18 +7089,18 @@ bool v2 = array.get(visible, 2) and not array.get(fresh, 2)
 bool v3 = array.get(visible, 3) and not array.get(fresh, 3)
 bool v4 = array.get(visible, 4) and not array.get(fresh, 4)
 bool v5 = array.get(visible, 5) and not array.get(fresh, 5)
-p0a = plot(v0 ? dRL : na, "Daily resistance lower", color=dailyColor, style=plot.style_linebr)
-p0b = plot(v0 ? dRH : na, "Daily resistance upper", color=dailyColor, style=plot.style_linebr)
-p1a = plot(v1 ? dSL : na, "Daily support lower", color=dailyColor, style=plot.style_linebr)
-p1b = plot(v1 ? dSH : na, "Daily support upper", color=dailyColor, style=plot.style_linebr)
-p2a = plot(v2 ? hRL : na, "4h resistance lower", color=fourColor, style=plot.style_linebr)
-p2b = plot(v2 ? hRH : na, "4h resistance upper", color=fourColor, style=plot.style_linebr)
-p3a = plot(v3 ? hSL : na, "4h support lower", color=fourColor, style=plot.style_linebr)
-p3b = plot(v3 ? hSH : na, "4h support upper", color=fourColor, style=plot.style_linebr)
-p4a = plot(v4 ? mRL : na, "1h resistance lower", color=hourColor, style=plot.style_linebr)
-p4b = plot(v4 ? mRH : na, "1h resistance upper", color=hourColor, style=plot.style_linebr)
-p5a = plot(v5 ? mSL : na, "1h support lower", color=hourColor, style=plot.style_linebr)
-p5b = plot(v5 ? mSH : na, "1h support upper", color=hourColor, style=plot.style_linebr)
+p0a = plot(v0 ? dRL : na, "Daily resistance lower", color=dailyColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+p0b = plot(v0 ? dRH : na, "Daily resistance upper", color=dailyColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+p1a = plot(v1 ? dSL : na, "Daily support lower", color=dailyColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+p1b = plot(v1 ? dSH : na, "Daily support upper", color=dailyColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+p2a = plot(v2 ? hRL : na, "4h resistance lower", color=fourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+p2b = plot(v2 ? hRH : na, "4h resistance upper", color=fourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+p3a = plot(v3 ? hSL : na, "4h support lower", color=fourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+p3b = plot(v3 ? hSH : na, "4h support upper", color=fourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+p4a = plot(v4 ? mRL : na, "1h resistance lower", color=hourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+p4b = plot(v4 ? mRH : na, "1h resistance upper", color=hourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+p5a = plot(v5 ? mSL : na, "1h support lower", color=hourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+p5b = plot(v5 ? mSH : na, "1h support upper", color=hourColor, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
 fill(p0a, p0b, color=color.new(dailyColor, 86), fillgaps=false)
 fill(p1a, p1b, color=color.new(dailyColor, 86), fillgaps=false)
 fill(p2a, p2b, color=color.new(fourColor, 87), fillgaps=false)
@@ -7090,18 +7115,18 @@ for i = 0 to 5
 
 // Separate plots prevent a line connecting unrelated frozen bands when the
 // highest-priority active wait changes source or direction.
-w0a = plot(pendingLane == 0 ? array.get(frozenLo, 0) : na, "Daily resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr)
-w0b = plot(pendingLane == 0 ? array.get(frozenHi, 0) : na, "Daily resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr)
-w1a = plot(pendingLane == 1 ? array.get(frozenLo, 1) : na, "Daily support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr)
-w1b = plot(pendingLane == 1 ? array.get(frozenHi, 1) : na, "Daily support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr)
-w2a = plot(pendingLane == 2 ? array.get(frozenLo, 2) : na, "4h resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr)
-w2b = plot(pendingLane == 2 ? array.get(frozenHi, 2) : na, "4h resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr)
-w3a = plot(pendingLane == 3 ? array.get(frozenLo, 3) : na, "4h support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr)
-w3b = plot(pendingLane == 3 ? array.get(frozenHi, 3) : na, "4h support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr)
-w4a = plot(pendingLane == 4 ? array.get(frozenLo, 4) : na, "1h resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr)
-w4b = plot(pendingLane == 4 ? array.get(frozenHi, 4) : na, "1h resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr)
-w5a = plot(pendingLane == 5 ? array.get(frozenLo, 5) : na, "1h support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr)
-w5b = plot(pendingLane == 5 ? array.get(frozenHi, 5) : na, "1h support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr)
+w0a = plot(pendingLane == 0 ? array.get(frozenLo, 0) : na, "Daily resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+w0b = plot(pendingLane == 0 ? array.get(frozenHi, 0) : na, "Daily resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+w1a = plot(pendingLane == 1 ? array.get(frozenLo, 1) : na, "Daily support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+w1b = plot(pendingLane == 1 ? array.get(frozenHi, 1) : na, "Daily support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+w2a = plot(pendingLane == 2 ? array.get(frozenLo, 2) : na, "4h resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+w2b = plot(pendingLane == 2 ? array.get(frozenHi, 2) : na, "4h resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+w3a = plot(pendingLane == 3 ? array.get(frozenLo, 3) : na, "4h support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+w3b = plot(pendingLane == 3 ? array.get(frozenHi, 3) : na, "4h support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+w4a = plot(pendingLane == 4 ? array.get(frozenLo, 4) : na, "1h resistance wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+w4b = plot(pendingLane == 4 ? array.get(frozenHi, 4) : na, "1h resistance wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+w5a = plot(pendingLane == 5 ? array.get(frozenLo, 5) : na, "1h support wait lower", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
+w5b = plot(pendingLane == 5 ? array.get(frozenHi, 5) : na, "1h support wait upper", color=color.yellow, linewidth=2, style=plot.style_linebr, display=display.all - display.price_scale - display.status_line)
 fill(w0a, w0b, color=color.new(color.yellow, 91), fillgaps=false)
 fill(w1a, w1b, color=color.new(color.yellow, 91), fillgaps=false)
 fill(w2a, w2b, color=color.new(color.yellow, 91), fillgaps=false)
@@ -7117,7 +7142,7 @@ alertcondition(longCandidateNow and barstate.isconfirmed, "Zone long candidate",
 alertcondition(shortCandidateNow and barstate.isconfirmed, "Zone short candidate", "QSS zone study: short candidate on {{ticker}}. No order placed.")
 
 var array<label> zoneLabels = array.new<label>(6, na)
-var table panel = table.new(position.top_right, 2, 10, border_width=1, border_color=color.new(color.gray, 60))
+var table panel = table.new(position.bottom_right, 2, panelView == "Detail" ? 10 : 6, border_width=1, border_color=color.new(color.gray, 60))
 if barstate.islast
     for i = 0 to 5
         label prior = array.get(zoneLabels, i)
@@ -7130,25 +7155,26 @@ if barstate.islast
         array.set(zoneLabels, i, newLabel)
     color head = color.rgb(38, 51, 68)
     color body = color.rgb(20, 29, 40)
-    string status = usable ? eventText : "Paused · switch to a regular 5-minute candle chart"
-    table.cell(panel, 0, 0, "QSS Zone Guide", bgcolor=head, text_color=color.white)
-    table.cell(panel, 1, 0, syminfo.tickerid + " · " + boundary + " · draft", bgcolor=head, text_color=color.white)
+    string status = usable ? eventText : "Paused · use a standard 5-minute chart"
+    table.cell(panel, 0, 0, "QSS Zone Guide", bgcolor=head, text_color=color.white, text_halign=text.align_left)
+    table.cell(panel, 1, 0, panelView == "Detail" ? standardSymbol + " · " + boundary : "Study · no orders", bgcolor=head, text_color=color.white, text_halign=text.align_left)
     table.cell(panel, 0, 1, "Last closed bar", bgcolor=head, text_color=color.white)
-    table.cell(panel, 1, 1, usable ? closedText : "5-minute standard prices required", bgcolor=body, text_color=color.white)
+    table.cell(panel, 1, 1, usable ? f_wrap(closedText, 38) : "Standard 5-minute chart required", bgcolor=body, text_color=color.white, text_halign=text.align_left)
     table.cell(panel, 0, 2, "What happened", bgcolor=head, text_color=color.white)
-    table.cell(panel, 1, 2, status, bgcolor=body, text_color=color.white)
+    table.cell(panel, 1, 2, f_wrap(status, 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
     table.cell(panel, 0, 3, "What to watch", bgcolor=head, text_color=color.white)
-    table.cell(panel, 1, 3, usable ? watchText : "Select regular candles and the 5-minute interval.", bgcolor=body, text_color=color.white)
+    table.cell(panel, 1, 3, f_wrap(usable ? watchText : "Select regular candles and the 5-minute interval.", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
     table.cell(panel, 0, 4, "Band", bgcolor=head, text_color=color.white)
-    table.cell(panel, 1, 4, usable ? bandText : "Paused", bgcolor=body, text_color=color.white)
+    table.cell(panel, 1, 4, f_wrap(usable ? bandText : "Paused", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
     table.cell(panel, 0, 5, "Preview only", bgcolor=head, text_color=color.white)
-    table.cell(panel, 1, 5, usable ? previewText : "Paused", bgcolor=body, text_color=color.white)
-    table.cell(panel, 0, 6, "Source", bgcolor=head, text_color=color.white)
-    table.cell(panel, 1, 6, panelView == "Detail" and usable ? originText + "\n" + sourceNote : "D / 4h / 1h · select Detail for pivot and confirmation times", bgcolor=body, text_color=color.silver)
-    table.cell(panel, 0, 7, "Active waits", bgcolor=head, text_color=color.white)
-    table.cell(panel, 1, 7, panelView == "Detail" and usable ? allWaitText : (usable ? sourceNote : "Paused"), bgcolor=body, text_color=color.silver)
-    table.cell(panel, 0, 8, "Last ended wait", bgcolor=head, text_color=color.white)
-    table.cell(panel, 1, 8, panelView == "Detail" and usable ? endedText : "Select Detail for the most recent ended wait", bgcolor=body, text_color=color.silver)
-    table.cell(panel, 0, 9, "Study only", bgcolor=head, text_color=color.white)
-    table.cell(panel, 1, 9, "Markers are candidates. No order or broker fill. Actual losses can differ.", bgcolor=body, text_color=color.silver)
+    table.cell(panel, 1, 5, f_wrap(usable ? previewText : "Paused", 38), bgcolor=body, text_color=color.white, text_halign=text.align_left)
+    if panelView == "Detail"
+        table.cell(panel, 0, 6, "Source", bgcolor=head, text_color=color.white)
+        table.cell(panel, 1, 6, f_wrap(usable ? originText + "\n" + sourceNote : "Paused", 38), bgcolor=body, text_color=color.silver, text_halign=text.align_left)
+        table.cell(panel, 0, 7, "Active waits", bgcolor=head, text_color=color.white)
+        table.cell(panel, 1, 7, f_wrap(usable ? allWaitText : "Paused", 38), bgcolor=body, text_color=color.silver, text_halign=text.align_left)
+        table.cell(panel, 0, 8, "Last ended wait", bgcolor=head, text_color=color.white)
+        table.cell(panel, 1, 8, f_wrap(usable ? endedText : "Paused", 38), bgcolor=body, text_color=color.silver, text_halign=text.align_left)
+        table.cell(panel, 0, 9, "Study only", bgcolor=head, text_color=color.white)
+        table.cell(panel, 1, 9, "Candidates are not orders or fills.", bgcolor=body, text_color=color.silver, text_halign=text.align_left)
 ```
