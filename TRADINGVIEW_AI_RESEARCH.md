@@ -104,3 +104,22 @@ These are workflow demonstrations and provisional snapshots, not proof of a stab
 
 This strengthens the current gap diagnosis: QSS has deeper historical research than the video’s showcased snapshots, but beginner readiness depends on completing the unverified TradingView compile/replay/parity gate and first-use comprehension review. Adding more filters or an AI-generated strategy is not the next quality step.
 
+
+
+
+## Follow-up source audit: selection bias across repeated strategy searches
+
+A broader quality audit has to count the experiments used to arrive at a candidate, not just the final candidate's reported result. The QSS handoff records many hundreds of parameter, entry/exit, filter, timeframe, and structure variants evaluated on the 2024–2025 TRAIN window. Some component audits use Benjamini–Hochberg false-discovery control, but the current handoff does not document a single experiment-wide correction that covers every strategy search and all later decisions based on those results.
+
+This matters because even a plausible idea can look strong by chance after enough parameter combinations or variants have been tried on the same data. TradingView's own [strategy documentation](https://www.tradingview.com/pine-script-docs/concepts/strategies/) calls out selection bias, lookahead bias, overfitting, and the use of in-sample versus out-of-sample data. The academic paper [The Probability of Backtest Overfitting](https://www.davidhbailey.com/dhbpapers/backtest-prob.pdf) explains how repeated configuration search can produce apparently high-performing backtests by chance.
+
+### How this applies to QSS
+
+- The train/holdout split and the frozen one-time Phase 5 holdout are useful safeguards for the candidates that were registered for that evaluation. They do not automatically validate candidates developed later, especially when those candidates were researched on the same TRAIN data.
+- The Phase 6 and Phase 7 notes say the 2026 holdout was left untouched for those phases. Keep it sealed until a concrete candidate and its exact rules, data, costs, and decision criteria are preregistered. Do not use earlier holdout outcomes to justify a new candidate or silently redefine the evaluation set.
+- Record every variant tested, including unsuccessful branches, along with the reason for testing it. For each promoted candidate, preserve the original hypothesis, allowed parameter ranges, selection rule, sample counts, cost assumptions, and untouched evaluation window.
+- When hundreds of trials are explored, describe the best TRAIN cell as a hypothesis for further testing, not as proof. Report the total search size and any correction/control that applies to that search. Where possible, favor simpler, stable parameter regions and results that hold across genuinely different periods and markets rather than a single best cell.
+- After choosing one frozen candidate, one previously untouched holdout evaluation can provide a more honest estimate, but still cannot guarantee future performance. Forward paper observation then measures a different question: whether the implemented rules behave consistently with the simulated specification under current data and alert conditions.
+
+This does not invalidate the useful exploratory labs. It changes how strongly their top-ranked results may be described and reinforces the need to protect holdout data. No strategy calculations or historical results were changed in this audit.
+
