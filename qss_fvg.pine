@@ -6,8 +6,8 @@ indicator("QSS FVG Momentum [C2a MTF]", shorttitle="QSS FVG", overlay=true, max_
 // ==========================================
 
 // Core Signal (Validated C2a Preset: 1h FVG + RVOL >= 1.5, safe on 5m & Heikin Ashi charts)
-grp_sig = "1. Signal Engine (Validated 1h C2a)"
-signal_tf       = input.timeframe("60", "Signal Timeframe (Validated=60 / 1h)", group=grp_sig, tooltip="The larger chart interval used to find the setup. The C2a default is 1 hour; use a 5-minute chart for its intended entry tracking.")
+grp_sig = "1. Signal Engine (C2a defaults)"
+signal_tf       = input.timeframe("60", "Signal Timeframe (C2a default=1h)", group=grp_sig, tooltip="The larger chart interval used to find the setup. The C2a default is 1 hour; use a 5-minute chart for its intended entry tracking.")
 fvg_min_atr     = input.float(0.30, "Min FVG Gap (Signal ATR)", minval=0.05, step=0.05, group=grp_sig, tooltip="A gap must be at least this fraction of the signal-timeframe ATR. FVG means the three-candle price-gap pattern used by this script.")
 atr_len         = input.int(14, "ATR Length (RMA)", minval=1, group=grp_sig, tooltip="Bars used to estimate recent price movement. Changing it changes gap and stop calculations.")
 use_rvol        = input.bool(true, "Require Volume Spike (RVOL >= Threshold)?", group=grp_sig, tooltip="When on, a setup needs enough volume compared with its recent average. Some feeds provide tick volume or no usable volume.")
@@ -30,8 +30,8 @@ tp2_rr          = input.float(2.50, "TP2 Primary Target R-Multiple (C2a=2.5)", m
 overlap_mode    = input.string("Ignore While Active", "New Signal While Setup Active", options=["Ignore While Active", "Replace Pending"], group=grp_trade)
 keep_history    = input.bool(true, "Keep Historical Golden Zones on Chart?", group=grp_trade)
 
-// Funded Account Sizing ($10k default, conservative 0.5% for 33% WR variance)
-grp_risk = "3. Risk Sizing ($10k Funded Account)"
+// Example risk-sizing inputs. Verify all contract settings with the broker.
+grp_risk = "3. Risk Sizing (Example Account)"
 acct_size       = input.float(10000.0, "Account Size ($)", minval=100.0, step=500.0, group=grp_risk, tooltip="Example account value used by the size estimate. Confirm account currency and conversion with your broker.")
 risk_pct        = input.float(0.50, "Risk Per Trade (%)", minval=0.05, maxval=5.0, step=0.05, group=grp_risk, tooltip="Sets the intended risk budget for the size estimate. It does not cap actual loss; gaps, costs, and broker rules can change the result.")
 contract_mult   = input.float(1.0, "Contract/Lot Multiplier Override", minval=0.0001, step=0.1, group=grp_risk, tooltip="Broker-specific conversion for contract or lot value. Do not assume 1.0 is correct for your symbol; verify it with the broker.")
@@ -551,7 +551,7 @@ if barstate.islast and show_dashboard
     )
     bool research_profile_match = c2a_rules_match and timeframe.period == "5"
     color header_bg = research_profile_match ? color.gray : color.new(color.orange, 20)
-    string profile_hint = research_profile_match ? "C2a inputs • Python parity pending" : "CUSTOM — baseline may not apply"
+    string profile_hint = research_profile_match ? "Draft • Pine/Python parity pending" : "CUSTOM — baseline may not apply"
     color state_bg = state == 0 ? color.new(color.gray, 60) : (state == 1 ? color.new(color.orange, 40) : (active_side == 1 ? color.new(color.green, 55) : color.new(color.red, 55)))
 
     string entry_label = state == 2 ? "Modeled fill (not broker)" : "Entry level"
