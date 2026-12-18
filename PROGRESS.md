@@ -38,7 +38,7 @@
 - Symlink dependency removed across all scripts; `qss_backtest.py` resolves all 9 markets + VIX directly under `data/` and enforces strict `TRAIN` (`2024-01-01`..`2025-12-31` UTC) vs `HOLDOUT` (`2026-01-01+` UTC) isolation.
 - Fixed FX `clip(lower=0.01)` bug on `atr_s` and `rng` (`EPS = 1e-9`), enabling accurate `GBPUSD` and `USDJPY` evaluation.
 - Completed Phases 1–4 on TRAIN (`2024-2025`), Phase 5 frozen 2026 Holdout validation (`holdout_eval.py`), Pine v6 `qss_fvg.pine` / `qss_fvg_strategy.pine` ports, Phase 6 (`m5_mtf_c2a_lab.py` + `m5_patterns_lab.py`), and Phase 7 (`zone_retest_lab.py` evaluating `zone_retest_module.pine`) strictly on TRAIN (`2024-2025`; 2026 holdout untouched for Phases 6–7), all independently verified.
-- **`C2a` (`1h` `FVG_MIT` + `rvol15`) remains undefeated** (`ALL9` `HOLDOUT` `+0.1263 R` net `1x` / `+0.0882 R` `2x`; `CORE5` `TRAIN` `+0.15-0.17 R` net `2x`, `~11 trades/mkt/mo`, `5/5` markets positive); `zone_retest_module.pine` is kept strictly as a discretionary/research scaffold only.
+- **C2a historical evidence (qualified):** The previously reported Phase 5 frozen 2026 holdout showed pooled ALL9 net `+0.1263 R` at 1x / `+0.0882 R` at 2x for its preregistered candidate and assumptions. This does not establish future profitability, does not validate the current uncompiled Pine port, and does not validate later Phase 6–7 candidates. Pine compile/replay and parity are pending. The 5m zone-retest module remains a separate research scaffold.
 
 ---
 
@@ -55,7 +55,11 @@
 - [x] Create `qss_fvg.pine` & `qss_fvg_strategy.pine` (Pine v6 `C2a` ports).
 - [x] Complete Phase 6 (`m5_mtf_c2a_lab.py` and `m5_patterns_lab.py`) on TRAIN (`2024-2025`; 2026 holdout untouched for Phase 6).
 - [x] Complete Phase 7 (`zone_retest_lab.py` evaluating `zone_retest_module.pine`) on TRAIN (`2024-2025`; 2026 holdout untouched for Phase 7).
-- [ ] Load `qss_fvg_strategy.pine` onto TradingView `1h`/`5m` charts (`CAPITALCOM:US100`, `OANDA:NAS100USD`, `OANDA:XAUUSD`, `COINBASE:BTCUSD`) and verify Strategy Tester parity against `holdout_eval.py` / `m5_mtf_c2a_lab.py`.
+- [ ] Resolve passive better-fill bracket and fill-bar TP2 rules in the written parity contract.
+- [ ] Compile both Pine scripts in TradingView; replay confirmed HTF setup, pending/fill, better-price gap fill, invalidation/expiry, fill-bar stop/target, same-bar stop+target, and alerts.
+- [ ] Compare event timestamps, fill prices, stop/target levels, and per-trade R bar by bar against Python on matching feed/data. Document every mismatch; do not interpret Strategy Tester P&L until assumptions and event semantics match.
+- [ ] Render the dashboard at typical chart sizes; after code parity, conduct the first-use novice comprehension review.
+- [ ] Paper-forward one frozen script/settings revision and reconcile alerts/model events; define a pause condition before any automation discussion.
 
 ---
 
@@ -330,3 +334,10 @@
 
 
 - Follow-up read of `m5_mtf_c2a_lab.py` confirmed Python rebases stop distance and targets from the actual modeled opening fill, like the indicator; the Strategy Tester currently anchors its initial bracket to the requested limit. This is a concrete source-level parity question, not a measured trade-count/P&L difference.
+
+
+## Update 2026-12-17 (Evidence wording and next gate)
+- Replaced the overconfident “C2a remains undefeated” status with the bounded Phase 5 holdout result and its limits; clarified that it does not validate current Pine or Phase 6–7 candidates.
+- Reframed the 55% win-rate objective as an unmet aspiration.
+- Replaced the vague chart check with ordered next steps: define fill semantics, compile/replay, bar-by-bar parity, visual review, novice comprehension, paper reconciliation.
+- Updated `HANDOFF.md` for the current cross-chat workflow.
