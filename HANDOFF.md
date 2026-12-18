@@ -487,3 +487,12 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - The video reports that a sweep/reversal plus one-minute FVG was the useful core in its NQ/ES sample, while several extra rules did not help. This is a separate research hypothesis from C2a's HTF FVG+RVOL and the pivot-zone retest module.
 - The creator also acknowledges the result's key limitations: favorable rising holdout regime, highly tuned best configuration, and optimistic touch-limit fills that may miss winners while keeping stop-through losses. It is not independently verified and does not establish QSS performance.
 - Do not add these rules to C2a or reopen the failed zone-retest rules based on this video. If explored later, use a distinct preregistered candidate after the current Pine compile/replay and Pine/Python parity gate; keep the sealed holdout untouched.
+
+
+
+## Update 2026-12-17 (Strategy-family review and alert lifecycle)
+
+- Reviewed AI Pathways' *Claude Tested Over 9,000 Trading Strategies* from YouTube auto-captions via Prepublish. The creator describes a 30-asset, 15-year, multi-filter research funnel with walk-forward splits, costs, multiple-search correction, bootstrap checks, and regime context, and reports that many good-looking in-sample candidates failed out of sample. These claims are self-reported, not independently reproduced; details and scope limits are in `TRADINGVIEW_AI_RESEARCH.md`.
+- Added a seventh novice-release gate for alert lifecycle and the order boundary. Official TradingView docs say strategy alerts run a server-side snapshot, only notify for realtime broker-emulator fills, and require recreation after relevant changes. Pine strategies do not directly submit orders through TradingView integrated brokers or built-in paper trading.
+- Expanded `START_HERE.md` to distinguish QSS/model event → TradingView notification → any separate automation → broker or paper acknowledgement. This prevents a simulated fill notification from being mistaken for a real fill.
+- No Pine behavior or strategy rules changed. No tests or TradingView runs were performed; alert delivery and any end-to-end bridge remain unverified.
