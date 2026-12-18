@@ -389,3 +389,10 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Mirrored frozen pivot ATR/timestamp series and replacement-bar suppression in the Python signal port and multi-zone event widths. Added a zone-local SMA-seeded Wilder RMA for Pine-style ATR warm-up.
 - Updated the README, handoff, quality matrix, and research notes to separate the previous moving-band audit from the current frozen-pivot source.
 - Static edits only. No Pine compile, chart replay, bar-by-bar parity comparison, or new backtest was run. All previous zone result cells predate this version and are stale for the current draft.
+
+
+## Update 2026-12-18 (zone-specific novice study gate)
+
+- Extended NOVICE_VALIDATION_PLAN.md with zone-module tasks: read mechanical support/resistance bands, understand rejection markers, distinguish breakout arming from a later retest, explain pending invalidation/expiry, and separate modeled risk/fills from broker execution.
+- The study is explicitly deferred until the Pine revision compiles/renders and its zone, signal, and pending-state events are reconciled against Python. Missing pending age/countdown and exact invalidation display are identified as a product gap, not something to coach around.
+- No participant sessions or script verification were run. TubeAlfred search was retried for new tutorials and returned insufficient_credits (0 available); the request was not executed. The existing research report records alternate-source evidence and its limitations.
