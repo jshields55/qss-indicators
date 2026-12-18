@@ -9372,3 +9372,53 @@ The base is `qss_zone_focused_receipt_draft.pine`, Git blob `5bcf9dbc2926b2d9f6d
 
 See the [focused receipt notes](README_qss_zone_focused_receipt.md) and [C2a guided notes](README_qss_guided_decision.md) for the earlier design and its limitations. The [TradingView plots guide](https://www.tradingview.com/pine-script-docs/visuals/plots/) explains plot scaling and hidden plots. These references support the display design discussion and do not validate trading results.
 ```
+
+## Public model comparison · 2026-12-18
+
+Reviewed the public descriptions of Bagang Pivot Zones, RSI Support & Resistance Breakouts with Orderblocks, and LuxAlgo Market Structure Breakers. These offer design ideas for opposing zones, visit history and retirement. Their descriptions do not establish profitability. The focused review also covers TradingView execution assumptions and research on backtest overfitting. The complete local note follows.
+
+```markdown
+# QSS public model comparison
+
+## Scope
+
+This focused review compares public descriptions of three indicator designs with the QSS zone guide and C2a. It also reviews independent research on backtest selection and TradingView's execution documentation. The public descriptions are useful for design ideas. They do not establish that any of these models is profitable. No third-party code was incorporated or executed, and no new backtest was run.
+
+## Public examples
+
+### Bagang Pivot Zones
+
+The [TradingView publication](https://www.tradingview.com/script/ZoSp9YBT-Bagang-Pivot-Zones-Supply-Demand-Support-Resistance/) describes zones based on reversal and momentum price action. The author suggests using opposing zones as possible targets and explicitly notes that chart scaling can change after adding the indicator.
+
+QSS already identifies confirmed pivot bands and previews a fixed reward multiple. The useful design question is whether an opposing confirmed zone should be shown as context alongside the fixed-multiple preview. Choosing that zone requires a rule for competing levels and a timestamp showing when each became known. The author's chart-only scale suggestion is a user preference that affects the chart. It was not changed during the QSS inspection.
+
+### RSI Support & Resistance Breakouts with Orderblocks
+
+The [TradingView publication](https://www.tradingview.com/script/Mz1GF2YH-RSI-Support-Resistance-Breakouts-with-Orderblocks/) describes internal and external zones within a range, a dynamic RSI calculation, and separate extension settings. The author also discusses how repeated visits can make an internal zone less relevant.
+
+This suggests a possible zone-history display with the number of completed visits and a clear retirement reason. A visit needs a precise definition, including when a second visit begins. A count alone is not evidence that a level is strong or weak. QSS currently uses a limited set of recent confirmed pivots and overlap priority, so an expanded lifecycle would require separate research.
+
+### Market Structure Breakers
+
+[LuxAlgo's description](https://www.luxalgo.com/library/indicator/market-structure-breakers/) explains extending a broken swing level to observe a possible return from the other side. It describes configurable maximum breaks and maximum duration. The publication describes a Vela indicator and notes that some LuxAlgo tools also work on TradingView.
+
+QSS already keeps a frozen band after a break and expires or cancels the wait. Its panel can state which band remains frozen and why. A future study could compare a break-count retirement rule with the existing expiry rule. The public description does not establish an advantage for that rule or equivalence with QSS.
+
+## Evidence and design decisions
+
+The [TradingView broker emulator guide](https://www.tradingview.com/support/solutions/43000786181-broker-emulator/) describes commission, slippage, limit-fill assumptions and standard-price fills on Heikin Ashi charts. The QSS indicators show modeled or hypothetical prices. Those prices do not establish actual executions. A future authorized strategy comparison needs explicit costs and fill assumptions, including gaps.
+
+[Bailey and colleagues](https://sdm.lbl.gov/oapapers/ssrn-id2507040-bailey.pdf) illustrate how a model selected from many variants can perform poorly on a separate sample, including with simulated random walks. Record every tried variant, choose evaluation rules in advance, and reserve genuinely untouched data. Repeatedly consulting the holdout can contaminate it.
+
+The existing QSS project reports C2a and zone experiments in its handoff and research files. Keep their precise datasets, cost assumptions and limitations attached to any reported figures. The visual review on one chart cannot validate those results. No creator's marketing statement or chart example establishes a profitable model.
+
+## Priorities
+
+1. Finish the first-use display. A reader should identify the selected band, source time, next condition, and whether a marker is a candidate or a modeled state.
+2. Keep the C2a setup source and latest source visually distinct. An older waiting setup can coexist with a latest source that has no qualifying gap.
+3. Inspect the local Zone View proposal before relying on its distance filter or symbol key. Check that hidden bands remain explained in the panel.
+4. Consider a zone-history or opposing-zone study only after defining its rules. Keep each experiment separate from the current C2a model and record the assumptions.
+5. Obtain separate authorization before behavioral comparisons or performance testing. Use matching data and costs, and report uncertainty and failed variants.
+
+The [Zone View notes](README_qss_zone_readable_chart.md) and [C2a guided notes](README_qss_guided_decision.md) explain the current display proposals and the limited chart inspection.
+```
