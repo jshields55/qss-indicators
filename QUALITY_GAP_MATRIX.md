@@ -168,3 +168,7 @@ The current zone lab imports `_resolve_trade`, which prioritizes stop before tar
 ## Zone ATR seed parity requirement
 
 The Python zone lab now uses a local SMA-seeded Wilder RMA for source, 5m, and 15m ATR rather than the shared EWM helper that starts at the first value. This better matches Pine ta.rma during warm-up, but exact ATR values and resulting bands/stops remain unverified on identical TradingView bars. Compare the full relevant series after a named warm-up window before clearing ATR/event parity. Results generated before this formula change are stale for the frozen-band draft.
+
+## Zone Retest module novice-study gate (2026-12-18)
+
+The general novice plan has been extended with zone-specific tasks for reading support/resistance bands, interpreting a rejection marker, distinguishing breakout arming from a later retest, identifying expiry/invalidation, and explaining modeled risk/fill limitations. This extension is explicitly deferred until the zone draft compiles/renders and Pine/Python events have been replay-reconciled. The pending state currently lacks visible age/countdown and exact invalidation price, so the study must treat that as an interface defect if it prevents uncoached understanding. See [NOVICE_VALIDATION_PLAN.md](NOVICE_VALIDATION_PLAN.md). No participant sessions have been run.
