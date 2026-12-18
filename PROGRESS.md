@@ -254,3 +254,8 @@
 ## Update 2026-12-17 (Strategy Tester rule input help)
 - Added contextual help to remaining signal, volume, execution, stop/target, exit, overlap, history, and date-window controls.
 - Tooltips clarify which inputs alter the researched setup, which are display-only, and that Reclaim Confirm is experimental. No defaults or calculations changed; Pine compile/UI review pending.
+
+
+## Update 2026-12-17 (Alert setup guidance)
+- Clarified when to use the named alert conditions versus `Any alert() function call`, including which events the detailed dynamic path carries and how duplicate notifications can occur.
+- No Pine alert code changed. Alert creation, snapshot behavior, and actual notification delivery remain unverified in TradingView.
