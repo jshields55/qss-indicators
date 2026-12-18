@@ -64,3 +64,8 @@ The input tooltip and `START_HERE.md` now disclose this and mark the mode experi
 The Strategy Tester previously forced the configured broker minimum lot when the calculated risk-based quantity was smaller, unless a default-off skip option was enabled. Forcing the minimum can exceed the intended risk budget. The draft now defaults to skipping the setup in that case, explains the consequence in the input tooltip, and shows a dashboard skip reason. `START_HERE.md` documents the behavior.
 
 This changes which Strategy Tester setups produce orders; it does not change the signal criteria. The behavior and chart display remain uncompiled and unverified. Broker minimum size and step still require symbol-specific confirmation.
+
+
+## Follow-up UX change: explain the confirmed volume gate
+
+The idle dashboard now surfaces the most recent confirmed signal-timeframe RVOL and the configured threshold when volume is the known blocking filter. It also says that a qualifying price gap is still required. If the feed volume is unavailable under fail-closed settings, the existing feed warning remains. This is a display-only change, and the longer text needs a visual-fit check in TradingView.
