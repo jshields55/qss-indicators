@@ -238,3 +238,9 @@
 - Changed Strategy Tester default to skip a setup when risk-based quantity rounds below configured broker minimum; previously it forced the minimum by default, which could exceed the intended risk budget.
 - Added an explanatory tooltip, a visible `SKIP: below configured minimum size` dashboard event, and START_HERE.md guidance.
 - This changes eligible trades and may change results; signal criteria are unchanged. No compile/replay/tests run; verify the new behavior and broker-specific size inputs before using results.
+
+
+## Update 2026-12-17 (Idle-state volume explanation)
+- The indicator dashboard now shows the latest confirmed signal-timeframe RVOL and required threshold when volume is the known blocking gate, while noting that a qualifying gap is still required.
+- Updated START_HERE.md to define this no-setup message. No setup, fill, risk, or exit rules changed.
+- Pine compile/render and visual-fit review remain pending; no tests or replay run.
