@@ -1787,6 +1787,50 @@ plotshape(showMarkers and shortCandidate and bearRetest, title="Short retest can
 plotshape(showMarkers and longCandidate and not bullRetest, title="Long rejection candidate", style=shape.triangleup, location=location.belowbar, color=supportColor, size=size.tiny, text="ZR+")
 plotshape(showMarkers and shortCandidate and not bearRetest, title="Short rejection candidate", style=shape.triangledown, location=location.abovebar, color=resistanceColor, size=size.tiny, text="ZR-")
 
+// Explain the last closed bar without changing any candidate conditions.
+var string lastExplanation = "Waiting for a closed chart bar."
+if usableChart and barstate.isconfirmed
+    if longCandidate or shortCandidate
+        lastExplanation := bullRetest or bearRetest ? "A later bar touched the frozen band and closed back beyond it." : "A bar touched the latest band and closed away from it."
+    else if conflict
+        lastExplanation := "Both directions matched. No candidate was recorded."
+    else if longPattern or shortPattern
+        lastExplanation := "The pattern matched, but the stop preview distance was unavailable or at most one tick."
+    else if retestEnded
+        lastExplanation := transition + ". A new break is needed for another retest."
+    else if waitLong
+        if bar_index == longBreakBar
+            lastExplanation := "The break armed a long retest. A later bar must touch the frozen band."
+        else if not longTouch
+            lastExplanation := "The waiting bar did not touch the frozen long band."
+        else if close <= flippedSupportTop
+            lastExplanation := "The bar touched the band but did not close above its upper edge."
+        else
+            lastExplanation := "The close was above the band, but the candle did not close above its open."
+    else if waitShort
+        if bar_index == shortBreakBar
+            lastExplanation := "The break armed a short retest. A later bar must touch the frozen band."
+        else if not shortTouch
+            lastExplanation := "The waiting bar did not touch the frozen short band."
+        else if close >= flippedResistanceBottom
+            lastExplanation := "The bar touched the band but did not close below its lower edge."
+        else
+            lastExplanation := "The close was below the band, but the candle did not close below its open."
+    else if not useRejections and not useBreakRetest
+        lastExplanation := "Both pattern options are turned off."
+    else if useBreakRetest and ((newResistance and not na(resistanceTop) and close > resistanceTop and close[1] <= resistanceTop) or (newSupport and not na(supportBottom) and close < supportBottom and close[1] >= supportBottom))
+        lastExplanation := "A new pivot band appeared on this bar. A break requires a crossing of an existing band."
+    else if useRejections and inSupport and inResistance
+        lastExplanation := "The bar touched both latest bands without a qualifying rejection."
+    else if useRejections and inSupport
+        lastExplanation := "Support was touched. A rejection needs a close above the band and above the open."
+    else if useRejections and inResistance
+        lastExplanation := "Resistance was touched. A rejection needs a close below the band and below the open."
+    else if na(supportBottom) and na(resistanceTop)
+        lastExplanation := "No confirmed pivot bands are available yet."
+    else
+        lastExplanation := "No enabled pattern matched on this closed bar."
+
 f_price(float value) =>
     na(value) ? "—" : str.tostring(value, format.mintick)
 
@@ -1827,7 +1871,7 @@ float guideSupportTop = barstate.isconfirmed ? supportTop : supportTop[1]
 float guideResistanceBottom = barstate.isconfirmed ? resistanceBottom : resistanceBottom[1]
 float guideResistanceTop = barstate.isconfirmed ? resistanceTop : resistanceTop[1]
 
-var table panel = table.new(position.top_right, 2, 11, border_width=1, border_color=color.new(color.gray, 55))
+var table panel = table.new(position.top_right, 2, 12, border_width=1, border_color=color.new(color.gray, 55))
 if barstate.islast
     if showPanel
         color labelBg = color.rgb(34, 43, 55)
@@ -1866,8 +1910,10 @@ if barstate.islast
         string contextNote = not drawBands ? "Bands hidden or paused" : str.tostring(contextCount) + " gray bands · reference only"
         table.cell(panel, 0, 10, "Older pivots", bgcolor=labelBg, text_color=color.white)
         table.cell(panel, 1, 10, contextNote, bgcolor=valueBg, text_color=color.silver)
+        table.cell(panel, 0, 11, "Why this bar", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 11, usableChart ? lastExplanation : "Switch to regular candles.", bgcolor=valueBg, text_color=color.white)
     else
-        table.clear(panel, 0, 0, 1, 10)
+        table.clear(panel, 0, 0, 1, 11)
 
 alertcondition(longCandidate, "Long zone candidate", "QSS Zone Context: long candidate on a closed chart bar. Study only.")
 alertcondition(shortCandidate, "Short zone candidate", "QSS Zone Context: short candidate on a closed chart bar. Study only.")
@@ -1895,6 +1941,7 @@ The guided study displays only the latest high and low pivot bands. A newer pivo
 - Gray bands are older pivot references. Their labels say **Prior high** or **Prior low**. A prior high may now be below price, and a prior low may be above it. The label describes the historical pivot's type.
 - Hover over an older label to see its source timeframe and the source bar's confirmation time in the symbol's time zone.
 - The panel reports how many gray references are eligible for display. A reference can disappear when it overlaps a newer band or when the input changes.
+- **Why this bar** explains the outcome of the last closed chart bar. It can distinguish an armed break, an untouched band, a touch that closed inside the band, a candle pointing the wrong way, a cancelled or expired setup, and an unusable stop preview. It describes the rule outcome and does not recommend a trade.
 - Candidate markers retain the guided study's meaning. ZR denotes a same-bar zone rejection, and RT denotes a later break retest. A marker is an educational candidate on a closed chart bar. It does not indicate a fill.
 
 The chart must use regular prices for candidates and context to appear. The source timeframe must be higher than the chart timeframe. Turning off **Show zone bands** also hides the gray references and their labels. Turning off **Label older bands** leaves the gray bands visible. Set **Older pivots per side** to zero to return to the latest-band view. The default is one older high and one older low, subject to the overlap rules. The maximum is two older highs and two older lows.
@@ -1922,11 +1969,15 @@ Suppose a latest resistance band spans 100 to 102 and an older high band spans 9
 
 If a new older band spans 101 to 103, it overlaps the current colored band and is hidden. If the waiting retest closes below the frozen band's lower edge, the existing rules cancel that waiting setup. A close inside the band does not complete the retest. These prices are illustrative and do not describe an observed trade.
 
+For example, a waiting long retest with a frozen band from 100 to 102 could have a later candle with a low of 101 and a close of 101.50. The panel would explain that the bar touched the band without closing above its upper edge. A subsequent candle that touches the band, closes above 102 and closes above its own open can satisfy the retest conditions, subject to the existing candidate and stop checks.
+
+The candle's **open** is its starting price and its **close** is its ending price. Its **high** and **low** are the highest and lowest prices during that candle. A touch means the candle's high-to-low range overlaps the band. A close above a band means the ending price is above the band's upper edge.
+
 ## What still needs review
 
 The script has not been compiled or run in TradingView. In a future authorized review, inspect the source-timeframe change, pivot availability, label tooltips, gap behavior, overlapping references and the regular-candle restriction. Confirm that the guided and context drafts produce the same candidates under identical settings. No such comparison has been run.
 
-Ask a beginner to identify the colored band that can trigger a candidate, distinguish it from a gray reference, and explain why a break can be waiting for a later bar. Observe whether gray references improve understanding or add clutter. The lesson and panel have not been evaluated with novice users.
+Ask a beginner to identify the colored band that can trigger a candidate, distinguish it from a gray reference, and explain why a break can be waiting for a later bar. Ask them to explain the **Why this bar** message in their own words. Observe whether gray references improve understanding or add clutter. The lesson and panel have not been evaluated with novice users.
 
 Any future change to level selection, retest logic or volume filtering should be a separate, explicitly defined research question. A visual improvement does not establish a profitable trading rule. Performance claims require appropriate costs, an untouched evaluation period and a record of the variants considered.
 
@@ -2103,8 +2154,56 @@ if barstate.islast
 float guideClose = barstate.isconfirmed ? close : close[1]''',
 )
 replace_once(
+    "f_price(float value) =>",
+    '''// Explain the last closed bar without changing any candidate conditions.
+var string lastExplanation = "Waiting for a closed chart bar."
+if usableChart and barstate.isconfirmed
+    if longCandidate or shortCandidate
+        lastExplanation := bullRetest or bearRetest ? "A later bar touched the frozen band and closed back beyond it." : "A bar touched the latest band and closed away from it."
+    else if conflict
+        lastExplanation := "Both directions matched. No candidate was recorded."
+    else if longPattern or shortPattern
+        lastExplanation := "The pattern matched, but the stop preview distance was unavailable or at most one tick."
+    else if retestEnded
+        lastExplanation := transition + ". A new break is needed for another retest."
+    else if waitLong
+        if bar_index == longBreakBar
+            lastExplanation := "The break armed a long retest. A later bar must touch the frozen band."
+        else if not longTouch
+            lastExplanation := "The waiting bar did not touch the frozen long band."
+        else if close <= flippedSupportTop
+            lastExplanation := "The bar touched the band but did not close above its upper edge."
+        else
+            lastExplanation := "The close was above the band, but the candle did not close above its open."
+    else if waitShort
+        if bar_index == shortBreakBar
+            lastExplanation := "The break armed a short retest. A later bar must touch the frozen band."
+        else if not shortTouch
+            lastExplanation := "The waiting bar did not touch the frozen short band."
+        else if close >= flippedResistanceBottom
+            lastExplanation := "The bar touched the band but did not close below its lower edge."
+        else
+            lastExplanation := "The close was below the band, but the candle did not close below its open."
+    else if not useRejections and not useBreakRetest
+        lastExplanation := "Both pattern options are turned off."
+    else if useBreakRetest and ((newResistance and not na(resistanceTop) and close > resistanceTop and close[1] <= resistanceTop) or (newSupport and not na(supportBottom) and close < supportBottom and close[1] >= supportBottom))
+        lastExplanation := "A new pivot band appeared on this bar. A break requires a crossing of an existing band."
+    else if useRejections and inSupport and inResistance
+        lastExplanation := "The bar touched both latest bands without a qualifying rejection."
+    else if useRejections and inSupport
+        lastExplanation := "Support was touched. A rejection needs a close above the band and above the open."
+    else if useRejections and inResistance
+        lastExplanation := "Resistance was touched. A rejection needs a close below the band and below the open."
+    else if na(supportBottom) and na(resistanceTop)
+        lastExplanation := "No confirmed pivot bands are available yet."
+    else
+        lastExplanation := "No enabled pattern matched on this closed bar."
+
+f_price(float value) =>''',
+)
+replace_once(
     "table.new(position.top_right, 2, 10,",
-    "table.new(position.top_right, 2, 11,",
+    "table.new(position.top_right, 2, 12,",
 )
 replace_once(
     '''        table.cell(panel, 1, 9, "No orders. Preview uses the candidate close.", bgcolor=valueBg, text_color=color.silver)''',
@@ -2112,9 +2211,16 @@ replace_once(
         int contextCount = (drawH1 ? 1 : 0) + (drawH2 ? 1 : 0) + (drawL1 ? 1 : 0) + (drawL2 ? 1 : 0)
         string contextNote = not drawBands ? "Bands hidden or paused" : str.tostring(contextCount) + " gray bands · reference only"
         table.cell(panel, 0, 10, "Older pivots", bgcolor=labelBg, text_color=color.white)
-        table.cell(panel, 1, 10, contextNote, bgcolor=valueBg, text_color=color.silver)''',
+        table.cell(panel, 1, 10, contextNote, bgcolor=valueBg, text_color=color.silver)
+        table.cell(panel, 0, 11, "Why this bar", bgcolor=labelBg, text_color=color.white)
+        table.cell(panel, 1, 11, usableChart ? lastExplanation : "Switch to regular candles.", bgcolor=valueBg, text_color=color.white)''',
 )
-replace_once("table.clear(panel, 0, 0, 1, 9)", "table.clear(panel, 0, 0, 1, 10)")
+replace_once("table.clear(panel, 0, 0, 1, 9)", "table.clear(panel, 0, 0, 1, 11)")
 
 (ROOT / "outputs/qss_zone_context_study_draft.pine").write_text(source)
 ```
+
+
+## Context study explanation panel · 2026-12-18
+
+The reconstructed context study now includes a **Why this bar** row for the last closed bar. It explains the observed rule outcome, including waiting, incomplete touches, cancellation, conflicts and unusable stop previews. The candidate rules remain unchanged. This is an uncompiled draft and has not been reviewed with beginners.
