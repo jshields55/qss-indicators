@@ -153,3 +153,9 @@
 - Added readable minute/hour/day labels and a dashboard warning when the chart/signal timeframe pair differs from the C2a defaults (5m chart, 1h signal). The warning keeps the actual timeframes visible and says the baseline may not apply; it does not prevent execution.
 - Updated START_HERE.md and HANDOFF.md to describe the warning and its limits.
 - Still pending: Pine compile/render, state replay, price/alert parity, and symbol/feed-specific sizing checks. No tests run.
+
+
+## Update 2026-12-17 (Pine input tooltips)
+- Added plain-language tooltips for the principal signal, volume, entry, expiry, stop/target, and account-sizing inputs. They explain terms, default assumptions, and broker-specific sizing fields without changing input values or trade calculations.
+- Updated START_HERE.md and HANDOFF.md.
+- Pine compile/render, UI crowding, replay state coverage, event-price parity, alert snapshots, and broker sizing validation remain pending. No tests were run.
