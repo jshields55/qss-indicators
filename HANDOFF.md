@@ -11234,3 +11234,158 @@ Keep C2a as a separate study. Its higher-timeframe gap and volume logic differs 
 
 For a release decision, review the exact compiled source, chart readability on more than one screen, and first-time readers' unassisted explanations. Record missing cases and unresolved differences. A polished chart or a creator's selected winners cannot establish a profitable model.
 ```
+
+## QSS Study Starter package · 2026-12-18
+
+A local portable starter bundle brings the two First Session drafts, their guides and notes, selected research, and the execution contract into one folder. QSS_START_HERE.html starts with a fictional candle primer and directs readers to the Zone Retest lesson. C2a is a separate optional study. REVIEW_STATUS.md distinguishes the supplied historical training results from the unverified new revisions and lists the evidence still needed.
+
+The 15-file ZIP was checked for archive integrity, exact file hashes and local HTML links. It is available locally as outputs/QSS_Study_Starter.zip. The ZIP itself was not added to the repository. The source files and guides were embedded in the preceding First Session handoff entries. TRADINGVIEW_AI_RESEARCH.md and EXECUTION_CONTRACT_DRAFT.md are existing repository documents. Save the following three blocks under their headings alongside the other files and compress the folder to reconstruct the starter package.
+
+The new Pine revisions remain uncompiled and visually uninspected. The requested TradingView check is awaiting the user's response. No trading tests, replays, alerts, strategy runs or orders were initiated. Repository trading scripts remain unchanged.
+
+### QSS_START_HERE.html
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QSS Study Starter</title>
+<style>
+:root{color-scheme:dark;--bg:#101722;--card:#1b2839;--line:#53677b;--ink:#f4f7fa;--muted:#c4d2df;--accent:#9edcff;--gold:#ffdb89}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,sans-serif}main{max-width:920px;margin:auto;padding:24px 16px 50px}h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.12}h2{font-size:1.5rem;line-height:1.25}a{color:var(--accent)}a:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:3px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}.note{border-left:4px solid var(--gold);background:#29271f;padding:12px 14px;border-radius:6px;margin:14px 0}.tag{font-size:.8rem;color:var(--accent);font-weight:700;text-transform:uppercase;letter-spacing:.08em}.muted,small{color:var(--muted)}.grid{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;align-items:center}svg{width:100%;height:auto;background:#111c29;border-radius:9px;border:1px solid var(--line)}dl{margin:0}dt{font-weight:700}dd{margin:0 0 8px}summary{cursor:pointer;color:var(--accent);font-weight:650}li{margin-bottom:7px}code{overflow-wrap:anywhere}@media(max-width:680px){.grid{grid-template-columns:1fr}.card{padding:13px}}
+</style>
+</head>
+<body><main>
+<p class="tag">QSS study starter</p>
+<h1>Start with the chart</h1>
+<p class="muted">Extract the complete starter folder first, then open this page. Follow the Zone Retest path or explore the separate C2a study.</p>
+<p class="note"><strong>Draft status.</strong> These exact Pine revisions still need TradingView compilation and visual review. The examples are fictional. No model here establishes a profitable trade or confirms a broker fill.</p>
+<section class="card">
+<p class="tag">Step 1 · Chart basics</p>
+<h2>Read one five-minute candle</h2>
+<p>Time moves across the chart and price moves vertically. A candle summarizes the first, highest, lowest and last prices in its interval.</p>
+<div class="grid">
+<svg viewBox="0 0 360 245" role="img" aria-labelledby="candle-title candle-desc">
+<title id="candle-title">Fictional rising candle</title><desc id="candle-desc">The candle opens at 101, reaches 104, falls to 100 and closes at 103.</desc>
+<g stroke="#3b5063"><path d="M46 30H330 M46 75H330 M46 120H330 M46 165H330 M46 210H330"/></g>
+<g font-size="14" fill="#c4d2df" text-anchor="end"><text x="39" y="35">104</text><text x="39" y="80">103</text><text x="39" y="125">102</text><text x="39" y="170">101</text><text x="39" y="215">100</text></g>
+<path d="M125 30V210" stroke="#72d6b5" stroke-width="4"/>
+<rect x="105" y="75" width="40" height="90" rx="3" fill="#72d6b5"/>
+<g stroke="#9edcff" stroke-width="1.5"><path d="M130 30H180 M145 75H180 M145 165H180 M130 210H180"/></g>
+<g font-size="15" fill="#f4f7fa"><text x="188" y="35">High 104</text><text x="188" y="80">Close 103</text><text x="188" y="170">Open 101</text><text x="188" y="215">Low 100</text></g>
+</svg>
+<dl><dt>Body</dt><dd>Spans the open and close. This example closes above its open.</dd><dt>Wick</dt><dd>Reaches the high and low. It cannot tell you the order of all moves inside the candle.</dd></dl>
+</div>
+<details><summary>Quick check</summary><p>Which was highest? The high at 104. The close was 103.</p></details>
+</section>
+<section class="card">
+<p class="tag">Step 2 · Zone Retest</p>
+<h2>Follow a band through a break and later retest</h2>
+<p>Open the <a href="qss_zone_first_session_guide.html">interactive Zone First Session guide</a>. Move one closed candle at a time. Try the rejection, cancellation and expiry examples too.</p>
+<ol>
+<li>Identify the price band and when its pivot became known.</li>
+<li>Read the break, then the later wait and possible retest.</li>
+<li>Explain the panel’s candidate and hypothetical preview. A candidate does not establish an order or fill.</li>
+</ol>
+<details><summary>Review the Pine draft</summary>
+<p>Open <a href="qss_zone_first_session_draft.pine">Zone First Session source</a> in a text editor and read the <a href="README_qss_zone_first_session.md">design notes</a>. The guide uses prewritten examples. It cannot inspect your chart.</p>
+</details>
+</section>
+<section class="card">
+<p class="tag">Step 3 · Optional separate study</p>
+<h2>Explore C2a</h2>
+<p>C2a studies a higher-timeframe three-candle gap and volume. Its waiting state can refer to an older source than the latest check.</p>
+<p>Open the <a href="qss_first_session_guide.html">C2a First Session guide</a>, then review the <a href="qss_fvg_first_session_draft.pine">C2a source</a> and <a href="README_qss_first_session.md">design notes</a>.</p>
+</section>
+<section class="card">
+<p class="tag">When reviewing on TradingView</p>
+<h2>Keep the study and your layout distinct</h2>
+<ol>
+<li>Check the symbol, feed, session and time zone. Select regular candles and a 5-minute chart for these examples.</li>
+<li>Review the source before copying it. TradingView’s Add to chart action creates a temporary draft. Preserve your layout and check autosave before changing it.</li>
+<li>Read the panel’s current state and source information. Record any mismatch or compiler message with the exact source revision.</li>
+</ol>
+<p>See <a href="https://www.tradingview.com/support/solutions/43000711497-how-to-create-a-new-script/">TradingView’s script instructions</a> for the current editor workflow. Adding a script shares its source with TradingView.</p>
+</section>
+<section class="card">
+<h2>For the project reviewer</h2>
+<p>Read the <a href="REVIEW_STATUS.md">review status and evidence checklist</a>, then the <a href="README_qss_zone_tutorial_comparison.md">new tutorial comparison</a>. Broader research is in <a href="TRADINGVIEW_AI_RESEARCH.md">TradingView and AI research</a> and the <a href="README_jooviers_gems_five_video_review.md">Jooviers review</a>.</p>
+<p class="muted">All included guides work locally. Research links open external pages when selected. The package contains indicators and documentation, with no broker connection.</p>
+</section>
+</main></body></html>
+```
+
+### REVIEW_STATUS.md
+
+```markdown
+# QSS study starter — review status
+
+## Decision
+
+The Zone First Session draft is the proposed starting point for the user's zone-retest foundation. C2a First Session is a separate optional study. Neither is a released, validated trading system. This bundle makes the exact files and their evidence easy to review.
+
+The existing repository indicators and strategies remain unchanged. These two source revisions have not been compiled or displayed in TradingView. An earlier Zone Focus and C2a Guided revision appeared on a temporary regular-candle chart without visible compiler errors. That observation does not cover the included revisions.
+
+## Evidence checklist
+
+| Requirement | Evidence now | What remains |
+| --- | --- | --- |
+| First-time reader understands a candle | The start page supplies an annotated fictional candle and a quick check. | Observe an uncoached reader identify open, high, low, close and the limits of a wick. |
+| Reader understands zone lifecycle | The zone guide has separate break, wait, retest, rejection, cancellation and expiry examples. The indicator proposes a First use panel. | Observe readers identify the band, source confirmation, next condition and why a wait ended. Record help needed and misunderstandings. |
+| Readable chart | Nearby-band filtering and symbol-first markers are in the zone source. Earlier inspection found crowded labels and distant bands. | Compile the exact revision and inspect regular candles on more than one screen size. Check hidden bands, simultaneous waits and marker meanings. The six-ATR display setting has no measured optimum. |
+| C2a state clarity | The panel distinguishes the latest source from the source of an active setup. The lesson includes a historical observation and fictional cases. | Compile and inspect this revision. Observe readers distinguish a waiting setup, a modeled fill and a broker record. |
+| Rule and event fidelity | Zone decision and plot/alert blocks match the Zone View base as text. C2a changes were intended to preserve model logic. | With separate authorization, compare event times, directions and prices on identical data. Cover missing inputs, simultaneous events, cancellation and expiry. Text similarity cannot prove runtime parity. |
+| Execution and risk | Previews show hypothetical levels. The execution contract records open questions. Earlier C2a source comparisons identified differences in bracket anchoring and same-bar handling. | Reconcile indicator, strategy and Python event ledgers under frozen assumptions, including gaps, cost, sizing, rejection and partial exits. Review reclaim mode separately. |
+| Performance | Prior research describes historical experiments and their limits. Public tutorial claims do not establish the included drafts' performance. | Freeze rules, data, sessions and costs before authorized evaluation on untouched data. Report sample sizes, losses, drawdown, sensitivity, uncertainty and all tried variants. |
+| Automation | The included indicators contain candidate alert conditions and no broker integration. | A future bot needs its own independently reviewed execution, monitoring, recovery and risk controls. No bot is included or enabled. |
+
+## Earlier reported results
+
+The user-supplied project summary described a 2024–2025 training comparison. It reported that none of 18 exact zone-draft variants was positive at the stated one-times or two-times cost assumptions. Its best ALL9 cell reported +0.014R gross and −0.181R net at two-times costs over 3,920 trades. An upgraded zone study reported +0.080R net at two-times costs for CORE5 over 360 trades, with three of five markets positive.
+
+The same summary reported C2a at +0.165R net at two-times costs for CORE5 and 11.3 trades per month. These figures are historical reports from the supplied summary. The underlying ledgers and definitions were not independently reproduced here. They do not measure either First Session revision. The zone study is the proposed learning foundation because the user chose it. The prior report does not establish it as the stronger economic model.
+
+## Review order
+
+1. Read QSS_START_HERE.html and use the fictional guide. Record questions in the zone guide’s optional anonymous facilitator form.
+2. Review the exact source and settings. Adding to a TradingView chart creates a temporary draft and shares the source with TradingView. Preserve the layout and restore any changed autosave setting.
+3. Inspect the exact compiled revisions and record chart style, feed, interval, session, settings, screen size and observations. Record unobserved cases explicitly.
+4. Plan any event comparison and performance evaluation separately. These can require additional authorization. The current work did not run a strategy, backtest, replay, alert or order.
+5. Revise wording or behavior based on evidence. A readable panel alone does not establish comprehension, execution quality or net profitability.
+
+## Source identity
+
+- Zone source Git blob 7d90fbf900aa3dea6e576e20d77863761a318c43, SHA-256 bc44c60f745da12f49e5f391b09f893e416f0b92d79f974b00c345b9fc9c5c18.
+- C2a source Git blob 373f79956d1e293ff99164aaed051db1a132d8a7, SHA-256 0d4e3b2320c1300b58d18226de054e9ebab289afa46eda14c7077419bb5e847e.
+- FILES.sha256 lists the included file hashes. Research reports describe their own dates and assumptions. Older reports may refer to other files in the project repository. Historical findings do not validate the included revisions.
+
+## Reference documents
+
+- README_qss_zone_first_session.md and README_qss_first_session.md explain the exact drafts.
+- README_qss_zone_tutorial_comparison.md, README_jooviers_gems_five_video_review.md and TRADINGVIEW_AI_RESEARCH.md document selected tutorial reviews. Coverage is curated and creator returns are unverified.
+- README_qss_novice_research.md and README_qss_public_model_comparison.md document other design evidence.
+- EXECUTION_CONTRACT_DRAFT.md contains a proposed C2a comparison contract and outstanding conflicts. It remains a draft.
+
+[TradingView’s script instructions](https://www.tradingview.com/support/solutions/43000711497-how-to-create-a-new-script/) explain temporary drafts and saving to a personal library.
+```
+
+### FILES.sha256
+
+```text
+9ce07712edeccf67a2787da349a7d893df2950853a9aa8f57647c0e19a2f2a0d  EXECUTION_CONTRACT_DRAFT.md
+670d440aca30c414a05f2d6d583dab52c492f2b5e93cd3d0c5be4dcd5aa952f2  QSS_START_HERE.html
+32a9f66405bf68c782cb5215421914760427d9eb3b10e1020d1c1ad1aab9d2ec  README_jooviers_gems_five_video_review.md
+e7066026ee6ab4350b0767cf8abfc391102a65854e5097498507a3e67a939888  README_qss_first_session.md
+99e8e9be39e9618fc3e7f68d0a72f7f73af890f89b5b8b73f06c600ad9bf1ebd  README_qss_novice_research.md
+de5028f53e501d5b71c82e2641467b825baf1cefc1fdf2e07f2ec10d780c2888  README_qss_public_model_comparison.md
+dd9d5d87ecb45940282fd1a1aa2e480ccd41a89f6325496a9a93d3ca22b4cdaa  README_qss_zone_first_session.md
+3c6a7683b4f84fac21e655a533ddf39688b87c3bc59ea9a7e9dc654a4cab65f3  README_qss_zone_tutorial_comparison.md
+5e1e554d897c89d93ba17e4fc43127306926b52066e38aa1cbde57f8b4cba9eb  REVIEW_STATUS.md
+4df79bd447597b7d1d138c4c2c4956091bd45a966d45e4a86235d511c8da0f9e  TRADINGVIEW_AI_RESEARCH.md
+aa610c317aed4a1183a7d10df3de744015b1bacb596bc2f6e135bc3ad7578886  qss_first_session_guide.html
+0d4e3b2320c1300b58d18226de054e9ebab289afa46eda14c7077419bb5e847e  qss_fvg_first_session_draft.pine
+bc44c60f745da12f49e5f391b09f893e416f0b92d79f974b00c345b9fc9c5c18  qss_zone_first_session_draft.pine
+c93663ad2e58ddc3367a799c0fb4ec354615667fddd775065db760ab585fca68  qss_zone_first_session_guide.html
+```
