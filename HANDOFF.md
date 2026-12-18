@@ -706,3 +706,10 @@ This addition cannot retroactively unseal/reseal data or correct prior selection
 The 3,355-word START_HERE reference had no short route at the top for a beginner who just wanted to put the indicator on a chart and learn the basic states. Added a five-step first-session summary: pick the exact exchange/feed, use the intended 5m standard-candle chart, load the indicator with defaults, interpret the top-level dashboard states, then practice in no-order Bar Replay before alerts. It points chart novices to the chart-literacy section and sends readers to the full reference for detail.
 
 This reduces the first-use reading burden; it is not evidence that an actual novice understands the terminology or interface. A comprehension review and runtime chart inspection remain outstanding.
+
+
+## Beginner state-flow diagram — 2026-12-17
+
+Added a compact Mermaid map to `START_HERE.md` connecting no setup → waiting → modeled fill → model exit, with cancellation/expiry returning to no setup. The modeled-fill node explicitly says it is not a broker order. The diagram is labeled as a simplified map and points to the detailed OHLC/cancellation explanation so it does not replace the exact rules.
+
+This is a documentation visualization. Its rendered appearance and novice comprehension have not been checked in the target interface; no Pine/runtime test was run.
