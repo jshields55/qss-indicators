@@ -91,7 +91,11 @@ Do not report a win rate alone. Keep gross and net values distinct and state whe
 - Long versus short:
 - Trades per month or tested period:
 - Largest trade as a share of total profit:
+- Top 1% / top 5% trade contribution to net result (state ranking and calculation method):
+- Net result with the top 1% / top 5% of trades excluded (sensitivity, not a replacement result):
+- Median trade R:
 - Longest losing streak:
+- Longest time below a prior equity high (duration, dates, and equity-curve source):
 - Results by year/regime:
 - Results by symbol/feed:
 - Comparison baseline/control:
