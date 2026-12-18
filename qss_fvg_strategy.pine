@@ -7,35 +7,35 @@ strategy("QSS FVG Momentum [C2a MTF] Strategy", shorttitle="QSS FVG", overlay=tr
 
 // C2a research defaults (1h FVG + RVOL >= 1.5)
 grp_sig = "1. Signal Engine (C2a defaults)"
-signal_tf       = input.timeframe("60", "Signal Timeframe (C2a default=1h)", group=grp_sig)
-fvg_min_atr     = input.float(0.30, "Min FVG Gap (Signal ATR)", minval=0.05, step=0.05, group=grp_sig)
-atr_len         = input.int(14, "ATR Length (RMA)", minval=1, group=grp_sig)
-use_rvol        = input.bool(true, "Require Volume Spike (RVOL >= Threshold)?", group=grp_sig)
-vol_len         = input.int(20, "Volume SMA Length", minval=1, group=grp_sig)
-rvol_thresh     = input.float(1.50, "RVOL Threshold", minval=1.0, step=0.1, group=grp_sig)
-rvol_lookback2  = input.bool(true, "Use max(RVOL[0], RVOL[1]) (C2a Spec)?", group=grp_sig)
-fail_closed_vol = input.bool(true, "Fail-Closed When Volume Unavailable?", group=grp_sig)
+signal_tf       = input.timeframe("60", "Signal Timeframe (C2a default=1h)", group=grp_sig, tooltip="Larger candle interval used to find a setup. The C2a research default is 1 hour; the intended chart interval is 5 minutes.")
+fvg_min_atr     = input.float(0.30, "Min FVG Gap (Signal ATR)", minval=0.05, step=0.05, group=grp_sig, tooltip="Minimum size of the three-candle price gap, measured as a fraction of average movement on the signal timeframe. Changing this makes a custom setup.")
+atr_len         = input.int(14, "ATR Length (RMA)", minval=1, group=grp_sig, tooltip="Number of signal-timeframe bars used to estimate recent price movement. ATR scales the gap and stop calculations.")
+use_rvol        = input.bool(true, "Require Volume Spike (RVOL >= Threshold)?", group=grp_sig, tooltip="When on, a setup needs enough volume versus its recent average. CFD and some other feeds may report tick volume or no usable volume.")
+vol_len         = input.int(20, "Volume SMA Length", minval=1, group=grp_sig, tooltip="Number of signal-timeframe bars used to calculate average volume.")
+rvol_thresh     = input.float(1.50, "RVOL Threshold", minval=1.0, step=0.1, group=grp_sig, tooltip="Required volume divided by its average. 1.5 means at least one and a half times the average.")
+rvol_lookback2  = input.bool(true, "Use max(RVOL[0], RVOL[1]) (C2a Spec)?", group=grp_sig, tooltip="When on, either the latest or immediately prior signal bar may meet the volume threshold. This is part of the C2a research default.")
+fail_closed_vol = input.bool(true, "Fail-Closed When Volume Unavailable?", group=grp_sig, tooltip="When on, do not arm a new setup if the feed does not provide usable volume data.")
 
 // Entry & Trade Management
 grp_trade = "2. 5m Execution, Stop & Targets"
 entry_mode      = input.string("Passive Limit (Recommended)", "Entry Trigger Mode", options=["Passive Limit (Recommended)", "5m Reclaim Confirm"], group=grp_trade, tooltip="Passive Limit is the C2a research default. 5m Reclaim Confirm is experimental in this Strategy Tester draft: bracket prices use the signal-bar close while the market order can fill at the next bar open. A gap can change actual risk and targets; do not rely on this mode until corrected and verified.")
-entry_depth_pct = input.float(0.0, "Limit Depth % Inside FVG (0=Front Edge)", minval=0.0, maxval=80.0, step=5.0, group=grp_trade)
-reclaim_band    = input.float(0.25, "Reclaim Max Close Dist (Signal ATR)", minval=0.05, step=0.05, group=grp_trade)
-mit_bars        = input.int(16, "Max Signal-TF Bars Waiting For Fill", minval=1, maxval=100, group=grp_trade)
-sl_buffer_atr   = input.float(0.20, "Structural SL Buffer (Signal ATR)", minval=0.0, step=0.05, group=grp_trade)
-min_risk_atr    = input.float(0.50, "Min Stop Distance (Signal ATR)", minval=0.1, step=0.05, group=grp_trade)
-max_risk_atr    = input.float(2.50, "Max Stop Distance (Signal ATR)", minval=0.5, step=0.1, group=grp_trade)
-tp1_rr          = input.float(1.50, "TP1 R-Multiple", minval=0.5, step=0.25, group=grp_trade)
-tp2_rr          = input.float(2.50, "TP2 Primary Target R-Multiple (C2a=2.5)", minval=0.5, step=0.25, group=grp_trade)
-exit_mode       = input.string("Full TP2 (C2a research default)", "Exit Mode", options=["Full TP2 (C2a research default)", "50% TP1 + 50% TP2 (No BE)", "50% TP1 + 50% TP2 (Move BE)"], group=grp_trade)
-overlap_mode    = input.string("Ignore While Active", "New Signal While Setup Active", options=["Ignore While Active", "Replace Pending"], group=grp_trade)
-keep_history    = input.bool(true, "Keep Historical Golden Zones on Chart?", group=grp_trade)
+entry_depth_pct = input.float(0.0, "Limit Depth % Inside FVG (0=Front Edge)", minval=0.0, maxval=80.0, step=5.0, group=grp_trade, tooltip="Moves a passive limit farther into the marked gap. Zero uses the front edge. Changing this departs from the C2a research default.")
+reclaim_band    = input.float(0.25, "Reclaim Max Close Dist (Signal ATR)", minval=0.05, step=0.05, group=grp_trade, tooltip="Experimental Reclaim Confirm setting: limits how far the reclaim close may be from the entry, measured in signal-timeframe ATR. This mode is not verified.")
+mit_bars        = input.int(16, "Max Signal-TF Bars Waiting For Fill", minval=1, maxval=100, group=grp_trade, tooltip="Number of signal-timeframe bars a pending entry may wait before expiring. At the default 1-hour timeframe, 16 bars is up to 16 hours.")
+sl_buffer_atr   = input.float(0.20, "Structural SL Buffer (Signal ATR)", minval=0.0, step=0.05, group=grp_trade, tooltip="Extra space beyond the structural stop anchor, measured in signal-timeframe ATR. This changes the planned stop and risk.")
+min_risk_atr    = input.float(0.50, "Min Stop Distance (Signal ATR)", minval=0.1, step=0.05, group=grp_trade, tooltip="Minimum planned stop distance, in signal-timeframe ATR. The strategy clamps distances into the configured minimum/maximum range.")
+max_risk_atr    = input.float(2.50, "Max Stop Distance (Signal ATR)", minval=0.5, step=0.1, group=grp_trade, tooltip="Maximum planned stop distance, in signal-timeframe ATR. The strategy clamps distances into the configured minimum/maximum range.")
+tp1_rr          = input.float(1.50, "TP1 R-Multiple", minval=0.5, step=0.25, group=grp_trade, tooltip="Reference target at this multiple of planned entry-to-stop distance. TP1 is used by the optional partial-exit modes.")
+tp2_rr          = input.float(2.50, "TP2 Primary Target R-Multiple (C2a=2.5)", minval=0.5, step=0.25, group=grp_trade, tooltip="Main target measured in multiples of planned entry-to-stop distance. 2.5R is not a 2.5% return or a win probability.")
+exit_mode       = input.string("Full TP2 (C2a research default)", "Exit Mode", options=["Full TP2 (C2a research default)", "50% TP1 + 50% TP2 (No BE)", "50% TP1 + 50% TP2 (Move BE)"], group=grp_trade, tooltip="Choose one full-position TP2 exit or a two-part TP1/TP2 exit. Partial exits and moving the remaining stop to breakeven are alternatives, not the C2a research default.")
+overlap_mode    = input.string("Ignore While Active", "New Signal While Setup Active", options=["Ignore While Active", "Replace Pending"], group=grp_trade, tooltip="Ignore new setups while one is pending, or cancel and replace the pending setup. This changes which setups are traded.")
+keep_history    = input.bool(true, "Keep Historical Golden Zones on Chart?", group=grp_trade, tooltip="Display preference only. It does not change entries, stops, targets, or Strategy Tester results.")
 
 // Backtest Date Window
 grp_date = "3. Backtest Date Filter"
-use_date_filter = input.bool(false, "Filter Backtest Date Range?", group=grp_date)
-start_date      = input.time(1704067200000, "Start Date (2024-01-01 UTC)", group=grp_date)
-end_date        = input.time(1798761540000, "End Date (2026-12-31 UTC)", group=grp_date)
+use_date_filter = input.bool(false, "Filter Backtest Date Range?", group=grp_date, tooltip="When on, new entries are limited to the dates below. This changes the sample shown in the Strategy Tester.")
+start_date      = input.time(1704067200000, "Start Date (2024-01-01 UTC)", group=grp_date, tooltip="First date allowed by the optional backtest date filter.")
+end_date        = input.time(1798761540000, "End Date (2026-12-31 UTC)", group=grp_date, tooltip="Last date allowed by the optional backtest date filter.")
 
 // Example risk-sizing inputs. Verify all contract settings with the broker.
 grp_risk = "4. Risk Sizing (Example Account)"
