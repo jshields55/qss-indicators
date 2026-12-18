@@ -543,3 +543,11 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - The audit's fee pass was long-only Bybit crypto. The sweep strategy page's code-derived exit summary includes undefined fields, which means the text report alone is insufficient to reproduce its execution logic exactly.
 - Reinforces: do not merge a public “zone retest,” sweep, or SMC label into QSS based on its name or green cells. Keep the existing module separate, and when reporting results show the exact model, side, timeframe, costs, trade count, and sample limitations.
 - No QSS signal rules or performance results changed. No tests or TradingView runs were performed.
+
+
+## Update 2026-12-17 (TradingView publication quality review)
+
+- Read TradingView's current official Strategy Publishing Rules and Script Publishing Rules and added a sourced summary to `TRADINGVIEW_AI_RESEARCH.md`.
+- Captured external quality expectations relevant to QSS: realistic costs and capital use, no repaint/lookahead or misleading chart types, sample-size context (100 trades is a floor, not proof), transparent defaults and performance claims, self-contained newcomer instructions, and a clear purpose for every combined module.
+- Clarified that publication moderation is not an endorsement of profitability. QSS remains a research draft; compile/replay, Pine/Python parity, realistic execution, novice comprehension, alert lifecycle, and paper-forward gates remain open.
+- No Pine code, rules, or metrics changed. No TradingView compile, replay, or tests were performed.
