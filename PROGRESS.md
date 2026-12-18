@@ -386,3 +386,12 @@
 - The vendor reports +108% average for hindsight-best settings versus +2% for settings chosen walk-forward; five of eight lost and none beat same-period Bitcoin buy-and-hold. This is one vendor-authored BTC/USDT 4h study with nine walk-forward windows, not proof about other markets or QSS.
 - Added a research/reporting recommendation: when the exact QSS profile is frozen and parity is established, distinguish hindsight-best results from historical choices that could have been made in real time, and compare against a same-period benchmark under matching assumptions.
 - No Pine strategy logic or metrics changed. No TradingView tests/replay were run; do not use the 2026 holdout for further tuning.
+
+
+
+## Update 2026-12-17 (Large public Pine strategy screen)
+
+- Added a review of CopyOrders' 600+ public Pine strategy screen to `TRADINGVIEW_AI_RESEARCH.md`. It reports 47,242 runs, then a long-only after-fee pass with per-cell quality gates; code translation and one-venue/window limits are stated.
+- Concrete lesson: “53 of 53 cells positive” for one SMA strategy still yielded zero cells passing the study's quality screen because the typical trade sample was small. Another breakout model's sample varied sharply by timeframe (0/2 positive on 5m vs 12/13 on 4h), illustrating why QSS must not carry higher-timeframe crypto results over to its 5m FX/CFD context.
+- Reinforced a novice reporting requirement: show sample size, market/feed/timeframe, costs, long/short side, concentration in top trades, and holdout state; explicitly mark insufficient samples inconclusive.
+- Documentation only. No Pine rules/metrics changed; no tests or TradingView replay were run.
