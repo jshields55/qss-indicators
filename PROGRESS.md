@@ -105,3 +105,11 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 
 - Expanded the FXStreet research note with the seven model names visible in the indexed video description. Their algorithm labels are not a source-code audit; no mechanics or performance are treated as verified.
 - The video and transcript remain inaccessible through TubeAlfred (0 credits) and the web reader. No model was added to QSS.
+
+
+## Update 2026-12-17 (parity-first model engineering reference)
+
+- Reviewed the public AI Edge Lorentzian Classification overview and validation policy as an engineering case study. Its useful practices are a pinned Pine reference, named TradingView export fixtures, exact discrete-signal comparisons, documented numeric tolerances, recorded settings/platform differences, mismatch artifacts, and planned non-default-setting coverage.
+- This is reproducibility inspiration only, not evidence that the third-party model is profitable. The review was documentation-only; no third-party suite or QSS compile/replay/backtest was run.
+- Applied the lesson to the QSS next milestone: resolve the shared execution contract, create a same-data reference export, compare C2a event identity and prices across Pine and Python, log every mismatch, then verify the declared input matrix before interpreting performance. Preserve the 2026 holdout boundary.
+- Full detail and sources: `TRADINGVIEW_AI_RESEARCH.md`; immediate task order remains in `HANDOFF.md` and `EXECUTION_CONTRACT_DRAFT.md`.
