@@ -507,3 +507,10 @@ The guided study now also shows elapsed retest bars and the last transition, inc
 ## Zone evidence review
 
 Read the New York Fed's published-level study and the related Journal of Finance order-clustering paper through Firecrawl. The former reports a sample-specific bounce-frequency difference for published FX levels, and explicitly leaves profitability and decisive-break behavior for further research. The latter suggests a possible mechanism using one bank's order data. Neither validates QSS's mechanical pivot or retest rules. Sources, limits and a matched-baseline research proposal are in [HANDOFF.md](HANDOFF.md).
+
+
+## Paired zone strategy and original replay
+
+Created a local strategy draft paired with the guided study. Candidate rules are shared in source, while the strategy adds emulator requests and an open-bracket display. Its illustrative cost and fixed-size defaults need review. The original strategy is unchanged. Full source and guide are in [HANDOFF.md](HANDOFF.md).
+
+An approved temporary 5-minute OANDA:XAUUSD replay of the original strategy showed a pending long band and a later `RT+` confirmation under 15-minute zones and 1/1 pivots. The sampled visible candles did not exercise the minimum-tick guard. Temporary inputs were restored and nothing was saved or published. The new drafts remain uncompiled and unverified in TradingView.
