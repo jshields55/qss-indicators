@@ -182,3 +182,10 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Reviewed CFTC, Investor.gov, FINRA, and NFA educational guidance on hypothetical performance, cherry-picking, costs/slippage, loss tolerance, AI-washing, and prominent disclosures. This is a product-design reference, not legal advice or a compliance determination for QSS.
 - Added requirements: put simulation window/feed/cost assumptions beside performance figures; show drawdown/loss streak with win rate and P&L; preserve negative periods and benchmark context; describe any AI method accurately; and document account-wide blind spots before automation.
 - Positive current-source evidence: QSS already says simulation-only, names zero-cost defaults and 1:1 margin, shows sample context, labels model fills, and flags unverified parity. Actual chart fit/prominence and novice understanding remain unknown until TradingView render and user review.
+
+
+## Update 2026-12-18 (systematic trend model review)
+
+- Added peer-reviewed time-series momentum and long-horizon trend-following studies as a broader model family, clearly separated from retail AI-indicator descriptions and sales claims.
+- Useful design lessons: stated market universe/horizon, diversified portfolios, volatility sizing, risk target, realistic transaction-cost assumptions, and risk/expectancy evaluation rather than win-rate-only optimization.
+- Limits: these are hypothetical historical research studies, mostly monthly diversified futures frameworks, not live audited records or evidence for the 5m C2a strategy. No QSS rule or experiment changed.
