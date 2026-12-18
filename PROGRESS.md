@@ -375,3 +375,10 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Static source audit found Pine skips setups when stop distance is <= symbol minimum tick, while the zone lab only requires positive distance. The lab also uses shared `_resolve_trade` logic that prioritizes stop before target on a same-bar collision; TradingView's emulator follows its inferred OHLC path.
 - Updated the zone lab's header and resolver comments to label current R results as conservative stop-first outcomes rather than Strategy Tester parity.
 - Added symbol-specific tick-size and replay reconciliation to README, handoff, research, and quality matrix. Current zone results remain pre-correction and no backtest/replay was run.
+
+
+## Update 2026-12-18 (Pine ATR warm-up alignment in zone lab)
+
+- Found the shared Python RMA helper starts EWM from the first value, while Pine ta.rma uses an SMA seed before Wilder recursion. This affects ATR-at-pivot band widths and the 5m/15m stop/reference ATRs during warm-up.
+- Added a local Pine-style SMA-seeded RMA in zone_retest_lab.py and used it for source, 5m, and 15m ATR series.
+- Results before frozen-band and ATR-seed changes are stale for the current draft. Formula-level static alignment only: no backtest, TradingView compile, replay, or series comparison was run.
