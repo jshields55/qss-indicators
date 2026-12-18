@@ -320,3 +320,12 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Updated `QUALITY_GAP_MATRIX.md` to require tail contribution (best 1%/5%, including excluded sensitivity), longest losing streak, and longest time below an equity high alongside standard metrics. Added a concise caveat to `HANDOFF.md`; kept the NQ trend system separate from C2a.
 - No QSS code or backtest changed. No QSS/third-party code was executed; no compile, replay, or novice study was performed.
 
+
+
+## Update 2026-12-18 (tail-risk reporting translated to user materials)
+
+- Added top-1%/top-5% trade contribution, result-after-exclusion sensitivities, median R, and longest time below an equity high to `BACKTEST_RUN_TEMPLATE.md`. These fields require full trade/equity records; leave them missing rather than infer them from an overview metric.
+- Expanded the Strategy Tester explanation in `QSS_REFERENCE.md` to teach users to look for tail-dependent results and long underwater periods, not just win rate/PF.
+- Updated `QUALITY_GAP_MATRIX.md` to reflect that the run template asks for these metrics but the current report/dashboard does not populate or visually emphasize them.
+- Documentation only. No new metrics were calculated and no strategy/report code changed.
+
