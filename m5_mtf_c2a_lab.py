@@ -122,7 +122,9 @@ def prepare_market_phase6(market: str, data_dir: Path) -> dict:
     idx_5m = df_5m.index
     n5 = len(df_5m)
 
-    # Map each parent 1h FVG to its first 5m bar >= active_ts (strictly after 1h bar closes)
+    # Map each parent 1h FVG to its first 5m bar >= active_ts (strictly after 1h bar closes).
+    # Parent-entry simulations below begin on the following 5m bar because Pine arms
+    # at the close of this first bar and cannot process a fill on its arming bar.
     for p in parents_1h:
         p["start_5m"] = int(np.searchsorted(idx_5m, p["active_ts"], side="left"))
 
@@ -301,7 +303,7 @@ def simulate_variant_mkt(prep: dict, v: Phase6Variant, cost_pts: float) -> dict:
             if v.mode == "parent_passive":
                 lpx = zt if side == 1 else zb
                 inv_sl = zb if side == 1 else zt
-                for j in range(s5, max_j + 1):
+                for j in range(s5 + 1, max_j + 1):
                     if side == 1:
                         if O[j] <= inv_sl or O[j] >= inv_tp: break
                         if O[j] <= lpx: filled, eb, fpx = True, j, float(O[j]); break
@@ -317,7 +319,7 @@ def simulate_variant_mkt(prep: dict, v: Phase6Variant, cost_pts: float) -> dict:
                 ss, ts = eb, eb + 1
 
             elif v.mode == "gpt_reclaim":
-                for j in range(s5, max_j):
+                for j in range(s5 + 1, max_j):
                     if side == 1:
                         if C[j] < zb or H[j] >= inv_tp:
                             break
@@ -339,7 +341,7 @@ def simulate_variant_mkt(prep: dict, v: Phase6Variant, cost_pts: float) -> dict:
                 ss, ts = eb, eb
 
             elif v.mode == "claude_sweep":
-                for j in range(s5, max_j):
+                for j in range(s5 + 1, max_j):
                     if side == 1:
                         if C[j] < zb or H[j] >= inv_tp:
                             break
