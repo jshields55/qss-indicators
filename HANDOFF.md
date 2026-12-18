@@ -5656,3 +5656,322 @@ Set `marketable_at_submission` from the standard close on the arm bar, using a s
 
 TradingView documents its [broker-emulator assumptions and limit orders](https://www.tradingview.com/pine-script-docs/concepts/strategies/). The exact price sequence, actual liquidity and broker execution remain unknown from OHLC bars alone.
 ```
+
+## C2a lab adapter draft · 2026-12-18
+
+A separate local adapter reconstructs the chart draft's 1-hour signal conditions, maps completed source candles to 5-minute bars and uses the adjacent Python execution reference. It returns a receipt for each visible qualifying signal. The existing lab and Pine scripts are unchanged. This draft has not been executed or compared with TradingView. The reference omits costs, sizing and margin. Signal parity and profitability remain unverified.
+
+The files below can be reconstructed alongside the previously documented `qss_execution_reference.py`. The adapter accepts the existing lab's `prepare_market_phase6` data packs and deliberately rebuilds signals instead of consuming `parents_1h`.
+
+### qss_c2a_lab_adapter.py
+
+```python
+"""Research-only C2a signal-to-execution adapter for the QSS drafts.
+
+Requires pandas and the adjacent qss_execution_reference.py. No files are
+loaded or written, and no simulation runs on import. Prices must be standard
+OHLCV, with timezone-aware bar-open indexes. See the accompanying guide.
+"""
+
+from __future__ import annotations
+
+from bisect import bisect_right
+from collections import deque
+from dataclasses import dataclass
+from math import isfinite
+from typing import Literal, Sequence
+
+import pandas as pd
+
+from qss_execution_reference import Bar, Plan, advance_bar
+
+RECEIPT_COLUMNS = [
+    "source_open", "source_close", "observed_bar", "side", "status", "fill_bar",
+    "fill_price", "end_bar", "exit_price", "gross_planned_r", "equal_distance_bars",
+    "planned_entry", "stop", "target", "marketable_at_arm",
+]
+
+
+@dataclass(frozen=True)
+class Settings:
+    atr_length: int = 14
+    volume_length: int = 20
+    minimum_gap_atr: float = 0.30
+    relative_volume: float = 1.50
+    use_volume: bool = True
+    previous_volume: bool = True
+    fail_closed_volume: bool = True
+    stop_buffer_atr: float = 0.20
+    minimum_risk_atr: float = 0.50
+    maximum_risk_atr: float = 2.50
+    entry_depth_percent: float = 0.0
+    target_r: float = 2.50
+    wait_intervals: int = 16
+    overlap: Literal["ignore", "replace_pending"] = "ignore"
+
+    def validate(self) -> None:
+        if self.atr_length < 1 or self.volume_length < 1 or self.wait_intervals < 1:
+            raise ValueError("Lengths and waiting intervals must be positive.")
+        numbers = (self.minimum_gap_atr, self.relative_volume, self.stop_buffer_atr,
+                   self.minimum_risk_atr, self.maximum_risk_atr,
+                   self.entry_depth_percent, self.target_r)
+        if not all(isfinite(x) for x in numbers):
+            raise ValueError("Settings must be finite.")
+        if (self.minimum_gap_atr <= 0 or self.relative_volume <= 0 or
+                self.stop_buffer_atr < 0 or self.minimum_risk_atr <= 0 or
+                self.maximum_risk_atr < self.minimum_risk_atr or
+                not 0 <= self.entry_depth_percent <= 80 or self.target_r <= 0):
+            raise ValueError("Settings are outside the supported range.")
+        if self.overlap not in ("ignore", "replace_pending"):
+            raise ValueError("Unsupported overlap setting.")
+
+
+def _prices(frame: pd.DataFrame, volume: bool) -> pd.DataFrame:
+    required = ["open", "high", "low", "close"] + (["volume"] if volume else [])
+    if not isinstance(frame.index, pd.DatetimeIndex) or frame.index.tz is None:
+        raise ValueError("Use a timezone-aware DatetimeIndex of bar opens.")
+    if not frame.index.is_unique or not frame.index.is_monotonic_increasing or frame.index.hasnans:
+        raise ValueError("Bar opens must be unique, ordered, and nonmissing.")
+    if not set(required).issubset(frame.columns):
+        raise ValueError("Missing required OHLCV columns.")
+    out = frame[required].astype(float).copy()
+    out.index = out.index.tz_convert("UTC")
+    for o, h, l, c in out[["open", "high", "low", "close"]].itertuples(index=False, name=None):
+        if not all(isfinite(x) for x in (o, h, l, c)) or not l <= min(o, c) <= max(o, c) <= h:
+            raise ValueError("Each bar must have finite, valid OHLC prices.")
+    return out
+
+
+def _source_features(source: pd.DataFrame, cfg: Settings) -> list[dict]:
+    """Reconstruct the draft's source conditions using only current/past bars.
+
+    RMA starts with the arithmetic mean of the first full TR window. Volume
+    averages use the last N nonmissing values, including the current bar.
+    """
+    rows = list(source.itertuples(index=False, name=None))
+    volume_window: deque[float] = deque(maxlen=cfg.volume_length)
+    tr_seed: list[float] = []
+    atr = None
+    previous_rvol = 0.0
+    features = []
+    for i, (o, h, l, c, v) in enumerate(rows):
+        previous_close = rows[i - 1][3] if i else c
+        tr = max(h - l, abs(h - previous_close), abs(l - previous_close))
+        if atr is None:
+            tr_seed.append(tr)
+            if len(tr_seed) == cfg.atr_length:
+                atr = sum(tr_seed) / cfg.atr_length
+        else:
+            atr += (tr - atr) / cfg.atr_length
+        if isfinite(v):
+            volume_window.append(v)
+        average = sum(volume_window) / cfg.volume_length if len(volume_window) == cfg.volume_length else None
+        volume_ok = isfinite(v) and v > 0 and average is not None and average > 0
+        rvol = v / average if volume_ok else 0.0
+        effective_rvol = max(rvol, previous_rvol) if cfg.previous_volume else rvol
+        gate = (not cfg.use_volume or
+                (effective_rvol >= cfg.relative_volume if volume_ok else not cfg.fail_closed_volume))
+        feature = dict(side=0)
+        if atr is not None and i >= 2:
+            a = max(atr, c * 1e-7, 1e-9)
+            o1, h1, l1, c1, _ = rows[i - 1]
+            _, h2, l2, _, _ = rows[i - 2]
+            bull = l - h2 >= cfg.minimum_gap_atr * a and c1 > o1
+            bear = l2 - h >= cfg.minimum_gap_atr * a and c1 < o1
+            if gate and (bull or bear):
+                side = 1 if bull else -1
+                feature = dict(side=side, close=c, atr=a, rvol=effective_rvol,
+                               top=l if side == 1 else l2,
+                               bottom=h2 if side == 1 else h,
+                               anchor=l1 - cfg.stop_buffer_atr * a if side == 1
+                               else h1 + cfg.stop_buffer_atr * a)
+        features.append(feature)
+        previous_rvol = rvol
+    return features
+
+
+def _make_plan(feature: dict, chart_close: float, cfg: Settings) -> Plan:
+    side = feature["side"]
+    top, bottom, atr = feature["top"], feature["bottom"], feature["atr"]
+    depth = cfg.entry_depth_percent / 100.0
+    width = max(top - bottom, 1e-9)
+    raw_entry = top - depth * width if side == 1 else bottom + depth * width
+    entry = min(raw_entry, feature["close"]) if side == 1 else max(raw_entry, feature["close"])
+    risk = max(cfg.minimum_risk_atr * atr,
+               min(cfg.maximum_risk_atr * atr, side * (entry - feature["anchor"])))
+    ref = max(0.60 * atr, min(2.80 * atr, side * (feature["close"] - feature["anchor"])))
+    return Plan(side=side, entry=entry, stop=entry - side * risk,
+                target=entry + side * cfg.target_r * risk,
+                invalidation_stop=bottom if side == 1 else top,
+                invalidation_target=feature["close"] + side * 2.50 * ref,
+                marketable_at_submission=side * (chart_close - entry) < 0)
+
+
+def simulate_c2a_reference(
+    source_1h: pd.DataFrame,
+    chart_5m: pd.DataFrame,
+    *,
+    source_close_times: Sequence | None = None,
+    settings: Settings = Settings(),
+) -> pd.DataFrame:
+    """Return one receipt per visible qualifying source signal.
+
+    Source timestamps default to open plus one hour, matching the existing
+    lab's resampling convention. Supply actual close timestamps for sessions
+    with shortened bars. Input source bars must already be completed.
+    The chart bar that first sees the source signal is the arm bar. Its range
+    cannot fill the new order. Gross R uses the planned entry-to-stop distance.
+    """
+    settings.validate()
+    source = _prices(source_1h, volume=True)
+    chart = _prices(chart_5m, volume=False)
+    if source_close_times is None:
+        closes = list(source.index + pd.Timedelta(hours=1))
+    else:
+        closes = [pd.Timestamp(t) for t in source_close_times]
+        if any(t.tzinfo is None or pd.isna(t) for t in closes):
+            raise ValueError("Source close times must be timezone-aware and nonmissing.")
+        closes = [t.tz_convert("UTC") for t in closes]
+    if len(closes) != len(source):
+        raise ValueError("Provide one close timestamp per source bar.")
+    if any(t <= o for o, t in zip(source.index, closes)):
+        raise ValueError("Source closes must follow their opens.")
+    if any(closes[i] > source.index[i + 1] for i in range(len(closes) - 1)):
+        raise ValueError("Source bars must not overlap.")
+    features = _source_features(source, settings)
+    receipts: list[dict] = []
+    active = None
+    previous_source = None
+    chart_rows = chart.itertuples(index=False, name=None)
+    for chart_time, values in zip(chart.index, chart_rows):
+        o, h, l, c = values
+        source_i = bisect_right(closes, chart_time) - 1
+        changed = previous_source is not None and source_i >= 0 and source_i != previous_source
+        closed_this_bar = False
+
+        if active is not None:
+            receipt = active["receipt"]
+            if receipt["status"] == "pending" and changed:
+                active["waited"] += 1
+            result = advance_bar(active["plan"], Bar(o, h, l, c),
+                                 receipt["status"], active["waited"], settings.wait_intervals)
+            if result.equal_distance_path:
+                receipt["equal_distance_bars"] += 1
+            if result.new_fill is not None:
+                receipt.update(fill_bar=chart_time, fill_price=result.new_fill, status="open")
+            if result.state == "ended":
+                receipt.update(end_bar=chart_time, status=result.end_reason,
+                               exit_price=result.exit_price)
+                if result.exit_price is not None:
+                    receipt["gross_planned_r"] = (
+                        receipt["side"] * (result.exit_price - receipt["fill_price"]) /
+                        abs(receipt["planned_entry"] - receipt["stop"]))
+                    closed_this_bar = True
+                active = None
+            else:
+                receipt["status"] = result.state
+
+        if changed and features[source_i]["side"]:
+            feature = features[source_i]
+            receipt = dict(source_open=source.index[source_i], source_close=closes[source_i],
+                           observed_bar=chart_time, side=feature["side"],
+                           status="", fill_bar=None, fill_price=None, end_bar=None,
+                           exit_price=None, gross_planned_r=None, equal_distance_bars=0,
+                           planned_entry=None, stop=None, target=None)
+            receipts.append(receipt)
+            can_replace = (active is not None and active["receipt"]["status"] == "pending"
+                           and settings.overlap == "replace_pending")
+            if closed_this_bar:
+                receipt["status"] = "skipped_exit_bar"
+            elif active is not None and not can_replace:
+                receipt["status"] = "skipped_active"
+            else:
+                if can_replace:
+                    active["receipt"].update(status="replaced", end_bar=chart_time)
+                plan = _make_plan(feature, c, settings)
+                receipt.update(status="pending", planned_entry=plan.entry, stop=plan.stop,
+                               target=plan.target, marketable_at_arm=plan.marketable_at_submission)
+                active = dict(plan=plan, receipt=receipt, waited=0)
+        previous_source = source_i if source_i >= 0 else None
+    return pd.DataFrame.from_records(receipts, columns=RECEIPT_COLUMNS)
+
+
+def simulate_prepared_market(prep: dict, *, source_close_times: Sequence | None = None,
+                             settings: Settings = Settings()) -> pd.DataFrame:
+    """Accept the data packs returned by the existing prepare_market_phase6.
+
+    This deliberately rebuilds source signals from OHLCV instead of using
+    prep['parents_1h']; that lab detector has its own definitions and warmup.
+    """
+    return simulate_c2a_reference(prep["tf_packs"]["1h"]["df"],
+                                  prep["tf_packs"]["5min"]["df"],
+                                  source_close_times=source_close_times, settings=settings)
+```
+
+### README_qss_c2a_lab_adapter.md
+
+```markdown
+# C2a research adapter
+
+## What this adds
+
+The adapter connects the local Python execution reference to a reconstructed 1-hour C2a signal and 5-minute price history. It produces a row for each visible qualifying signal, including signals the model skipped. The existing repository lab and TradingView scripts remain unchanged. This is a research draft. It has not been run, compiled or compared with TradingView.
+
+The beginner-facing goal is to make a chart explain what a setup means, when a limit is waiting, what would end it, and whether a displayed event is simulated. This adapter helps the research side investigate those states. A matching ledger would help explain differences between the chart and the lab before anyone relies on the displayed outcome counts.
+
+## Files and inputs
+
+Keep `qss_c2a_lab_adapter.py` beside `qss_execution_reference.py`. The adapter uses pandas. The original lab can continue using its own detector and resolver independently.
+
+`simulate_c2a_reference` accepts two pandas DataFrames. Both need a unique, increasing, timezone-aware index containing bar opening times. The hourly frame needs `open`, `high`, `low`, `close`, and `volume`. The five-minute frame needs the four price columns. Supply standard candles for the same symbol, feed, session and adjustment policy. Smoothed chart prices would change the calculations. Supply complete source candles only. A missing or unusable current volume blocks signals by default.
+
+By default, a source candle closes one hour after its opening timestamp. For shortened sessions, supply `source_close_times` in the same order as the hourly rows. Each timestamp must be timezone-aware. The function rejects overlapping source candles. The existing lab resamples five-minute candles into left-labeled hourly bars. A broker's native hourly series can differ from that resampling, especially around session boundaries or missing bars.
+
+The adapter can also accept the dictionary returned by the existing lab's `prepare_market_phase6` through `simulate_prepared_market`. It reads `tf_packs['1h']['df']` and `tf_packs['5min']['df']`. It deliberately reconstructs the source signals instead of consuming `parents_1h`. This makes the signal calculation available for inspection and keeps the original experiment intact. It does not automatically run the lab or open any files.
+
+## How the source signal is formed
+
+At each completed hourly candle, the adapter compares its low with the high two candles earlier for a bullish gap. For a bearish gap it compares the low two candles earlier with the current high. The middle candle must close in the corresponding direction. By default the gap must be at least 0.30 times the hourly average true range. The range average starts with the mean of the first full window and then uses Wilder's smoothing over 14 bars.
+
+The volume check uses a 20-observation average including the current candle. The larger of the current and previous relative-volume values must reach 1.50. The current volume and its average must also be usable. The settings expose the chart draft's volume and signal choices. Disabling the volume check or changing its settings creates a different experiment.
+
+For a bullish gap the stop anchor is the middle candle's low minus 0.20 hourly ATR. The bearish version uses its high plus that buffer. The source close caps the planned limit on the appropriate side. The entry-depth setting can move the limit into the gap. The stop distance is clamped between 0.50 and 2.50 hourly ATR by default. The primary target is 2.50 times that planned distance. The plan is fixed when the setup is armed.
+
+## When an event can happen
+
+The source candle becomes visible when its supplied close time is at or before the opening time of a chart candle. The chart candle that first observes the new source is the arm candle. Its price range cannot fill the new setup. The first visible source value is treated as initialization, so it does not produce an arm event. If several source candles close between chart candles, only the latest visible one is considered.
+
+On later chart candles the adjacent execution reference models the assumed path through the open, extremes and close. A marketable submission is assumed to fill at the next open. A limit reached within the assumed path fills at the limit. A gap through an active stop or target is modeled at the open. A tie between the open's distances to the two extremes uses the adverse extreme first and is counted for review. These are explicit assumptions. Actual tick order and liquidity cannot be recovered from a candle.
+
+An unfilled setup can be invalidated or expire. Waiting is counted when a new source candle becomes visible, including source candles without a qualifying signal. A fill is processed before end-of-bar cancellation. An open position cannot be replaced. A pending setup is ignored by default when a new signal arrives, or can be replaced through the setting. A new signal on a modeled trade's exit candle is skipped.
+
+## Reading the receipt table
+
+Each row identifies the source opening and closing times, the chart bar that observed it, direction and final known status. A pending or open status at the end of the data remains unresolved. Skipped, replaced, expired and invalidated rows are useful for measuring how often a candidate never became a modeled trade.
+
+For an armed setup, `planned_entry`, `stop` and `target` are the fixed levels. `fill_bar` and `fill_price` record a modeled fill when one occurs. `end_bar` and `exit_price` identify an exit or the end of a waiting setup. Bar timestamps identify the bar opening, not an exact intrabar execution time. `equal_distance_bars` counts flagged bars while the model was active.
+
+`gross_planned_r` divides the signed price change from modeled fill to modeled exit by the original planned entry-to-stop distance. A gap can make the actual fill-to-stop distance differ. No commission, spread, slippage, quantity, margin, currency conversion or financing is included. The column is not net profit and should not be treated as account return.
+
+## Differences to investigate
+
+The existing lab's `parents_1h` comes from `detect_smc_signals`. Its detector starts after a 120-bar warmup, omits the final two bars and uses the lab's own range-average initialization and price floor. This adapter uses a per-bar price floor and a seeded Wilder average. Even when the gap and direction formulas agree, the resulting signal lists may differ.
+
+The older passive lab branch can re-anchor the stop distance at the modeled fill and uses its existing trade resolver. The reference fixes the bracket on the arm bar and follows the documented price path. Its single active setup also differs from experiments that allow overlapping trades. Do not combine these outputs with historical lab statistics without identifying the model used.
+
+The chart requests completed higher-timeframe values. Session calendars, the amount of earlier history, bar aggregation, feed volume and the chart's available data can affect the comparison. A close-time mapping alone does not establish exact TradingView parity. The adapter also does not model broker order rejection, position sizing, partial exits or reclaim entries.
+
+## Recommended review sequence
+
+1. Choose one symbol and feed, record the session and use standard 5-minute candles with a 1-hour source. Record all input settings and the source revisions.
+2. Compare hourly OHLCV and source timestamps. Then compare gap, ATR, relative volume and the first observed qualifying signal. Investigate mismatches before comparing trades.
+3. Compare planned levels, arm and fill bars, fill and exit prices, cancellation, expiry and overlap decisions. Review opening gaps, marketable submissions, same-bar fills and exits, and equal-distance candles separately.
+4. Record any differences in strategy sizing, margin and costs outside this adapter. Review the Strategy Tester properties used for any comparison. Use an untouched period and realistic costs for a later performance evaluation.
+5. Have a novice explain a waiting setup, an invalidated setup and a modeled exit in their own words. If they confuse a planned level with an executed order, revise the wording and visual hierarchy before release.
+
+TradingView explains its [higher-timeframe data behavior](https://www.tradingview.com/pine-script-docs/concepts/other-timeframes-and-data/) and [broker emulator assumptions](https://www.tradingview.com/pine-script-docs/concepts/strategies/). Its [table documentation](https://www.tradingview.com/pine-script-docs/visuals/tables/) describes fixed-position displays and tooltips that can support a guided panel. The SEC's [order types guide](https://www.investor.gov/introduction-investing/investing-basics/how-stock-markets-work/types-orders) explains why stop prices and execution prices can differ.
+
+## Status and next decision
+
+The draft has not been executed or compared with chart data. No performance result follows from it. The next useful decision is whether the chart reference or the existing lab should be the canonical model after a documented event-by-event comparison. Keep the beginner panel educational until that comparison and a usability review are complete.
+```
