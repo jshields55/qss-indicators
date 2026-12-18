@@ -600,3 +600,11 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Updated `README_zone_retest_module.md` with the intentional timing, limitation, and novice-first workflow goals. Expanded `TRADINGVIEW_AI_RESEARCH.md` with the source audit, evidence boundaries, and a proposed sequence: compile/replay, execution parity, state-by-state novice UX, alert lifecycle, paper-forward reconciliation.
 - TubeAlfred's broader tutorial search returned zero available credits and did not run. Existing video/model research remains in the research report; this latest audit used official TradingView documentation.
 - No tests, Pine compile, chart replay, performance run, or user-comprehension review was run. The zone script remains a research draft; the HTF source change may shift historical signal timing, so future evaluation must record this revision.
+
+
+## Update 2026-12-17 (Full idle setup-gate explanation)
+
+- Static review found the C2a dashboard said direction also mattered but did not show whether the FVG middle candle had the required direction.
+- Updated the existing idle “Next condition” row to report the latest confirmed up/down gap size versus minimum, middle-candle green/red check, and RVOL status (passes, below threshold, off, unavailable). The actual setup conditions, trade rules, and sizing were not changed.
+- Updated `START_HERE.md` and `TRADINGVIEW_AI_RESEARCH.md`. This makes the current no-setup state more explainable; it is not a full history of rejected candidates or a signal improvement.
+- Text fit, Pine compile, chart replay, and novice comprehension remain unverified. The next evidence-producing step is compile/render/replay on the intended 5m chart with 1h signal timeframe, followed by a novice walkthrough of idle, pending, fill, invalidation, expiry, stop, and target states. Do not widen the model or tune it during that review.
