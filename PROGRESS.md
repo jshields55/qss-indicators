@@ -395,3 +395,10 @@
 - Concrete lesson: “53 of 53 cells positive” for one SMA strategy still yielded zero cells passing the study's quality screen because the typical trade sample was small. Another breakout model's sample varied sharply by timeframe (0/2 positive on 5m vs 12/13 on 4h), illustrating why QSS must not carry higher-timeframe crypto results over to its 5m FX/CFD context.
 - Reinforced a novice reporting requirement: show sample size, market/feed/timeframe, costs, long/short side, concentration in top trades, and holdout state; explicitly mark insufficient samples inconclusive.
 - Documentation only. No Pine rules/metrics changed; no tests or TradingView replay were run.
+
+
+
+## Update 2026-12-17 (Beginner explanation of backtest metrics)
+
+- Expanded `START_HERE.md` with a plain-language note to interpret trade count, net after-cost profit, profit factor, and drawdown together, and treat small samples as inconclusive regardless of green market counts.
+- No Pine code, rules, or reported results changed. No tests or TradingView runs were performed.
