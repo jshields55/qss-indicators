@@ -21,19 +21,24 @@ bool useBreakRetest = input.bool(true, "Enable break-and-retest entries")
 bool showZones      = input.bool(true, "Show current zones")
 
 // ── Confirmed higher-timeframe swing levels ──────────────────────────────
-// Pivot values become available only after pivotRight bars have elapsed on
-// the source timeframe. This intentionally accepts delayed confirmation.
+// Pivot values become available only after pivotRight bars have elapsed
+// on the source timeframe. Return the prior completed source bar so levels
+// and zone width remain stable on historical and realtime chart bars.
 f_latestLevels() =>
     float ph = ta.pivothigh(high, pivotLeft, pivotRight)
     float pl = ta.pivotlow(low, pivotLeft, pivotRight)
     float latestHigh = ta.valuewhen(not na(ph), ph, 0)
     float latestLow  = ta.valuewhen(not na(pl), pl, 0)
     float srcAtr = ta.atr(atrLength)
-    [latestHigh, latestLow, srcAtr]
+    [latestHigh[1], latestLow[1], srcAtr[1]]
 
 [swingHigh, swingLow, sourceAtr] = request.security(
      syminfo.tickerid, zoneTf, f_latestLevels(),
-     gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_off)
+     gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_on)
+
+// This module expects its zone source to be strictly higher than the chart.
+if timeframe.in_seconds() >= timeframe.in_seconds(zoneTf)
+    runtime.error("Zone source timeframe must be higher than the chart timeframe.")
 
 float halfWidth = sourceAtr * zoneAtrWidth
 float resistanceBottom = swingHigh - halfWidth
