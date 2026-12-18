@@ -227,3 +227,11 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Recorded evidence cautions: creator-reported returns are not independent verification; test data loses its holdout status after repeated inspection; altering rules after studying losing trades can fit noise; a few correlated symbols do not establish generality; and the Michael tutorial defers its stated repaint check to the viewer.
 - Reaffirmed current QSS next step: resolve the existing execution contract, then compile/replay known cases and reconcile indicator/Strategy Tester/Python event semantics before more filters, fusion, or novice sessions.
 - Updated the research report, quality matrix, and handoff. No Pine logic changed. No compilation, replay, backtest, broker test, or novice study was run.
+
+## Update 2026-12-18 (Zerodha backtesting tutorial benchmark)
+
+- Reviewed the In The Money by Zerodha public tutorial description and its companion step-by-step article.
+- Added a concrete reconciliation practice to research: verify exported trade records against chart markers before analysis; independently validate LLM-calculated metrics; use year/month summaries as diagnostics, not post-hoc evidence.
+- Recorded platform and methodology cautions: Strategy Tester reports one symbol at a time; parameter/timeframe exploration must be logged; manual holdout splits stop being holdouts when reused; bar-close fills need explicit execution-contract justification.
+- Reaffirmed the same next step: settle QSS execution semantics, then compile/replay cases and reconcile indicator/Strategy Tester/Python event records.
+- Updated research, quality matrix, handoff, and this progress log. No Pine code, backtest, compilation, replay, or novice study was run.
