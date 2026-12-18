@@ -2451,6 +2451,26 @@ For example, suppose the upward gap is 0.32 ATR and the minimum is 0.30 ATR. The
 
 The signal engine checks a newly available completed source candle on a confirmed chart bar. The dashboard shows rounded values for readability. Pass and fail labels use the underlying values, so a value displayed near the threshold can look equal after rounding. Missing or unusable current volume follows the configured blocking setting. If the previous reading is unusable, the current reading is used when the current one is usable.
 
+## Reading the last timing note
+
+One candle contains an open, high, low and close. Those four prices usually cannot tell us the complete order in which prices moved between the open and close. A chart-price model therefore needs rules for cases where several levels fall within one candle.
+
+TradingView's [Bar Magnifier explanation](https://www.tradingview.com/support/solutions/43000669285-what-is-bar-magnifier-backtesting-mode/) describes how its strategy emulator can use lower-timeframe data for more granular historical fills. This indicator's own model uses the chart's standard OHLC values and does not use Bar Magnifier.
+
+The **Last timing note** records the most recent selected mixed-level case in the loaded history, with the chart bar's opening time in the symbol's time zone. It can refer to an earlier setup. It does not flag every possible ambiguity or provide tick-by-tick evidence.
+
+| Situation | What this draft's existing model does |
+| --- | --- |
+| Entry and stop on the entry candle | Counts a stop on that candle. If the main target is also in range, the stop still takes precedence. |
+| Entry and main target on the entry candle, without a stop | Keeps the modeled fill open. The target is not counted on the entry candle. |
+| Passive intrabar entry and pending cancellation condition on one candle | After checking the open, the model gives the entry priority. The intrabar sequence can be unknown. |
+| Reclaim touch and cancellation condition on one candle | Reclaim mode cancels before checking whether the close reclaimed the entry. |
+| An already-open model reaches both stop and main target in one candle | Counts the stop first. The candle alone does not establish which level came first. |
+
+For example, a hypothetical long modeled at 100 with a stop at 98 and target at 105 might be followed by a candle with a low of 97 and a high of 106. The model counts the stop when both conditions are hit. The high and low alone do not establish whether 98 or 105 came first. These are illustrative prices.
+
+The draft's dynamic model alerts include the timing note when one is recorded on that bar. If a waiting setup ends and a new one arms on the same bar, the new setup's dynamic alert also identifies the previous setup's end. Separate TradingView alert conditions have fixed messages and may not include that detail. Alerts are not broker fills or orders.
+
 ## Full detail
 
 Choose **Full detail** in the dashboard settings to show the individual gap and volume checks, stop distance, terms, alert explanation, and evidence status. The volume row identifies whether the displayed RVOL is the higher of two readings or the latest reading alone. The averaging length comes from the current input. The row also distinguishes a disabled volume filter from missing volume that blocks or permits setups.
@@ -2471,7 +2491,7 @@ TradingView describes [symbol point values and minimum contracts](https://www.tr
 
 The setup, entry, stop, target, sizing, alert, and state transition calculations are copied from the source revision. The added signal note records a display value when the existing signal and eligibility conditions are evaluated. No performance was calculated.
 
-The size formatting, unavailable-data explanation, alert wording and source-check rows are display changes. The underlying size calculation and signal conditions remain unchanged. The precision display is limited to ten decimal places. The source-check rows use additional completed-source values returned alongside the existing signal data.
+The size formatting, unavailable-data explanation, alert wording, source-check rows and timing notes are display and messaging changes. The underlying size calculation, signal conditions and model event decisions remain unchanged. The precision display is limited to ten decimal places. The source-check rows use additional completed-source values returned alongside the existing signal data.
 
 This draft has not been compiled or viewed in TradingView. Text fit, chart readability, and runtime behavior remain unverified. The guided wording is a design proposal and has not been observed with a novice.
 
@@ -2573,4 +2593,396 @@ After applying the FVG dashboard precision patch above, apply this supplemental 
  
  // ==========================================
  // --- F. BAR-CONFIRMED ALERTS
+```
+
+
+## FVG timing explanations and alert context · 2026-12-18
+
+The local dashboard draft records a dated note for selected mixed-level candles. It explains when the model counts the stop, defers a target on the entry candle, prioritizes an intrabar entry, or cancels a reclaim. Dynamic alerts include the note for the affected bar and identify a prior pending setup that ended when a new one arms on the same bar. Model event decisions and signal rules remain unchanged. These notes do not establish the actual price sequence. The draft remains uncompiled and unreviewed in TradingView.
+
+### Reconstruct consolidated FVG dashboard patch
+
+This consolidated patch supersedes the earlier FVG dashboard reconstruction patches. In a fresh workspace with the exact repository source blob `0e97c398a4d33ce88e453f4d4fbd02f962cd8d80`, create `outputs/qss_fvg_dashboard_draft.pine` as a copy of `qss_fvg.pine`. From the workspace root, apply the following patch with `patch -p1`. Keep the repository's original source unchanged. The updated README is recorded above.
+
+```diff
+--- a/outputs/qss_fvg_dashboard_draft.pine
++++ b/outputs/qss_fvg_dashboard_draft.pine
+@@ -1,5 +1,5 @@
+ //@version=6
+-indicator("QSS FVG Momentum [C2a MTF]", shorttitle="QSS FVG", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
++indicator("QSS FVG C2a [Display Draft]", shorttitle="QSS Draft", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
+ 
+ // ==========================================
+ // --- A. INPUTS
+@@ -45,6 +45,7 @@
+ line_extend_bars   = input.int(12, "TP/SL Line Extend Bars", minval=0, maxval=60, group=grp_ux, tooltip="How far the stop/target drawings extend to the right. Display only; it does not extend an order or change its validity.")
+ show_tp1_line      = input.bool(true, "Show TP1 Reference Line (Dotted)", group=grp_ux, tooltip="Shows or hides the TP1 reference drawing. In this indicator TP1 is visual only; the model's main exit is TP2.")
+ show_dashboard     = input.bool(true, "Show Top-Right Dashboard?", group=grp_ux, tooltip="Show or hide the explanation and risk-estimate panel. This does not change signals or calculations.")
++dashboard_detail   = input.string("Guided", "Dashboard Detail", options=["Guided", "Full detail"], group=grp_ux, tooltip="Guided shows the current state and next condition. Full detail adds the individual signal checks and terms. Display only.")
+ 
+ // ==========================================
+ // --- B. STANDARD OHLC & HTF C2a ENGINE
+@@ -66,6 +67,10 @@
+     bool _v_gate = not _use_rv ? true : (_v_ok ? (_rv_eff >= _rv_thr) : (not _fc_vol))
+     float _bgap = bar_index >= 2 ? (low - high[2]) : 0.0
+     float _sgap = bar_index >= 2 ? (low[2] - high) : 0.0
++    // These independent checks explain the same source conditions used below.
++    bool _bull_gap_ok = bar_index >= 2 and _bgap >= _min_atr * _atr
++    bool _bear_gap_ok = bar_index >= 2 and _sgap >= _min_atr * _atr
++    bool _gap_history_ok = bar_index >= 2
+     bool _bull = bar_index >= 2 and (_bgap >= _min_atr * _atr) and (close[1] > open[1]) and _v_gate
+     bool _bear = bar_index >= 2 and (_sgap >= _min_atr * _atr) and (close[1] < open[1]) and _v_gate
+     float _zt = _bull ? low : (_bear ? low[2] : na)
+@@ -76,9 +81,9 @@
+     float _bear_gap_atr = math.max(_sgap, 0.0) / _atr
+     bool _bull_middle_dir = close[1] > open[1]
+     bool _bear_middle_dir = close[1] < open[1]
+-    [time[1], _bull[1], _bear[1], _zt[1], _zb[1], _anc[1], _atr[1], _rv_eff[1], _v_ok[1], close[1], _bull_gap_atr[1], _bear_gap_atr[1], _bull_middle_dir[1], _bear_middle_dir[1]]
++    [time[1], _bull[1], _bear[1], _zt[1], _zb[1], _anc[1], _atr[1], _rv_eff[1], _v_ok[1], close[1], _bull_gap_atr[1], _bear_gap_atr[1], _bull_middle_dir[1], _bear_middle_dir[1], _bull_gap_ok[1], _bear_gap_ok[1], _rv_now[1], _rv_prev[1], _v_ok[2], _gap_history_ok[1]]
+ 
+-[htf_t, htf_bull, htf_bear, htf_zt, htf_zb, htf_anc, htf_atr, htf_rvol, htf_vol_ok, htf_close, htf_bull_gap_atr, htf_bear_gap_atr, htf_bull_middle_dir, htf_bear_middle_dir] = request.security(std_sym, signal_tf, f_htf_fvg(fvg_min_atr, atr_len, vol_len, rvol_thresh, rvol_lookback2, use_rvol, fail_closed_vol, sl_buffer_atr), lookahead=barmerge.lookahead_on)
++[htf_t, htf_bull, htf_bear, htf_zt, htf_zb, htf_anc, htf_atr, htf_rvol, htf_vol_ok, htf_close, htf_bull_gap_atr, htf_bear_gap_atr, htf_bull_middle_dir, htf_bear_middle_dir, htf_bull_gap_ok, htf_bear_gap_ok, htf_rv_now, htf_rv_prev, htf_prev_vol_ok, htf_gap_history_ok] = request.security(std_sym, signal_tf, f_htf_fvg(fvg_min_atr, atr_len, vol_len, rvol_thresh, rvol_lookback2, use_rvol, fail_closed_vol, sl_buffer_atr), lookahead=barmerge.lookahead_on)
+ 
+ if timeframe.in_seconds(timeframe.period) >= timeframe.in_seconds(signal_tf)
+     runtime.error("Chart timeframe must be lower than the signal timeframe. Default: 5m chart with 1h signal.")
+@@ -115,6 +120,14 @@
+ var float trade_risk_pts = na
+ var float trade_risk_atr = na
+ var string last_event = "NONE"
++// Explanations only. These fields never determine a model event.
++var int last_path_time = na
++var string last_path_note = "No flagged candle in loaded history"
++string path_note_this_bar = ""
++string pending_end_this_bar = ""
++// Display only. Records the most recent qualifying signal and how the model handled it.
++var int last_candidate_time = na
++var string last_candidate_note = "No qualifying signal in loaded history"
+ var int hist_armed = 0
+ var int hist_filled = 0
+ var int hist_wins = 0
+@@ -246,6 +259,8 @@
+                 bool pre_inv = active_side == 1 ? (std_l <= struct_sl_anchor or std_h >= inv_tp_px) : (std_h >= struct_sl_anchor or std_l <= inv_tp_px)
+                 bool touched = active_side == 1 ? (std_l <= limit_px) : (std_h >= limit_px)
+                 if pre_inv
++                    if touched
++                        path_note_this_bar := "Entry-touch and cancellation conditions occurred on one candle. Reclaim mode cancels before evaluating the reclaim."
+                     invalidated_now := true
+                 else if touched
+                     bool reclaimed = active_side == 1 ? (std_c > limit_px) : (std_c < limit_px)
+@@ -257,6 +272,7 @@
+         if invalidated_now
+             f_close_drawings(keep_history, bar_index)
+             ev_expired := true
++            pending_end_this_bar := "previous setup invalidated"
+             last_event := "INVALIDATED"
+             state := 0
+             active_side := 0
+@@ -280,6 +296,17 @@
+             float live_tp2 = px_fill + active_side * clamped_d * tp2_rr
+ 
+             bool same_bar_sl = active_side == 1 ? (std_l <= live_sl) : (std_h >= live_sl)
++            bool same_bar_target = active_side == 1 ? (std_h >= live_tp2) : (std_l <= live_tp2)
++            bool entry_inside_bar = active_side == 1 ? std_o > limit_px : std_o < limit_px
++            bool cancel_in_range = active_side == 1 ? (std_l <= inv_sl_px or std_h >= inv_tp_px) : (std_h >= inv_sl_px or std_l <= inv_tp_px)
++            if same_bar_sl and same_bar_target
++                path_note_this_bar := "Entry, stop and main target were in the candle range. The model counts the stop. The price sequence is unknown."
++            else if same_bar_sl
++                path_note_this_bar := "Entry and stop were in the candle range. The model counts the stop on the entry candle."
++            else if same_bar_target
++                path_note_this_bar := "Entry and main target were in the candle range. The model keeps the fill open and does not count the target on the entry candle."
++            else if entry_mode == "Passive Limit (Recommended)" and entry_inside_bar and cancel_in_range
++                path_note_this_bar := "Entry and a pending cancellation level were in the candle range. After opening checks, the model gives the intrabar entry priority."
+             hist_filled += 1
+             if same_bar_sl
+                 f_close_drawings(keep_history, bar_index)
+@@ -335,6 +362,7 @@
+         else if htf_bars_waiting >= mit_bars and not reclaim_armed
+             f_close_drawings(keep_history, bar_index)
+             ev_expired := true
++            pending_end_this_bar := "previous setup expired"
+             last_event := "EXPIRED"
+             state := 0
+             active_side := 0
+@@ -370,6 +398,8 @@
+         bool sl_hit = active_side == 1 ? (std_l <= sl_px) : (std_h >= sl_px)
+         bool tp2_hit = active_side == 1 ? (std_h >= tp2_px) : (std_l <= tp2_px)
+ 
++        if sl_hit and tp2_hit
++            path_note_this_bar := "Stop and main target were in the same candle range. The model counts the stop. The price sequence is unknown."
+         if sl_hit
+             f_close_drawings(keep_history, bar_index)
+             hist_losses += 1
+@@ -411,6 +441,9 @@
+ 
+     // 3. Arm new 1h C2a setup on standard OHLC
+     bool can_arm = (not trade_closed_this_bar) and ((state == 0) or (state == 1 and overlap_mode == "Replace Pending"))
++    if raw_sig_bull or raw_sig_bear
++        last_candidate_time := time
++        last_candidate_note := can_arm ? (state == 1 ? "Replaced the waiting setup" : "Armed a setup") : (trade_closed_this_bar ? "Skipped on the model exit bar" : (state == 1 ? "Skipped while a setup was waiting" : "Skipped while a model fill was active"))
+     if can_arm and (raw_sig_bull or raw_sig_bear)
+         if state == 1
+             f_close_drawings(keep_history, bar_index)
+@@ -474,6 +507,10 @@
+             ev_arm_short := true
+             last_event := "ARM SHORT"
+ 
++if path_note_this_bar != ""
++    last_path_time := time
++    last_path_note := path_note_this_bar
++
+ // ==========================================
+ // --- D. PLOTS & POSITION SIZING CALC
+ // ==========================================
+@@ -489,8 +526,8 @@
+ raw_units = (not na(loss_per_unit) and loss_per_unit > 0) ? (risk_budget_usd / loss_per_unit) : na
+ rounded_units = not na(raw_units) ? (math.floor(raw_units / lot_step) * lot_step) : na
+ estimated_cash_risk = not na(rounded_units) and not na(loss_per_unit) ? rounded_units * loss_per_unit : na
+-size_str = na(rounded_units) ? "Unavailable" : (rounded_units < min_lot ? "Below broker minimum" : str.tostring(rounded_units, "#.##") + " units (estimate)")
+-cash_risk_str = na(estimated_cash_risk) ? "—" : (rounded_units < min_lot ? "Below minimum; check broker rules" : "$" + str.tostring(estimated_cash_risk, "#.##") + " before costs")
++size_str = na(rounded_units) ? "Size unavailable" : (rounded_units < min_lot ? "Below configured minimum" : str.tostring(rounded_units, "#.##########") + " configured units (estimate)")
++cash_risk_str = na(estimated_cash_risk) ? "—" : (rounded_units < min_lot ? "Below configured minimum" : "$" + str.tostring(estimated_cash_risk, "#.##") + " before costs")
+ 
+ f_timeframe_label(string _tf) =>
+     int tf_sec = timeframe.in_seconds(_tf)
+@@ -509,22 +546,23 @@
+ // ==========================================
+ 
+ if barstate.islast and show_dashboard
+-    var table tab = table.new(position.top_right, 2, 12, border_width=1)
++    var table tab = table.new(position.top_right, 2, dashboard_detail == "Guided" ? 12 : 15, border_width=1)
++    string rvol_basis_txt = rvol_lookback2 ? (htf_prev_vol_ok ? "Higher of last 2 RVOL readings" : "Current RVOL, prior unavailable") : "Last RVOL reading"
+ 
+     string status_txt = ""
+     string next_txt = ""
+     string idle_result_txt = "No active setup"
+ 
+     if last_event == "TP2 LONG" or last_event == "TP2 SHORT"
+-        idle_result_txt := "Main target reached"
++        idle_result_txt := "No active setup · last model reached main target"
+     else if last_event == "SL LONG" or last_event == "SL SHORT"
+-        idle_result_txt := "Stop reached"
++        idle_result_txt := "No active setup · last model reached stop"
+     else if last_event == "FILL+SL LONG" or last_event == "FILL+SL SHORT"
+-        idle_result_txt := "Filled and stopped on same bar"
++        idle_result_txt := "No active setup · last model filled and stopped on one bar"
+     else if last_event == "EXPIRED"
+-        idle_result_txt := "Setup expired before entry"
++        idle_result_txt := "No active setup · last setup expired before entry"
+     else if last_event == "INVALIDATED"
+-        idle_result_txt := "Setup invalidated before entry"
++        idle_result_txt := "No active setup · last setup invalidated before entry"
+ 
+     bool volume_missing_blocks = use_rvol and fail_closed_vol and not htf_vol_ok
+     bool volume_below_threshold_blocks = use_rvol and htf_vol_ok and htf_rvol < rvol_thresh
+@@ -539,7 +577,7 @@
+         if na(htf_bull_gap_atr) or na(htf_bear_gap_atr)
+             next_txt := "Waiting for enough confirmed " + f_timeframe_label(signal_tf) + " bars to evaluate the gap and volume."
+         else
+-            string volume_check_txt = not use_rvol ? "RVOL off" : (not htf_vol_ok ? (fail_closed_vol ? "RVOL unavailable; blocks" : "RVOL unavailable") : ("RVOL " + str.tostring(htf_rvol, "#.##") + "×/" + str.tostring(rvol_thresh, "#.##") + "× " + (htf_rvol >= rvol_thresh ? "pass" : "below min")))
++            string volume_check_txt = not use_rvol ? "Volume filter off" : (not htf_vol_ok ? (fail_closed_vol ? "Volume unavailable. Filter blocks setups" : "Volume unavailable. Volume gate allows setups") : (rvol_basis_txt + " " + str.tostring(htf_rvol, "#.##") + "×/" + str.tostring(rvol_thresh, "#.##") + "× " + (htf_rvol >= rvol_thresh ? "pass" : "below min")))
+             string up_gap_result = htf_bull_gap_atr >= fvg_min_atr ? "pass" : (htf_bull_gap_atr <= 0 ? "no gap" : "below min")
+             string down_gap_result = htf_bear_gap_atr >= fvg_min_atr ? "pass" : (htf_bear_gap_atr <= 0 ? "no gap" : "below min")
+             next_txt := "Last " + f_timeframe_label(signal_tf) + " checks — Up gap " + str.tostring(htf_bull_gap_atr, "#.##") + "/" + str.tostring(fvg_min_atr, "#.##") + " ATR (" + up_gap_result + "); green middle candle " + (htf_bull_middle_dir ? "yes" : "no") + ". Down gap " + str.tostring(htf_bear_gap_atr, "#.##") + "/" + str.tostring(fvg_min_atr, "#.##") + " ATR (" + down_gap_result + "); red middle candle " + (htf_bear_middle_dir ? "yes" : "no") + ". " + volume_check_txt + "."
+@@ -578,53 +616,140 @@
+     string size_risk_txt = "$" + str.tostring(risk_budget_usd, "#.##") + " intended budget per setup"
+     if not na(rounded_units)
+         if rounded_units < min_lot
+-            size_risk_txt := size_risk_txt + "\nSize is below the configured broker minimum."
++            size_risk_txt := size_risk_txt + "\nSize is below the configured minimum."
+         else
+-            size_risk_txt := size_risk_txt + "\n" + size_str + "; estimated stop loss " + cash_risk_str + "."
++            size_risk_txt := size_risk_txt + "\n" + size_str + "\nEstimated stop loss " + cash_risk_str + "."
+     else
+-        size_risk_txt := size_risk_txt + (na(quote_to_usd_rate) ? "\nUSD conversion unavailable for " + syminfo.currency + "; size estimate disabled." : "\nSize estimate is unavailable until a setup is active.")
+-    size_risk_txt := size_risk_txt + (syminfo.currency != "USD" and not na(quote_to_usd_rate) ? "\n" + syminfo.currency + " converted to USD at TradingView's daily rate." : "") + " Verify broker point value, multiplier, and lot rules."
++        if na(quote_to_usd_rate)
++            size_risk_txt := size_risk_txt + "\nUSD conversion is unavailable for " + syminfo.currency + ". Size estimate disabled."
++        else if na(syminfo.pointvalue) or syminfo.pointvalue <= 0
++            size_risk_txt := size_risk_txt + "\nA usable symbol point value is unavailable. Size estimate disabled."
++        else if na(trade_risk_pts) or trade_risk_pts <= 0
++            size_risk_txt := size_risk_txt + "\nSize estimate is unavailable without a positive modeled stop distance."
++        else
++            size_risk_txt := size_risk_txt + "\nSize could not be calculated from the current settings."
++    size_risk_txt := size_risk_txt + (syminfo.currency != "USD" and not na(quote_to_usd_rate) ? "\n" + syminfo.currency + " converted to USD at TradingView's daily rate." : "")
++    size_risk_txt := size_risk_txt + "\nConfigured step " + str.tostring(lot_step, "#.##########") + " and minimum " + str.tostring(min_lot, "#.##########") + ". Rounded down from zero in step increments. Verify the broker's unit, point value and size rules. Costs and gaps can change losses."
+ 
+-    color vol_bg = not htf_vol_ok ? color.new(color.red, 35) : (htf_rvol >= rvol_thresh ? color.new(color.green, 55) : color.black)
+-    string vol_txt = not htf_vol_ok ? "Unavailable — check the data feed" : (str.tostring(htf_rvol, "#.##") + "× vs 20-bar average" + (use_rvol ? ("; needs " + str.tostring(rvol_thresh, "#.#") + "×") : "; filter off"))
++    color vol_bg = not use_rvol ? color.black : (not htf_vol_ok ? (fail_closed_vol ? color.new(color.red, 35) : color.new(color.orange, 35)) : (htf_rvol >= rvol_thresh ? color.new(color.green, 55) : color.black))
++    string vol_txt = ""
++    if not use_rvol
++        vol_txt := "Volume filter off."
++    else if not htf_vol_ok
++        vol_txt := fail_closed_vol ? "Current volume or average unusable. Filter blocks setups." : "Current volume or average unusable. Filter permits setups."
++    else
++        string current_rv = str.tostring(htf_rv_now, "#.####") + "×"
++        string prior_rv = htf_prev_vol_ok ? str.tostring(htf_rv_prev, "#.####") + "×" : "unavailable"
++        vol_txt := "Current " + current_rv + " vs " + str.tostring(vol_len) + "-bar average"
++        if rvol_lookback2
++            vol_txt += "\nPrevious " + prior_rv + (htf_prev_vol_ok ? " · higher reading used" : " · current used")
++        vol_txt += "\nSelected " + str.tostring(htf_rvol, "#.####") + "× · needs " + str.tostring(rvol_thresh, "#.####") + "× · " + (htf_rvol >= rvol_thresh ? "pass" : "below minimum")
++    string source_checks_txt = "Waiting for enough confirmed source bars."
++    if not htf_gap_history_ok
++        source_checks_txt := "Waiting for three confirmed source candles."
++    else if not na(htf_t) and not na(htf_bull_gap_atr) and not na(htf_bear_gap_atr)
++        string middle_dir = htf_bull_middle_dir ? "up" : htf_bear_middle_dir ? "down" : "flat"
++        source_checks_txt := "Source bar opened " + str.format_time(htf_t, "yyyy-MM-dd HH:mm", syminfo.timezone) + " " + syminfo.timezone
++        source_checks_txt += "\nUp gap " + str.tostring(htf_bull_gap_atr, "#.####") + " / " + str.tostring(fvg_min_atr, "#.####") + " ATR · " + (htf_bull_gap_ok ? "size pass" : "below minimum")
++        source_checks_txt += "\nDown gap " + str.tostring(htf_bear_gap_atr, "#.####") + " / " + str.tostring(fvg_min_atr, "#.####") + " ATR · " + (htf_bear_gap_ok ? "size pass" : "below minimum")
++        source_checks_txt += "\nMiddle candle " + middle_dir
+     string terms_txt = "FVG = 3-candle gap; RVOL = volume vs average; ATR = recent movement; 1R = entry-to-stop; TP1 = reference, TP2 = main.\nCalculations use standard OHLC, even on Heikin Ashi charts."
+ 
+-    table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=header_bg, text_color=color.white)
+-    table.cell(tab, 1, 0, syminfo.tickerid + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint, bgcolor=header_bg, text_color=color.white)
++    string last_signal_txt = na(last_candidate_time) ? last_candidate_note : last_candidate_note + " · Chart bar opened " + str.format_time(last_candidate_time, "yyyy-MM-dd HH:mm", syminfo.timezone) + " " + syminfo.timezone
++    string path_note_txt = na(last_path_time) ? last_path_note : last_path_note + "\nChart bar opened " + str.format_time(last_path_time, "yyyy-MM-dd HH:mm", syminfo.timezone) + " " + syminfo.timezone
++    string guided_next_txt = ""
++    if state == 0
++        if na(htf_bull_gap_atr) or na(htf_bear_gap_atr)
++            guided_next_txt := "Wait for enough confirmed signal candles."
++        else if use_rvol and not htf_vol_ok and fail_closed_vol
++            guided_next_txt := "Volume is unavailable. The volume filter blocks new setups."
++        else if use_rvol and htf_vol_ok and htf_rvol < rvol_thresh
++            guided_next_txt := "Volume is below the required level. Wait for the next confirmed signal candle."
++        else if not na(last_candidate_time) and last_candidate_time == time and last_candidate_note == "Skipped on the model exit bar"
++            guided_next_txt := "A signal was skipped on the model exit bar. Wait for a new confirmed signal."
++        else if not ((htf_bull_gap_atr >= fvg_min_atr and htf_bull_middle_dir) or (htf_bear_gap_atr >= fvg_min_atr and htf_bear_middle_dir))
++            guided_next_txt := "Wait for a three-candle gap that meets the size and direction rules."
++        else
++            guided_next_txt := "The last signal candle met the gap checks. Wait for a new confirmed signal candle."
++    else if state == 1
++        string cancel_levels = " Before fill, cancel levels are " + str.tostring(inv_sl_px, format.mintick) + " and " + str.tostring(inv_tp_px, format.mintick) + "."
++        if entry_mode == "Passive Limit (Recommended)"
++            guided_next_txt := "Wait for price to reach the entry level. " + str.tostring(math.max(0, mit_bars - htf_bars_waiting)) + " signal bars remain." + cancel_levels
++        else if reclaim_armed
++            guided_next_txt := "The entry was touched. Wait for the next chart bar to open inside the allowed range." + cancel_levels
++        else
++            guided_next_txt := "Wait for a touch and a close back toward the setup direction." + cancel_levels
++    else
++        guided_next_txt := "The model is watching the stop and main target. No order was placed."
+ 
+-    table.cell(tab, 0, 1, "What is happening?", bgcolor=state_bg, text_color=color.white)
+-    table.cell(tab, 1, 1, status_txt, bgcolor=state_bg, text_color=color.white)
++    if dashboard_detail == "Guided"
++        table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=header_bg, text_color=color.white)
++        table.cell(tab, 1, 0, syminfo.tickerid + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint, bgcolor=header_bg, text_color=color.white)
++        table.cell(tab, 0, 1, "Current state", bgcolor=state_bg, text_color=color.white)
++        table.cell(tab, 1, 1, status_txt, bgcolor=state_bg, text_color=color.white)
++        table.cell(tab, 0, 2, "What to watch", bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 1, 2, guided_next_txt, bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 0, 3, entry_label, bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 1, 3, state == 0 ? "—" : entry_txt, bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 0, 4, stop_label, bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 1, 4, state == 0 ? "—" : stop_txt, bgcolor=color.black, text_color=color.red)
++        table.cell(tab, 0, 5, "Targets (reference / main)", bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 1, 5, state == 0 ? "—" : target_txt, bgcolor=color.black, text_color=color.teal)
++        table.cell(tab, 0, 6, "Risk / size estimate", bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 1, 6, state == 0 ? "No size estimate until a setup is active." : size_risk_txt, bgcolor=color.black, text_color=color.yellow)
++        table.cell(tab, 0, 7, "Last qualifying signal", bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 1, 7, last_signal_txt, bgcolor=color.black, text_color=color.silver)
++        table.cell(tab, 0, 8, "Model only", bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 1, 8, "Chart estimates only. Alerts do not place orders.", bgcolor=color.black, text_color=color.silver)
++        table.cell(tab, 0, 9, "Last closed source", bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 1, 9, source_checks_txt, bgcolor=color.black, text_color=color.silver)
++        table.cell(tab, 0, 10, "Volume gate", bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 1, 10, vol_txt, bgcolor=vol_bg, text_color=color.white)
++        table.cell(tab, 0, 11, "Last timing note", bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 1, 11, path_note_txt, bgcolor=color.black, text_color=color.silver)
++    else
++        table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=header_bg, text_color=color.white)
++        table.cell(tab, 1, 0, syminfo.tickerid + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint, bgcolor=header_bg, text_color=color.white)
+ 
+-    table.cell(tab, 0, 2, "Next condition", bgcolor=color.black, text_color=color.white)
+-    table.cell(tab, 1, 2, next_txt, bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 0, 1, "What is happening?", bgcolor=state_bg, text_color=color.white)
++        table.cell(tab, 1, 1, status_txt, bgcolor=state_bg, text_color=color.white)
+ 
+-    table.cell(tab, 0, 3, entry_label, bgcolor=color.black, text_color=color.white)
+-    table.cell(tab, 1, 3, entry_txt, bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 0, 2, "Next condition", bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 1, 2, next_txt, bgcolor=color.black, text_color=color.white)
+ 
+-    table.cell(tab, 0, 4, stop_label, bgcolor=color.black, text_color=color.white)
+-    table.cell(tab, 1, 4, stop_txt, bgcolor=color.black, text_color=color.red)
++        table.cell(tab, 0, 3, entry_label, bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 1, 3, entry_txt, bgcolor=color.black, text_color=color.white)
+ 
+-    table.cell(tab, 0, 5, "Targets (reference / main)", bgcolor=color.black, text_color=color.white)
+-    table.cell(tab, 1, 5, target_txt, bgcolor=color.black, text_color=color.teal)
++        table.cell(tab, 0, 4, stop_label, bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 1, 4, stop_txt, bgcolor=color.black, text_color=color.red)
+ 
+-    table.cell(tab, 0, 6, "Stop distance", bgcolor=color.black, text_color=color.white)
+-    table.cell(tab, 1, 6, stop_dist_txt, bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 0, 5, "Targets (reference / main)", bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 1, 5, target_txt, bgcolor=color.black, text_color=color.teal)
+ 
+-    table.cell(tab, 0, 7, "Risk / size estimate", bgcolor=color.black, text_color=color.white)
+-    table.cell(tab, 1, 7, size_risk_txt, bgcolor=color.black, text_color=color.yellow)
++        table.cell(tab, 0, 6, "Stop distance", bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 1, 6, stop_dist_txt, bgcolor=color.black, text_color=color.white)
+ 
+-    table.cell(tab, 0, 8, f_timeframe_label(signal_tf) + " volume check", bgcolor=vol_bg, text_color=color.white)
+-    table.cell(tab, 1, 8, vol_txt, bgcolor=vol_bg, text_color=color.white)
++        table.cell(tab, 0, 7, "Risk / size estimate", bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 1, 7, size_risk_txt, bgcolor=color.black, text_color=color.yellow)
+ 
+-    table.cell(tab, 0, 9, "Terms & price basis", bgcolor=color.black, text_color=color.white)
+-    table.cell(tab, 1, 9, terms_txt, bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 0, 8, f_timeframe_label(signal_tf) + " volume check", bgcolor=vol_bg, text_color=color.white)
++        table.cell(tab, 1, 8, vol_txt, bgcolor=vol_bg, text_color=color.white)
+ 
+-    table.cell(tab, 0, 10, "Alerts", bgcolor=color.black, text_color=color.white)
+-    table.cell(tab, 1, 10, "Messages only. An alert does not place an order.", bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 0, 9, "Terms & price basis", bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 1, 9, terms_txt, bgcolor=color.black, text_color=color.white)
+ 
+-    table.cell(tab, 0, 11, "Evidence status", bgcolor=color.black, text_color=color.silver)
+-    table.cell(tab, 1, 11, "Historical simulation only; Pine/Python parity and live results unverified.", bgcolor=color.black, text_color=color.silver)
++        table.cell(tab, 0, 10, "Alerts", bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 1, 10, "Messages only. An alert does not place an order.", bgcolor=color.black, text_color=color.white)
+ 
++        table.cell(tab, 0, 11, "Evidence status", bgcolor=color.black, text_color=color.silver)
++        table.cell(tab, 1, 11, "Historical simulation only; Pine/Python parity and live results unverified.", bgcolor=color.black, text_color=color.silver)
++        table.cell(tab, 0, 12, "Last qualifying signal", bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 1, 12, last_signal_txt, bgcolor=color.black, text_color=color.silver)
++        table.cell(tab, 0, 13, "Last closed source", bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 1, 13, source_checks_txt, bgcolor=color.black, text_color=color.silver)
++        table.cell(tab, 0, 14, "Last timing note", bgcolor=color.black, text_color=color.white)
++        table.cell(tab, 1, 14, path_note_txt, bgcolor=color.black, text_color=color.silver)
++
+ // ==========================================
+ // --- F. BAR-CONFIRMED ALERTS
+ // ==========================================
+@@ -633,19 +758,23 @@
+ alertcondition(ev_arm_short, title="C2a Model Setup Armed Short", message="QSS FVG C2a MODEL SETUP ARMED SHORT on {{exchange}}:{{ticker}} ({{interval}})")
+ alertcondition(ev_fill_long or ev_fill_short, title="C2a Modeled Fill (Not Broker)", message="QSS FVG C2a MODELED FILL (NOT BROKER) on {{exchange}}:{{ticker}} ({{interval}})")
+ alertcondition(ev_win_tp2, title="C2a Model Main Target Detected", message="QSS FVG C2a MODEL MAIN TARGET DETECTED on {{exchange}}:{{ticker}} ({{interval}})")
+-alertcondition(ev_loss_sl, title="C2a Model Stop Detected", message="QSS FVG C2a MODEL STOP DETECTED on {{exchange}}:{{ticker}} ({{interval}})")
++alertcondition(ev_loss_sl, title="C2a Model Stop Detected", message="QSS FVG C2a MODEL STOP on {{exchange}}:{{ticker}} ({{interval}}). Check the dashboard for timing assumptions.")
+ 
++string timing_alert_note = path_note_this_bar == "" ? "" : " | " + path_note_this_bar
++string prior_setup_alert_note = pending_end_this_bar == "" ? "" : " | " + pending_end_this_bar
++
+ if ev_arm_long
+-    alert("QSS FVG MODEL SETUP ARMED LONG | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Size " + size_str, alert.freq_once_per_bar_close)
++    alert("QSS FVG MODEL SETUP ARMED LONG | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Estimated size " + size_str + " | Verify broker units. Costs excluded." + prior_setup_alert_note + timing_alert_note, alert.freq_once_per_bar_close)
+ 
+ if ev_arm_short
+-    alert("QSS FVG MODEL SETUP ARMED SHORT | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Size " + size_str, alert.freq_once_per_bar_close)
++    alert("QSS FVG MODEL SETUP ARMED SHORT | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Estimated size " + size_str + " | Verify broker units. Costs excluded." + prior_setup_alert_note + timing_alert_note, alert.freq_once_per_bar_close)
+ 
+ if ev_fill_long
+-    alert("QSS FVG MODELED FILL LONG (NOT BROKER ORDER) | " + syminfo.tickerid + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick), alert.freq_once_per_bar_close)
++    alert("QSS FVG MODELED FILL LONG (NOT BROKER ORDER) | " + syminfo.tickerid + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + timing_alert_note, alert.freq_once_per_bar_close)
+ 
+ if ev_fill_short
+-    alert("QSS FVG MODELED FILL SHORT (NOT BROKER ORDER) | " + syminfo.tickerid + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick), alert.freq_once_per_bar_close)
++    alert("QSS FVG MODELED FILL SHORT (NOT BROKER ORDER) | " + syminfo.tickerid + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + timing_alert_note, alert.freq_once_per_bar_close)
+ 
+-if ev_win_tp2 or ev_loss_sl or ev_expired
+-    alert("QSS FVG MODEL EVENT: " + last_event + " | " + syminfo.tickerid + " | not a broker event", alert.freq_once_per_bar_close)
++if (ev_win_tp2 or ev_loss_sl or ev_expired) and not ev_arm_long and not ev_arm_short
++    string event_text = ev_win_tp2 or ev_loss_sl ? last_event : pending_end_this_bar
++    alert("QSS FVG MODEL EVENT: " + event_text + " | " + syminfo.tickerid + " | not a broker event" + timing_alert_note, alert.freq_once_per_bar_close)
 ```
