@@ -295,3 +295,70 @@ Firecrawl reviewed the code and methodology disclosures for [SignalCheckerHQ's o
 Firecrawl's public-page scrape returned transcript text for [AI Pathways' course](https://www.youtube.com/watch?v=gJLKVsIqiTE) and [Michael Automates' Pine tutorial](https://www.youtube.com/watch?v=PIc8yzBm4yo). This improves on description-only review; it still does not independently verify either creator's raw trades, spreadsheets, or returns. AI Pathways' transcript describes a daily QQQ/gold rotation and sleeve-selection system, plus a valuable planted-edge check for the backtest harness (known +1% movement after synthetic signals), costs, next-open timing, survivorship/look-ahead checks, nearby settings, double-cost stress, walk-forward, shuffled-trade risk, and paper comparison. Its reported 28.7% annualized result and seven selected sleeves from 44 candidates are creator claims, not QSS evidence. Michael Automates demonstrates visually marking historical trades, converting a Williams Alligator idea with AI, then editing after inspecting losses; its multi-crypto check is not a clean holdout, the transcript does not disclose costs, and it asserts non-repainting without demonstrating a replay/reload test. The source-by-source audit and QSS implications are in `TRADINGVIEW_AI_RESEARCH.md`.
 
 Proposed engineering follow-up: add hand-calculable known-answer cases to the Python harness before interpreting its strategy runs. This has not yet been implemented or tested. No QSS Pine behavior changed. Continue using Firecrawl for further research; do not call TubeAlfred.
+
+
+## C2a dashboard display draft
+
+A separate local review copy addresses two source-visible points. The volume row used a fixed 20-bar label when the averaging input could change, and the displayed value can be the higher of two RVOL readings. Previous outcomes also appeared without an explicit “last model” label. The draft makes the basis, filter state, missing-volume behavior and prior outcome clear. It has a distinct script title.
+
+The full review copy is in the Codex workspace at `outputs/qss_fvg_dashboard_draft.pine` with `outputs/README_qss_fvg_dashboard_draft.md`. The patch below reproduces the display draft from source blob `0e97c398a4d33ce88e453f4d4fbd02f962cd8d80`. Apply it only to that revision or review any conflicts. The repository indicator remains unchanged. No TradingView compilation or visual review has been performed for this draft. Longer text may wrap on the chart. The signal and trade calculations are unchanged in the draft.
+
+```diff
+--- a/qss_fvg.pine
++++ b/qss_fvg.pine
+@@ -1,5 +1,5 @@
+ //@version=6
+-indicator("QSS FVG Momentum [C2a MTF]", shorttitle="QSS FVG", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
++indicator("QSS FVG C2a [Display Draft]", shorttitle="QSS Draft", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
+ 
+ // ==========================================
+ // --- A. INPUTS
+@@ -510,21 +510,22 @@
+ 
+ if barstate.islast and show_dashboard
+     var table tab = table.new(position.top_right, 2, 12, border_width=1)
++    string rvol_basis_txt = rvol_lookback2 ? "Higher of last 2 RVOL readings" : "Last RVOL reading"
+ 
+     string status_txt = ""
+     string next_txt = ""
+     string idle_result_txt = "No active setup"
+ 
+     if last_event == "TP2 LONG" or last_event == "TP2 SHORT"
+-        idle_result_txt := "Main target reached"
++        idle_result_txt := "No active setup · last model reached main target"
+     else if last_event == "SL LONG" or last_event == "SL SHORT"
+-        idle_result_txt := "Stop reached"
++        idle_result_txt := "No active setup · last model reached stop"
+     else if last_event == "FILL+SL LONG" or last_event == "FILL+SL SHORT"
+-        idle_result_txt := "Filled and stopped on same bar"
++        idle_result_txt := "No active setup · last model filled and stopped on one bar"
+     else if last_event == "EXPIRED"
+-        idle_result_txt := "Setup expired before entry"
++        idle_result_txt := "No active setup · last setup expired before entry"
+     else if last_event == "INVALIDATED"
+-        idle_result_txt := "Setup invalidated before entry"
++        idle_result_txt := "No active setup · last setup invalidated before entry"
+ 
+     bool volume_missing_blocks = use_rvol and fail_closed_vol and not htf_vol_ok
+     bool volume_below_threshold_blocks = use_rvol and htf_vol_ok and htf_rvol < rvol_thresh
+@@ -539,7 +540,7 @@
+         if na(htf_bull_gap_atr) or na(htf_bear_gap_atr)
+             next_txt := "Waiting for enough confirmed " + f_timeframe_label(signal_tf) + " bars to evaluate the gap and volume."
+         else
+-            string volume_check_txt = not use_rvol ? "RVOL off" : (not htf_vol_ok ? (fail_closed_vol ? "RVOL unavailable; blocks" : "RVOL unavailable") : ("RVOL " + str.tostring(htf_rvol, "#.##") + "×/" + str.tostring(rvol_thresh, "#.##") + "× " + (htf_rvol >= rvol_thresh ? "pass" : "below min")))
++            string volume_check_txt = not use_rvol ? "Volume filter off" : (not htf_vol_ok ? (fail_closed_vol ? "Volume unavailable. Filter blocks setups" : "Volume unavailable. Volume gate allows setups") : (rvol_basis_txt + " " + str.tostring(htf_rvol, "#.##") + "×/" + str.tostring(rvol_thresh, "#.##") + "× " + (htf_rvol >= rvol_thresh ? "pass" : "below min")))
+             string up_gap_result = htf_bull_gap_atr >= fvg_min_atr ? "pass" : (htf_bull_gap_atr <= 0 ? "no gap" : "below min")
+             string down_gap_result = htf_bear_gap_atr >= fvg_min_atr ? "pass" : (htf_bear_gap_atr <= 0 ? "no gap" : "below min")
+             next_txt := "Last " + f_timeframe_label(signal_tf) + " checks — Up gap " + str.tostring(htf_bull_gap_atr, "#.##") + "/" + str.tostring(fvg_min_atr, "#.##") + " ATR (" + up_gap_result + "); green middle candle " + (htf_bull_middle_dir ? "yes" : "no") + ". Down gap " + str.tostring(htf_bear_gap_atr, "#.##") + "/" + str.tostring(fvg_min_atr, "#.##") + " ATR (" + down_gap_result + "); red middle candle " + (htf_bear_middle_dir ? "yes" : "no") + ". " + volume_check_txt + "."
+@@ -585,8 +586,8 @@
+         size_risk_txt := size_risk_txt + (na(quote_to_usd_rate) ? "\nUSD conversion unavailable for " + syminfo.currency + "; size estimate disabled." : "\nSize estimate is unavailable until a setup is active.")
+     size_risk_txt := size_risk_txt + (syminfo.currency != "USD" and not na(quote_to_usd_rate) ? "\n" + syminfo.currency + " converted to USD at TradingView's daily rate." : "") + " Verify broker point value, multiplier, and lot rules."
+ 
+-    color vol_bg = not htf_vol_ok ? color.new(color.red, 35) : (htf_rvol >= rvol_thresh ? color.new(color.green, 55) : color.black)
+-    string vol_txt = not htf_vol_ok ? "Unavailable — check the data feed" : (str.tostring(htf_rvol, "#.##") + "× vs 20-bar average" + (use_rvol ? ("; needs " + str.tostring(rvol_thresh, "#.#") + "×") : "; filter off"))
++    color vol_bg = not use_rvol ? color.black : (not htf_vol_ok ? (fail_closed_vol ? color.new(color.red, 35) : color.new(color.orange, 35)) : (htf_rvol >= rvol_thresh ? color.new(color.green, 55) : color.black))
++    string vol_txt = not htf_vol_ok ? (use_rvol ? (fail_closed_vol ? "Volume unavailable. Setups blocked" : "Volume unavailable. Volume gate allows setups") : "Volume unavailable. Filter off") : (rvol_basis_txt + " " + str.tostring(htf_rvol, "#.##") + "×" + (rvol_lookback2 ? " (each vs " : " (vs ") + str.tostring(vol_len) + "-bar average)" + (use_rvol ? (". Needs " + str.tostring(rvol_thresh, "#.#") + "×") : ". Filter off"))
+     string terms_txt = "FVG = 3-candle gap; RVOL = volume vs average; ATR = recent movement; 1R = entry-to-stop; TP1 = reference, TP2 = main.\nCalculations use standard OHLC, even on Heikin Ashi charts."
+ 
+     table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=header_bg, text_color=color.white)
+```
