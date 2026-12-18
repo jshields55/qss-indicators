@@ -220,3 +220,8 @@ Zone path: settle the full zone lifecycle; mirror it in Pine and Python; compile
 ## Workstream ordering clarification (2026-12-18)
 
 The user specifically named zone retest as a favored foundation. Start future foundation work there by resolving its zone lifecycle and moving-boundary behavior; keep it separate from C2a and do not assume integration. C2a remains the existing main indicator and has its own execution-contract/parity milestone. The two tracks require separate code revision IDs, event comparisons, cost assumptions, and performance records.
+
+
+## Zone lab sizing and capital caveat (2026-12-18)
+
+The Python zone lab is R-normalized and subtracts cost points relative to stop distance; it does not model the Pine strategy's default one-unit order size, $10,000 account, contract value/point value, quantity minimum/step, or capital/margin rejection. Thus a zone lab candidate may exist as an R outcome without establishing that TradingView would accept the corresponding strategy order under the same symbol/feed. Future Pine/Python parity must include entry acceptance, quantity, currency P&L/risk, and account constraints in addition to signal times/prices. Keep normalized R and executable-size results clearly separate. No code/backtest changed.
