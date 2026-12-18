@@ -544,13 +544,14 @@ if barstate.islast and show_dashboard
                 next_txt := "Last confirmed " + f_timeframe_label(signal_tf) + ": up gap " + str.tostring(htf_bull_gap_atr, "#.##") + "/" + str.tostring(fvg_min_atr, "#.##") + " ATR; middle green: " + (htf_bull_middle_dir ? "yes" : "no") + ". Down gap " + str.tostring(htf_bear_gap_atr, "#.##") + "/" + str.tostring(fvg_min_atr, "#.##") + " ATR; middle red: " + (htf_bear_middle_dir ? "yes" : "no") + ". " + volume_check_txt + "."
     else if state == 1
         status_txt := active_side == 1 ? "Long setup waiting" : "Short setup waiting"
+        int bars_left = math.max(0, mit_bars - htf_bars_waiting)
+        string prefill_cancel_txt = "Before fill, cancels at zone edge " + str.tostring(inv_sl_px, format.mintick) + " or extension " + str.tostring(inv_tp_px, format.mintick) + "."
         if entry_mode == "Passive Limit (Recommended)"
-            int bars_left = math.max(0, mit_bars - htf_bars_waiting)
-            next_txt := "Waiting for price to touch or cross entry. " + str.tostring(bars_left) + " signal bars remain."
+            next_txt := "Wait for entry touch. " + str.tostring(bars_left) + " signal bars remain. " + prefill_cancel_txt
         else if reclaim_armed
-            next_txt := "Entry touched; next chart bar must open inside the allowed band."
+            next_txt := "Entry touched; next chart bar must open inside the allowed band. " + prefill_cancel_txt
         else
-            next_txt := "Waiting for entry touch, then a close back to the trade side."
+            next_txt := "Wait for entry touch, then a close back to the trade side. " + str.tostring(bars_left) + " signal bars remain. " + prefill_cancel_txt
     else
         status_txt := active_side == 1 ? "Long model fill active — not a broker order" : "Short model fill active — not a broker order"
         next_txt := "The indicator tracks its model to the stop or main target. No order is placed."
@@ -569,6 +570,7 @@ if barstate.islast and show_dashboard
 
     string entry_label = state == 2 ? "Modeled fill (not broker)" : "Entry level"
     string entry_txt = na(limit_px) ? "—" : str.tostring(state == 2 ? fill_px : limit_px, format.mintick)
+    string stop_label = state == 1 ? "Stop if filled" : "Stop level"
     string stop_txt = na(sl_px) ? "—" : str.tostring(sl_px, format.mintick)
     string target_txt = na(tp2_px) ? "—" : (str.tostring(tp1_px, format.mintick) + " / " + str.tostring(tp2_px, format.mintick))
     string stop_dist_txt = na(trade_risk_atr) ? "—" : str.tostring(trade_risk_atr, "#.##") + " × " + f_timeframe_label(signal_tf) + " ATR"
@@ -598,7 +600,7 @@ if barstate.islast and show_dashboard
     table.cell(tab, 0, 3, entry_label, bgcolor=color.black, text_color=color.white)
     table.cell(tab, 1, 3, entry_txt, bgcolor=color.black, text_color=color.white)
 
-    table.cell(tab, 0, 4, "Stop level", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 0, 4, stop_label, bgcolor=color.black, text_color=color.white)
     table.cell(tab, 1, 4, stop_txt, bgcolor=color.black, text_color=color.red)
 
     table.cell(tab, 0, 5, "Targets (reference / main)", bgcolor=color.black, text_color=color.white)
