@@ -422,3 +422,12 @@ Before more filters are added, prioritize: compile and chart replay; historical/
 The TubeAlfred YouTube search request for broader Pine/backtesting tutorials returned `insufficient_credits` (zero available credits), so that query did not run. The current expansion used TradingView's official documentation and the existing repository's video/model research instead. Resume TubeAlfred-specific tutorial discovery if its connection has credits again; do not describe the failed query as a completed video review.
 
 No performance claims or test results changed. No tests, compilation, replay, or user-comprehension session were run.
+
+
+## Beginner diagnostic refinement: explain the full latest-bar setup gate — 2026-12-17
+
+A source review of the live `qss_fvg.pine` dashboard found that its idle explanation showed the measured gap and said direction and volume checks also applied, but did not tell a novice whether the middle candle met the required direction. The FVG condition is the three-candle separation plus a direction check on the middle candle; the enabled volume gate is a separate requirement. The idle `Next condition` text now reports, for the latest confirmed signal-timeframe evaluation, the up/down gap versus the configured ATR minimum, whether the middle candle has the required green/red direction, and the RVOL state (pass, below threshold, off, or unavailable). The signal and trade rules did not change.
+
+The quick-start guide now describes those checks and says all enabled checks must pass. This makes the waiting state easier to inspect without adding another table row. The diagnostic describes the latest completed evaluation, not a full history of every rejected candidate, and it is not a prediction. Its text fit and novice comprehension are not verified; no Pine compile, chart render, or user session was run. TradingView's [table guide](https://www.tradingview.com/pine-script-docs/concepts/tables/) notes that table size and available chart space affect whether text remains visible, so visual fit remains a required UI gate.
+
+The next concrete verification remains Pine compile/render plus replay of the idle and pending states; then review the text with a novice and check that every reported gate matches the code on supported feeds. Keep the existing C2a rules fixed during that review. This is a usability explanation, not an edge improvement.
