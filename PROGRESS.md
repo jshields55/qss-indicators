@@ -204,3 +204,10 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Re-read the current `EXECUTION_CONTRACT_DRAFT.md`: it already contains a proposed first parity contract. Immediate next step is review/replay of that proposal, not drafting the choices from scratch.
 - Rechecked TradingView's current Pine strategy and broker-emulator docs. They document the nearer-extreme OHLC path, favorable limit fills, interbar-gap fills at the next open, and a one-tick limit-fill verification option. The exact equal-distance path tie is not specified in the cited public docs.
 - Added that distinction to the execution draft, quality matrix, and handoff. Emulator documentation is not QSS compile/replay evidence. No code compile, replay, backtest, or parity comparison was performed.
+
+
+## Update 2026-12-18 (novice validation protocol)
+
+- Added [NOVICE_VALIDATION_PLAN.md](NOVICE_VALIDATION_PLAN.md): a repeatable 30–45 minute formative study with neutral tasks for chart setup, idle/waiting/modeled-fill states, risk, Strategy Tester assumptions, and alerts.
+- The plan distinguishes qualitative discovery from population-level metrics, records task-level confusion and severity, and blocks “clear onboarding” claims after critical misunderstandings. It requires a stable, reproducible chart before sessions begin.
+- Updated [QUALITY_GAP_MATRIX.md](QUALITY_GAP_MATRIX.md) and [HANDOFF.md](HANDOFF.md) to point to the protocol. No participants were recruited and no sessions were run.
