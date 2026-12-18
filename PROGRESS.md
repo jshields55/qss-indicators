@@ -651,3 +651,7 @@ Created a separate local zone learning draft with spelled-out Reject/Retest labe
 A separate local Pine display draft now labels the latest source close, the active setup's source close and the last model event time. It explains both relative-volume readings, the selected value and the configured average length. A four-moment fictional practice lesson and a review of JonyTrading and TradeSmart tutorials accompany the draft. Full source and notes are in [HANDOFF.md](HANDOFF.md).
 
 The original trading files remain unchanged. The exact C2a draft is uncompiled and unrendered. No parity or performance tests were run. The user approved an unsaved zone-learning draft chart inspection, but TradingView opened the saved QSS layout with automatic saving on. No draft was pasted and no chart was changed. Permission to temporarily disable automatic saving and restore it after inspection is pending.
+
+## Zone-learning chart inspection status correction · 2026-12-18
+
+The approved zone-learning source was pasted into a new untitled TradingView editor. No Save, Publish or Add to chart action was taken. The saved QSS layout was left unchanged. TradingView documents that Add to chart creates a temporary draft and the layout had autosave enabled. Permission for the temporary draft and a temporary autosave change is pending. Compilation and chart display remain unverified.
