@@ -66,7 +66,7 @@ TradingView alerts use a snapshot of the script, its inputs, and chart context f
 
 ## Strategy Tester settings
 
-`qss_fvg_strategy.pine` is a historical simulation. Its example starting balance is $10,000 and its script default is 100% margin (1:1 leverage). TradingView's strategy Properties can override this; use the leverage/margin for the exact account you are studying. The script does not set broker commission or slippage, so those costs are zero unless you enter them in Strategy Settings → Properties. Set both before interpreting profit, drawdown, or trade results, and repeat the same assumptions when comparing symbols. These simulated fills are not broker orders or guaranteed execution.
+`qss_fvg_strategy.pine` is a historical simulation. Its example starting balance is $10,000 and its script default is 100% margin (1:1 leverage). TradingView's strategy Properties can override this; use the leverage/margin for the exact account you are studying. The script does not set broker commission or slippage, so those costs are zero unless you enter them in Strategy Settings → Properties. Set both before interpreting profit, drawdown, or trade results, and repeat the same assumptions when comparing symbols. These simulated fills are not broker orders or guaranteed execution. The Strategy Tester also skips a setup by default when the risk-based quantity is below the configured broker minimum; forcing the minimum lot can exceed the intended risk budget. The dashboard's last-event row reports this skip.
 
 The Strategy Tester display repeats this reminder. Pine/Python timing and fill parity remains pending, so current Strategy Tester results are not evidence that the indicator's model matches the broker or the Python research.
 
