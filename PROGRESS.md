@@ -58,7 +58,7 @@
 - [ ] Resolve passive better-fill bracket and fill-bar TP2 rules in the written parity contract.
 - [ ] Compile both Pine scripts in TradingView; replay confirmed HTF setup, pending/fill, better-price gap fill, invalidation/expiry, fill-bar stop/target, same-bar stop+target, and alerts.
 - [ ] Compare event timestamps, fill prices, stop/target levels, and per-trade R bar by bar against Python on matching feed/data. Document every mismatch; do not interpret Strategy Tester P&L until assumptions and event semantics match.
-- [ ] Render the dashboard at typical chart sizes; after code parity, conduct the first-use novice comprehension review.
+- [ ] Render the dashboard at typical chart sizes and check the new gap-size diagnostic text; after code parity, conduct the first-use novice comprehension review.
 - [ ] Paper-forward one frozen script/settings revision and reconcile alerts/model events; define a pause condition before any automation discussion.
 
 ---
@@ -442,3 +442,10 @@
 - Added a compact price-pattern diagnostic to the indicator's existing idle dashboard row: last completed signal-bar upward/downward gap size versus the configured minimum.
 - Updated START_HERE.md to explain that this is a snapshot and candle-direction/volume filters still apply. Trading logic and candidate metrics were not changed.
 - No tests/replay were run. Pine compile, confirmed-higher-timeframe tuple behavior, and on-chart text fit remain to be checked in TradingView.
+
+
+## Update 2026-12-17 (Reconcile beginner-gap assessment with idle diagnostic)
+
+- Reconciled older static-review wording in TRADINGVIEW_AI_RESEARCH.md and HANDOFF.md with the new idle gap-size diagnostic.
+- The dashboard now shows the latest completed signal-bar up/down gap sizes, minimum, and a reminder that direction and volume filters still apply. The volume row separately reports missing or low volume.
+- Remaining UX questions are exact middle-candle filter diagnosis, text fit, and whether beginners understand waiting versus a failed filter. No Pine behavior/results changed in this documentation correction; no compile, replay, or user review was run.
