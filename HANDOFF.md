@@ -2367,3 +2367,107 @@ render();
 </body>
 </html>
 ```
+
+
+## FVG size display precision · 2026-12-18
+
+Static review found that the local dashboard draft formatted configured size to two decimals. Small sizes could appear as zero. The revised draft displays up to ten decimal places, labels configured units as estimates, explains missing sizing inputs, and adds unit and cost caveats to alert text. Signal and size calculations remain unchanged. No Pine compile, performance test, or broker action was performed.
+
+After reconstructing the earlier FVG dashboard draft from the source revision and patch above, place it at outputs/qss_fvg_dashboard_draft.pine. Apply the following supplemental patch from the workspace root with `patch -p1`. The original repository indicator remains unchanged.
+
+### Reconstruct FVG dashboard precision patch
+
+```diff
+--- a/outputs/qss_fvg_dashboard_draft.pine
++++ b/outputs/qss_fvg_dashboard_draft.pine
+@@ -496,8 +496,8 @@
+ raw_units = (not na(loss_per_unit) and loss_per_unit > 0) ? (risk_budget_usd / loss_per_unit) : na
+ rounded_units = not na(raw_units) ? (math.floor(raw_units / lot_step) * lot_step) : na
+ estimated_cash_risk = not na(rounded_units) and not na(loss_per_unit) ? rounded_units * loss_per_unit : na
+-size_str = na(rounded_units) ? "Unavailable" : (rounded_units < min_lot ? "Below broker minimum" : str.tostring(rounded_units, "#.##") + " units (estimate)")
+-cash_risk_str = na(estimated_cash_risk) ? "—" : (rounded_units < min_lot ? "Below minimum; check broker rules" : "$" + str.tostring(estimated_cash_risk, "#.##") + " before costs")
++size_str = na(rounded_units) ? "Size unavailable" : (rounded_units < min_lot ? "Below configured minimum" : str.tostring(rounded_units, "#.##########") + " configured units (estimate)")
++cash_risk_str = na(estimated_cash_risk) ? "—" : (rounded_units < min_lot ? "Below configured minimum" : "$" + str.tostring(estimated_cash_risk, "#.##") + " before costs")
+ 
+ f_timeframe_label(string _tf) =>
+     int tf_sec = timeframe.in_seconds(_tf)
+@@ -586,12 +586,20 @@
+     string size_risk_txt = "$" + str.tostring(risk_budget_usd, "#.##") + " intended budget per setup"
+     if not na(rounded_units)
+         if rounded_units < min_lot
+-            size_risk_txt := size_risk_txt + "\nSize is below the configured broker minimum."
+-        else
+-            size_risk_txt := size_risk_txt + "\n" + size_str + "; estimated stop loss " + cash_risk_str + "."
++            size_risk_txt := size_risk_txt + "\nSize is below the configured minimum."
++        else
++            size_risk_txt := size_risk_txt + "\n" + size_str + "\nEstimated stop loss " + cash_risk_str + "."
+     else
+-        size_risk_txt := size_risk_txt + (na(quote_to_usd_rate) ? "\nUSD conversion unavailable for " + syminfo.currency + "; size estimate disabled." : "\nSize estimate is unavailable until a setup is active.")
+-    size_risk_txt := size_risk_txt + (syminfo.currency != "USD" and not na(quote_to_usd_rate) ? "\n" + syminfo.currency + " converted to USD at TradingView's daily rate." : "") + " Verify broker point value, multiplier, and lot rules."
++        if na(quote_to_usd_rate)
++            size_risk_txt := size_risk_txt + "\nUSD conversion is unavailable for " + syminfo.currency + ". Size estimate disabled."
++        else if na(syminfo.pointvalue) or syminfo.pointvalue <= 0
++            size_risk_txt := size_risk_txt + "\nA usable symbol point value is unavailable. Size estimate disabled."
++        else if na(trade_risk_pts) or trade_risk_pts <= 0
++            size_risk_txt := size_risk_txt + "\nSize estimate is unavailable without a positive modeled stop distance."
++        else
++            size_risk_txt := size_risk_txt + "\nSize could not be calculated from the current settings."
++    size_risk_txt := size_risk_txt + (syminfo.currency != "USD" and not na(quote_to_usd_rate) ? "\n" + syminfo.currency + " converted to USD at TradingView's daily rate." : "")
++    size_risk_txt := size_risk_txt + "\nConfigured step " + str.tostring(lot_step, "#.##########") + " and minimum " + str.tostring(min_lot, "#.##########") + ". Rounded down from zero in step increments. Verify the broker's unit, point value and size rules. Costs and gaps can change losses."
+ 
+     color vol_bg = not use_rvol ? color.black : (not htf_vol_ok ? (fail_closed_vol ? color.new(color.red, 35) : color.new(color.orange, 35)) : (htf_rvol >= rvol_thresh ? color.new(color.green, 55) : color.black))
+     string vol_txt = not htf_vol_ok ? (use_rvol ? (fail_closed_vol ? "Volume unavailable. Setups blocked" : "Volume unavailable. Volume gate allows setups") : "Volume unavailable. Filter off") : (rvol_basis_txt + " " + str.tostring(htf_rvol, "#.##") + "×" + (rvol_lookback2 ? " (each vs " : " (vs ") + str.tostring(vol_len) + "-bar average)" + (use_rvol ? (". Needs " + str.tostring(rvol_thresh, "#.#") + "×") : ". Filter off"))
+@@ -692,10 +700,10 @@
+ alertcondition(ev_loss_sl, title="C2a Model Stop Detected", message="QSS FVG C2a MODEL STOP DETECTED on {{exchange}}:{{ticker}} ({{interval}})")
+ 
+ if ev_arm_long
+-    alert("QSS FVG MODEL SETUP ARMED LONG | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Size " + size_str, alert.freq_once_per_bar_close)
++    alert("QSS FVG MODEL SETUP ARMED LONG | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Estimated size " + size_str + " | Verify broker units. Costs excluded.", alert.freq_once_per_bar_close)
+ 
+ if ev_arm_short
+-    alert("QSS FVG MODEL SETUP ARMED SHORT | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Size " + size_str, alert.freq_once_per_bar_close)
++    alert("QSS FVG MODEL SETUP ARMED SHORT | " + syminfo.tickerid + " " + timeframe.period + " (Sig " + signal_tf + ") | Limit " + str.tostring(limit_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick) + " | Estimated size " + size_str + " | Verify broker units. Costs excluded.", alert.freq_once_per_bar_close)
+ 
+ if ev_fill_long
+     alert("QSS FVG MODELED FILL LONG (NOT BROKER ORDER) | " + syminfo.tickerid + " @ " + str.tostring(fill_px, format.mintick) + " | SL " + str.tostring(sl_px, format.mintick) + " | TP2 " + str.tostring(tp2_px, format.mintick), alert.freq_once_per_bar_close)
+```
+
+### Reconstruct README_qss_fvg_dashboard_draft.md
+
+```markdown
+# QSS C2a dashboard display draft
+
+This separate review copy starts from [qss_fvg.pine](https://github.com/jshields55/qss-indicators/blob/main/qss_fvg.pine), source blob `0e97c398a4d33ce88e453f4d4fbd02f962cd8d80`. The repository indicator is unchanged.
+
+## Guided view
+
+The default **Guided** view gives the current state, the next condition to watch, the entry, stop, targets, and estimated size. While a setup is waiting, the next-condition row also shows its cancellation levels. With no active setup, the row explains the current blocking check or the need for a new confirmed signal.
+
+The **Last qualifying signal** row records how the model handled the most recent signal and the opening time of its chart bar in the exchange time zone. A signal can arm a setup, replace a waiting setup, or be skipped while a setup or modeled fill is active. Signals on a model exit bar are skipped. The row describes the last signal even if the current state has since changed.
+
+## Full detail
+
+Choose **Full detail** in the dashboard settings to show the individual gap and volume checks, stop distance, terms, alert explanation, and evidence status. The volume row identifies whether the displayed RVOL is the higher of two readings or the latest reading alone. The averaging length comes from the current input. The row also distinguishes a disabled volume filter from missing volume that blocks or permits setups.
+
+The idle status labels an earlier outcome as the last model result. The script has the distinct TradingView title **QSS FVG C2a [Display Draft]** and short name **QSS Draft**.
+
+## Reading the size estimate
+
+The display uses the configured account budget, modeled stop distance, symbol point value, contract multiplier and, where needed, TradingView's daily currency conversion. It rounds the calculated size down in steps measured from zero. The panel shows the configured step and minimum. A value below that minimum is labelled as such. The displayed size uses up to ten decimal places so small configured units do not appear as zero solely because of two-decimal formatting.
+
+For illustration, a $50 budget and a $40,000 modeled loss per configured unit give a raw size of 0.00125. With a configured step of 0.0001 and minimum of 0.0001, the displayed size would be 0.0012 and the modeled loss would be $48 before costs. These are invented values. The example does not establish a valid broker lot size.
+
+Confirm how the broker defines a unit or lot, its point value and its permitted size increments. The estimate does not include spread, fees, slippage, gaps or a guarantee of the stop price. When a usable currency rate or point value is missing, the panel explains why the estimate is unavailable. Draft alert messages label size as an estimate and ask the reader to verify broker units.
+
+TradingView describes [symbol point values and minimum contracts](https://www.tradingview.com/pine-script-docs/concepts/chart-information/). The exchange's symbol metadata alone does not establish a particular broker's lot rules.
+
+## Review limits
+
+The setup, entry, stop, target, sizing, alert, and state transition calculations are copied from the source revision. The added signal note records a display value when the existing signal and eligibility conditions are evaluated. No performance was calculated.
+
+The size formatting, unavailable-data explanation and alert wording are display changes. The underlying size calculation and signal conditions remain unchanged. The precision display is limited to ten decimal places.
+
+This draft has not been compiled or viewed in TradingView. Text fit, chart readability, and runtime behavior remain unverified. The guided wording is a design proposal and has not been observed with a novice.
+
+For review, inspect the guided and full views at normal chart size. Pay particular attention to waiting, skipped signals, missing volume, and the distinction between a modeled fill and a broker order. The repository handoff contains the patch for recreating this draft from the source blob.
+```
