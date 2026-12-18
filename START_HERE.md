@@ -16,6 +16,7 @@ QSS is a chart study for learning and research. On the intended 5-minute chart, 
 - **Setup waiting:** The checks passed, but the modeled entry condition has not happened.
 - **Modeled fill:** The indicator's chart-price rules counted a possible entry. This is not a broker fill.
 - **Stop or target:** The model detected an exit level; a real order can differ.
+- **Next condition checks:** These describe the latest completed signal-timeframe candle, not a forecast. For each direction, **pass** means the gap meets the configured minimum; **below min** means a gap exists but is too small; **no gap** means that candle pattern did not form. The green/red check says whether the middle candle had the required direction. RVOL says whether volume passes, is below the minimum, is off, or unavailable. All enabled checks must pass before a setup can arm. A volume warning may be the headline status while the next-condition row still shows the other checks.
 
 ```mermaid
 flowchart LR
