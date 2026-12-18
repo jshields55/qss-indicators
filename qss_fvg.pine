@@ -500,7 +500,7 @@ f_timeframe_label(string _tf) =>
 // ==========================================
 
 if barstate.islast and show_dashboard
-    var table tab = table.new(position.top_right, 2, 16, border_width=1)
+    var table tab = table.new(position.top_right, 2, 12, border_width=1)
 
     string status_txt = ""
     string next_txt = ""
@@ -538,13 +538,6 @@ if barstate.islast and show_dashboard
         status_txt := active_side == 1 ? "Long model fill active — not a broker order" : "Short model fill active — not a broker order"
         next_txt := "The indicator tracks its model to the stop or main target. No order is placed."
 
-    color state_bg = state == 0 ? color.new(color.gray, 60) : (state == 1 ? color.new(color.orange, 40) : (active_side == 1 ? color.new(color.green, 55) : color.new(color.red, 55)))
-    string entry_label = state == 2 ? "Modeled fill (not broker)" : "Entry level"
-    string entry_txt = na(limit_px) ? "—" : str.tostring(state == 2 ? fill_px : limit_px, format.mintick)
-    string stop_txt = na(sl_px) ? "—" : str.tostring(sl_px, format.mintick)
-    string target_txt = na(tp2_px) ? "—" : (str.tostring(tp1_px, format.mintick) + " / " + str.tostring(tp2_px, format.mintick))
-    string stop_dist_txt = na(trade_risk_atr) ? "—" : str.tostring(trade_risk_atr, "#.##") + " × 1h ATR"
-
     bool c2a_rules_match = (
         signal_tf == "60" and fvg_min_atr == 0.30 and atr_len == 14 and
         use_rvol and vol_len == 20 and rvol_thresh == 1.50 and rvol_lookback2 and fail_closed_vol and
@@ -555,6 +548,27 @@ if barstate.islast and show_dashboard
     bool research_profile_match = c2a_rules_match and timeframe.period == "5"
     color header_bg = research_profile_match ? color.gray : color.new(color.orange, 20)
     string profile_hint = research_profile_match ? "C2a research settings" : "CUSTOM — baseline may not apply"
+    color state_bg = state == 0 ? color.new(color.gray, 60) : (state == 1 ? color.new(color.orange, 40) : (active_side == 1 ? color.new(color.green, 55) : color.new(color.red, 55)))
+
+    string entry_label = state == 2 ? "Modeled fill (not broker)" : "Entry level"
+    string entry_txt = na(limit_px) ? "—" : str.tostring(state == 2 ? fill_px : limit_px, format.mintick)
+    string stop_txt = na(sl_px) ? "—" : str.tostring(sl_px, format.mintick)
+    string target_txt = na(tp2_px) ? "—" : (str.tostring(tp1_px, format.mintick) + " / " + str.tostring(tp2_px, format.mintick))
+    string stop_dist_txt = na(trade_risk_atr) ? "—" : str.tostring(trade_risk_atr, "#.##") + " × 1h ATR"
+    string size_risk_txt = "$" + str.tostring(risk_budget_usd, "#.##") + " intended budget per setup"
+    if not na(rounded_units)
+        if rounded_units < min_lot
+            size_risk_txt += "\\nSize is below the configured broker minimum."
+        else
+            size_risk_txt += "\\n" + size_str + "; estimated stop loss " + cash_risk_str + "."
+    else
+        size_risk_txt += "\\nSize estimate is unavailable until a setup is active."
+    size_risk_txt += " Verify contract value, currency conversion, and lot rules."
+
+    color vol_bg = not htf_vol_ok ? color.new(color.red, 35) : (htf_rvol >= rvol_thresh ? color.new(color.green, 55) : color.black)
+    string vol_txt = not htf_vol_ok ? "Unavailable — check the data feed" : (str.tostring(htf_rvol, "#.##") + "× vs 20-bar average" + (use_rvol ? ("; needs " + str.tostring(rvol_thresh, "#.#") + "×") : "; filter off"))
+    string terms_txt = "FVG = 3-candle gap; RVOL = volume vs average; ATR = recent movement; 1R = entry-to-stop; TP1 = reference, TP2 = main.\\nCalculations use standard OHLC, even on Heikin Ashi charts."
+
     table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=header_bg, text_color=color.white)
     table.cell(tab, 1, 0, syminfo.ticker + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint, bgcolor=header_bg, text_color=color.white)
 
@@ -576,35 +590,20 @@ if barstate.islast and show_dashboard
     table.cell(tab, 0, 6, "Stop distance", bgcolor=color.black, text_color=color.white)
     table.cell(tab, 1, 6, stop_dist_txt, bgcolor=color.black, text_color=color.white)
 
-    table.cell(tab, 0, 7, "Estimated size", bgcolor=color.black, text_color=color.white)
-    table.cell(tab, 1, 7, size_str, bgcolor=color.black, text_color=color.yellow)
+    table.cell(tab, 0, 7, "Risk / size estimate", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 7, size_risk_txt, bgcolor=color.black, text_color=color.yellow)
 
-    table.cell(tab, 0, 8, "Est. loss at stop", bgcolor=color.black, text_color=color.white)
-    table.cell(tab, 1, 8, cash_risk_str, bgcolor=color.black, text_color=color.yellow)
+    table.cell(tab, 0, 8, "1h volume check", bgcolor=vol_bg, text_color=color.white)
+    table.cell(tab, 1, 8, vol_txt, bgcolor=vol_bg, text_color=color.white)
 
-    table.cell(tab, 0, 9, "Risk setting", bgcolor=color.black, text_color=color.white)
-    table.cell(tab, 1, 9, "$" + str.tostring(risk_budget_usd, "#.##") + " intended per setup; not a guaranteed cap", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 0, 9, "Terms & price basis", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 9, terms_txt, bgcolor=color.black, text_color=color.white)
 
-    color vol_bg = not htf_vol_ok ? color.new(color.red, 35) : (htf_rvol >= rvol_thresh ? color.new(color.green, 55) : color.black)
-    string vol_txt = not htf_vol_ok ? "Unavailable — check the data feed" : (str.tostring(htf_rvol, "#.##") + "× vs 20-bar average" + (use_rvol ? ("; needs " + str.tostring(rvol_thresh, "#.#") + "×") : "; filter off"))
-    table.cell(tab, 0, 10, "1h volume check", bgcolor=vol_bg, text_color=color.white)
-    table.cell(tab, 1, 10, vol_txt, bgcolor=vol_bg, text_color=color.white)
+    table.cell(tab, 0, 10, "Alerts", bgcolor=color.black, text_color=color.white)
+    table.cell(tab, 1, 10, "Messages only. An alert does not place an order.", bgcolor=color.black, text_color=color.white)
 
-    string hist_txt = str.tostring(hist_armed) + " setups • " + str.tostring(hist_filled) + " model fills • " + str.tostring(hist_wins) + " targets / " + str.tostring(hist_losses) + " stops"
-    table.cell(tab, 0, 11, "Chart history", bgcolor=color.black, text_color=color.white)
-    table.cell(tab, 1, 11, hist_txt, bgcolor=color.black, text_color=color.white)
-
-    table.cell(tab, 0, 12, "Terms", bgcolor=color.black, text_color=color.white)
-    table.cell(tab, 1, 12, "FVG = 3-candle gap; RVOL = volume vs average;\nATR = recent movement; 1R = entry-to-stop distance; TP1 = reference target; TP2 = main target.", bgcolor=color.black, text_color=color.white)
-
-    table.cell(tab, 0, 13, "Chart price basis", bgcolor=color.black, text_color=color.white)
-    table.cell(tab, 1, 13, "Calculations use standard OHLC, even on Heikin Ashi charts.", bgcolor=color.black, text_color=color.white)
-
-    table.cell(tab, 0, 14, "Alerts", bgcolor=color.black, text_color=color.white)
-    table.cell(tab, 1, 14, "Messages only. An alert does not place an order.", bgcolor=color.black, text_color=color.white)
-
-    table.cell(tab, 0, 15, "Research snapshot", bgcolor=color.black, text_color=color.silver)
-    table.cell(tab, 1, 15, "~33–36% wins at 2.5R in prior research; not a forecast.", bgcolor=color.black, text_color=color.silver)
+    table.cell(tab, 0, 11, "Research snapshot", bgcolor=color.black, text_color=color.silver)
+    table.cell(tab, 1, 11, "~33–36% wins at 2.5R in prior research; not a forecast.", bgcolor=color.black, text_color=color.silver)
 
 // ==========================================
 // --- F. BAR-CONFIRMED ALERTS
