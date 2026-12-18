@@ -75,3 +75,9 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Changed `qss_fvg.pine` so low/missing RVOL no longer hides the latest confirmed up/down gap sizes and middle-candle direction checks in the idle dashboard.
 - Status can still highlight volume as the current blocker; the next-condition row shows the full latest signal-gate snapshot when confirmed data exists.
 - No trading rules changed. Compile, rendered fit, and beginner comprehension remain unverified.
+
+
+## Update 2026-12-17 (plain pass/fail wording for idle checks)
+
+- Refined the idle dashboard diagnostic labels to say whether each up/down gap passes, is below minimum, or is absent, and whether the required middle-candle direction is present. RVOL likewise shows pass/below minimum/off/unavailable.
+- This is a display-only source change. Pine compilation, rendered fit, and beginner comprehension are unverified; no results were generated.
