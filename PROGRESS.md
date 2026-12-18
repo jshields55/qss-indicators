@@ -87,3 +87,9 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 
 - Added a plain-language explanation to `START_HERE.md` for pass/below-min/no-gap, middle-candle direction, RVOL states, and the fact that the dashboard reports the latest completed signal-timeframe candle.
 - This helps a beginner interpret the latest diagnostic without treating it as a forecast or changing settings just to force a signal. No code or trade logic changed.
+
+
+## Update 2026-12-17 (Strategy Tester sample context)
+
+- Added a dashboard label that marks fewer than 100 closed trades as a small sample, and labels 100+ as simulated evidence only. This follows TradingView publishing guidance that 100 is ideal for report context; it is not a statistical pass/fail test.
+- No strategy conditions changed. Pine compilation and table fit remain unverified; no backtest was run.
