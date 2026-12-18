@@ -534,3 +534,8 @@ Reviewed LuxAlgo's public source panel, the TradingView publication, a walkthrou
 ## Zone context study draft · 2026-12-18
 
 Created a separate local guided study with optional gray reference bands for older confirmed pivots. The latest colored bands and frozen retest band still drive candidate logic. Older bands cannot trigger candidates or alerts. The draft includes source confirmation tooltips and conservative overlap suppression. Its limitations, full source and builder are in [HANDOFF.md](HANDOFF.md). The draft remains uncompiled and unreviewed in TradingView. No new performance test or order was run. The existing two drafts remain unchanged.
+
+
+## Closed-bar explanations · 2026-12-18
+
+Added a **Why this bar** row to the separate context study. It explains the last closed bar's candidate, waiting, cancellation, conflict or preview outcome. The guided and strategy drafts remain unchanged. The current context source, guide and builder are recorded in [HANDOFF.md](HANDOFF.md). Platform compilation and novice review remain unverified.
