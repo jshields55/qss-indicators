@@ -171,3 +171,11 @@
 - Reduced the first-use dashboard from 16 rows to 12, combining related risk/size and glossary/price-basis details and removing chart-history counts from the novice panel.
 - Kept status, next condition, entry, stop, targets, stop distance, estimated sizing, volume availability, research limits, and the alert/no-order reminder.
 - TradingView table docs warn that oversized tables can hide content; small-screen fit still needs a visual check. Pine compile/render and state replay remain pending. No tests were run.
+
+
+## Critical audit update 2026-12-17 (HTF confirmation)
+- Code inspection found both qss_fvg.pine and qss_fvg_strategy.pine request the current 1h expression tuple without a prior-HTF-bar offset. Their chart-bar confirmation does not by itself confirm the 1h request.
+- TradingView's current repainting guidance explains that higher-timeframe request.security() may expose developing values on realtime bars and recommends an expression offset plus lookahead_on for confirmed HTF values.
+- The Python C2a parent builder activates a zone only after the 1h candle closes. Pine/Python signal timing therefore needs an explicit parity check; this is a concrete risk, not yet proof every signal repaints.
+- Updated the dashboard and START_HERE.md to say HTF parity is unverified and to avoid relying on live alerts/fills before this is corrected and checked.
+- Next critical task is confirmed-HTF handling in both Pine scripts, matching Python event timing, and bar-by-bar verification. Keep the 2026 holdout sealed. No tests were run.
