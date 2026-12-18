@@ -230,3 +230,7 @@ The Python zone lab is R-normalized and subtracts cost points relative to stop d
 ## Zone lab outcome-parity audit (2026-12-18)
 
 Static review of the current zone lab found two additional differences after the signal-port comparison: Pine skips a setup when stop distance is not greater than the symbol's minimum tick; Python only checks that distance is positive. The lab also uses the shared stop-first resolver for any bar where stop and target are both touched; TradingView's broker emulator uses an inferred OHLC path, so same-bar outcome ordering can differ. The lab's normalized R results therefore remain a conservative approximation, not exact Strategy Tester outcomes. Future parity requires exact symbol/feed tick metadata and reconciliation of same-bar fill ordering, in addition to account-size/quantity checks. No backtest or replay was run.
+
+## Zone ATR warm-up alignment (2026-12-18)
+
+The Python lab's shared RMA helper starts EWM from the first value, while Pine ta.rma uses an SMA seed for its initial window. Since zone widths now freeze using ATR at the pivot bar and swing-stop padding uses 5m ATR, the difference could change both levels and risk. The zone lab now uses a local SMA-seeded Wilder RMA for source, 5m, and 15m ATR series. This improves formula-level alignment, but does not prove exact runtime parity. Zone metrics generated before the frozen-band and seed changes remain stale; no backtest or Pine replay was run.
