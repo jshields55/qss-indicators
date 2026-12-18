@@ -297,27 +297,23 @@ Current presentation gaps confirmed from the code: IDLE does not say why there i
 - Required parity work: shift the Python candidate's fill eligibility to the first bar after arming (and make the completed HTF data mapping explicit), then recalculate affected TRAIN variants and the frozen HOLDOUT candidate without tuning on HOLDOUT. Compare timestamps, event types, fill prices, stop/target prices, and costs. Do not reuse old results as evidence for the revised Pine runtime.
 
 
-### TRAIN-only timing sensitivity run (not a parity result)
-Ran the existing Phase 6 Python parent-passive C2a simulation on the local 5m datasets, using TRAIN 2024–2025 only. Compared the current first-eligible-bar mapping (s5 = first 5m bar at/after 1h close) with a candidate that begins eligibility one 5m bar later (s5 + 1), matching the Pine state machine's rule that it cannot fill on its arming bar.
+### Initial timing sensitivity run (superseded)
+- An initial scratch comparison shifted each parent's start index by one bar, which also shifted its max_j timeout by one bar and changed overlap scheduling. It was a rough sensitivity scenario, not a pure one-bar eligibility comparison.
+- Do not use the earlier table in this section as the final timing-sensitivity figure. The full Phase 6 TRAIN rerun below uses the updated lab: it starts entry scans at s5 + 1 while retaining the original end boundary, matching the intended arming-bar delay.
 
-| Market | Current trades | +1 bar trades | Current net 2x cost (R) | +1 bar net 2x cost (R) |
-|---|---:|---:|---:|---:|
-| US30 | 277 | 279 | +0.1100 | +0.0882 |
-| SPX500 | 267 | 264 | -0.1522 | -0.1039 |
-| NAS100 | 242 | 239 | +0.2617 | +0.2628 |
-| DAX | 308 | 309 | +0.1268 | +0.1336 |
-| XAUUSD | 249 | 251 | +0.1161 | +0.1329 |
-| XAGUSD | 203 | 203 | -0.0765 | -0.0624 |
-| USDJPY | 256 | 258 | +0.0324 | +0.0102 |
-| GBPUSD | 237 | 238 | +0.0196 | +0.0282 |
-| BTCUSD | 282 | 283 | +0.2198 | +0.2264 |
-| **ALL9 pooled** | **2,321** | **2,324** | **+0.0778** | **+0.0841** |
+## Updated Phase 6 TRAIN rerun — 2026-12-17
+The updated m5_mtf_c2a_lab.py was run from a temporary copy with the local 2024–2025 TRAIN datasets. It recalculated all 84 Phase 6 variants across ALL9 and CORE5. The generated CSVs remain in temporary output and were not committed; existing repository CSVs, if present, are stale for this updated entry timing.
 
-Other pooled figures: win rate 33.52% -> 33.73%; net 1x cost +0.1255R -> +0.1324R; about 10.75 trades per market per month in both runs. Seven of nine markets had positive net 2x-cost expectancy in both. The overlap scheduler changed which later parent zones were eligible when start times moved, so this is a timing-sensitivity scenario, not a paired trade-for-trade estimate of same-bar fills.
+For the default parent-passive, TP2.5 variant:
 
-This only shifts Python eligibility. It does not emulate TradingView's current unconfirmed HTF request, compile or execute either Pine script, or verify event/price parity. Treat both figures as research-only TRAIN observations; do not replace the prior reported baseline with this candidate.
+| Scope | Trades | Trades / market / month | Win rate | Net 1x cost (R) | Net 2x cost (R) | Markets positive at 2x |
+|---|---:|---:|---:|---:|---:|---:|
+| ALL9 | 2,319 | 10.74 | 33.76% | +0.1334 | +0.0851 | 7/9 |
+| CORE5 | 1,356 | 11.30 | 35.91% | +0.2126 | +0.1681 | 5/5 |
 
+The pre-correction scratch reference for ALL9 was 2,321 trades, 33.52% wins, +0.1255R net 1x, and +0.0778R net 2x. The updated timing caused a small aggregate change and changed per-market results; it did not remove the low hit rate or establish TradingView parity. GPT reclaim also tested near the passive result (ALL9 +0.0830R, CORE5 +0.1789R net 2x), but the ranking is from the same TRAIN sweep and is not a new holdout conclusion.
 
+This run uses completed Python 1h candles and the updated next-5m-bar execution eligibility. It does not compile or execute Pine, does not model realtime request.security behavior, and does not compare Pine event/price traces. Treat it as updated TRAIN research only. The sealed 2026 holdout remains untouched.
 ## HTF and arming-bar draft remediation — 2026-12-17
 
 - Updated both Pine scripts so the HTF function returns the previous signal-timeframe bar's tuple values and request.security() uses lookahead_on. Together these implement TradingView's documented confirmed-HTF pattern. Added a runtime error when chart timeframe is equal to or higher than signal timeframe.
