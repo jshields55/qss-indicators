@@ -165,3 +165,9 @@
 - The dashboard now compares research-relevant signal, volume, timeframe, entry, stop, target, and overlap inputs with the C2a defaults. It labels matching 5m/1h defaults “C2a research settings” and flags departures as CUSTOM, with a note that baseline results may not apply.
 - Clarified in START_HERE.md and HANDOFF.md that sizing inputs change the estimate and require broker checks, while display-only changes do not alter the strategy profile.
 - No trade calculations were changed. Pine compile/render and behavioral verification remain outstanding; no tests were run.
+
+
+## Update 2026-12-17 (Compact dashboard)
+- Reduced the first-use dashboard from 16 rows to 12, combining related risk/size and glossary/price-basis details and removing chart-history counts from the novice panel.
+- Kept status, next condition, entry, stop, targets, stop distance, estimated sizing, volume availability, research limits, and the alert/no-order reminder.
+- TradingView table docs warn that oversized tables can hide content; small-screen fit still needs a visual check. Pine compile/render and state replay remain pending. No tests were run.
