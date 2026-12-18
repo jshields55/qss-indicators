@@ -397,3 +397,11 @@ This run uses completed Python 1h candles and the updated next-5m-bar execution 
 - Added a caveat and safeguard recommendations to `TRADINGVIEW_AI_RESEARCH.md`, with TradingView's strategy documentation and Bailey et al.'s *The Probability of Backtest Overfitting* as references.
 - The existing frozen Phase 5 holdout is evidence only for its preregistered candidate set. Keep 2026 sealed for the later Phase 6–7 candidates until one exact candidate and its evaluation criteria are frozen. A top TRAIN cell is exploratory evidence, not proof.
 - No strategy rules, results, or source code changed in this note.
+
+
+
+## Static beginner-UX audit — 2026-12-17
+- Read current `qss_fvg.pine` and `START_HERE.md` on `main`. Existing strengths include explicit pending/model-open states, next-condition guidance, risk-size estimate, volume diagnostics, glossary, standard-OHLC note, alert-versus-order disclaimer, and a banner that admits Pine/Python parity is pending.
+- Main unverified comprehension gap: the idle dashboard reports that it is waiting for a confirmed gap and volume check, but does not show what the gap scan measured against the minimum or distinguish no pattern from a candidate failing gap size. A novice may not know whether the script is waiting, filtering, or malfunctioning.
+- This is a static text/code review only; dashboard fit/rendering has not been checked in TradingView. Consider a compact “Why no setup?” diagnostic only if a first-use review confirms the confusion; do not add noise speculatively.
+- Next product step after compile/replay and parity: have an unfamiliar user explain the armed/fill/stop/target/expiry/size/alert states without coaching; revise only observed comprehension failures. No Pine behavior changed.
