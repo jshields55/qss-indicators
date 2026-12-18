@@ -95,3 +95,8 @@ The repo's `EXECUTION_CONTRACT_DRAFT.md` already contains a proposed first parit
 ## Novice research protocol (2026-12-18)
 
 Added [NOVICE_VALIDATION_PLAN.md](NOVICE_VALIDATION_PLAN.md) so the novice gate is a repeatable qualitative study rather than a vague “get user feedback” task. It includes neutral first-use tasks, five representative participants for formative problem discovery (not statistical claims), task-level observation fields, critical/major/minor severity, and concrete rules for iterating on misunderstandings between modeled fills, broker orders, alerts, risk estimates, and historical results. **No sessions have been run.** Until the actual rendered chart is stable and the Pine behavior is verified, the study is not ready to execute.
+
+
+## Additional static parity finding: reclaim mode (2026-12-18)
+
+A fresh line-level read of `qss_fvg.pine` and `qss_fvg_strategy.pine` found that optional “5m Reclaim Confirm” diverges in more than bracket timing. The indicator arms after a close past the limit, checks the distance band at the next bar's open, and suspends expiry once armed; the Strategy Tester checks the band on the touch bar's close and may expire an unfilled watcher at the configured HTF age. Their stop/target anchors also differ because one models fill at next open and the other computes from the reclaim close before a later market fill. These are **static source findings**, not replay-confirmed outcomes. The contract now records each difference. Keep reclaim outside parity and beginner-facing performance claims until one common state machine is specified and replayed.
