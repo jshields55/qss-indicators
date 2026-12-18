@@ -473,3 +473,11 @@
 - Updated the zone README, full research report, and handoff. Next product work is a state-by-state beginner UX spec, after compile/replay and execution-parity checks. Include plain-language setup status, missing condition, invalidation/expiry, hypothetical entry/risk/target, and alert versus broker action.
 - TubeAlfred could not run the broader tutorial search because the account returned zero credits. Official TradingView docs were used for the HTF source audit; prior broader video/model findings remain documented.
 - No tests, Pine compile, replay, backtest, or comprehension review were run. The source change needs TradingView validation and may shift signal timing.
+
+
+## Update 2026-12-17 (Full idle setup-gate explanation)
+
+- Improved the existing dashboard's idle explanation: it now shows gap size vs. minimum, required middle-candle direction, and RVOL pass/below/off/unavailable for the latest confirmed signal-timeframe bar.
+- Updated `START_HERE.md`, the research report, and handoff. Setup rules, entry/exit behavior, size formulas, and performance results did not change.
+- This helps a beginner see why the latest evaluation may not form a setup. It does not explain every past rejected candidate. No Pine compile, chart render/replay, or novice comprehension session was run; table text fit still needs review.
+- Next: compile/render and replay on 5m chart / 1h signal, inspect every dashboard state and each diagnostic against the script conditions, then conduct a novice walkthrough before changing any signal logic.
