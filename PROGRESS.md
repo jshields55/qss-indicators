@@ -6,6 +6,10 @@
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## Latest compact display draft
+
+A separate local Zone Compact draft adds a shorter default panel, optional Detail, position and text size controls, and L/S text on marks. The original decision block is unchanged as text. A fictional eight-case preview and local structural and interaction checks passed. The draft remains uncompiled and uninspected in TradingView. The 27-file starter archive was verified. No strategy, replay, alert or order was run or created. See HANDOFF.md for the portable patch and next review steps.
+
 ## Latest chart review
 
 The approved Zone Original Signal Reference compiled and displayed on a temporary FX:SPX500 five-minute regular-candle chart with the default four-hour source. The closed-market panel showed no candidate on the last closed bar, a resistance band and its pivot and confirmation times. Autosave was restored and the temporary tab was closed. No save, publish, alert, strategy run, replay or order was initiated. One display check does not establish live behavior, strategy parity, beginner comprehension or profitability. The starter archive was rebuilt and verified. See HANDOFF.md for the portable documentation patch.
