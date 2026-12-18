@@ -58,3 +58,10 @@ Keep historical simulations, TradingView broker-emulator results, Bar Replay obs
 ## New engineering reference (2026-12-17)
 
 The public AI Edge Lorentzian Classification repository is useful as a reproducibility example: it pins the Pine reference, records exact market/timeframe/settings/output fields, compares raw exported TradingView series under explicit per-column tolerances, and keeps mismatch artifacts. This is process inspiration only; parity does not establish profitability. The review was documentation-only and did not run the project's suite or validate QSS. Apply the same discipline to C2a by resolving `EXECUTION_CONTRACT_DRAFT.md`, exporting same-data Pine events, comparing event identity and prices with Python, recording mismatches, and covering supported non-default inputs before opening the preserved holdout. Full notes and source links are in `TRADINGVIEW_AI_RESEARCH.md`.
+
+
+## Latest source audit — execution contract not yet freezeable
+
+A static comparison of the current C2a indicator, Strategy Tester, and Python helper found material event mismatches: pending invalidation versus a resting-limit fill on the same bar, planned-limit versus actual-fill bracket/risk basis, and same-bar exit resolution. The contract draft now corrects its earlier overstatement that the first OHLC path event already governs all implementations. It lays out three choices for pending invalidation, and removes the proposed planned-bracket convention as if it were settled. No compile, replay, or backtest has verified any choice.
+
+Next work must freeze the event semantics and then change the affected Pine/Python implementations before parity review. Current contract/replay cases: `EXECUTION_CONTRACT_DRAFT.md`; source details and research context: `TRADINGVIEW_AI_RESEARCH.md`. Preserve the 2026 holdout boundary; any implementation change means current performance summaries cannot automatically be transferred to the new semantics.
