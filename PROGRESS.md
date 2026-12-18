@@ -244,3 +244,8 @@
 - The indicator dashboard now shows the latest confirmed signal-timeframe RVOL and required threshold when volume is the known blocking gate, while noting that a qualifying gap is still required.
 - Updated START_HERE.md to define this no-setup message. No setup, fill, risk, or exit rules changed.
 - Pine compile/render and visual-fit review remain pending; no tests or replay run.
+
+
+## Update 2026-12-17 (Strategy Tester sizing help)
+- Added beginner-oriented tooltips to risk percentage, compounding base, contract multiplier, minimum lot, and quantity step inputs.
+- Clarifies sizing assumptions without changing code calculations. TradingView compile and UI tooltip review remain pending.
