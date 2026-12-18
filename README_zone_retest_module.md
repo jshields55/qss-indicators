@@ -214,3 +214,10 @@ The lab's "Pine draft" group should therefore be read as a signal-port compariso
 ## Pine ATR warm-up alignment (2026-12-18)
 
 The frozen-zone revision stores the ATR measured at the pivot bar, and the stop pad also uses chart-timeframe ATR. Pine's `ta.rma`/`ta.atr` use an initial simple-average seed before Wilder recursion. The shared Python helper `qb.rma` starts its EWM recursion from the first value, so using it here could produce different ATR values during warm-up. The zone lab now has a local SMA-seeded RMA for source-timeframe zone width and 5m/15m ATR inputs. This aligns the formula's seed more closely; no runtime parity is established until identical feed bars, timestamps, and Pine values are compared in TradingView. The zone results from before this change are stale for the revised draft.
+
+
+## Python port: independent support/resistance availability (2026-12-18)
+
+Static comparison found that run_pine_draft_signals skipped a 5-minute bar unless both the latest support and resistance pivot series were already populated. Pine evaluates support-side rejection and break rules whenever the support band exists, resistance-side rules whenever the resistance band exists, and pending retest expiry/invalidation on each chart bar. The Python port therefore could omit valid early one-sided signals and delay state expiry when only one pivot side was available.
+
+The port now evaluates each side independently and advances pending-state logic even if an active pivot is missing on the other side. This is a source-level correction, not event-parity proof. It changes the event set relative to prior lab runs; all previous zone metrics remain stale for the current code. No compile, replay, test, or backtest was run.
