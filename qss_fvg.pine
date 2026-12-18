@@ -32,9 +32,9 @@ keep_history    = input.bool(true, "Keep Historical Golden Zones on Chart?", gro
 
 // Example risk-sizing inputs. Verify all contract settings with the broker.
 grp_risk = "3. Risk Sizing (Example Account)"
-acct_size       = input.float(10000.0, "Account Size ($)", minval=100.0, step=500.0, group=grp_risk, tooltip="Example account value used by the size estimate. Confirm account currency and conversion with your broker.")
+acct_size       = input.float(10000.0, "Account Size (USD)", minval=100.0, step=500.0, group=grp_risk, tooltip="Example account value in USD. The script converts symbol-currency point value to USD with TradingView's daily currency rate when available. Verify the broker contract details.")
 risk_pct        = input.float(0.50, "Risk Per Trade (%)", minval=0.05, maxval=5.0, step=0.05, group=grp_risk, tooltip="Sets the intended risk budget for the size estimate. It does not cap actual loss; gaps, costs, and broker rules can change the result.")
-contract_mult   = input.float(1.0, "Contract/Lot Multiplier Override", minval=0.0001, step=0.1, group=grp_risk, tooltip="Broker-specific conversion for contract or lot value. Do not assume 1.0 is correct for your symbol; verify it with the broker.")
+contract_mult   = input.float(1.0, "Contract/Lot Multiplier Override", minval=0.0001, step=0.1, group=grp_risk, tooltip="Broker-specific multiplier for the contract/lot unit relative to TradingView's point value. Currency conversion to USD is automatic where available; do not use this input as an FX rate. Verify it with the broker.")
 min_lot         = input.float(0.01, "Broker Min Lot / Unit", minval=0.0001, step=0.01, group=grp_risk, tooltip="Smallest size your broker accepts for this exact symbol. Verify before using the estimate.")
 lot_step        = input.float(0.01, "Broker Lot / Unit Step", minval=0.0001, step=0.01, group=grp_risk, tooltip="Increment your broker accepts when changing size. Verify this symbol's contract specification.")
 
@@ -482,7 +482,8 @@ plotshape(ev_fill_long, title="Filled Long", style=shape.circle, location=locati
 plotshape(ev_fill_short, title="Filled Short", style=shape.circle, location=location.abovebar, color=color.fuchsia, size=size.tiny)
 
 risk_budget_usd = acct_size * (risk_pct / 100.0)
-loss_per_unit = not na(trade_risk_pts) ? (trade_risk_pts * syminfo.pointvalue * contract_mult) : na
+quote_to_usd_rate = syminfo.currency == "USD" ? 1.0 : request.currency_rate(syminfo.currency, currency.USD, true)
+loss_per_unit = not na(trade_risk_pts) and not na(quote_to_usd_rate) ? (trade_risk_pts * syminfo.pointvalue * contract_mult * quote_to_usd_rate) : na
 raw_units = (not na(loss_per_unit) and loss_per_unit > 0) ? (risk_budget_usd / loss_per_unit) : na
 rounded_units = not na(raw_units) ? (math.floor(raw_units / lot_step) * lot_step) : na
 estimated_cash_risk = not na(rounded_units) and not na(loss_per_unit) ? rounded_units * loss_per_unit : na
@@ -575,8 +576,8 @@ if barstate.islast and show_dashboard
         else
             size_risk_txt := size_risk_txt + "\n" + size_str + "; estimated stop loss " + cash_risk_str + "."
     else
-        size_risk_txt := size_risk_txt + "\nSize estimate is unavailable until a setup is active."
-    size_risk_txt := size_risk_txt + " Verify contract value, currency conversion, and lot rules."
+        size_risk_txt := size_risk_txt + (na(quote_to_usd_rate) ? "\nUSD conversion unavailable for " + syminfo.currency + "; size estimate disabled." : "\nSize estimate is unavailable until a setup is active.")
+    size_risk_txt := size_risk_txt + (syminfo.currency != "USD" and not na(quote_to_usd_rate) ? "\n" + syminfo.currency + " converted to USD at TradingView's daily rate." : "") + " Verify broker point value, multiplier, and lot rules."
 
     color vol_bg = not htf_vol_ok ? color.new(color.red, 35) : (htf_rvol >= rvol_thresh ? color.new(color.green, 55) : color.black)
     string vol_txt = not htf_vol_ok ? "Unavailable — check the data feed" : (str.tostring(htf_rvol, "#.##") + "× vs 20-bar average" + (use_rvol ? ("; needs " + str.tostring(rvol_thresh, "#.#") + "×") : "; filter off"))
