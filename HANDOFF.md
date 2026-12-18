@@ -4803,3 +4803,175 @@ Record task completion, incorrect interpretations, requests for help and the wor
 
 This is a proposed review plan. No participants were recruited and no results are claimed.
 ```
+
+
+## First-use chart setup readouts · 2026-12-18
+
+Separate local zone and C2a drafts now explain differences from the example chart intervals and selected settings in the panel header. They identify hidden chart marks and nonstandard chart limitations. A match is a configuration comparison only. It does not establish chart style, data quality, parity or profitability. The zone study already pauses candidates on nonstandard charts; the C2a model can continue using standard-price requests, with potentially different chart timing. No model rule was changed by design. The drafts have not been compiled, rendered or tested.
+
+Recreate the preceding `qss_zone_beginner_panel_draft.pine` and `qss_fvg_decision_guide_draft.pine` using the instructions above. Save each diff beside its source and apply it with the corresponding command.
+
+```sh
+patch -o qss_zone_first_use_draft.pine qss_zone_beginner_panel_draft.pine qss_zone_first_use_draft.patch
+patch -o qss_fvg_first_use_draft.pine qss_fvg_decision_guide_draft.pine qss_fvg_first_use_draft.patch
+```
+
+### qss_zone_first_use_draft.patch
+
+```diff
+--- qss_zone_beginner_panel_draft.pine
++++ qss_zone_first_use_draft.pine
+@@ -1,5 +1,5 @@
+ //@version=6
+-indicator("QSS Zone Retest [Beginner Panel Draft]", shorttitle="QSS ZG", overlay=true, max_labels_count=20)
++indicator("QSS Zone Retest [First Use Draft]", shorttitle="QSS ZFU", overlay=true, max_labels_count=20)
+ 
+ // Educational candidate study. This script does not submit or simulate orders.
+ // Guided and full panel views share the same candidate and alert conditions.
+@@ -413,6 +413,22 @@
+         string transitionText = lastTransition + (transitionTime == "" ? "" : " · " + transitionTime + " " + syminfo.timezone)
+         string levelsText = na(lastEntry) ? "No preview yet" : "Entry " + f_price(lastEntry) + " / stop " + f_price(lastStop) + " / target " + f_price(lastTarget)
+         string contextText = not usableChart ? "Paused on synthetic-price chart" : "Close " + f_price(guideClose) + " · " + f_bandPosition(guideClose, guideSupportBottom, guideSupportTop, "support pivot") + " · " + f_bandPosition(guideClose, guideResistanceBottom, guideResistanceTop, "resistance pivot")
++        // Display-only comparison with the default review configuration.
++        // A match does not establish data quality, parity or profitability.
++        string setupDifferences = ""
++        if timeframe.period != "5"
++            setupDifferences += "\nChart interval differs from the 5-minute example."
++        if zoneTf != "240"
++            setupDifferences += "\nZone source differs from the 4-hour example."
++        if pivotLeft != 3 or pivotRight != 3 or atrLength != 14 or zoneAtrWidth != 0.20
++            setupDifferences += "\nPivot or zone-width settings differ."
++        if retestBars != 20 or stopLookback != 5 or stopAtrPad != 0.10 or targetR != 2.0 or not useRejections or not useBreakRetest
++            setupDifferences += "\nPattern or preview settings differ."
++        string setupReadout = not usableChart ? "Nonstandard chart. Candidates are paused." : setupDifferences == "" ? "Default review settings. Use regular candles. Draft unverified." : "Custom review settings. Use regular candles." + setupDifferences
++        if not showZones
++            setupReadout += "\nZone bands are hidden."
++        if not showMarkers
++            setupReadout += "\nCandidate markers are hidden."
+         if panelView == "Guided"
+             int guideBarTime = barstate.isconfirmed ? time : time[1]
+             string guideState = usableChart and currentState == "Candidate on last closed bar" ? lastKind + " candidate" : stateText
+@@ -439,7 +455,7 @@
+             else if usableChart and waitShort and currentState != "Candidate on last closed bar"
+                 guideNext := "A later bar must touch the frozen band and close below its bottom and its open."
+             table.cell(panel, 0, 0, "QSS Zone Guide", bgcolor=labelBg, text_color=color.white)
+-            table.cell(panel, 1, 0, "Chart " + timeframe.period + " / source " + zoneTf, bgcolor=labelBg, text_color=color.white)
++            table.cell(panel, 1, 0, syminfo.tickerid + " · chart " + timeframe.period + " / source " + zoneTf + "\n" + setupReadout, bgcolor=labelBg, text_color=color.white)
+             table.cell(panel, 0, 1, "Last closed bar", bgcolor=labelBg, text_color=color.white)
+             table.cell(panel, 1, 1, guideState + "\nOpened " + f_stamp(guideBarTime) + " " + syminfo.timezone, bgcolor=valueBg, text_color=color.white)
+             table.cell(panel, 0, 2, "Why", bgcolor=labelBg, text_color=color.white)
+@@ -456,7 +472,7 @@
+             table.cell(panel, 1, 7, "No orders or position tracking. Select Full detail in settings for receipts and pivot times.", bgcolor=valueBg, text_color=color.silver)
+         else
+             table.cell(panel, 0, 0, "QSS Zone Context", bgcolor=labelBg, text_color=color.white)
+-            table.cell(panel, 1, 0, "Study draft · " + timeframe.period + " / source " + zoneTf, bgcolor=labelBg, text_color=color.white)
++            table.cell(panel, 1, 0, syminfo.tickerid + " · chart " + timeframe.period + " / source " + zoneTf + "\n" + setupReadout, bgcolor=labelBg, text_color=color.white)
+             table.cell(panel, 0, 1, "Last closed bar", bgcolor=labelBg, text_color=color.white)
+             table.cell(panel, 1, 1, stateText, bgcolor=valueBg, text_color=color.white)
+             table.cell(panel, 0, 2, "What to watch", bgcolor=labelBg, text_color=color.white)
+```
+
+### qss_fvg_first_use_draft.patch
+
+```diff
+--- qss_fvg_decision_guide_draft.pine
++++ qss_fvg_first_use_draft.pine
+@@ -1,5 +1,5 @@
+ //@version=6
+-indicator("QSS FVG C2a [Decision Guide Draft]", shorttitle="QSS Guide", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
++indicator("QSS FVG C2a [First Use Draft]", shorttitle="QSS FFU", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
+ 
+ // ==========================================
+ // --- A. INPUTS
+@@ -638,9 +638,28 @@
+         sl_buffer_atr == 0.20 and min_risk_atr == 0.50 and max_risk_atr == 2.50 and
+         tp1_rr == 1.50 and tp2_rr == 2.50 and overlap_mode == "Ignore While Active"
+     )
+-    bool research_profile_match = c2a_rules_match and timeframe.period == "5"
++    bool research_profile_match = c2a_rules_match and timeframe.period == "5" and chart.is_standard
+     color header_bg = research_profile_match ? color.gray : color.new(color.orange, 20)
+     string profile_hint = research_profile_match ? "Draft • Pine/Python parity pending" : "CUSTOM — baseline may not apply"
++    // Display only. Chart checks never change the model's events.
++    string setup_differences = ""
++    if not chart.is_standard
++        setup_differences += "\nNonstandard chart. Chart timing can differ."
++    if timeframe.period != "5"
++        setup_differences += "\nChart interval differs from the 5-minute example."
++    if signal_tf != "60"
++        setup_differences += "\nSignal source differs from the 1-hour example."
++    if fvg_min_atr != 0.30 or atr_len != 14
++        setup_differences += "\nGap size or ATR length differs."
++    if not use_rvol or vol_len != 20 or rvol_thresh != 1.50 or not rvol_lookback2 or not fail_closed_vol
++        setup_differences += "\nVolume settings differ."
++    if entry_mode != "Passive Limit (Recommended)" or entry_depth_pct != 0.0 or reclaim_band != 0.25 or mit_bars != 16
++        setup_differences += "\nEntry or waiting settings differ."
++    if sl_buffer_atr != 0.20 or min_risk_atr != 0.50 or max_risk_atr != 2.50 or tp1_rr != 1.50 or tp2_rr != 2.50 or overlap_mode != "Ignore While Active"
++        setup_differences += "\nStop, target or overlap settings differ."
++    if not show_chart_marks
++        setup_differences += "\nModel event labels are hidden."
++    string setup_readout = setup_differences == "" ? "Default review settings. Use regular candles. Draft unverified." : "Review setup · use regular candles." + setup_differences
+     color state_bg = state == 0 ? color.new(color.gray, 60) : (state == 1 ? color.new(color.orange, 40) : (active_side == 1 ? color.new(color.green, 55) : color.new(color.red, 55)))
+ 
+     string entry_label = state == 2 ? "Modeled fill (not broker)" : "Entry level"
+@@ -744,7 +763,7 @@
+ 
+     if dashboard_detail == "Guided"
+         table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=header_bg, text_color=color.white)
+-        table.cell(tab, 1, 0, syminfo.tickerid + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint, bgcolor=header_bg, text_color=color.white)
++        table.cell(tab, 1, 0, syminfo.tickerid + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint + "\n" + setup_readout, bgcolor=header_bg, text_color=color.white)
+         table.cell(tab, 0, 1, "Current state", bgcolor=state_bg, text_color=color.white)
+         table.cell(tab, 1, 1, guided_status_txt, bgcolor=state_bg, text_color=color.white)
+         table.cell(tab, 0, 2, "What to watch", bgcolor=color.black, text_color=color.white)
+@@ -771,7 +790,7 @@
+         table.cell(tab, 1, 12, receipt_txt, bgcolor=color.black, text_color=color.silver)
+     else
+         table.cell(tab, 0, 0, "QSS FVG • C2a", bgcolor=header_bg, text_color=color.white)
+-        table.cell(tab, 1, 0, syminfo.tickerid + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint, bgcolor=header_bg, text_color=color.white)
++        table.cell(tab, 1, 0, syminfo.tickerid + " • chart " + f_timeframe_label(timeframe.period) + " / signal " + f_timeframe_label(signal_tf) + " • " + profile_hint + "\n" + setup_readout, bgcolor=header_bg, text_color=color.white)
+ 
+         table.cell(tab, 0, 1, "What is happening?", bgcolor=state_bg, text_color=color.white)
+         table.cell(tab, 1, 1, status_txt, bgcolor=state_bg, text_color=color.white)
+```
+
+### README_qss_first_use_setup.md
+
+```markdown
+# QSS first-use chart setup
+
+## What the readout does
+
+The separate [zone draft](qss_zone_first_use_draft.pine) and [C2a FVG draft](qss_fvg_first_use_draft.pine) add a setup readout to the panel header. They remain separate models. The readout compares the chart and selected inputs with the examples used for review. It does not establish that a setup is profitable, that a broker can execute it, or that the current chart matches a historical research feed.
+
+The zone readout identifies a different chart interval, source interval, pivot settings, pattern or preview settings, and hidden zone or candidate drawings. The zone study already pauses candidates on nonstandard charts.
+
+The FVG readout identifies a different chart interval or signal source and changes to gap, volume, entry, stop, target or overlap settings. It also identifies hidden model labels. The FVG model uses standard OHLC requests for its calculations, but it can still run on a nonstandard chart and chart timing may differ. Use regular time-based candles for the intended review.
+
+TradingView's `chart.is_standard` distinguishes standard price charts from calculated-price chart types. It can also be true for line and bar charts. It cannot establish that the user selected candlesticks. Confirm the chart style manually. If the source timeframe is not higher than the chart timeframe, the existing script can stop with an error before the readout appears.
+
+The readouts do not compare every setting. Account size, contract specifications, feed quality, session settings, displayed price adjustments and broker costs require separate review. Matching the example settings does not verify Pine/Python parity, a live fill or performance.
+
+## Start a chart-only review
+
+1. Choose which model to review. The zone study uses confirmed higher-timeframe pivot bands and separate rejection or break-and-retest candidates. C2a uses a higher-timeframe three-candle gap with a volume condition and tracks a modeled entry. Their signals and evidence remain separate.
+2. In TradingView, choose a specific exchange-prefixed symbol and regular candlesticks. Check the symbol's session and time zone. Use a 5-minute chart for the example configurations.
+3. For the zone example, the default source is 4 hours, with 3 pivot bars on each side, ATR length 14, zone half-width 0.20 ATR and a 20-chart-bar retest wait. The stop preview uses 5 chart bars and 0.10 chart ATR padding, with a 2R target. Both pattern types are enabled.
+4. For the C2a example, the default signal source is 1 hour, gap minimum 0.30 ATR, ATR length 14 and RVOL threshold 1.50 with a 20-bar volume average. The default entry is passive limit, with a 16-source-bar wait, stop settings of 0.20 ATR buffer and 0.50–2.50 ATR distance bounds, and a 2.50R main target. Read the input descriptions for the remaining settings.
+5. If you choose to review a draft in TradingView, open Pine Editor and use a new indicator draft. Paste the local source and select **Add to chart**. This sends the source to TradingView and creates a temporary draft. Saving and publishing are separate choices. These drafts have not been sent to TradingView or compiled.
+6. Keep the panel visible. Read the header and confirm the actual chart style, feed and settings. If a setting differs, decide whether the change is intentional. You can restore inputs using TradingView's settings controls or enter the example values manually. A matching header only describes the checked settings.
+7. Read the latest closed-bar state. The zone study's candidates are observations with preview levels. The FVG indicator's modeled fill is an inference from bar prices. Neither confirms a broker order or execution.
+8. For a historical chart-only walkthrough, use Bar Replay and advance one bar at a time. Avoid Buy, Sell, Paper Trading and broker controls. TradingView notes that orders in connected brokers and Paper Trading use real-time data during ordinary Bar Replay.
+
+## What the readout cannot tell you
+
+It cannot verify spreads, liquidity, order acceptance, execution prices, contract size, profitability, or the correctness of the research results. A stop is a planned level, and actual loss can exceed the estimate. An alert is a notification. Existing TradingView alerts retain the script and inputs captured when they were created, so changes to a chart do not update those alerts.
+
+If the panel is absent, check the panel input and any Pine Editor error. A chart/source timeframe conflict can stop the script. If a source band or signal has not appeared, sufficient confirmed history may be required. The readout is not a data-quality test.
+
+## Review status
+
+These are local review drafts derived from the previous zone beginner panel and C2a decision guide. Their setup readouts are display-only by design. No TradingView compilation, chart rendering, event comparison, user study, performance test, publication or broker action was performed for them.
+
+The next verification needs the exact symbol, chart style, timeframe, source and settings recorded alongside the source revision. Check a matching setup, an altered interval, altered settings, hidden drawings and a nonstandard chart. Compare candidate or model events against the preceding draft on identical closed bars. Then observe a first-time reader setting up a chart and explaining what a candidate means. These are proposed checks.
+
+Platform references include [TradingView on chart information](https://www.tradingview.com/pine-script-docs/concepts/chart-information/), [nonstandard chart data](https://www.tradingview.com/pine-script-docs/concepts/non-standard-charts-data/), [creating a script](https://www.tradingview.com/support/solutions/43000711497-how-to-create-a-new-script/), [Bar Replay](https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/) and [alerts](https://www.tradingview.com/pine-script-docs/concepts/alerts/).
+```
