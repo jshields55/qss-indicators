@@ -586,3 +586,32 @@ A recent FXStreet video, [“I Tested 7 FREE TradingView AI Indicators: Do Any A
 ### Indexed model-name detail — access-limited
 
 The indexed video description lists seven names: Machine Learning: Lorentzian Classification; SuperTrend AI; kNN-based Strategy; AI Channels; Machine Learning Momentum Oscillator; Machine Learning Moving Average; and Machine Learning: Logistic Regression. The titles suggest a mix of classifier, trend, channel, and oscillator/average approaches, but that family labeling is only inferred from names. The Pine source, complete rules, fills, individual trade list, and comparison settings remain unavailable; do not treat the list as a technical review of those models.
+
+
+## Engineering case study: Lorentzian Classification parity discipline (2026-12-17)
+
+### What was inspected
+
+Reviewed the public AI Edge Lorentzian Classification repository and its validation policy. The repository describes the TradingView model as a nearest-neighbor classifier using Lorentzian distance: it compares the current bar's feature vector with historically similar bars. The project explicitly says this is a classifier, not deep learning and not an autonomous trading agent. Its Python, Rust, Lean, and MQL5 implementations are ports of the Pine reference; the project's stated purpose here is reproducibility across implementations, not evidence that the model makes money. See the [project overview](https://github.com/artificial-intelligence-edge/lorentzian-classification) and [validation policy](https://github.com/artificial-intelligence-edge/lorentzian-classification/blob/main/docs/validation.md).
+
+### The transferable quality practices
+
+- Pin the reference source and its revision, then record the port revision, market/feed, timeframe, date range, exact settings, compared output fields, known platform differences, reviewer, and date.
+- Treat exported TradingView/Pine series as a named reference fixture. Compare each output column under a stated contract: numeric features can use an explicit tolerance; discrete directions and event flags should match exactly when the same data and semantics allow it.
+- Save mismatch tables and reproducible settings with the fixture. A screenshot can help explain a mismatch, but raw event-series comparison is stronger evidence.
+- Include non-default settings in the coverage plan. A matching default run does not establish that toggles, alternate thresholds, or other supported combinations behave correctly.
+- When platforms differ in feeds, bar construction, precision, or order timing, explain and isolate the difference instead of silently relaxing parity.
+
+These practices are engineering inspiration, not a claim that this third-party model or its strategy is profitable. A highly reproducible model can still have negative expectancy; popularity, open source, and implementation parity do not establish an edge.
+
+### QSS application
+
+QSS's immediate quality bottleneck is still runtime verification. Before interpreting results for beginners, establish one shared C2a event contract and a reference run that records the exact Pine revision, symbol/feed, timeframe, date window, inputs, chart type, commission, slippage, margin, and order-processing assumptions. Export confirmed setup, fill, cancellation, expiry, stop, and target events with timestamps and prices. Compare Pine indicator, Strategy Tester, and Python outputs on the same bars; use exact equality for discrete event identity and a documented price tolerance only where platform precision or tick rounding requires it. Keep a mismatch ledger with the first divergent bar and its explanation.
+
+After one default configuration matches, add a small, predeclared matrix for the inputs QSS intends to support. Do not imply exhaustive coverage if some combinations are not checked. Preserve the 2026 holdout boundary: establish and freeze the implementation and settings using permitted development data, then treat the holdout as a one-time evaluation, not a tuning surface. If mismatches require changing rules or execution semantics, update the contract and restart the affected verification; do not compare unlike systems and call it parity.
+
+The beginner-facing payoff is practical: visible dashboard states can be backed by evidence that each label corresponds to an actual rule event, that the documented modeled fill agrees with the tested fill convention, and that the risk display uses the same stop and size assumptions as the simulation. This is a path toward trustworthiness, not a promise of profitability.
+
+### Current status and next action
+
+This review inspected public repository documentation only. It did not compile Pine, reproduce that project's tests, inspect every internal algorithm detail, test QSS, or run a new QSS backtest. QSS's Pine compile, chart replay, rendered dashboard, and Pine/Python event-price parity remain pending. The next step is to resolve the open items in `EXECUTION_CONTRACT_DRAFT.md`, then build the first same-data QSS reference export and mismatch ledger before using Strategy Tester numbers as product evidence.
