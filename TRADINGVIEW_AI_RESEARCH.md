@@ -41,3 +41,12 @@ The research process is more mature than the TradingView runtime and first-use e
 5. Only after these gates, decide whether to conduct another separately registered strategy experiment. Keep zone-retest separate unless new evidence justifies a new experiment.
 
 High quality here means the script's signals, fills, risk display, and alerts agree with their documented behavior and a beginner can understand their limits. Popularity or claimed profits in tutorial videos do not establish that standard.
+
+
+## Follow-up source audit: Strategy Tester leverage and costs
+
+A static review after the tutorial comparison found that `qss_fvg_strategy.pine` had `margin_long=0` and `margin_short=0`. TradingView's current declaration documentation says zero margin simulates effectively infinite leverage and can make results misleading. The draft now defaults to 100% margin (1:1) and displays a reminder to set fees and slippage in Strategy Properties. `START_HERE.md` explains those assumptions.
+
+This is a safer generic simulation default, not a broker-specific leverage recommendation. Users must change it to match the actual account only after understanding the implications. TradingView commission and slippage remain zero unless set in Properties. This edit can change accepted orders and Strategy Tester results; no new results have been generated, and the scripts still need compile/replay and parity checks.
+
+Reference: [TradingView Pine declaration statements](https://www.tradingview.com/pine-script-docs/language/declaration-statements/) documents the zero-margin and commission/slippage behavior.
