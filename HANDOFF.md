@@ -5955,7 +5955,7 @@ For an armed setup, `planned_entry`, `stop` and `target` are the fixed levels. `
 
 ## Differences to investigate
 
-The existing lab's `parents_1h` comes from `detect_smc_signals`. Its detector starts after a 120-bar warmup, omits the final two bars and uses the lab's own range-average initialization and price floor. This adapter uses a per-bar price floor and a seeded Wilder average. Even when the gap and direction formulas agree, the resulting signal lists may differ.
+The existing lab's `parents_1h` comes from `detect_smc_signals`. Its detector starts after a 120-bar warmup, omits the final two bars and uses the lab's own range-average initialization and price floor. The lab calculates that floor from the median close of the supplied series. Because the median can include later bars, this is a potential source of future-data dependence. Its effect on historical signals has not been measured. This adapter uses a per-bar price floor and a seeded Wilder average. Even when the gap and direction formulas agree, the resulting signal lists may differ.
 
 The older passive lab branch can re-anchor the stop distance at the modeled fill and uses its existing trade resolver. The reference fixes the bracket on the arm bar and follows the documented price path. Its single active setup also differs from experiments that allow overlapping trades. Do not combine these outputs with historical lab statistics without identifying the model used.
 
