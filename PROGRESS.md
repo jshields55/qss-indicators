@@ -302,3 +302,12 @@ Do not rely on Bar Magnifier; the user previously recorded a TradingView Free pl
 - Reworded first-use step 7 to lead with the no-order Bar Replay exercise, identify Paper Trading as a separate live-data stage, reiterate that QSS does not submit those orders, and retain the symbol/feed/contract checks before interpreting a size estimate.
 - Documentation only; no script behavior changed and no UI render or user study was performed.
 
+
+
+## Update 2026-12-18 (open-source bot validation benchmark)
+
+- Reviewed current Freqtrade official strategy-development docs, its lookahead/recursive analysis docs, and its sample-strategy repository. They distinguish historical backtest from real-time dry run, document that fills/outcomes can differ, and identify coverage limits in automated lookahead checks. The public strategy repo labels its scripts as educational starting points whose results depend on pair, timeframe, and date range; this is not proof of profitable models.
+- Compared these checks with current QSS source: C2a Pine calculates ATR with `ta.rma`, RVOL average with `ta.sma`, and uses offset confirmed-HTF values with `lookahead_on`. Static syntax review does not prove stability across history-start/warm-up depth.
+- Added a warm-up sensitivity requirement to the quality matrix and handoff: same event window/settings, more pre-window history, compare ATR/RVOL/gap gates and events, and ensure key bullish/bearish/volume/no-gap paths actually trigger.
+- No code or external Freqtrade runs were performed. QSS was not compiled, replayed, or backtested.
+
