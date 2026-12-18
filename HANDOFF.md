@@ -158,3 +158,11 @@ Reviewed In The Money by Zerodha's public backtesting tutorial description and i
 The article describes manual in-sample/holdout splits as a workaround for missing native walk-forward analysis. Those splits only count if dates are frozen before evaluation and not reused to select rules. It also demonstrates bar-close execution settings, which need explicit parity justification against QSS's intended fill model. Full note and sources: TRADINGVIEW_AI_RESEARCH.md.
 
 No code or results changed. The next milestone remains settling the execution contract, then compiling/replaying the named cases and reconciling event records.
+
+## Zone-retest evidence review (2026-12-18)
+
+The broader research now includes two specific break/retest benchmarks. A published 10-market study compared a confirmed-break entry with a post-break retest; its retest variation underperformed its baseline on the report's train/later split and passed none of its stated quality gates. It has no 5m results and is a different algorithm, so it challenges the assumption that retests always help without ruling out QSS's version.
+
+A public GitHub project reports 588 15m trades, 56.1% wins, +72R, but its 60-day sample has no stated costs and uses ETF proxies for some markets. Static review of the code found swing-pivot confirmation timing that appears to use levels before the right-side confirmation bars are available, and it skips same-bar stop/target outcomes on the entry bar. Do not treat its headline as validated performance. An academic S/R study supports investigating prior touches and level decay as hypotheses, not assuming these produce net returns.
+
+These findings strengthen the experimental design for the separate zone module: compare breakout/rejection baseline against explicitly defined close-confirmed retests under identical data, costs, level formation, risk basis, and samples. Track missed breakouts, invalidations, expiries, ambiguous fills, trade frequency and net R. The current milestone remains C2a execution-contract parity; zone variants remain separate until that gate is closed. Details and sources are in TRADINGVIEW_AI_RESEARCH.md. No code or backtests changed.
