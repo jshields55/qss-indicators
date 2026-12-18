@@ -26,7 +26,27 @@ Use these chart labels as a sequence:
 
 If the chart shows no setup, read **What is happening?** and **Next condition** in the dashboard. The latest confirmed signal-timeframe checks now show whether the up/down gap reaches its minimum, whether the middle candle has the required green/red direction, and whether the RVOL check passes, is below its minimum, is turned off, or is unavailable. This is a diagnostic of the latest completed candle, not a prediction; all enabled checks must pass for a setup. Do not change settings just to make a marker appear.
 
-Before creating alerts, watch the indicator in Bar Replay or paper observation and follow one complete example from setup to expiry, invalidation, modeled fill, or modeled exit. An alert is only a notification. It does not place or manage an order.
+Before creating alerts, rehearse at least one complete example using the no-order Bar Replay routine below. An alert is only a notification. It does not place or manage an order.
+
+## Practice one setup in Bar Replay (no orders)
+
+Bar Replay reveals historical candles one step at a time. It is a learning exercise, not a live alert test and not proof of a broker fill. TradingView says new server-side alerts cannot be created during replay, while orders in Paper Trading or connected brokers use real-time data. Do not place orders during this walkthrough. [TradingView Bar Replay guide](https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/)
+
+1. Open a standard candle chart for the exact exchange-prefixed symbol you want to study. Use the intended **5-minute chart** and keep the QSS defaults in place. Make sure the indicator dashboard identifies the same symbol/feed.
+2. Select **Bar Replay** from the chart toolbar. Choose a historical starting bar far enough before the first setup you want to observe, then start playback. For careful learning, pause playback and advance one candle at a time with the **Forward** control. TradingView also documents **Shift + Right Arrow** as one-bar advancement.
+3. Before revealing more candles, write down what the dashboard currently says: no setup, setup waiting, modeled fill, or completed/invalidated. Record any visible entry, zone edge, extension cancellation level, stop-if-filled, target, and expiry count. Do not infer an event from candle color alone.
+4. Advance one 5-minute candle at a time. After each candle, record only what became visible on that candle. Note whether the setup armed, price touched the entry, a cancellation level or expiry ended it, or a modeled fill/stop/target occurred. The candle does not disclose the order of intrabar touches; apply the indicator's stated OHLC convention when both relevant prices lie inside one candle.
+5. Stop at the first terminal outcome for that setup: cancelled/expired before entry, modeled stop, or modeled main target. Record the outcome and any ambiguity. Then repeat from another historical window, including examples that do not produce a setup. Avoid choosing only clean-looking winners.
+6. When finished, use **Jump to real-time chart** to leave replay. Replay cannot validate server-side alert delivery. If you later observe alerts or use paper trading, treat those as a separate live-data exercise and reconcile each notification with the chart and account activity.
+
+Use this compact log for each example:
+
+| Date/time shown | Exchange:symbol | Chart / signal timeframe | Starting dashboard state | Event and candle | Model outcome | Ambiguity / notes |
+| --- | --- | --- | --- | --- | --- | --- |
+|  |  | 5m / 1h |  |  |  |  |
+
+A single replay example teaches the state labels; it does not estimate performance. To assess performance, use a defined sample and record every eligible setup, including missed, cancelled, losing, and ambiguous cases, with the same feed and cost assumptions.
+
 
 ## First chart setup
 
