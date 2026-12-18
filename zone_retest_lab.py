@@ -170,8 +170,8 @@ def run_pine_draft_signals(
 
         # Match the current Pine expression literally: close[1] is compared with
         # the CURRENT bar's boundary (resistanceTop/supportBottom), not [1].
-        # This preserves source parity but the boundary itself can move when the
-        # confirmed HTF ATR or latest pivot changes; see the zone audit notes.
+        # This preserves source parity. Current bands are frozen from pivot-bar ATR;
+        # only a newly confirmed pivot replaces a band's center/width.
         new_res_zone = np.isfinite(sh_time[i]) and (not np.isfinite(sh_time[i - 1]) or sh_time[i] != sh_time[i - 1])
         new_sup_zone = np.isfinite(sl_time[i]) and (not np.isfinite(sl_time[i - 1]) or sl_time[i] != sl_time[i - 1])
         brk_above = (not new_res_zone) and np.isfinite(res_top) and C[i] > res_top and C[i - 1] <= res_top
