@@ -34,6 +34,21 @@ flowchart LR
 - The on-chart size is an estimate, not a maximum-loss guarantee. Broker contract settings, costs, and gaps can change actual loss.
 - Current Pine/Python parity and live results are unverified. Treat QSS as a research/learning draft.
 
+## Know which practice mode you are using
+
+These TradingView modes serve different purposes. For this first session, use the QSS chart and no-order Bar Replay only.
+
+| Mode | What it shows | What it does not prove |
+| --- | --- | --- |
+| QSS indicator | The chart model's setup, waiting state, modeled fill, and exit levels. | That an order was sent or filled by a broker. |
+| Strategy Tester | Historical results from a Pine strategy and TradingView's broker emulator. | That the indicator matches every strategy fill, or that results will repeat live. QSS parity is still unverified. |
+| Bar Replay (this guide) | Historical candles revealed step by step so you can learn to read the QSS states. | Live alerts or order fills. Keep this walkthrough order-free. |
+| Replay Trading | A separate TradingView mode for manually simulating orders on historical data. | Live-market performance; the session results are separate and are not retained as Paper Trading history. |
+| Paper Trading | Manually placed simulated orders using live market data. | A QSS order: QSS alerts do not place paper orders, and simulated fills do not prove live broker execution. |
+| Broker account | Real orders and account activity. | Nothing in QSS confirms or guarantees broker acceptance, fill, or loss limits. |
+
+**Replay caution:** While the chart is in ordinary Bar Replay, orders placed through Paper Trading or a connected broker still execute using real-time data, not the historical replay candles. Do not use the order panel during this guide's replay exercise. TradingView documents [Bar Replay behavior](https://www.tradingview.com/support/solutions/43000474024-how-do-i-turn-bar-replay-on/), [Replay Trading](https://www.tradingview.com/support/solutions/43000691889-learn-to-trade-on-historical-data/), and [Paper Trading](https://www.tradingview.com/support/solutions/43000516466-paper-trading-main-functionality/) as separate features.
+
 ## Full guide and project notes
 
 - [Chart basics and first-use states](QSS_REFERENCE.md#if-this-is-your-first-time-looking-at-a-chart)
