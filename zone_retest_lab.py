@@ -125,13 +125,12 @@ def run_pine_draft_signals(
         bull_zr = use_zr and in_sup and C[i] > sup_top and C[i] > O[i]
         bear_zr = use_zr and in_res and C[i] < res_bot and C[i] < O[i]
 
-        # Note: Pine uses resistanceTop / supportBottom on bar i and i-1
-        prev_hw = src_atr[i - 1] * zone_atr_width if np.isfinite(src_atr[i - 1]) else hw
-        prev_res_top = sh[i - 1] + prev_hw if np.isfinite(sh[i - 1]) else res_top
-        prev_sup_bot = sl[i - 1] - prev_hw if np.isfinite(sl[i - 1]) else sup_bot
-
-        brk_above = np.isfinite(res_top) and C[i] > res_top and C[i - 1] <= prev_res_top
-        brk_below = np.isfinite(sup_bot) and C[i] < sup_bot and C[i - 1] >= prev_sup_bot
+        # Match the current Pine expression literally: close[1] is compared with
+        # the CURRENT bar's boundary (resistanceTop/supportBottom), not [1].
+        # This preserves source parity but the boundary itself can move when the
+        # confirmed HTF ATR or latest pivot changes; see the zone audit notes.
+        brk_above = np.isfinite(res_top) and C[i] > res_top and C[i - 1] <= res_top
+        brk_below = np.isfinite(sup_bot) and C[i] < sup_bot and C[i - 1] >= sup_bot
 
         if use_rt and brk_above:
             wait_l = True
