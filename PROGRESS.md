@@ -320,3 +320,10 @@
 - Added an introductory chart-reading section to `START_HERE.md` for people new to candlesticks and chart timeframes. It explains the axes, candle body/wicks, default 5m chart versus 1h signal, and QSS states from idle to modeled exit.
 - Repeats that a setup, line touch, modeled fill, or alert is not a broker order, and recommends following one setup in replay/paper observation before creating alerts.
 - Added the change and remaining novice-comprehension caveat to `TRADINGVIEW_AI_RESEARCH.md`. This is documentation only; no user study or TradingView layout review has occurred.
+
+
+
+## Update 2026-12-17 (Passive-limit fill-price parity review)
+- Compared the indicator and Strategy Tester passive-limit branches. The indicator models an opening cross at the open and re-anchors brackets to that modeled fill; the Strategy Tester submits bracket levels around the requested limit, without a visible passive-branch rebase from the simulated average fill.
+- TradingView documents that limit orders can receive a better fill and that opening gaps through price orders may fill at the open. Added the official reference and the parity decision to `TRADINGVIEW_AI_RESEARCH.md`.
+- Need to choose and implement one bracket rule, then verify long/short better-price opening gaps and risk sizing. No execution test or backtest was run; no result changes are claimed.
