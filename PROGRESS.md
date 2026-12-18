@@ -549,3 +549,8 @@ Created a local walkthrough with hypothetical candles, two possible retest endin
 ## FVG size display precision · 2026-12-18
 
 The local FVG dashboard draft now displays small configured sizes with up to ten decimal places. It explains missing sizing inputs, identifies the configured step and minimum, and labels alert size as an estimate requiring broker-unit verification. The calculation and signal rules remain unchanged. The supplemental patch and guide are in [HANDOFF.md](HANDOFF.md). The draft remains uncompiled and no performance test or broker action was run.
+
+
+## FVG source-check explanations · 2026-12-18
+
+The local dashboard draft now displays the latest completed source candle's gap-size checks, middle-candle direction and volume gate. It distinguishes current and prior volume readings and missing data. The displayed source candle can differ from the one that armed an active setup. Signal conditions remain unchanged. The supplemental patch and updated guide are in [HANDOFF.md](HANDOFF.md). TradingView compilation and novice review remain unverified.
