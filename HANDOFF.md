@@ -26,11 +26,17 @@ The recovered file includes its original guide for expanding older history block
 
 # QSS Algo — Current Handoff
 
+## December 19 — v23 TradingView display review completed
+
+The exact v23 draft (SHA-256 6a4d105324debbf60c23293e8830cc437eeeb587d9c03f904bb955f4ee4bb937) compiled in the temporary unsaved editor. TradingView reported “Compiled.” and “Added to chart.” On FX:SPX500 five-minute charts, both Zone and C2a showed “Choose Candles in chart style” on Line and the off-screen warning after scrolling left. The Zone label was visible at the latest closed candle and withheld when the warning appeared. The style prompt also appears on Candles and is guidance, not automatic style detection.
+
+The temporary chart entry was removed, the original Zone reference and Candles restored, the editor returned to a blank template and autosave re-enabled. No script was saved or published, and no alerts, replay, strategies or orders were run. The market was closed, so a live forming candle was unavailable. Scroll performance, signal parity, risk accuracy, profitability and beginner comprehension remain unverified. Next check a forming candle when available and test uncoached comprehension separately from signal validation. The prior v23 section records the design and recovery files.
+
 ## December 19 — Visible candle display draft v23
 
 TradingView's standard chart flag includes line charts. The local v23 draft asks readers to choose Candles and compares the last closed candle's opening time with the visible time range. When outside the range it explains how to find the candle and withholds the label. This does not detect vertical clipping or chart style. Visible-range variables cause script recalculation on scroll and zoom, so runtime performance needs inspection. See the [TradingView time documentation](https://www.tradingview.com/pine-script-docs/concepts/time/).
 
-The v23 draft preserves Zone and C2a engine sections. Four local source and example checks passed. It has not been compiled or inspected in TradingView. v18 returned CE10295, and v19 remains uncompiled. Request approval for the exact v23 draft before sharing it with TradingView. No alerts, replay, strategy runs or orders are needed. The v23 SHA-256 is 6a4d105324debbf60c23293e8830cc437eeeb587d9c03f904bb955f4ee4bb937.
+The v23 draft preserves Zone and C2a engine sections. Four local source and example checks passed. The subsequent v23 TradingView review is recorded above. At draft time v18 had returned CE10295 and v19 remained uncompiled. The v23 recovery README below preserves the original pre-review status. The v23 SHA-256 is 6a4d105324debbf60c23293e8830cc437eeeb587d9c03f904bb955f4ee4bb937.
 
 Restore the v23 files below from the repository root. Restore the earlier v19 source using its previous recovery section first.
 
