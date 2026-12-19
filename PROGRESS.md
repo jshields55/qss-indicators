@@ -8,7 +8,7 @@
 
 ## December 19 — Beginner View v6 local candidate
 
-Built a display-only C2a draft with state-specific idle guidance, last-close location versus planned entry, and clearer size-withheld and zero-cost warnings. Seven local source checks passed; the engine source is unchanged. Pine compilation, chart review and novice comparison remain unverified. Keep the v5 pilot frozen. Recover the separate v6 kit and review plan from the top of [HANDOFF.md](HANDOFF.md).
+Built a display-only C2a draft with state-specific idle guidance, last-close location versus planned entry, clearer passive-entry wording, and size-withheld and zero-cost warnings. Seven source checks and eight limited expression-behavior checks passed. A local historical check sampled 6,113 snapshots and matched 219 resolved trades in the full training comparison. The engine source is unchanged. TradingView compilation, chart review and novice comparison remain unverified. Keep the v5 pilot frozen. Recover the separate v6 kit and review plan from the top of [HANDOFF.md](HANDOFF.md).
 
 ## December 19 — Historical C2a chart practice
 
