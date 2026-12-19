@@ -17,7 +17,7 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 ## December 19 — broader model research and v42 review
 
-The v42 draft adds optional historical Zone and C2a example review without changing the signal transitions. TradingView compiled and displayed both on a temporary five-minute chart; the draft was removed and autosave restored. Ten local source and display checks passed. The broader research compares documented models and published studies without treating their results as QSS profitability. No new performance evaluation or uncoached reader study was run. See HANDOFF.md for the report, limits and recovery package.
+The v42 draft adds optional historical Zone and C2a example review without changing the signal transitions. TradingView compiled and displayed both on a temporary five-minute chart; the draft was removed and autosave restored. Ten local source and display checks passed. The broader research compares documented models and published studies without treating their results as QSS profitability. A v42 field-study kit passed synthetic checks and can be packaged with the recovery files. No genuine reader screens, new performance evaluation or uncoached reader study were collected. See HANDOFF.md for the report, limits and recovery package.
 
 ## December 19 — beginner evidence and research access
 
