@@ -17,11 +17,11 @@ The recovered file includes its original guide for expanding older history block
 
 # QSS Algo — Current Handoff
 
-## December 19 — v9 candidate history
+## December 19 — C2a uncertainty and v9
 
-The local v9 draft adds optional historical Zone candidate marks in focused views. The setting defaults off. Four local tests and an exact rebuild passed. V9 still needs TradingView compilation and display review with permission.
+The existing C2a causal training ledger was checked with joint quarterly resampling. CORE5 and ALL9 intervals cross zero at 2× cost. See the recoverable report in PROGRESS.md. No Pine rules changed.
 
-Restore the v8 folder and checks below, then restore v9 and the historical Zone lesson from PROGRESS.md. The current focus box describes the latest band. Historical marks refer to earlier bands.
+V9 adds optional historical Zone marks. Local checks passed. TradingView review remains pending. Restore v8 and v9 as described below. The focus box describes the latest band.
 
 ~~~python
 import base64, hashlib, io, re, tarfile
