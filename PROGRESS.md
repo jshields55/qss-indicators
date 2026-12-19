@@ -8,7 +8,7 @@
 
 ## December 19 — Beginner View v7 compact candidate
 
-Added Quick start as a five-row default for Zone and C2a, with the full views retained. Ten local checks and the 30-case offline preview interaction checks passed. The selected synthetic layout estimates decreased, most strongly for Zone. TradingView compilation, visual inspection and novice testing remain unverified. The portable v7 kit and reader protocol are recoverable from the top of [HANDOFF.md](HANDOFF.md). The v5 pilot remains frozen.
+Verified the v7 C2a display and sizing expressions on 6,113 sampled local historical states. The full training comparison matched 219 resolved trades. Five illustrative risk scenarios checked withholding, budget limits and cost sensitivity. The current plan differed from the original in 205 repeated snapshots. The verification kit is recoverable from [HANDOFF.md](HANDOFF.md). TradingView and novice review remain unverified.
 
 ## December 19 — Beginner View v6 local candidate
 
