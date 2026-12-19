@@ -15,6 +15,10 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — strict C2a trace review
+
+Added a local evidence review that flags missing directional cases, unreviewed time gaps, discontinuous states and stale file identities. A synthetic long-only sample passed the earlier broad-category check and was correctly incomplete under the new review. Nine new tests and seven existing tests passed. A limited review result does not establish chart parity or returns. The diagnostic and v30 candidate remain distinct. No new TradingView actions or Pine changes occurred. The guide, report and recoverable files are in HANDOFF.md.
+
 ## December 19 — broader research and v30 decision draft
 
 Reviewed eight public caption tracks and independent research. The review identifies first-time comprehension, matching-feed event parity and untouched cost-aware evaluation as the main remaining gaps. The local v30 draft adds a Wait, Review or Pause prefix to the existing Now row without changing the signal engines. Seven source checks passed and reversing the edits reproduces v29. The draft is uncompiled in TradingView and has no real beginner test. The report and recoverable files are in HANDOFF.md. No orders, alerts, replay or strategy runs were initiated.
