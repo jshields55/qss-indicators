@@ -36,11 +36,11 @@ The expanded file retains the current updates. Save it separately from the conne
 Last updated: 2026-12-18. Read this briefing, then use [PROGRESS.md](PROGRESS.md) for current work/next steps and [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md) for source-based research. The previous long handoff is preserved in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md); do not load it unless a historical detail is needed. The connected `main` branch is the shared source of truth.
 
 
-## December 18 — Beginner display study revision 2
+## December 18 — Zone Focus View draft
 
-The offline study now matches C2a's time-explicit wording and tests ten fictional cases, including a hidden Zone band and same-bar modeled fill/stop. It includes a separate panel-placement preview. Eight local checks passed. No participants were tested. Browser policy blocked the local-file visual preview, so rendering remains unverified.
+A separate local Zone Focus draft shows the selected band and only the latest closed candidate. First use and Detail retain historical context. Eight source checks passed and the decision text is unchanged. TradingView compilation and display remain unverified; specific permission was requested. No repository trading script changed.
 
-The Timed Study previously compiled in TradingView. Its waiting state and Detail were inspected on FX:SPX500 5m; Zone overlapped at bottom right. The temporary study was removed and autosave restored. No repository trading scripts changed. See [PROGRESS.md](PROGRESS.md) for the portable study kit and remaining gates.
+The prior beginner display study has no participant results. See [PROGRESS.md](PROGRESS.md) for both portable kits and remaining evidence.
 
 ## December 18 — C2a symbol warning chart review
 
