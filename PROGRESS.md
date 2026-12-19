@@ -15,6 +15,10 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v22 guided chart learning
+
+Added an offline practice with four guided and four fresh fictional examples. It records hints and first choices, with a local download. Mock interaction and example checks passed. Real readers, browser accessibility and TradingView rendering remain unverified. The uncoached v20 comparison remains separate. No signal rules changed. The research and recovery instructions are in HANDOFF.md.
+
 ## December 19 — v20 first-use comparison and v21 model research
 
 The offline first-use comparison now tests the candle pointer and wording against a matched baseline using eight reconstructed cases. The local study and scoring checks passed. No participants or live chart checks have been completed.
