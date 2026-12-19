@@ -17,6 +17,14 @@ The recovered file includes its original guide for expanding older history block
 
 # QSS Algo — Current Handoff
 
+## December 19 — Beginner View v5 compiled and inspected
+
+The local v5 Pine draft (SHA-256 `063513bfd4ef305e8e9ee314f68f95b6e9ef05faaa4b3ce81f2518d3520b9328`) compiled and appeared on a temporary FX:SPX500 five-minute chart. Zone Beginner showed the selected 1h resistance band, pivot and confirmation time, a touch without bearish close, and no candidate preview. C2a Beginner showed a waiting buy, source close 11:00 New York, planned entry 7203.81, stop 7173.20, target 7280.35 and a $50 example risk budget. Both panels stated study only or no order. The original Zone Ref was hidden temporarily to inspect v5, then restored.
+
+The temporary indicator was removed, the editor replaced with a blank draft, and the saved chart reloaded without saving. The original Zone Ref and All changes saved were visible. Autosave was restored to on. No scripts or layouts were saved or published, and no alerts, replay, strategy runs or orders were created.
+
+One large desktop chart and two current states were observed. Small-screen fit, changed-plan, modeled-open and same-bar-ended states remain unverified. Next use matched real captures for an uncoached first-use pilot and record missing cases. Matching-feed event reconciliation and untouched cost-sensitive evaluation remain separate gates. The earlier local-draft section below records the pre-compile status.
+
 ## December 19 — Beginner View v5 local draft
 
 The new local v5 draft adds a Beginner view to Zone and C2a. It presents the current state, next check, source and risk in a consistent sequence. The original views remain available. C2a warns when the chart is outside the regular five-minute lesson configuration. The Zone display uses the existing focused drawings.
