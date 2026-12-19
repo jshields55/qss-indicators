@@ -20,6 +20,15 @@ The recovered file includes its original guide for expanding older history block
 Last updated: 2026-12-18. Read this briefing, then use [PROGRESS.md](PROGRESS.md) for current work/next steps and [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md) for source-based research. The previous long handoff is preserved in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md); do not load it unless a historical detail is needed. The connected `main` branch is the shared source of truth.
 
 
+## December 18 — Single Study View v4 first-use proposal
+
+The local v4 C2a First use view puts the current state and next check first. It uses seven rows, with the setup source time during an active setup and the latest check while idle. Detail retains the full source and plan comparison. Zone, model decisions and sizing remain unchanged.
+
+Five source checks and seven synthetic pilot-scorer tests passed. The extracted review kit rebuilt identically. Two caption-based teaching reviews are included with timestamps and limitations. V4 has not been compiled or inspected in TradingView. No participants were recruited and no comprehension results exist. The prior v3 chart check cannot verify v4.
+
+The pilot protocol calls for matched actual captures and first-time readers. It records first answers, assistance and critical misunderstandings. Missing states and unmatched captures prevent a provisional pass. Next obtain approval for a temporary v4 compile and clean regular-candle review, then run the pilot with consenting readers. No repository trading scripts changed.
+The portable revision and pilot protocol are in [PROGRESS.md](PROGRESS.md). The full local review kit includes both Pine files. The design follows the general principle of progressive disclosure. [TradingView's table guidance](https://www.tradingview.com/pine-script-docs/visuals/tables/) recommends checking multiple viewport sizes. Neither establishes novice comprehension.
+
 ## December 18 — Single Study View v3 chart review
 
 The exact v3 indicator compiled in a temporary unsaved TradingView editor on FX:SPX500 5m Heikin Ashi. C2a First use showed a waiting long and planned levels. Detail showed matching Current levels and Plan at arm. Zone displayed its intended pause message on the nonstandard chart. The changed-level notice, modeled-open and same-bar-ended cases, regular-candle Zone behavior and narrow-screen readability remain unverified in TradingView.
