@@ -17,13 +17,11 @@ The recovered file includes its original guide for expanding older history block
 
 # QSS Algo — Current Handoff
 
-## December 19 — v8 source checks
+## December 19 — historical Zone lesson and v8 checks
 
-Local event checks matched both studies on 142,095 XAUUSD training bars. The additional higher-timeframe check matched all six Zone lanes and 492 C2a signals across 11,850 hourly checks. The projected source functions and event transitions passed their regression tests.
+The new offline lesson reveals five historical Zone examples with candle evidence, source times and next checks. The extracted kit rebuilt identically and passed local data and interface checks. Restore the lesson from PROGRESS.md after recovering the v8 folder below.
 
-The checks use local UTC bins and approximated built-ins. TradingView compilation and matching-feed runtime, reader studies and untouched economic evaluation remain unverified. The Pine draft is unchanged.
-
-Restore the v8 folder and event checks below, then restore the higher-timeframe scripts from PROGRESS.md.
+Local v8 checks also matched all six Zone lanes and 492 C2a source signals on 142,095 XAUUSD training bars. UTC bins and built-ins are approximations. TradingView compilation, matching-feed runtime, reader studies and untouched economic evaluation remain unverified. The Pine draft is unchanged.
 
 ~~~python
 import base64, hashlib, io, re, tarfile
