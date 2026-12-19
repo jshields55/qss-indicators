@@ -15,6 +15,14 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v14 volume evidence and chart check
+
+The C2a Start here guide now displays the source and optional prior volume ratios, threshold and rule result. It retains the source evidence for an active setup. No signal or trade rules changed. Five local tests passed and the review kit rebuilt byte for byte.
+
+The first TradingView compile found a Zone formatter defined after its first use. The corrected v14 compiled and displayed on the existing FXCM:SPX500 regular 5-minute chart. The C2a panel showed source 3.65×, prior 3.34× and a met 1.50× threshold for one waiting setup. The temporary study and draft were removed, the original Zone reference restored and autosave returned to on. No saves, publication, alerts, replay, strategy runs or orders were made.
+
+Small-screen behavior, missing volume on a live chart and beginner comprehension remain unverified. The next step is a beginner reading test covering the source close, volume ratios and the difference between a passed check and a complete setup. See HANDOFF.md for the recoverable files.
+
 ## December 19 — v13 historical guided practice
 
 A combined local walkthrough now pairs selected Zone and C2a examples with reconstructed v13 guide rows. It advances one closed candle at a time or to the next state change, includes a price table and offers explanations on request. The cases cover five Zone states and five C2a outcomes. These selected examples are teaching material and do not estimate performance.
