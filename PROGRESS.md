@@ -6,6 +6,10 @@
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — Historical C2a chart practice
+
+Created a local interactive lesson with five historical XAUUSD bid-bar episodes, including a same-bar stop, invalidation and expiry. Source-prefix and price checks passed, and the portable kit rebuilt byte-for-byte. The local browser preview was blocked by URL policy. Visual layout and novice comprehension remain unverified. The lesson is supplementary to the matched TradingView pilot. No Pine or TradingView changes were made. Recover the kit from the top of [HANDOFF.md](HANDOFF.md).
+
 ## December 19 — Fixed channel benchmark
 
 A fixed 20-bar close/next-open channel adaptation was verified on 2024–2025 bid data. ALL9 resolved 38,473 trades at −0.3429R net per trade with 2× fixed costs; CORE5 was −0.2937R. Prior causal C2a was −0.0379R ALL9 and +0.0494R CORE5 under different trade conventions. These are exploratory results. The portable report and source are recoverable from the top of [HANDOFF.md](HANDOFF.md). No Pine or TradingView changes were made. Continue the matched first-use pilot and matching-feed reconciliation.
