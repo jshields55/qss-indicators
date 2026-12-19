@@ -15,6 +15,14 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — C2a source comparison
+
+The local checker reconstructs the default hourly source detector and compares it with the existing five-minute trace. Complete five-minute OHLC groups are also checked against native hourly OHLC. The source kit and recovery instructions are in HANDOFF.md.
+
+Seven new synthetic tests and six trace tests passed. A 2024–2025 local comparison matched 5,054 signals across 113,280 source changes on nine markets with zero differences. The report reproduced byte for byte. Both models used the same aggregated bid data.
+
+Matching TradingView exports remain unavailable. Runtime agreement and profitability remain unverified. No new source was shared with TradingView. The v16 chart check remains separately pending.
+
 ## December 19 — v16 compact Start here
 
 The local v16 draft proposes compact default panels for Zone and C2a, with full evidence available in settings. C2a keeps volume and risk information visible. The trading rules and risk arithmetic remain unchanged.
