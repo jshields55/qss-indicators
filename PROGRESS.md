@@ -15,6 +15,12 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v25 first-use field study kit
+
+Added a local facilitator worksheet and scoring protocol for actual v25 screens. It records first answers, assistance, skipped cases and chart drift. The worksheet checks a prepared reference pack and supports private exports. Independent reviewers score the answers.
+
+Seven Python tests and a mock-document interaction check passed. Safari rendered the page and checked a synthetic pack. No novice sessions or trading results were collected. The Pine draft and signal rules remain unchanged. The protocol, worksheet and checks are recoverable from HANDOFF.md.
+
 ## December 19 — v25 chart setup review completed
 
 The exact v25 compiled in TradingView. Five-minute Candles showed Zone and C2a guidance. The 15-minute, Heikin Ashi and invalid C2a source-interval checks showed their pause messages. C2a marks and setup drawings were absent in the inspected paused views. The original Zone Ref display, chart and autosave were restored. Nothing was saved or published, and no alerts, replay, strategies or orders were run.
