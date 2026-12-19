@@ -19,7 +19,7 @@ The recovered file includes its original guide for expanding older history block
 
 ## December 19 — v10 band receipts
 
-V10 compiled and displayed on a temporary five-minute chart. The study was removed and autosave restored. Local checks matched 6,482 training receipts. Recover v8 below, then v9 and v10 from PROGRESS.md. The focused panel describes the latest band. C2a uncertainty remains in PROGRESS.md.
+V10 compiled on a temporary five-minute chart. Autosave was restored. Local checks matched 6,482 training receipts. Recover v8 below, then v9/v10 and the first-use pilot from PROGRESS.md. The panel describes the latest band. No real pilot sessions are recorded.
 
 ~~~python
 import base64, hashlib, io, re, tarfile
