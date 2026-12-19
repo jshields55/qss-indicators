@@ -17,13 +17,13 @@ The recovered file includes its original guide for expanding older history block
 
 # QSS Algo — Current Handoff
 
-## December 19 — v8 source conformance
+## December 19 — v8 source checks
 
-Restricted local evaluators compared the actual v8 Zone eligibility and event statements and C2a default passive transitions against separate local models. Both matched on 142,095 XAUUSD training bars. Zone covered breaks, retests, rejections, frozen waits, cancellations and expiry. C2a covered arms, ignored signals, fills, stops, targets, expiry and levels. Five tests per evaluator passed, including deliberate boundary changes.
+Local event checks matched both studies on 142,095 XAUUSD training bars. The additional higher-timeframe check matched all six Zone lanes and 492 C2a signals across 11,850 hourly checks. The projected source functions and event transitions passed their regression tests.
 
-The source bands and signals were supplied by local models. These checks cannot establish Pine compilation, TradingView execution, matching-feed parity or profitability. The v8 draft is unchanged. Temporary TradingView approval remains pending.
+The checks use local UTC bins and approximated built-ins. TradingView compilation and matching-feed runtime, reader studies and untouched economic evaluation remain unverified. The Pine draft is unchanged.
 
-First recover the v8 folder using the Evidence guide section below. Then restore the conformance scripts from this block with Python 3.
+Restore the v8 folder and event checks below, then restore the higher-timeframe scripts from PROGRESS.md.
 
 ~~~python
 import base64, hashlib, io, re, tarfile
