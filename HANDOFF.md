@@ -36,11 +36,11 @@ The expanded file retains the current updates. Save it separately from the conne
 Last updated: 2026-12-18. Read this briefing, then use [PROGRESS.md](PROGRESS.md) for current work/next steps and [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md) for source-based research. The previous long handoff is preserved in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md); do not load it unless a historical detail is needed. The connected `main` branch is the shared source of truth.
 
 
-## December 18 — Quality roadmap and trace spot check
+## December 18 — Beginner study review
 
-[PROGRESS.md](PROGRESS.md) records the quality priorities and evidence. Keep Zone Retest and C2a separate. Prioritize uncoached first-use comprehension, clear risk wording, matched-feed event reconciliation and frozen evaluation on untouched data.
+Both separate local Zone and C2a beginner drafts compiled and displayed on FX:SPX500 5m in temporary unsaved editors. Zone showed band and pivot timing. C2a distinguished an older pending setup from a newer failed pattern check. The first C2a compile caught a missing display variable, which was corrected. Autosave was restored and temporary changes discarded.
 
-The temporary XAUUSD 5m trace showed one ignored short signal and one expired short wait. Local checks matched selected codes with hypothetical prior state. Full runtime parity remains unverified. Autosave was restored and temporary changes discarded. No trading scripts changed in the repository.
+[PROGRESS.md](PROGRESS.md) contains the portable review kit and evidence. Local checks passed. Live event parity, novice comprehension and profitability remain unverified. Next test uncoached readers and matching-feed events. The prior XAUUSD trace covered two selected event codes with hypothetical prior state. Repository trading scripts remain unchanged.
 
 ## December 18 — C2a symbol warning chart review
 
