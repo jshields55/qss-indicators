@@ -15,9 +15,13 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v40 chart clarity and reader study
+
+V40 compiled in TradingView and both views displayed on a closed-market five-minute FXCM S&P 500 Index chart. The header was clear, the Zone label readable and the Last closed tag separate. C2a showed a waiting setup with no modeled fill. Temporary studies were removed and autosave restored. A v40 reader-study kit passed seven Python tests and simulated recorder checks. It contains no real captures or reader results. Smaller screens, live transitions, same-feed reconciliation and untouched cost-aware validation remain open. Recovery is in HANDOFF.md.
+
 ## December 19 — v38 learning edition
 
-V38 reduces the Inputs screen from 59 controls to three. It adds readable Zone marks, chart setup guidance and a six-lesson fictional walkthrough. The signal model sections are unchanged. Six local Python checks and simulated walkthrough controls passed. The Mac was locked, so v38 still needs TradingView compilation and visual inspection. Real-reader testing, matching-feed reconciliation and untouched cost-aware evaluation remain open. Recovery is in HANDOFF.md.
+V38 reduces the Inputs screen from 59 controls to three and adds a six-lesson fictional walkthrough. V38 compiled and displayed in TradingView. V39 and v40 addressed the header and label overlap. The signal model sections remain unchanged. Real-reader testing, matching-feed reconciliation and untouched cost-aware evaluation remain open. Recovery is in HANDOFF.md.
 
 ## December 19 — v37 panel placement and first-use kit
 
