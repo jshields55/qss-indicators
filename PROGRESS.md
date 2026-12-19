@@ -19,7 +19,7 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 The v34 display records original C2a prices and compares them with the modeled fill-based levels. Eight local tests passed. In the pinned 2024–2025 training ledger, 199 of 1,965 resolved causal trades had different raw entry and target prices, and 21 had a different stop. These are model observations.
 
-v33 and v34 compiled and displayed both views in temporary TradingView checks. v34 showed a waiting C2a setup and a waiting Zone state. The post-fill comparison remains unverified on a chart. The temporary studies were removed and autosave restored. See HANDOFF.md for recovery and next verification.
+v33 and v34 compiled and displayed both views in temporary TradingView checks. v34 showed a waiting C2a setup and a waiting Zone state. The post-fill comparison remains unverified on a chart. The temporary studies were removed and autosave restored. See HANDOFF.md for recovery, the decision brief and next verification.
 
 ## December 19 — v33 Zone observation draft
 
