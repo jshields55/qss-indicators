@@ -36,6 +36,12 @@ The expanded file retains the current updates. Save it separately from the conne
 Last updated: 2026-12-18. Read this briefing, then use [PROGRESS.md](PROGRESS.md) for current work/next steps and [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md) for source-based research. The previous long handoff is preserved in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md); do not load it unless a historical detail is needed. The connected `main` branch is the shared source of truth.
 
 
+## December 18 — C2a symbol warning chart review
+
+The Symbol Warning draft compiled in a temporary unsaved TradingView editor. After entering FX:SPX500 as a test ID, switching to OANDA:XAUUSD 5m displayed “Symbol ID mismatch · size withheld” while idle. Broker specs were unverified. The temporary tab was discarded and autosave restored. No scripts were saved or published, alerts or orders created, or strategies or replays run.
+
+The display-only change preserves the signal and sizing logic. Eight intended display cases passed locally. Live behavior, broker mapping and Pine/Python parity remain unverified. [PROGRESS.md](PROGRESS.md) contains the portable kit, SHA-256 `109f3e1900569ef9ed6c5e09522d3ea970287d6f741fd065ce9810ba85b81bd9`.
+
 ## December 18 — Symbol-bound C2a risk receipt
 
 The symbol-bound draft compiled in a temporary unsaved TradingView editor. On FX:SPX500 5m, the receipt requested an ID, then prompted broker verification after the matching ID was entered with the checkbox off. Switching to OANDA:XAUUSD 5m changed the header and left no active setup. An active-setup mismatch warning was not directly observed. Temporary changes were discarded and autosave restored. No script was saved or published, no alerts or orders were created, and no strategy or replay was run.
