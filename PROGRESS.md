@@ -15,6 +15,14 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v17 closed-price location
+
+The compact guide now relates the last closed price to the selected Zone band or active C2a entry. Full C2a evidence adds the three source candle opens. Signal and risk calculations remain unchanged.
+
+The exact v17 draft compiled and displayed on a regular five-minute FXCM:SPX500 chart. Zone showed an inside-band close and no current candidate. C2a showed a waiting setup with the last close above the planned entry. The temporary study was removed, the editor discarded, the original reference restored and autosave restored.
+
+Six source checks, four preview checks and the practice feedback test passed. The review kit rebuilt exactly. The targeted source review and recovery instructions are in HANDOFF.md. Fresh-reader comprehension, wider runtime parity and live performance remain unverified.
+
 ## December 19 — C2a source comparison
 
 The local checker reconstructs the default hourly source detector and compares it with the existing five-minute trace. Complete five-minute OHLC groups are also checked against native hourly OHLC. The source kit and recovery instructions are in HANDOFF.md.
