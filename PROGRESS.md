@@ -15,6 +15,12 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — teaching review and volume-clock experiment
+
+Six new auto-captioned lessons and TradingView documentation informed the review. A frozen four-variant 2024–2025 bid-data comparison found no support for adding the same-UTC-hour volume gate. On common hours ALL9 rolling was −0.0623R per trade at 2× fixed costs across 1,731 resolved trades. Same-hour was −0.0958R across 1,160. The daily paired difference interval spans zero. CORE5 results also weakened. The study is exploratory and does not establish future returns.
+
+The local original source and state matched the pinned models. A separate verifier checked all 132 summary rows, counts and the daily bootstrap. No Pine rules changed. The next priorities remain uncoached first-use testing, matching-feed TradingView event reconciliation and untouched cost-aware evaluation. Recovery is in HANDOFF.md.
+
 ## December 19 — v27 close-event candidate
 
 The v27 adds a current-close explanation when C2a returns to idle after a model stop, target, expiration, invalidation or same-candle fill and stop. Five local source checks passed and the engines are unchanged. The existing causal ledger contained 820 expirations, 133 invalidations, 1,369 modeled stops and 596 targets. Sixteen stops were on the fill candle. Three inventory tests and an independent count passed. The exact v27 compiled in TradingView and the Zone idle and C2a waiting displays were inspected on a temporary five-minute chart. The new terminal messages did not appear in that snapshot. The original layout and autosave were restored. Reader comprehension, terminal-event display and live behavior remain unverified. Recovery is in HANDOFF.md.
