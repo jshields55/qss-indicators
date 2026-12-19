@@ -36,11 +36,11 @@ The expanded file retains the current updates. Save it separately from the conne
 Last updated: 2026-12-18. Read this briefing, then use [PROGRESS.md](PROGRESS.md) for current work/next steps and [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md) for source-based research. The previous long handoff is preserved in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md); do not load it unless a historical detail is needed. The connected `main` branch is the shared source of truth.
 
 
-## December 18 — Research and beginner study
+## December 18 — C2a time-explicit study
 
-A fixed historical breakout/retest comparison found both negative after assumed 2× costs on ALL9. Retesting reduced trades 63% without a clear net R improvement. Keep Zone separate from C2a. The offline uncoached study and scoring guide are ready, with no participant results yet.
+A separate local C2a draft distinguishes an open modeled position from a new fill, shows the last closed chart bar and timestamps the last change. Five source checks passed. The new draft still needs an authorized TradingView compile and display check.
 
-[PROGRESS.md](PROGRESS.md) contains the portable research and study kit, assumptions and next steps. Both prior beginner drafts compiled in temporary editors and autosave was restored. Repository trading scripts remain unchanged.
+[PROGRESS.md](PROGRESS.md) contains the portable kit and prior research. No repository trading scripts changed. Keep Zone separate from C2a and continue novice and matching-feed validation.
 
 ## December 18 — C2a symbol warning chart review
 
