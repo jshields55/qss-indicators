@@ -6,6 +6,101 @@
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v9 optional Zone candidate history
+
+The local v9 draft adds an opt-in history setting to focused Zone views. Past marks can be studied while the focus box continues to describe the latest selected band. The default remains off. Existing non-focused views and all signal rules are unchanged. Four local gate and round-trip tests passed, including an exhaustive marker truth table. The extracted kit rebuilt identically.
+
+V9 has not been compiled or inspected in TradingView. Historical marks do not reconstruct each past band in focused mode. See the included notes for limits.
+
+After recovering the v8 folder from HANDOFF.md, run this block with Python 3 to recover the v9 files.
+
+~~~python
+import base64, hashlib, io, re, subprocess, sys, tarfile
+from pathlib import Path
+text = Path("PROGRESS.md").read_text()
+fence = chr(96) * 3
+start, end = "<!-- QSS-V9-CANDIDATE-HISTORY -->", "<!-- /QSS-V9-CANDIDATE-HISTORY -->"
+pattern = re.escape(start + "\n" + fence + "base64\n") + r"([A-Za-z0-9+/=\n]+)" + re.escape(fence + "\n" + end)
+raw = base64.b64decode(re.search(pattern, text)[1])
+assert hashlib.sha256(raw).hexdigest() == "569c684ff02c67428aa556324ef80ffacaedffd1b8c96dc15550ba44cf2f699e"
+folder = Path("qss_evidence_v8")
+with tarfile.open(fileobj=io.BytesIO(raw), mode="r:xz") as src:
+    for item in src.getmembers():
+        assert item.isfile() and Path(item.name).name == item.name
+        with (folder / item.name).open("xb") as out:
+            out.write(src.extractfile(item).read())
+subprocess.run([sys.executable, str(folder / "qss_build_candidate_history_v9.py"),
+                "--base", str(folder / "qss_single_study_view_v8_draft.pine"),
+                "--output", str(folder / "qss_single_study_view_v9_draft.pine")], check=True)
+~~~
+
+<!-- QSS-V9-CANDIDATE-HISTORY -->
+```base64
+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
+AAAAAARZWg==
+```
+<!-- /QSS-V9-CANDIDATE-HISTORY -->
+
 ## December 19 — historical Zone chart practice
 
 A local five-example lesson lets a reader reveal closed XAUUSD candles and inspect the selected band, source confirmation, touch, close and next check. It covers long and short retests, rejection, cancellation and expiry. The extracted kit rebuilt byte for byte. Candle values, source prefixes, event evidence and interface controls passed local checks.
