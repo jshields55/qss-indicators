@@ -20,6 +20,15 @@ The recovered file includes its original guide for expanding older history block
 Last updated: 2026-12-18. Read this briefing, then use [PROGRESS.md](PROGRESS.md) for current work/next steps and [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md) for source-based research. The previous long handoff is preserved in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md); do not load it unless a historical detail is needed. The connected `main` branch is the shared source of truth.
 
 
+## December 18 — Noise-band comparison and first Zone chart
+
+A separate [SPY intraday noise-band paper](https://concretumgroup.com/wp-content/uploads/2026/02/Beat-the-Market.pdf) supplied a time-of-day reference model. The fixed SPX500 CFD proxy evaluated 479 complete 2024–2025 sessions. At 2× assumed costs it compounded +4.88%, with −5.14% in 2024 and +10.56% in 2025. The matched session-long baseline was −8.98%. These are training simulations with fixed costs, incomplete-session exclusions and different data from the paper. They do not establish a durable edge or justify adding a gate to Zone or C2a.
+
+Seven synthetic checks passed. An independent implementation matched 479 sessions and 18 metric groups. A standalone first-chart lesson teaches candles, source confirmation and a later Zone retest, with six checked synthetic paths. The lesson is a single-band approximation of v4. The page structure, rebuild and JavaScript syntax were checked. Browser visual and interaction review remains unverified because local-file access was blocked. No novice participants were tested.
+
+V4 Pine remains uncompiled in TradingView. The earlier request for a temporary compile and inspection is pending. No TradingView scripts or trading rules changed in this work.
+The findings, reproducible benchmark and lesson source are in the portable revision in [PROGRESS.md](PROGRESS.md). The next product check remains a clean TradingView review of v4, followed by the first-use pilot with consenting readers. Keep the noise-band model separate until a frozen evaluation on genuinely untouched data supports a decision.
+
 ## December 18 — Single Study View v4 first-use proposal
 
 The local v4 C2a First use view puts the current state and next check first. It uses seven rows, with the setup source time during an active setup and the latest check while idle. Detail retains the full source and plan comparison. Zone, model decisions and sizing remain unchanged.
