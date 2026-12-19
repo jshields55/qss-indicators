@@ -15,6 +15,10 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — paired beginner study kit
+
+Prepared the v30/v31 paired-study tool and local recorder. The extracted kit passed 11 comparison tests, a complete CLI test using synthetic screens, and simulated recorder checks. The browser blocked opening the local file, so real rendering remains unverified. No genuine matched screens or participant results exist. v31 has not been compiled in TradingView. See HANDOFF.md for recovery and next actions.
+
 ## December 19 — quality research and compact v31 experiment
 
 Reviewed seven additional caption tracks and published strategy rules. The report identifies beginner-state explanations, realistic testing and matched evidence as the priorities. Existing lab comparisons include a long-only random control close to the selected 4h swing result. These are retrospective results. No new backtest was run.
