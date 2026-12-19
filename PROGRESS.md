@@ -15,6 +15,12 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — VWAP execution review and risk practice
+
+A frozen five-minute VWAP proxy on explored 2024–2025 CFD bid data was negative after 1× and 2× illustrative costs across NAS100, SPX500 and US30. A second implementation checked 5,916 daily rows and a separate calculation checked 18 paired intervals. This is an exploratory proxy and does not establish profitability or reproduce the published one-minute ETF model.
+
+The offline risk and fill exercise covers fictional sizing, costs and gaps. Local checks passed. No novice study or broker execution was verified. Keep Zone and C2a unchanged. Prioritize fresh-reader testing, remaining chart states, matching-feed event checks and untouched cost-aware evaluation. The detailed report and recovery are in HANDOFF.md.
+
 ## December 19 — v24 TradingView display review completed
 
 The exact v24 compiled on FX:SPX500 five-minute Candles. Zone idle hid the empty Example row and restored it when the setting was off. C2a waiting retained Example and Risk check. Full evidence and manual panel positioning worked. Top left overlapped the title and legend. Both headers still gave the general Candles instruction on Candles.
