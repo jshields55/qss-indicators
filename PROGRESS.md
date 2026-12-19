@@ -15,6 +15,12 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v20 first-use comparison and v21 model research
+
+The offline first-use comparison now tests the candle pointer and wording against a matched baseline using eight reconstructed cases. The local study and scoring checks passed. No participants or live chart checks have been completed.
+
+A frozen five-minute trend-breakout proxy on explored 2024–2025 CFD data returned +21.14R on NAS100, −4.14R on SPX500 and +1.49R on US30 at 2× assumed costs. The NAS100 fixed-stop exit returned +22.09R. Independent checks matched 6,452 deterministic trades and 100 randomized trials per market. Results remain exploratory and are concentrated in a small number of winners. No rule was added to Zone or C2a. The full study, protocol, results and recovery instructions are in HANDOFF.md.
+
 ## December 19 — v18 compiler check and v19 correction
 
 TradingView returned CE10295 for the approved v18 draft. The last-closed-candle label could not be inspected. The temporary entry and editor draft were removed and layout autosave was restored. No scripts were saved or published and no alerts, replay, strategies or orders were run.
