@@ -6,6 +6,10 @@
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — Beginner View v7 compact candidate
+
+Added Quick start as a five-row default for Zone and C2a, with the full views retained. Ten local checks and the 30-case offline preview interaction checks passed. The selected synthetic layout estimates decreased, most strongly for Zone. TradingView compilation, visual inspection and novice testing remain unverified. The portable v7 kit and reader protocol are recoverable from the top of [HANDOFF.md](HANDOFF.md). The v5 pilot remains frozen.
+
 ## December 19 — Beginner View v6 local candidate
 
 Built a display-only C2a draft with state-specific idle guidance, last-close location versus planned entry, clearer passive-entry wording, and size-withheld and zero-cost warnings. Seven source checks and eight limited expression-behavior checks passed. A local historical check sampled 6,113 snapshots and matched 219 resolved trades in the full training comparison. The engine source is unchanged. TradingView compilation, chart review and novice comparison remain unverified. Keep the v5 pilot frozen. Recover the separate v6 kit and review plan from the top of [HANDOFF.md](HANDOFF.md).
