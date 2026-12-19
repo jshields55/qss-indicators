@@ -26,6 +26,55 @@ The recovered file includes its original guide for expanding older history block
 
 # QSS Algo — Current Handoff
 
+## December 19 — v26 reader clarity candidate
+
+The v25 C2a Start here risk panel showed an input budget while size was withheld. That branch omitted the warning that actual loss can exceed the budget. The local v26 candidate adds the warning for every active setup or modeled position. It identifies the balance as an input, separates a waiting setup from a modeled fill, and describes a Zone candidate as a closed-candle rule match.
+
+Five local source checks passed. The Zone event engine, C2a state machine and data requests are unchanged. v26 has not been compiled or inspected in TradingView. Extra text may cover the chart in small panes. Check waiting, modeled-open, size-withheld and verified-size states when source sharing is authorized.
+
+Keep v25 as the separate compiled field-study baseline. The v25 worksheet and scoring tool do not establish v26 comprehension. No real readers or new trading results were collected. The recovery below restores v25 and the v26 builder, tests and review, then rebuilds and checks v26.
+
+~~~python
+import base64, hashlib, json, lzma, subprocess, sys
+from pathlib import Path
+text = Path('HANDOFF.md').read_text()
+def unpack(marker):
+    s = text.rsplit('<!-- ' + marker + ' -->', 1)[1].split(chr(96)*8)[1].removeprefix('base85')
+    return json.loads(lzma.decompress(base64.b85decode(''.join(s.splitlines()))))
+def restore(name, record):
+    assert Path(name).name == name
+    data = record['text'].encode()
+    assert hashlib.sha256(data).hexdigest() == record['sha256']
+    path = Path('outputs') / name
+    if path.exists():
+        assert path.read_bytes() == data
+    else:
+        path.parent.mkdir(exist_ok=True)
+        with path.open('xb') as out:
+            out.write(data)
+restore('qss_single_study_view_v25_draft.pine', unpack('QSS-CHART-SETUP-V25')['qss_single_study_view_v25_draft.pine'])
+s = text.rsplit('<!-- QSS-V26-CLARITY -->', 1)[1].split(chr(96)*8)[1].removeprefix('base85')
+raw = lzma.decompress(base64.b85decode(''.join(s.splitlines())))
+assert hashlib.sha256(raw).hexdigest() == 'a49d0ddea9e86d0cd136b1e32373f2182cdeee00d442b2aecf747f3931011b21'
+for name, record in json.loads(raw).items():
+    restore(name, record)
+candidate = Path('outputs/qss_single_study_view_v26_draft.pine')
+if not candidate.exists():
+    subprocess.run([sys.executable, 'outputs/qss_build_reader_clarity_v26.py', '--base',
+                    'outputs/qss_single_study_view_v25_draft.pine', '--output', str(candidate)], check=True)
+assert hashlib.sha256(candidate.read_bytes()).hexdigest() == '78fc142575dcdb68e6d1000494a10652c5c7cd11eb58b5140e8991a484d672ff'
+~~~
+
+<!-- QSS-V26-CLARITY -->
+````````base85
+{Wp48S^xk9=GL@E0stWa8~^|S5YJf5;3Yi`FI@mVh>9nCe+T5>V@b9pdT*nhMg8;m+M<d7W|1bhFcRvzy%l!;ghoVw@}LBkJZssw2Y8)i_IHw8wD^#|VvyritcxI+T<XZp=EnT2>)N6X<P?VyDWNht71&lcKHinMZEGbB%ag(vjol&_R1s6h8HipD@IpJM^FagsJK!^qV}QNi%44Jx{F6wE`mBv83wm}K?gVQEs>92@ZSsrY0iE!{FQs0#`V{K!)5ek+y2&gc8JDMs9M+&ft%0e}$rWdyyZJ+I4cUb+RY5g7F^Ux9z?<!=LIn0Jy4FJ6MvXbUIje&(V|^gf`XIB>EH@=6wd)58Cw^=$53(Nv#2pX}IfkP~vCf9G0`WhdI;p#7cILTXq+sm6*bDi~`XB^Sm&Bgu-9(D2K2n(}v>C-i!y&&1fu_|GJ*^a=`;t5>CeYOu{R<naIYk7KSBA*BN|o=KRshrvBZH3m0CF^k!6CNnQnZy^?$K1@(&@%i^-S6)l4YC~Pb48U7>^|y5B*f(Y8jvC<f{~>^-jy4u*9+;F}afck}U3P9h3cPA?vOd^%lV~q$5YE7t9ieqeR!Kp5b(dlk3s!y?pGUUoC@qXhX${PYo^aWVqZwqtd9Om)DvKhE(U_zSyaQwf~VXzSdql+;6G{*;-K3?uJ4M!QuK-0+=ACk+G@Sk%bb|xv@_mUdIJp%Imkf*i-IFQEX?FzA@b0KhiP-5PMM8Ej1{)SA)UYWf5lKnQ@V$V|lSTEiAn3jQ8@%AQ_|x2Y$*+CSv2ZhZZIYT%pK?tFSib>>c<M4Py_SZ4-#Zs)lZ8s>f$sba1~)RnQP>{i-oB<Bj|j#Rm;Jz`TeNi&tLVd8pym(_tri(?Ns>{-|$1h*?#DST!)lIH9B=e8VVdqNNvH05gyNRy^0HB)C=3TfCi@^bbv;t(24NaKV6RGajQ7t|O&~0Qej<w`I4Q*7b+qb-SQjI&T|A)p{v**7~!hh+n+HSMXzX{-{Z;lxjKn
+q00rGmYhRR_70eP8yp9~v!Pff!m1VvV{34sQ0Z#y+UdSPe)>J9JztLLQ2@|6_A{nS920bW;*L@1tSLAIu%_fhe6Ot$m2^=C3Xh~S9<KZWjUY05+ZBFaJerIt#}dbNAxB-Dlw0rMtH%fFn-FaxhFxae@S0CWksA&9jYps~``d_;W#xV=i!mdQ`FG_WCZlbtf^&Vhh@x#!at$Ek-D}T&Y<{xLVShp(q2f=2Q{;%Jv%<8%-=Z90rFhg_AE<W*HQ9bx8m0kkqW9Yx<cJWN)!zROwK2SNHl%w$q^mhJ_F{rpDQN$Y6xcUf^J6q&e`FS|2to8OihINAtzty$?57*m8}S#9(Kz}uO#$Hskr=G%06qB*H;GgGzV}HRpLvFyi%+sjsr?r6Vit@bJATtmX*4(C&Z3=aYPXf&Jwv^s1{inB>G-_`$`&u|1;WwZdBw_(iuR(bbI0kKMeLf~W$@O66L+xN5eWFHlSi(mtv2?b35P*8d;xZeV?{Q&1vj}z%o^*D$AAmI{+P54SN;i!jtTrGGjAQtz>-<gjB>P4WYSolGxHW5cE}yQv)5N6%`+vab~whUmPgeQkxxXGWEny)9DGb56S`LlILGZn@Ais|&Uif15-!-}b$G9_)yv6OmC)@q%tR?f-}q1P{axbyM4O_bn&feBt@-R)IRoW#+5b8&J7{DrKzkG+lhpQZiY=exJomwR5jOv}808mmD0ZHIu!@mk6YPo^r9|Xp$mXhWxk}?f)an~o118+~x@{{9jw^;C5rFLcrj1A8SR>w)Njd(UV|$i6uF>4LjN|=Uc*m;5dS$57dz0*_HV`+xrl$pbQg7g`;shWoq3<8@?YKgile^St?JOk4e)GrL_T1#}!+0Dix=80PlY)6Y^JdBkYf$-R+;wz!5B9SGn+*Y4+9=_dvx<Q)t?(@X<3sq0F@pK_0ck;GA910P2ylq<>XdJw^DGJsATtc4fsC3VxG5i-jA-2P{nqr-c%J|li?@7h=Q>D;*>MAnEq{I?K(8SA
+l9ci@(3kY_V&q-{crJ<<vW<^epO{cwd|ga?QG<N-liyk4>YjoP3=jlj>+MRFb<#dKEEX;^{8YKQ8wkV-j<G@H7(iP&mvGxu46%URf119=^A0S={GIxp#(4jhyp?DqMVX;^g=jQbNz-FM<?@%O)D6zH-?neicb4?rkDjS7JY}x^2lHVhEH_}N(w1D)%O5*78(xBdAOj&e+<Ga8{S<5l5Rt)Xw`Lzn9l$zW4wteaB-S1mJ6&AOd>Q_GOs0|t2~)GM`an#faIz;M2z~{fVJF%QYx=4nmkKOXhC%$cb=pFy90UyNP9lk2e(GN$W7}iAm4;I=ZMx;#g$mENRqW~Hnf~Bx+gF{{Q=qhMPoFwrsBp%Gxxti5yJ9?2RsJNiL_RD7IEeM9lJ`q^o!$#BL!2bmvi6+K=2GXtVynEKW|%Nc@*XG&!eFu1#Enq0z=_KoC6E)el@UrG`>}Fq+Q^j)WpcXCxpiao0n0=D;66=9sQyq>JIe0VM*v0TD-4+)te(^-pB1n#-O%uFy=|_Gq!N*KPhDj#U~9pYA6Xpd>1GqUjiRgs(x%VZ*VC<6M)d{z!Zh4i8aXGLl5s9lv}$UT#Wnyqdl*A;tBWzK?s8${J@p}721od`Saf-N=8xw~9A*Gj5{yhV{)tRK{wg{gP#rztGeI;p!g?8+&N@2>Au@g4UhBwsxxY>I9R2Q72?tjINC=cMkS|$eUT?A{Lic*xiAJ!k@#dkB3@p6v{KWb1oy#x4bJ^*#Avc`H?jDgmRDjMZr)F&rh1I#=_?JkT3}herVKFA>R3Vk7upc_{of$qZ9g!YWA*-Z#A}2b3DbdLhT3q-1dQ?5>Rl^cv|MB>IdK{eZ`g<KFcg^J+<)+Mh!bO@10#Z8=6^sTXxAKpKQ%MVWKxV<yIiQG{19lUz1^S4Atb07pbXu>eLdn?X^IkygELV8|sp{BcI_GIVKYbYxQy$9`0s#ingg5j;p>85*p3ro2oSI2X54gQ8BY0#F5)-UD4lUW^1)B*|_{tL(
+DyRT$!QHZb7|_L{EoSUuq?`gOf_`j&@EEkMVi%4@7cwMg$c1URz@W=&F>D|Hp=Du~;VNJx<pSr-EX|E4wW&96OkcT6GE42dO;czQN=fNvlzV*&y2L9Sk5<Jo$HTOpHiPW#baF``b9o0oUa%eFBVSH@rE4%~Fn@zsULI$CwhhWKXca^4{B;t6elAXxUCD7C_FoA9_`!pG0&><cTdaTvnHVSmCT{VnUP(&tL#VAiC^;m3_gV^P+MJ~VJL-W$e0S|9N@-@Wr1ZR~I;ktpIUiI^ra7eN-y@3NfMK>X<RDuor}H8(-3(2dy*3^Ue8!CfReY<Ts>BxK7e(#jfH2RGy^f5f9h_C1txIqBxv6&C42A+>mwaMf3oXlsvAxTVNgD=_%}Jd%A_3J3%BdTem3LNWldHQf)b}}uYe?U6t+@Q!E08C<gU_nY0+nFSt_NqIW$^oX{u!e~g0FNQh@yIU1Io;CTm5sXepT@RoODGx<<(R2iN5GK3VVZY*l*F8vmSknlcF!^f>`@pyw=%F)9}GZnRx2(w!9Jov*aY`dWTx4g5j$-T@V?pE!Z9Le6=HBx;R%Qrwkcxc%ov?+GDwYQvsPI#WvQV5bmt~RNH);L<UjUYYT|2qgGd9ourr_=0N69CK%N)?K&N$@Bc;z4My+pX@6qbMDyAP$p~S>#dWe^iB@YluDYa14t^41T*ce17`WsQvE}64B;t@`!0pxsI%ivk5?>B<6<*NiC_ca@J|%eOu_S~8vw0&O!aoC${pV<t+37yvNVdXGH=*?h*(ME^R_*YWO0ouc#72kf)6nH;<a?)$Ru-JqeI!YvX%L&Zy#Yv`u6e<hqSuIoC2x+CUJQn3*$~8=tri@oRF_gGVNn;cjD7j$0j$3Q8ZM9h+Ot!ioy|>Q{?{t;nd`Y_35E_dLZCwVd<M0b#~*i=`U;W%nLB%LFD#`R^Zk>{a_DA){o_y^k~dNmKXUFZ-@Mj$gKFZH)Mtz)c6CT2cjx+xhgk}~OB}AAg#21wI>s%W
+^f|cSFTC|2p9A&$rYk~GHJbC{BPUr)<NR=w_4uY3*&+_{m8pwzyi)CfQR|C^=EXU+C5tIrLKReqw)`NzL4-XSCkwpWl6D)1{N!e8!vvX*6Pth64U&<HFE9WiI04K<j?O}0A1i@^Ctlop(`we@nU(}f<6{vw0W-fWjmF^4y}L0i<dZj8CM%N~SS9G}_l4A<z^~yxE^|bQ<mwF7LM64MDjlBgpepv3YE~L3axn;2tmlFo!Z(UE)0mN3OG+r&CBvHju3!KFZe>^I;jQt)00GMyzDfW9HiU{2vBYQl0ssI200dcD
+````````
+<!-- /QSS-V26-CLARITY -->
+
 ## December 19 — v25 first-use field study kit
 
 The new local worksheet supports an observer-led study of the actual v25 Start here display. It covers chart setup, a paused guide, Zone and C2a states, risk interpretation and an unfamiliar transfer case. The facilitator prepares and checks a private reference pack before observing a reader. First responses, assistance, chart-close times, deviations and skips are recorded separately. A Python scorer prepares independent review files and summarizes eligible trials while retaining missing and drifted tasks in the scheduled count.
