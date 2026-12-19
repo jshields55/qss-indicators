@@ -36,6 +36,14 @@ The expanded file retains the current updates. Save it separately from the conne
 Last updated: 2026-12-18. Read this briefing, then use [PROGRESS.md](PROGRESS.md) for current work/next steps and [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md) for source-based research. The previous long handoff is preserved in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md); do not load it unless a historical detail is needed. The connected `main` branch is the shared source of truth.
 
 
+## December 18 — C2a risk receipt and compact review
+
+The full and compact C2a risk-receipt drafts compiled in temporary unsaved TradingView editors. Compact showed a waiting setup and broker-verification warning on FXCM:SPX500 5m. Detail covered more chart space. Temporary changes were discarded and autosave restored. No scripts were saved or published, no alerts or orders were created, and no strategy or replay was run.
+
+The drafts preserve the signal/state logic and remove alerts. The receipt withholds sizing until broker specifications are confirmed, includes a user-entered cost estimate, and shows up to four decimals. The checkbox can persist across symbols and requires rechecking. A 100,017-case Python arithmetic comparison found zero unsafe sizes in the sample. Pine numeric parity, broker accuracy, novice comprehension and profitability remain unverified.
+
+Next bind verification to the exact symbol, then compare matched Pine/Python events and sizing and test readability on smaller screens. [PROGRESS.md](PROGRESS.md) contains the detailed review and portable kit, SHA-256 `cdf01ba386ed22fd49f300cd7ece282cc7dfa0d7e88051a260605e7dbd8f9f8c`. The repository's Pine files remain unchanged.
+
 ## December 18 — Zone location and C2a chart check
 
 The exact local Zone Band Location and C2a Event Trace drafts compiled and displayed without a visible error on a temporary OANDA:XAUUSD standard five-minute chart. The market was closed. Zone Compact showed six rows, a frozen resistance band 3654.109–3668.071, “Last close inside band,” and a short wait aged 14/20. Detail showed nine rows and pivot/confirmation information. The dashed outline was visible.
