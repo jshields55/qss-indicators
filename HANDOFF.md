@@ -36,6 +36,16 @@ The expanded file retains the current updates. Save it separately from the conne
 Last updated: 2026-12-18. Read this briefing, then use [PROGRESS.md](PROGRESS.md) for current work/next steps and [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md) for source-based research. The previous long handoff is preserved in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md); do not load it unless a historical detail is needed. The connected `main` branch is the shared source of truth.
 
 
+## December 18 — Zone location and C2a chart check
+
+The exact local Zone Band Location and C2a Event Trace drafts compiled and displayed without a visible error on a temporary OANDA:XAUUSD standard five-minute chart. The market was closed. Zone Compact showed six rows, a frozen resistance band 3654.109–3668.071, “Last close inside band,” and a short wait aged 14/20. Detail showed nine rows and pivot/confirmation information. The dashed outline was visible.
+
+TradingView's Download action opened an upgrade notice on the current Essential plan. No CSV was obtained and no TradingView bar-by-bar comparison was performed. The temporary tab was closed without saving and autosave was restored and visually checked on the original chart. No library save, publication, alert, replay, strategy run or order was created.
+
+Zone source SHA-256 `c8c87edd1583ceb13dc0b1b84374ec7f441e6c74d6c612990a17137baeb24964`. C2a source SHA-256 `d7a5c18fc6d2e9ef978431d8ab2659dd00502348c75b54eaf98001c353953e87`. The location cue describes the last closed price and cannot determine the chart viewport. Static and fictional preview checks passed. Six local C2a tests passed, and two local models matched 1,965 resolved trades across nine training markets. Both models used the same source events. This does not establish live parity, profitability or novice comprehension.
+
+Next, obtain a legitimately available chart CSV for the diagnostic, compare the observed transitions privately, and inspect missing events and discrepancies. Independently check source detection and feed differences. Run neutral first-time reader tasks on cropped and frozen bands. Keep the drafts local while these checks remain open. The verified portable kit is embedded in [PROGRESS.md](PROGRESS.md) under “Chart review portable kit.” No repository Pine or strategy file was changed.
+
 ## Zone Linked Band — temporary chart review
 
 The exact local draft `qss_zone_linked_band_draft.pine` (SHA-256 `fa3f87d16a4a5495ce73cde7dd0f57f192013f621e4d96726b934b3942792c32`) compiled and displayed without a visible error on a temporary FX:SPX500 (FXCM) regular five-minute chart. The market was closed. The four-hour source used three right-side confirmation bars. Compact at bottom-right/Normal showed six rows, no candidate and resistance 7198.13–7220.77. A small dashed yellow rectangle appeared at the right end of that band. The source confirmation was 2026-12-18 06:00 in the exchange timezone. Detail showed nine rows and the separate pivot time, 2026-12-17 14:00. Turning the outline off removed the rectangle and changed the panel message.
