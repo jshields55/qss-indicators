@@ -20,6 +20,16 @@ The recovered file includes its original guide for expanding older history block
 Last updated: 2026-12-18. Read this briefing, then use [PROGRESS.md](PROGRESS.md) for current work/next steps and [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md) for source-based research. The previous long handoff is preserved in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md); do not load it unless a historical detail is needed. The connected `main` branch is the shared source of truth.
 
 
+## December 18 — Single Study View v4 TradingView review
+
+The exact local v4 indicator compiled and was added in a temporary unsaved Pine editor. Its SHA-256 is `97d03594d8149b3cd05de59aecd16bcf249fead80ec0445ba6f1c43daaf4b62c`. The check used the saved QSS layout on regular `FX:SPX500` five-minute candles. This was a display check, with no strategy run, replay, alerts, publications or orders.
+
+Zone Focused showed a 1h resistance band of 7307.92–7319.44 and described the last close as inside the band, with no bearish close below it. C2a First use showed a waiting long, a planned entry of 7203.81, stop of 7173.20 and main target of 7280.35. Detail showed matching current and at-arm plans. The chart closed at 16:45 New York time and the C2a setup source closed at 11:00. The risk panel withheld size pending the exact symbol ID and verified broker specifications.
+
+The changed-plan notice, modeled-open and same-bar-ended cases were not observed. One chart is insufficient to verify all states, visual fit on smaller screens or beginner comprehension. The Detail panel covered part of the chart. No profitability or execution claims follow from this check.
+
+The temporary indicator was removed, the editor replaced with a blank draft, and the chart reloaded without saving. Autosave was restored to on. The original tab was closed while navigating and the saved QSS layout was reopened, so any earlier unsaved view cannot be guaranteed restored. No script was saved or published. Older pending-review statements below describe the earlier state.
+
 ## December 18 — Noise-band comparison and first Zone chart
 
 A separate [SPY intraday noise-band paper](https://concretumgroup.com/wp-content/uploads/2026/02/Beat-the-Market.pdf) supplied a time-of-day reference model. The fixed SPX500 CFD proxy evaluated 479 complete 2024–2025 sessions. At 2× assumed costs it compounded +4.88%, with −5.14% in 2024 and +10.56% in 2025. The matched session-long baseline was −8.98%. These are training simulations with fixed costs, incomplete-session exclusions and different data from the paper. They do not establish a durable edge or justify adding a gate to Zone or C2a.
