@@ -17,7 +17,7 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 ## December 19 — v26 reader clarity candidate
 
-The local v26 adds a loss-can-exceed-budget warning to active C2a risk rows, including size withheld. It clarifies Zone rule matches and C2a waiting and modeled-open states. Five source checks passed with unchanged event engines and requests. v26 is uncompiled in TradingView and untested with readers. The v25 field study remains a separate baseline. Recovery is in HANDOFF.md.
+The v26 adds a loss-can-exceed-budget warning to active C2a risk rows, including size withheld. It clarifies Zone rule matches and C2a waiting and modeled-open states. Five source checks passed with unchanged event engines and requests. TradingView compiled v26 and showed the Zone idle and C2a waiting displays, including the size-withheld warning. The original chart and autosave were restored. Other active branches and novice comprehension remain unverified. The v25 field study is a separate baseline. Recovery is in HANDOFF.md.
 
 ## December 19 — v25 first-use field study kit
 
