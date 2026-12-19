@@ -6,6 +6,10 @@
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — Beginner v6/v7 reader study toolkit
+
+A local toolkit now prepares separate Zone and C2a studies from independently reviewed matched captures. It balances versions across four groups, creates blinded participant packets, records first answers, and summarizes two-reviewer scores and disagreements. Twelve synthetic tests passed from the extracted kit. No actual novice results or v6/v7 TradingView checks are established. Recover the kit from [HANDOFF.md](HANDOFF.md). The next evidence step remains the permitted chart check and matched reader sessions.
+
 ## December 19 — Beginner View v7 compact candidate
 
 Verified the v7 C2a display and sizing expressions on 6,113 sampled local historical states. The full training comparison matched 219 resolved trades. Five illustrative risk scenarios checked withholding, budget limits and cost sensitivity. The current plan differed from the original in 205 repeated snapshots. The verification kit is recoverable from [HANDOFF.md](HANDOFF.md). TradingView and novice review remain unverified.
