@@ -36,11 +36,11 @@ The expanded file retains the current updates. Save it separately from the conne
 Last updated: 2026-12-18. Read this briefing, then use [PROGRESS.md](PROGRESS.md) for current work/next steps and [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md) for source-based research. The previous long handoff is preserved in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md); do not load it unless a historical detail is needed. The connected `main` branch is the shared source of truth.
 
 
-## December 18 — Zone Focus behavior audit
+## December 18 — Expanded model research
 
-A nine-market 2024–2025 local approximation found another active wait on 4,082 of 65,275 selected candidate bars (6.25%). Focused selects one band and applies the display range; Detail lists other waits. The model cannot verify Pine runtime or reader comprehension. The exact draft still awaits temporary TradingView review. No repository trading script changed.
+The fixed opening-range study covered nine markets in 2024–2025. Retests improved modeled net 2× R per session by 0.0330 versus breakout entries. Both pooled variants remained negative per trade. The study cannot establish live profit or justify adding a gate to C2a. See [PROGRESS.md](PROGRESS.md) for sources and the portable kit.
 
-See [PROGRESS.md](PROGRESS.md) for the reproducible kit and limitations.
+Zone Focus still awaits temporary TradingView review. No repository trading scripts changed.
 
 ## December 18 — C2a symbol warning chart review
 
