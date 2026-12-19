@@ -15,6 +15,10 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v43 near-miss review and practice
+
+V43 adds selected historical near misses to the Zone and C2a learning views, with the failed rule and supporting prices. TradingView compiled and displayed both views on a temporary five-minute chart. The temporary study was removed and autosave restored. Eleven local source and example checks and six offline practice data checks passed. The practice page could not be visually checked because browser policy blocked local-file access. No new performance or uncoached-reader result was collected. See HANDOFF.md for recovery files and next steps.
+
 ## December 19 — broader model research and v42 review
 
 The v42 draft adds optional historical Zone and C2a example review without changing the signal transitions. TradingView compiled and displayed both on a temporary five-minute chart; the draft was removed and autosave restored. Ten local source and display checks passed. The broader research compares documented models and published studies without treating their results as QSS profitability. A v42 field-study kit passed synthetic checks and can be packaged with the recovery files. No genuine reader screens, new performance evaluation or uncoached reader study were collected. See HANDOFF.md for the report, limits and recovery package.
