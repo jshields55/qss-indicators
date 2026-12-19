@@ -6,6 +6,10 @@
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v8 source conformance
+
+Zone and C2a restricted source checks matched their local references on 142,095 XAUUSD training bars each. Ten regression tests passed, including deliberate boundary changes. Source signals and bands remain shared inputs. TradingView runtime, matching-feed and reader checks remain pending. Recovery code is in [HANDOFF.md](HANDOFF.md).
+
 ## December 19 — Evidence guide v8 local candidate
 
 Built a display-only v8 that explains selected Zone candle evidence and C2a source checks. Nine expression tests, 11 preview cases and training-only local checks passed. The extracted kit reproduced the draft, preview and reports. Estimated panels can be taller, with Quick start available for smaller panes. V8 TradingView verification and real reader studies remain pending. Recover the draft and supporting files from [HANDOFF.md](HANDOFF.md).
