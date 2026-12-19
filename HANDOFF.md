@@ -17,6 +17,12 @@ The recovered file includes its original guide for expanding older history block
 
 # QSS Algo — Current Handoff
 
+## December 19 — tutorial and zone-formation review
+
+The latest research review and reproducible training-only study are recoverable from the QSS-FORMATION-REVIEW block in PROGRESS.md. The stricter formation rule improved a negative average and remained negative after assumed costs. Keep it out of the indicator. The study labels overlap and do not represent portfolio returns.
+
+Next, compile and inspect the exact v11 draft only with the pending TradingView approval. Then observe fresh beginners using the historical candidate view and reconcile C2a events on the intended feed. No Pine calculation changes were made in this review.
+
 ## December 19 — v11 candidate review
 
 Local v11 adds one-candidate historical review. Recover its builder and Pine draft from PROGRESS.md. Six local tests passed. TradingView compilation and visual review still need authorization.
