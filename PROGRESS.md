@@ -15,6 +15,10 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v26 reader clarity candidate
+
+The local v26 adds a loss-can-exceed-budget warning to active C2a risk rows, including size withheld. It clarifies Zone rule matches and C2a waiting and modeled-open states. Five source checks passed with unchanged event engines and requests. v26 is uncompiled in TradingView and untested with readers. The v25 field study remains a separate baseline. Recovery is in HANDOFF.md.
+
 ## December 19 — v25 first-use field study kit
 
 Added a local facilitator worksheet and scoring protocol for actual v25 screens. It records first answers, assistance, skipped cases and chart drift. The worksheet checks a prepared reference pack and supports private exports. Independent reviewers score the answers.
