@@ -12,6 +12,46 @@ git show 7bf6c6ca8ebb7e9482fefa806ad54c3d6cfca602:PROGRESS.md > qss_history_v26/
 
 # QSS Algo — Current Handoff
 
+## December 19 — v31 TradingView inspection completed
+
+The exact compact v31 draft (SHA-256 060efcbede3ae922ebd39043199232850b395d62b8b783e8cc11c2d67f692c36) rendered in TradingView on a regular FXCM:SPX500 five-minute chart. Zone and C2a were both visible and changed with the study selector. No compiler error was visible. The editor console still showed “Compiling...” without a separate success message. The rendered study establishes that it executed on this chart.
+
+Zone showed a wait with no candidate, a 1h resistance band of 7307.92–7319.44 and the last close inside the band. C2a showed a buy setup waiting without a modeled fill, source volume of 3.65x and prior volume of 3.34x, a planned entry of 7203.81, stop of 7173.19 and target of 7280.36. Size was withheld pending symbol verification. The chart was closed and the last closed candle was December 18 at 16:45 America/New_York. C2a text was small in the split editor view.
+
+The temporary study was removed, original Zone Ref visibility restored, the editor reset and closed, and autosave restored to on. No scripts were saved or published, alerts created, replay or strategies run, or orders placed. This check does not establish reader comprehension, complete event parity, profitability or broker fills.
+
+The report below supersedes the earlier study guide's pending v31 inspection. Next, collect genuine matched v30/v31 screens, record independent fresh-reader responses, reconcile matching-feed events, and evaluate frozen rules on untouched data with costs. No real paired screens or participant results have been collected. The goal remains active.
+
+The following recovery recipe restores the inspection report. Run it in the directory containing HANDOFF.md.
+
+~~~python
+import base64, hashlib, json, lzma
+from pathlib import Path
+text=Path('HANDOFF.md').read_text()
+s=text.rsplit('<!-- QSS-V31-TV-CHECK-20261219 -->',1)[1].split(chr(96)*8)[1].removeprefix('base85')
+files=json.loads(lzma.decompress(base64.b85decode(''.join(s.splitlines()))))
+allowed=('outputs/QSS_v31_TradingView_Check.md',)
+assert set(files)==set(allowed)
+for name,record in files.items():
+    data=record['text'].encode()
+    assert hashlib.sha256(data).hexdigest()==record['sha256']
+    dest=Path(name)
+    if dest.exists():
+        assert dest.read_bytes()==data
+    else:
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        with dest.open('xb') as f:
+            f.write(data)
+~~~
+
+<!-- QSS-V31-TV-CHECK-20261219 -->
+````````base85
+{Wp48S^xk9=GL@E0stWa8~^|S5YJf5;0@ab(p>;Oh>7Qv9&?7Tsuzu#>Vi6w(-eN03sl}n@i~Cfc3VN=AEg(~uP&7so$gKr6L`OEiXo>;|5t){Y^weR-FW0)%GIQ_0*6x6F~cW68JSW$=7iHHjlhex4qw7coDa+A8-2pP8H;&=j*N4{854R%67O91TL@KE_YI&}akbnwWU>IIO<c3x)hf~GEwkHC?Nz;rWh6T-0k~UJRtSDLANCgoqv`VU0yWS4#gB&U{Drl#SO##{CzJ9sx74&}=Hfj47m#dWhwyRi^fwx+r#2P9M3U)~lWE@E%S`gotK(}xLq8|BP?2#wF(viPak4JVkldX%5%dYG8+w!|Bf|CDly`9{>g^Vt1E*lB2b;0vuU}dEi)5jpP2&OfR4Wp@pj~z<T~atn$ZOe?rgY0K&l`GiB|Mty&&&`roU@K2FR<eaRELg2m^H)}HdPW(klv)cRr}IqWIRWc63Z7cZTmjr#0QdVT%7m8f+yGlSc=0v??TaxUBon4FGD!kw=0fN+<ExkM#>lXk|}31WKQ^$a9+?ylV1UepEzG2J2cx{67C}|N!oB;?8{XC(1B}d^+Bf#f1TCS+UUQ_Zv~UgJs)7XaJkQmGp6D`OSgz~UhWw{WxtoaTsK<-;(X`%eyl8v@|1~PB|=WU(l?>=Mn*@SoHNnvpW6$C&iW6_vR3`6I^C!b^%_WzzroD)Q|sep5)(JD+YaQVApx_o5EsnGDp+Rk(V|>f!E;1gTH9J|X&>)33L>KeKq4+_W{>k&g#DyB9^*#aJrbRtgI7>V<c1zqgTGOo?(`jArnpxLN<)^O`$^xSsjt~GRY(MFWTTr0fb}+mN4VZsS7B|?lIwM1vZPRloLQLyQTrxoYD>rFIvYci`Lf9u!+#1os5B;)E^xqn1e>Ei=QLW<cNw@Wn1>imyTtHX0HUsj5na?-Qr^hY*QNt1m*i*2aKw6Gkd$2X{p*)8Mk0qKe$;Ap8s2r~74;RHvKcGN9FHD*
+ugZI&9<2)DPcJ$ul8CL#*)S~o5lZ>8m?hNBErSiFkNK#746M21`hmnX6m<J51?z`1VYu1<CLXA)gybW*OK>x~sx9H8{8d^l*Z&Fwm`?&&xg(+NaURz`;@_v5QWuv5X2EhL$RAaVxtmA^*;#fxW(MhaHL^iacugL<@fGAa{A4U!S*rc0-&I;JRK6AhQ*NCU-)lGt)%wR>C+op}hwGwQkQzZVVE%sPJr{a>KiPN0fX76M(%T3QVU+Kl%GL;OTtM;tl|#N4u&1`J09&y`dgQ}sgZ8qGM=-$d!W*<J?AL9m8%vxrG(WJKM*85r{Xi{15o2A=6{t#rd!!wm8%$7@J6Te$|Fr@ZJ;-&huFKY3E!`Z_{^AVv|4j%4H9e{*rYg<RU`#q@vgBWqEI%Vv<Qvz)8B4W#RPq5J=-?WQ7zh4(;l<lYJm^|fIR6~y8&{qs+F1{bP*XLaP6%a&TOWx3Z50w$4X{Qc|1OF!8zYL<8igai`IJSXlBuPBsxy&#>*}!q!BdZbzX_{3i7kNlb~v-B&|x#ntqjTMYS>0r2hFXdKIyGyPIS1qx(}SiDtf9u=7!S^y8f7{IYeYfdxY;^BM?|<ZqQA47qxR~?X!RA?5FD#n){`dQ?iHX!X`$si&^&_#srT$dDj&@0YJD%xelQ=ByOl+OkZEm^?ahyX^(PhM2au}14)+E4g&!lONP!vJvs2mo@Q#d$W;h-nFqF_V>rMQ7Inzz(t3eFP~31-!j@tCA3v@PKT|{sVDnc4BCRPLX8=mDh<l_N%5#f}-H9UKf$}vvQzmU&j~%)tVjrLeOnZXSf0A?pZW3|^r%*Vw#HaSWHHd~EWZ<-9B(z2#B0tn<iXTlDU~I_%C;b53mDRpiZyPj(t9p|zND{IJmF$Q(zMxY-xF*8yk+UIg;;8&<7_9V|fBf1fJftZBzJ(OSb`7?2bzZM~TA#@2v{MYAmuRZ#;57Y<BctK0EE-L>H72KiY{P?%M#AohHM`|jIlx+!Ae{o)QG!N)-00>y
+56*P-97a<b`mc_F%ce}pM4JU`v6eIEeE;qs(?C?qQ-GwNoVrD`Lm(*=HmlE<EE_QnMi8e5$bTY|KITUI5vs4%eBX9`vrV{hV)D#{TA^dnQd`Ek#I5tl<uL1$GgCP94A^{tM1n8N-x}(3tc~2f8xv*BdQ@qyN*>tGdWwea_0g=7jzMp5?|$h<n?wmyEGYNS9&o*GF9=MFV6jU`soYCCD#`wq9_UAaL;wH)2>xKHe!(7800Hg|+#3J@E+BeqvBYQl0ssI200dcD
+````````
+<!-- /QSS-V31-TV-CHECK-20261219 -->
+
 ## December 19 — paired beginner study kit
 
 Prepared a v30/v31 comparison tool, a local session recorder, a facilitator guide and a portable kit. Each reader pair gets the same case order. Experience is matched when possible. The tool pins the draft and screen hashes and tracks help, drift, missing cases and independent ratings. It includes 13 planned cases covering Zone and C2a states, including ambiguous modeled fills and withheld size.
