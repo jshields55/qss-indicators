@@ -15,6 +15,10 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v33 Zone observation draft
+
+Added a display-only explanation of the last closed candle against the selected Zone band. Nine local tests passed. A restricted model audit covered 132,484 selected idle or waiting states on 2024–2025 XAUUSD training data. TradingView compilation, real-reader testing and profitability remain unverified. See HANDOFF.md for recovery and limits.
+
 ## December 19 — v32 source conformance and design evidence
 
 Seven source areas and 24 defaults match pinned v8. Restricted synthetic and 2024–2025 XAUUSD training results match the earlier baselines. Five local tests passed. This does not verify TradingView compilation, feed parity, fills or profitability. HANDOFF.md contains the design research, next checks and recoverable files.
