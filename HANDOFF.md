@@ -26,11 +26,46 @@ The recovered file includes its original guide for expanding older history block
 
 # QSS Algo — Current Handoff
 
+## December 19 — v24 TradingView display review completed
+
+The exact v24 draft compiled and was added temporarily to the closed-market FX:SPX500 five-minute Candles chart. Zone was idle and showed Now, Find and Watch without an empty Example row. Turning off Hide empty plan rows restored the row. Full evidence restored the additional rows. Moving the panel to Top left worked and overlapped the title and indicator legend.
+
+C2a was waiting on a possible buy and retained Example and Risk check. Full evidence showed the three source ranges and the volume comparison. Size was withheld until a verified symbol ID is supplied. Bottom right still covered part of the chart. Both headers said “Choose Candles in chart style” on Candles. This is general guidance after the standard five-minute check and does not detect the precise style.
+
+The temporary study was removed, the original Zone Ref restored, the unsaved editor cleared and closed, and autosave restored on. No script was saved or published and no alerts, replay, strategies or orders were run. Source SHA-256 is d958bd0228c6fc60f5ae97a360af411b7af3d32dee14feecd7c8f0737f6981e4.
+
+This observed Zone idle and C2a active on one closed chart. C2a idle, transitions, paused views, smaller panes and a live forming candle remain unverified. Prioritize the uncoached study with fresh consenting readers, followed by targeted runtime checks of those states. Keep matching-feed and untouched cost-aware evaluation separate from usability. No profitability or beginner-readiness claim is established.
+
+The following recovery restores the full display review. The v24 source recovery remains in the next section.
+
+~~~python
+import base64, hashlib, lzma
+from pathlib import Path
+s = Path('HANDOFF.md').read_text().rsplit('<!-- QSS-V24-CHART-REVIEW -->', 1)[1].split(chr(96)*8)[1].removeprefix('base85')
+data = lzma.decompress(base64.b85decode(''.join(s.splitlines())))
+assert hashlib.sha256(data).hexdigest() == '434d351ced3a1b755db7719129caff9d33ec20f569826700d92f48b9fc80a783'
+path = Path('outputs/QSS_TradingView_v24_Display_Review.md')
+if path.exists():
+    assert path.read_bytes() == data
+else:
+    path.parent.mkdir(exist_ok=True)
+    with path.open('xb') as out:
+        out.write(data)
+~~~
+
+<!-- QSS-V24-CHART-REVIEW -->
+````````base85
+{Wp48S^xk9=GL@E0stWa8~^|S5YJf5;13fAYFz*khz6#z;F4%<Mpa_(;pE^*q3DF%3M;w{?n3f=u5;s#gM*T!+r%u9pS%!p7};Rb4Fd18ud79K_Pe#Wyz-|utdL#jQ`t3<_tHX$1191^g!WgkA&2b8BM8{X{l_t2ijYZYL2M#1HoaA5sb}J2R4RXP;F!u9L(v6;9?vCT<ys|V+qaIO^aZ%<{oUUbA`qX<BiV(X-Y87uQStroRRLmr{~v=gxSojEg|)Fc;cpdEl6|+SsJY!45*(A4@Eu&|V3GGT+eqFxiS&*rDV5cs31np-R?^|M!PN$q!IjWYce@U<s)OJa`2luFkpV?N85*k6Loo{Y{S#rQnCLG-=VUV?H;b55H}Vmm@n|%_2!Sv?&+O6nt`ZPcS8TSiGK6ZPqk9J<&ih9uBsNwdP7Th~CPv->A5f|*YVlWwZ%2(wI-!&J6x)dQWsU*JJ3$FPFCL_zRnZK;7MdJ3=g*3EmC9X$Z2c^v(7f>i)yNE;c67&+q0|2s&2VW0?A`HUpce3tJZ^;AZSGgqVGl%Wi{LALBRkx^DEKk2`W%F`49`q-BC@eGyTk&Z0G_MMvvfU*qt(gY7HCpWGW79>vT`*UDi-?X;QSDpfM;nFxluupa9lub$hRX+GYUFx+*F*3=eSO*rbse+GJu+^a`KJ9^AxT8S2-SGnw)ig=s0eAQs}uihjN3d3zEV2OOkb!jeX<za{&kM;+#<BF(36D92=BZh`yx@dIfsV@F``G2N4tG<2A%(&GtRDSd)kEk>e0Klt#n7NG=fFW*x%S2i=Xnt%SKR*`<q@Ve5Bjw&gpZ{vcyDi;PGRL#}S7?)471U5M*~>kjbnE-@J-a*K}N>zNI47L#&{MgQP|+)>TXkk%)aqkhQ(6>DCo7(1ujg!uIMHI}u~@;+iV$7`*V>hCXlaTxaOV7wC7gbYnsJWOnV(lk!!V0(^k2;lv@D#PMHt6v1qFi0OlN*TY>WqWY`DkzWFHT6|_|DRZq
+oonaizYjvgPQ}r=uuQ)=v|oGk)3G8-ww!dkZRYei0}<-xlJZCg`7QJMZlG6ZdgHAO|E<HzoI^a5ZGPT)XnixW$FXeP<?B<)5^6=>H1R>qc|A~+=LP?Y;X#ZIMF|tghzi(03+Pf`LY(wS*QH*Xr`K=)Mk2tfaxUbNCi7++IGv;_b%rmTX;|&{3g=+NXCv1}CzA~Kn6gF1W`kiZf@!OFSbVX|HiX^G{C^T98$KwbrAU?th_OrB!Q7{FDz7q^3_)ryL%P1>J-`m88p=GgKW%xo_&w0Yumg&y0}qLY!OvZ9>|)TtwZ(%;LEifcC|{+l&o!OiKVv!y!G9^g)SNZ8(d`dz`@1dsaNHnaCC}|T+7dwb-kb+$2%aYTJ2de+2v?+weR_?Mv+Oi$&VH{|e6*v9|D9a+tebd_mr0A+FY|7@DsXr<gS1pY?iPJfhANO4IAQMA{_?S`<F>kFzS_}Ufl+<K5qPk>Q)JQw2hbFfD9I!Wh_TX2guH>6dW+^<C*)`$CS(Z%59}be&U#QlvbE(8a6}qR#7ZH%wMcHYahoK5hv?e5!7fda<|Z@!{MYbA3zcSJq2-F4sY<jLA8$xczlsd-+6Q8>(>Fg4kTA&T#hzJNtf((xymTr7$5tY?6|f$g`*8^667=eErtuAzbTv9WrdVx`E_ESexai9~JU-`TjZ>^yq=&~rl=)=zdVaw)Ob~90A>l8||4p|VrFk{fdu%sNu6f?caqax=U!fpDq`*7P5R)M#mSx{VN5pU>@J7K-*ighlPHegQmBbmSvZb?{K<QgW`9uERglw$oJ}=Ht@Cuj;khKe7IqK?GO9<azeMb{vswPR!z|eZ0+zbediN8~Y1=xYyET<BxUktL~MI4a5HZQ5jHIqYyW#FM3H8Zlr64crN$7{QwUmenkrJNNDPa*^y3v$6+hU%bAt(ZNSTot05j5$ZY%!*lDdmcfK7$D#@_7W>dkf0jlj9chOYYE=CQ07@Hlmj|7CVSrvo}{ErBI6{7WkK{~XPtiF
+6zT6T^?xl_*vko)58dd~MpGzo<j^w#?I)v1mIgWgpou!)m0cT5lLw|<D7C$*Kljr(U6An_klEIDp{(W?&&tVDgc9-$F!+oKJw#+)7fYf;nlX>&1_Y)jfc6)6He@!}qG>bjsfMSNYR+pT^0%Jj56Su^DTT(B;!vKFcB*5uJ<3F0_rtR8oU*I&9bz7WaP3irNsO`(T=px3bnJ_)a%&b$7<833w6_a)8u}U1NzQhFr&-ekS1e^ti4z?*lm4*<UDM8r)3nTqlEl3@rIFQLH(hPYGT_%y;QK-IW?NoStKZ~lmZejpg*xx5=>ANv3HHsWXXqsqb>Nw4h5*@)WYr*eI#^GYle>G~qXO6+6kj^UyIpr8PGl=HfWbtoqN1Hbvn&k#IP7(fw1Pv-`R_d?1SC|!Zba|~PegiU$p8QV9%EJeK2hSP00D*%lpX*8KumV6vBYQl0ssI200dcD
+````````
+<!-- /QSS-V24-CHART-REVIEW -->
+
 ## December 19 — v24 compact idle display draft
 
 The v23 TradingView review showed a fixed panel covering part of the C2a chart. The local v24 draft hides unused plan rows in idle Start here views. Zone hides the example in phases 0 and 6. C2a hides example and risk rows when state is 0. Active, paused and full-evidence views preserve the original rows. The default-on setting can be disabled. Panel position remains manually adjustable in Settings → Inputs. The script does not detect overlap.
 
-Five local source and policy checks passed, including exact reconstruction and reversible display-only substitutions. Signal and risk logic are unchanged. v24 has not been compiled or visually inspected in TradingView. Its SHA-256 is d958bd0228c6fc60f5ae97a360af411b7af3d32dee14feecd7c8f0737f6981e4. With approval for the exact draft, check both studies, idle/active transitions, full evidence, paused views and panel placement in a temporary unsaved editor. Restore autosave and discard the draft. No orders, alerts, replay or strategy runs are needed.
+Five local source and policy checks passed, including exact reconstruction and reversible display-only substitutions. Signal and risk logic are unchanged. At drafting, v24 had not yet been compiled or visually inspected. The subsequent review is recorded above. Its SHA-256 is d958bd0228c6fc60f5ae97a360af411b7af3d32dee14feecd7c8f0737f6981e4. With approval for the exact draft, check both studies, idle/active transitions, full evidence, paused views and panel placement in a temporary unsaved editor. Restore autosave and discard the draft. No orders, alerts, replay or strategy runs are needed.
 
 The separate v22 practice was walked through in Safari, including hint, skip and summary. The accessibility tree exposed price-table cells. This was an assistant functional check with known answers. Real novice comprehension, keyboard-only and screen-reader use, mobile layout and downloads remain unverified. The next human study remains the uncoached v20 comparison with fresh consenting readers. Keep signal validation and untouched cost-aware evaluation separate.
 
