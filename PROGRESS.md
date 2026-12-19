@@ -15,9 +15,15 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v18 compiler check and v19 correction
+
+TradingView returned CE10295 for the approved v18 draft. The last-closed-candle label could not be inspected. The temporary entry and editor draft were removed and layout autosave was restored. No scripts were saved or published and no alerts, replay, strategies or orders were run.
+
+v19 moves the C2a panel and candle-label lifecycle into functions. Four local structural checks passed. The revised draft is uncompiled and awaits approval for its own temporary chart check. The recovery recipe and full details are in HANDOFF.md.
+
 ## December 19 — v18 last-closed-candle lesson
 
-The local v18 draft adds a removable last-closed-candle pointer and body explanation to Start here. Full Start here shows all four prices. Five source tests and the offline lesson control test passed, and the kit rebuilt the Pine source exactly. TradingView compilation and visual review remain open. v17 is the last chart-checked draft.
+The local v18 draft adds a removable last-closed-candle pointer and body explanation to Start here. Full Start here shows all four prices. Five source tests and the offline lesson control test passed, and the kit rebuilt the Pine source exactly. The later v18 TradingView check returned CE10295. v17 remains the last chart-checked draft.
 
 A separate frozen first/last-half-hour comparison on three US index CFD bid feeds found −2.68 bps per eligible session at assumed 2× costs across 1,419 instrument-sessions. The independent ledger check passed. The data are previously examined training data and the costs are illustrative. No momentum filter was added to Zone or C2a. The full report and recovery recipe are in HANDOFF.md.
 
