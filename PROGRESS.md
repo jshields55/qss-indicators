@@ -15,6 +15,10 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v30 TradingView inspection
+
+The approved exact v30 draft loaded with no visible compilation error. Zone and C2a both displayed their Wait states on a regular five-minute FX:SPX500 chart. The temporary study was removed, the editor reset and closed, and the original chart and autosave restored. No saves, publications, alerts, replay, strategy runs or orders occurred. The report and recovery recipe are in HANDOFF.md. One visual check does not establish beginner comprehension, historical parity or profitability.
+
 ## December 19 — v29 and v30 beginner comparison
 
 Prepared an offline, between-reader study protocol and scoring tool for the exact drafts. It records first-trial results separately, tracks experience and excludes assisted, drifted, unclear or disputed trials from success. Eight tests passed using generated fixtures. There are no real reader results or new TradingView checks. The protocol and recoverable files are in HANDOFF.md.
