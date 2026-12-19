@@ -15,6 +15,12 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v25 chart setup review completed
+
+The exact v25 compiled in TradingView. Five-minute Candles showed Zone and C2a guidance. The 15-minute, Heikin Ashi and invalid C2a source-interval checks showed their pause messages. C2a marks and setup drawings were absent in the inspected paused views. The original Zone Ref display, chart and autosave were restored. Nothing was saved or published, and no alerts, replay, strategies or orders were run.
+
+The guide now asks readers to verify Candles manually. Signal rules remain unchanged. Live candles, small panes, both themes, novice comprehension, matching-feed parity and untouched cost-aware results remain unverified. The review, guide, drafts and checks are recoverable from HANDOFF.md.
+
 ## December 19 — VWAP execution review and risk practice
 
 A frozen five-minute VWAP proxy on explored 2024–2025 CFD bid data was negative after 1× and 2× illustrative costs across NAS100, SPX500 and US30. A second implementation checked 5,916 daily rows and a separate calculation checked 18 paired intervals. This is an exploratory proxy and does not establish profitability or reproduce the published one-minute ETF model.
