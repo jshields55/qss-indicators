@@ -38,9 +38,9 @@ Last updated: 2026-12-18. Read this briefing, then use [PROGRESS.md](PROGRESS.md
 
 ## December 18 — C2a time-explicit study
 
-A separate local C2a draft distinguishes an open modeled position from a new fill, shows the last closed chart bar and timestamps the last change. Five source checks passed. The new draft still needs an authorized TradingView compile and display check.
+The Timed Study compiled in a temporary TradingView editor. On FX:SPX500 5m, First use showed a waiting long setup as of the 16:45 close, with an 11:00 setup source, 16:00 last review and 11:05 recorded arm. Detail showed pattern, volume and timing explanations. Times use America/New_York. The Zone panel overlapped it at bottom right and was restored after inspection. The temporary study was removed, the tab closed and autosave restored. No scripts were saved or published, alerts or orders created, or strategies or replays run.
 
-[PROGRESS.md](PROGRESS.md) contains the portable kit and prior research. No repository trading scripts changed. Keep Zone separate from C2a and continue novice and matching-feed validation.
+Five local checks passed. The engine and risk source are unchanged. Only the static waiting display was observed. Live transitions, novice comprehension, matched-feed parity and profitability remain unverified. See [PROGRESS.md](PROGRESS.md) for the kit.
 
 ## December 18 — C2a symbol warning chart review
 
