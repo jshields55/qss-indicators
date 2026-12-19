@@ -36,9 +36,11 @@ The expanded file retains the current updates. Save it separately from the conne
 Last updated: 2026-12-18. Read this briefing, then use [PROGRESS.md](PROGRESS.md) for current work/next steps and [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md) for source-based research. The previous long handoff is preserved in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md); do not load it unless a historical detail is needed. The connected `main` branch is the shared source of truth.
 
 
-## December 18 — Closed-bar practice walkthrough
+## December 18 — Single Study View v2
 
-The offline walkthrough covers nine fictional Zone and C2a paths, with 56 candle steps and practice questions. It follows restricted long-side rules and passed independent Python reference comparisons and in-memory control checks. It is coached practice, with no novice participants or actual TradingView validation. The combined Single Study View remains locally source-checked and awaits its own TradingView compilation and display check. No repository trading scripts changed. [PROGRESS.md](PROGRESS.md) contains the portable walkthrough kit.
+The revised local draft prevents an invalid C2a timeframe from stopping Zone. C2a with an equal or shorter signal timeframe withholds new signals and shows a paused explanation when its panel is visible. Four source-check groups passed, including eight timeframe cases and exact reversal to the prior draft. TradingView compilation and display remain unverified. Permission for the exact v2 review was requested. No repository trading scripts changed.
+
+The offline closed-bar walkthrough remains available for nine synthetic paths. [PROGRESS.md](PROGRESS.md) contains the portable v2 revision and walkthrough kits. The v2 kit uses the baseline in the earlier Single Study View kit.
 
 ## December 18 — C2a symbol warning chart review
 
