@@ -17,7 +17,7 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 ## December 19 — v27 close-event candidate
 
-The local v27 adds a current-close explanation when C2a returns to idle after a model stop, target, expiration, invalidation or same-candle fill and stop. Five local source checks passed and the engines are unchanged. The existing causal ledger contained 820 expirations, 133 invalidations, 1,369 modeled stops and 596 targets. Sixteen stops were on the fill candle. Three inventory tests and an independent count passed. v27 has not been compiled or inspected in TradingView. v26 remains the last compiled draft. Reader comprehension and live behavior remain unverified. Recovery is in HANDOFF.md.
+The v27 adds a current-close explanation when C2a returns to idle after a model stop, target, expiration, invalidation or same-candle fill and stop. Five local source checks passed and the engines are unchanged. The existing causal ledger contained 820 expirations, 133 invalidations, 1,369 modeled stops and 596 targets. Sixteen stops were on the fill candle. Three inventory tests and an independent count passed. The exact v27 compiled in TradingView and the Zone idle and C2a waiting displays were inspected on a temporary five-minute chart. The new terminal messages did not appear in that snapshot. The original layout and autosave were restored. Reader comprehension, terminal-event display and live behavior remain unverified. Recovery is in HANDOFF.md.
 
 ## December 19 — v26 reader clarity candidate
 
