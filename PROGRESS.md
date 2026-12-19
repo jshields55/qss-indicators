@@ -15,6 +15,12 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v29 TradingView check and recovery study
+
+The approved exact v29 draft added to TradingView with no visible compilation error. Zone hidden-band recovery and C2a source-price guidance were inspected on temporary regular five-minute charts. The original chart, Zone Ref visibility and autosave were restored. No script was saved or published, and no alerts, replay, strategy runs or orders were initiated.
+
+The local focused recovery study kit passed nine Python tests and simulated UI checks. Its files and recovery recipe are embedded in HANDOFF.md. No real beginner sessions or chart captures were collected. Comprehension, full historical equivalence and profitability remain unverified. Next, prepare stable screens and private answer keys for a voluntary first-reader study. Further TradingView activity requires authorization for the specific action. Matching-feed and untouched cost-aware evaluation remain open.
+
 ## December 19 — v29 display recovery candidate
 
 Prepared a local display-only draft. Zone identifies the nearby filter and its setting, while C2a points to source prices in full evidence. Source rules remain frozen. The earlier nine-market Zone proxy was reproduced twice. Its 119,406 out-of-range selections included 3,202 selected-wait bars and 16 selected-candidate bars.
