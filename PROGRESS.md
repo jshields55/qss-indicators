@@ -15,6 +15,14 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v16 compact Start here
+
+The local v16 draft proposes compact default panels for Zone and C2a, with full evidence available in settings. C2a keeps volume and risk information visible. The trading rules and risk arithmetic remain unchanged.
+
+A targeted review of four tutorials and supporting research informed the design. Four Pine-source tests, three preview tests and the in-memory preview control test passed. The browser could not open the local preview because of its URL policy. TradingView compilation, small-pane fit and reader comprehension remain unverified. No orders or profitability tests were run.
+
+The next step is a separately approved temporary v16 chart check, followed by observation of fresh readers. See HANDOFF.md for the recoverable source kit and research notes.
+
 ## December 19 — v15 risk readiness
 
 A local C2a Start here draft now explains the configured USD budget and why size is withheld. When the existing model produces a size, the row shows modeled units, estimated stop plus costs and the cost assumption. Trading rules and risk arithmetic are unchanged.
