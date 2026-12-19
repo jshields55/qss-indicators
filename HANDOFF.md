@@ -36,6 +36,12 @@ The expanded file retains the current updates. Save it separately from the conne
 Last updated: 2026-12-18. Read this briefing, then use [PROGRESS.md](PROGRESS.md) for current work/next steps and [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md) for source-based research. The previous long handoff is preserved in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md); do not load it unless a historical detail is needed. The connected `main` branch is the shared source of truth.
 
 
+## December 18 — Quality roadmap and trace spot check
+
+[PROGRESS.md](PROGRESS.md) records the quality priorities and evidence. Keep Zone Retest and C2a separate. Prioritize uncoached first-use comprehension, clear risk wording, matched-feed event reconciliation and frozen evaluation on untouched data.
+
+The temporary XAUUSD 5m trace showed one ignored short signal and one expired short wait. Local checks matched selected codes with hypothetical prior state. Full runtime parity remains unverified. Autosave was restored and temporary changes discarded. No trading scripts changed in the repository.
+
 ## December 18 — C2a symbol warning chart review
 
 The Symbol Warning draft compiled in a temporary unsaved TradingView editor. After entering FX:SPX500 as a test ID, switching to OANDA:XAUUSD 5m displayed “Symbol ID mismatch · size withheld” while idle. Broker specs were unverified. The temporary tab was discarded and autosave restored. No scripts were saved or published, alerts or orders created, or strategies or replays run.
