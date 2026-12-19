@@ -36,6 +36,12 @@ The expanded file retains the current updates. Save it separately from the conne
 Last updated: 2026-12-18. Read this briefing, then use [PROGRESS.md](PROGRESS.md) for current work/next steps and [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md) for source-based research. The previous long handoff is preserved in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md); do not load it unless a historical detail is needed. The connected `main` branch is the shared source of truth.
 
 
+## December 18 — Symbol-bound C2a risk receipt
+
+The symbol-bound draft compiled in a temporary unsaved TradingView editor. On FX:SPX500 5m, the receipt requested an ID, then prompted broker verification after the matching ID was entered with the checkbox off. Switching to OANDA:XAUUSD 5m changed the header and left no active setup. An active-setup mismatch warning was not directly observed. Temporary changes were discarded and autosave restored. No script was saved or published, no alerts or orders were created, and no strategy or replay was run.
+
+The draft requires an exact standard symbol ID and the verification checkbox before sizing. Broker specifications still need independent verification. The local source reconstruction and seven intended gate cases passed. The repository Pine files remain unchanged. Next compare matched Pine/Python events and sizing, verify broker mapping and test novice readability. [PROGRESS.md](PROGRESS.md) contains the portable kit, SHA-256 `85d6ba421a9a4bdbf509035e21853202817c306ad5fc54e9181aee8ca9c38545`.
+
 ## December 18 — C2a risk receipt and compact review
 
 The full and compact C2a risk-receipt drafts compiled in temporary unsaved TradingView editors. Compact showed a waiting setup and broker-verification warning on FXCM:SPX500 5m. Detail covered more chart space. Temporary changes were discarded and autosave restored. No scripts were saved or published, no alerts or orders were created, and no strategy or replay was run.
