@@ -15,6 +15,14 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v14 first-use study
+
+An offline study now presents eight historical Zone and C2a cases, two case orders, open responses and a local response download. A separate facilitator key and private scoring helper support independent reviews and adjudication. The guide and indicator rules remain unchanged.
+
+The independent training-data check, deterministic rebuild, simulated form flows and synthetic scoring tests passed. Safari displayed the local study and completion flow. The visual check prompted a latest-candle marker and a note when a band extends beyond the chart view. No real participant results exist. Live chart navigation, small panes and missing volume on TradingView still need separate checks.
+
+The local design comparison covers Supertrend, anchored VWAP, VWAP and TradingView strategy assumptions, with source links and limits. The next step is to observe fresh readers, record help and critical misunderstandings, and revise only where evidence warrants it. See HANDOFF.md for the recoverable study kit.
+
 ## December 19 — v14 volume evidence and chart check
 
 The C2a Start here guide now displays the source and optional prior volume ratios, threshold and rule result. It retains the source evidence for an active setup. No signal or trade rules changed. Five local tests passed and the review kit rebuilt byte for byte.
