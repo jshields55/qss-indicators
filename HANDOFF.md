@@ -17,6 +17,10 @@ The recovered file includes its original guide for expanding older history block
 
 # QSS Algo — Current Handoff
 
+## December 19 — v13 source-price draft
+
+V13 adds an optional low–high price row for the three C2a source candles when their boxes are off screen. The source snapshot stays fixed during an active setup. Zone and model rules are unchanged. Five local tests passed. V13 needs TradingView compilation and visual checks. It supersedes the proposed v12 display check. No v13 code has been shared with TradingView.
+
 ## December 19 — first-chart lesson and validation
 
 V12 is unchanged. The lesson teaches chart basics. The plan tests uncoached first answers before teaching. Five local checks passed. No beginner study or v12 TradingView compile has occurred. Approval for the temporary compile is pending.
