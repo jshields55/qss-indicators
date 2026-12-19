@@ -6,6 +6,12 @@
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — Beginner View v5 TradingView check
+
+V5 compiled and displayed both Beginner panels on a temporary FX:SPX500 five-minute chart. Zone showed a 1h band, confirmation time and no current candidate. C2a showed a waiting buy and planned levels with an example risk warning. The temporary indicator was removed, a blank editor draft substituted, the chart reloaded without saving, and autosave restored to on. No script or layout was saved or published. No alerts, replay, strategy runs or orders were created.
+
+One desktop chart cannot establish small-screen fit, all model states, novice comprehension, event parity or profitability. Next run the matched-capture uncoached pilot and retain missing states. The local-draft section below describes the earlier pre-compile status.
+
 ## December 19 — Beginner View v5 local draft
 
 Built a display-only v5 from the pinned v4 source. Zone and C2a now default to a Beginner panel with ordered reading steps, source times and risk limits. Older views remain selectable. C2a warns outside the regular five-minute lesson configuration. The trading engines and sizing calculations are unchanged.
