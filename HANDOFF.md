@@ -26,6 +26,48 @@ The recovered file includes its original guide for expanding older history block
 
 # QSS Algo — Current Handoff
 
+## December 19 — v24 compact idle display draft
+
+The v23 TradingView review showed a fixed panel covering part of the C2a chart. The local v24 draft hides unused plan rows in idle Start here views. Zone hides the example in phases 0 and 6. C2a hides example and risk rows when state is 0. Active, paused and full-evidence views preserve the original rows. The default-on setting can be disabled. Panel position remains manually adjustable in Settings → Inputs. The script does not detect overlap.
+
+Five local source and policy checks passed, including exact reconstruction and reversible display-only substitutions. Signal and risk logic are unchanged. v24 has not been compiled or visually inspected in TradingView. Its SHA-256 is d958bd0228c6fc60f5ae97a360af411b7af3d32dee14feecd7c8f0737f6981e4. With approval for the exact draft, check both studies, idle/active transitions, full evidence, paused views and panel placement in a temporary unsaved editor. Restore autosave and discard the draft. No orders, alerts, replay or strategy runs are needed.
+
+The separate v22 practice was walked through in Safari, including hint, skip and summary. The accessibility tree exposed price-table cells. This was an assistant functional check with known answers. Real novice comprehension, keyboard-only and screen-reader use, mobile layout and downloads remain unverified. The next human study remains the uncoached v20 comparison with fresh consenting readers. Keep signal validation and untouched cost-aware evaluation separate.
+
+Restore the earlier v23 source from its preceding recovery section first. The recipe below restores the v24 builder, test and review, then rebuilds the exact v24 Pine draft.
+
+~~~python
+import base64, hashlib, json, lzma, subprocess, sys
+from pathlib import Path
+s = Path('HANDOFF.md').read_text().rsplit('<!-- QSS-V24-COMPACT -->', 1)[1].split(chr(96)*8)[1].removeprefix('base85')
+data = lzma.decompress(base64.b85decode(''.join(s.splitlines())))
+assert hashlib.sha256(data).hexdigest() == '17704f500cbd37182417f5a152ebafc2db7cff711217103a0edb5953459298c7'
+for name, text in json.loads(data).items():
+    path = Path(name)
+    assert len(path.parts) == 2 and path.parts[0] == 'outputs' and path.name not in ('.', '..')
+    if path.exists():
+        assert path.read_bytes().decode() == text
+    else:
+        path.parent.mkdir(exist_ok=True)
+        with path.open('xb') as out:
+            out.write(text.encode())
+target = Path('outputs/qss_single_study_view_v24_draft.pine')
+if not target.exists():
+    subprocess.run([sys.executable, 'outputs/qss_build_compact_idle_v24.py', '--base',
+                    'outputs/qss_single_study_view_v23_draft.pine', '--output', str(target)], check=True)
+assert hashlib.sha256(target.read_bytes()).hexdigest() == 'd958bd0228c6fc60f5ae97a360af411b7af3d32dee14feecd7c8f0737f6981e4'
+~~~
+
+<!-- QSS-V24-COMPACT -->
+````````base85
+{Wp48S^xk9=GL@E0stWa8~^|S5YJf5;47;SO<e#zh>7Qv9&?7Tsu^kx)v%CBHP*s^GJ3gdpa1%01VK$r6OeraTIx8s>Q7B^eI(l5I9_y1YFuMLoRMaBeliC@zn;BV+58CZI?Oi%{0Sf8)fE`~Dt$fmgS=%ocXg`vqJ-at{X%Y5U6OM3)Dim!)e~P<Y5Gx&Ls-oHj&wmBVJM;$qwTO$=?RRfy4v*UT?(*{tT~@yKP=uhwGVw0q(c{K>^~`a@f3}XFbtj;b5&GA@*OoXYSbyE&m1%W+lWYVfUGPla<A;RTei;ulgx#p_*V3PQ-7CDx_k1KjO)m-rO#?#M?BKR<erwRZ2OTi-}bd4@7TH%1e;stFHFwuv)(fWV8P-w7(}|&IvAT$-D5w7z-S;E>fM1D>iiz*Rc2*OKM*nO88)@rG2}bJBM%9sXAj#ge8gygm{)6h3u+Z1YuECV6sSjOBv=!d$?hnR|C8!3+@+MV3t5y>`Z@e;qsu5`ql#L}u_&4;ODU3y+b!f&rZEw#TAmA4r+(Fw(CmHV&Qk}U&6$I$QW98YKFMAozL!W0;Nd{bVAu<6t3}It7*T?BcUyA^Rp`+ij_9!7h}>o5FnCBQnTc-~9F=e;rzWo3nayHqMYgLWD6xNV&b3d<$51Lt67|qNSAJb6tr;&YMp1T=byfjg#ce0AEcU{tc$J_!+>v#ceodTNqp$u+CXnGEn9VG4?3|t_t)r5`mik5(G_DCn`UG+&98&Ar>-c{DUSV6RPvf2Hs!tYA+ySDbM~kG!N2ldi2{4iG(si;ytoDn?p1Z#xL9FL;hC8u7D#z;FdU@k*r}ay-yLyt~`1ETFu=7V-E<!wV17gw_Tt>E@EHx3@i~;kQWBh!erUFde6NoBuL->N6O{LM>Z_nTevb{$4Wpl@zVwv>p(b8B2M)hDU6Z<4Eui>^5m3K{Uv@H92v?{#J91}h3K?uXDF~dhUVuRArjmiSy+it#}w&ZX!>?+>U50j@Ynjw2E21zM=qO;+6
+TN!L<hZ+dtNo#~Q=w&0$39<H>i)`zO`By}Ws2@2+sz~-nCLHN=u*^#^>DNH!1L~ahs0->BK$l=Uu7J8cr6{7*1uTD!&CqqSFfntZ;s`Dpe-0rP*DbsyOix_d4eoPu{cv(7%ivp@P3-H5{xoHI9N<Es95-<Sn$*tyA%xQueUn|E9}KnZ6Kwn|BRdIX$y}Q;h^>3AL>?BVs2H3v;T?o9L>cOC`w;RAmdP8G9ku&mIG<Gw8f)GKpEa0rH?%t@4<n5N?Xx0x_k3ZMB^9h4w@Wodkz4Is(H$T7kF|R>U_j0c{PrA*gbQN4%^ZKgL&(V1&+Z<(fEo~7q+LMxmC4J933Gbmw>kAMbQoA?jseA56<_7@HPUWr3}EA&hWM+Y38ZZrWfM;4`?tgWv4#f<OUgY>A_Gcv^MK?=Sg2JdE51&gOkmG0IgHa!<8H9*X{|@}s=)vf5X_HZBWt17Y#WH;g?;RRqf+PKkp$O03O3}U0JRg!1n5OG1dx@R#v0_Y_~D<Xo*OL)_Ap*yuGxR!2e8>7-_>0&_F1EHMKGn%jZ%EZOx*C9*}+>S2CEA<D!(s&cX#a$oSW=Yw@_Wub7rmo5zw$}R?wvI+QK{HE}|)446AabY90X2SoPMM@7~*QsNdtmm;b9Buf#>2KS3u}uwBf{EtqNSWGAm@Men@s3HJBR;z~;X-+>{Ibu7`;ok*@lK|4j6$WcmSb;w0mo6jB7Q*<K}>mQTA(5Aq-T?R@}Q)T|(bg;Y{hkWC2tC?)4{>3ya>SmuwZ4;TJ4jxa$->78-$86ef5g&~t!oZn37JO5!c>eFr%VKrp>1X)Z4Ry>i^``__o6%*}X#Aqlp406~j)Za_jJ=?R286wo3fo18Cf0*#eISzrKneLaytXjd2@~8W5lw_LY;KC(^Vm&dZJ96ze~J0P5{xSZ99gmYQa-4_O-x8xYq{EPlgVV4*=-ToGzk{X3I2|AirepaC2JqR*1!S9mi_5b>z-uAOX{)Y{O7rO$@e9k;P@|c9q1Mp
+tg>P`RJhF*w8w@CW9<7^8U7D)^7X!p!%C$ARu0x`bUbDYE_4@?T~mM~)P=!w?=~V#?MDcBUUiS#{}=Ky7{0#-+tibLEr)BU3~r4T;TR;riY^c)JIO25`ybMwmuclr-D;q7lTsK+L0LROpy6xC=b?F)6e9>y-U-wP^ZWl11N~>2jqt2=V=mo(!^LN1N@av3#FHe*qEdy|?eVS%X@AQxi8-!$4YgcPtcx-T`5xqRT{GxZL#wmQ5LI?tKT*RyHRf!deS9YUtJ>lOckHvm_S-woAOu0Lo*RezB`~Y6vl56`iRu?^NfGfVSc+jj-TG+Sn7KA+bB>MU>)2c~<(jKJGwduwW4f2K2Xu7{CTXmhji8T^OsFMsYx5X5+Zw@Ipdx|Ip&hh+wCN*_P+C7_K@6eG6e&hK6kvz?tnuDo>{~~-XGucS(t-9FbI1RSgGf54H86o!0n%zDH<0&m*FyivsL=dKdrp&i(j=~Q3XC(u#e&CU948WXLL&*%ov1>@rsEET+P0OFdWv6$`(1B|R3k`;JHSo&@ZTn=onc;~dxxRPAA5q|1O~|ak(P0KC7*FRa;t-Czu`t8$zN7GU}zaR-YI*T3JTv8RW`|*qnnqjv0VVlbsca;e3ATw#PvUDg{#h0h#u;nH={Jv^!8R3x-Gxcol?Rb{qk=KLj+6q{T5KDLna68#>#eh<>lx!lHl7K%ey_P5g$ra&8?@*ee4(5UEdYEEtPdIi(Jn?;c@SY%WTgNAA<kg9GB4)mIiv5TW<QM2A1C#`72gh-W?|Kiz`JvnS_Dd4aG8d2{5O?mv{!aY6mDDE^~Hn17<ILy{m$N0SL)b6?zs0SI{IPed}E^Mj}3wX)dns*h+HT5pi*P2y4Zri2MWRPO)p|pndRIL5_mg4-+9mz640(9tWBSCAgXH^?4qXC|JN!V~}l;F@WIq{;W)-o7evt40ZuFPVGeh#?!>+QNA=I;am~eaRa8|3Sm?UnmO&qJPa5qI$s|_X+PxiFG#!pETq_T--!G5
+4U&{He>K!Jt+W;kX+<Sm|IIB1BV{%G1}#lW(3`d+`@r{-17-VJEC<R}(!(gc+zbP@!%xKPdt9zIq`yTDQe%#;`F!^K&{nCAq_T0A4H9a{@5{4|HN5lfDcy)DUZoBL^WMamW><6!`ueT@J5C5|Z$6RYXPVz+Pa76R#ETCL$id&rf+Q>G=5AfFPaj<%@~?L~6y>fw4$~45@9Wp8T9s{qfd282Grz~nuHeUwb2%@m8>YbpMCGTdaT#T8$eLkfs=LaQObQTM4aG2^kuq!lnDZ|SR^f}IYR?j&dR*1qI;7P#k*OJVi%5w&^25M0hIPI^0Wg3_sw?sq`wySyi)p%QwIKT0T9EIPxc*%J^_{ZXpiru&b_Qu7{hv>mw<4>JOB!K;)06Q1X(o(Kni;^TD1(}EUyg$1B35VQV7NmHco(T4;>*KdAzB%?MpQKXj!-DGK`eJpF(Ycc>#L#d%8Yz*z75Fz=7_B+VWT}Ra}%M9m0-~(xt+B{^1}8h&Js}W6c>Z2WtQHTvcLa%JHsG#*{+VdA`d!+`wY(Kj8%-nw62Ws##&=&IiXWToLUXrBtBXqqR$xmSn1(OW^m??H=#hQ*}vd)1SI5#53326)oCX_+J-Y3Iv1vIoRvIdpsc1h!i_PQ3`rmw<*dklh_5;}?gD#lI}T%<VE<GGIvVy8ORpXnvPE#B%m=)lJo<R^904%y`qfXCFKYY3aC9qhtAGaBVpn5~;JD=IArrA26#YVc9(O^uOi61#f@@bw9^0?OG1x}OI&6Ay{P(h?4iuit^eyOE{@SzQ7t;INHW8?6l%sS<PxmD@9OdK~X=0IuxzZBWa6N;vCg(m_V(%t}p-D81$5S^T&{y;t0@i)|uv<J?@#Na|aXQrinUI&QLKjA0Wi@8#q=CB%`n6kK8$Zk@#1-l)+5)AVP_<P>E?Yx6<kg7R&Fq9^MC^ZCx30EZe2kZj?GgF7Eu%hiT@1L9e>p+9iSa-VD9s(#RN=}bQ5$>-N&o^DPimhD17LSdG>fX+
+Iq;h^!>934!aZ!sX(_W~I61u4n*DPNssC%orse<H`S5E~2rV7^I!#$Qs~PrPh~XL?$Fnbi)3GSssytG=BHwdVWcB`^=$Y#k>N)V!k+dq=pa0rL8q~d%#4#n$2-R_>L)a9B#cR*Az~4i6ZKW?e3pS3koi(z`4PXS91I<+KUVP1ES;w}LkUYky{cT3i@nYhdZ-u!bMO(GD|IWUYns2eQ>KLUE+?mUVzrf#0QpE*bbS5BTI`~}>J6@LaA+G(65Z?7M5crnR`Wcx~r*C4AC&JE<BN2y1&-gB8`-4@p4Ij~4H@ej8`3i#4JS~0ZZSkB5JPpH~Z(=-}Gm3VmN}L{djp>jT_1?Y9VUc5xnh<ps7Q5|&h;jESy^I5}xQq;$Bt5s@uL`YBxGD0<j!5Lr!-+Jg?X5As>HMCqt1ps9;sP$9Ir;Yv7&13v-(i+8D_{#%*fY|$52MbYHM`~8-q&iu*nsE_mCvpL6;$LIJqGEkO2wor<oimi^9yOq>{z>xksSpT0sD>|<#(ea+%!YoO4BZ%(HP%;F0pagyMGOkeIViDTn_KE@T=lYQDBP;h#@Ljj{`wECO*apBQM#|3Ma(~J|M;{TQj5)fB1Bzi<<F#TP8@a1EEJw4i{WksDOpet2QrS4|j77=_MiM!n@sc0xTUh6D|ADeI5qR-<-^=Mw(~xNvhOub}v7s_#98~0}oLeY)-PLs^RgHK$muT<Y;1=S^)jH%gNq>se_#tyEzj;z$2A28>C9JNd;hFx9c?f5~pI}Gl%^GgWCkKl{(#%<pe~l8UiWY>uTX>{0e6pUpfSuan*aJt7vg%>TT+W#|X}rWkjRvMXQMO*Ke3%UO;JH1{ee_Us)Hw_z`3d+JWGexVrz7VhtqZihJZcJN>FzD<6!a^=Daw{nT<F_!%G3+cFD053M_fSL!de`cf$}*gIgE1V>9e0>hzkDE`$X00000Sa^qFXm<N&00HS9tXBX4{3(D#vBYQl0ssI200dcD
+````````
+<!-- /QSS-V24-COMPACT -->
+
 ## December 19 — v23 TradingView display review completed
 
 The exact v23 draft (SHA-256 6a4d105324debbf60c23293e8830cc437eeeb587d9c03f904bb955f4ee4bb937) compiled in the temporary unsaved editor. TradingView reported “Compiled.” and “Added to chart.” On FX:SPX500 five-minute charts, both Zone and C2a showed “Choose Candles in chart style” on Line and the off-screen warning after scrolling left. The Zone label was visible at the latest closed candle and withheld when the warning appeared. The style prompt also appears on Candles and is guidance, not automatic style detection.
