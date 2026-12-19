@@ -6,6 +6,136 @@
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — C2a training-period uncertainty
+
+The causal 2.5R ledger was checked against its original pooled results. At 2× fixed cost, CORE5 averaged +0.0494R per trade across 1,127 trades, with 2025 at −0.0133R. The descriptive two-quarter resampling interval was −0.0444R to +0.1414R. ALL9 averaged −0.0379R across 1,965 trades, with an interval of −0.0853R to +0.0141R. Both intervals cross zero. Eight quarters and prior model selection limit interpretation. No Pine rules changed.
+
+The source, report and results can be recovered with the following Python 3 block. Inputs remain in the local causal ledger and are identified by hashes in the results. The analysis is exploratory and does not verify TradingView execution or future returns.
+
+~~~python
+import base64, hashlib, json, lzma, re
+from pathlib import Path
+text = Path("PROGRESS.md").read_text()
+fence = chr(96) * 3
+start, end = "<!-- QSS-C2A-UNCERTAINTY -->", "<!-- /QSS-C2A-UNCERTAINTY -->"
+pattern = re.escape(start + "\n" + fence + "base64\n") + r"([A-Za-z0-9+/=\n]+)" + re.escape(fence + "\n" + end)
+raw = base64.b64decode(re.search(pattern, text)[1])
+assert hashlib.sha256(raw).hexdigest() == "36e10b68dc9272a72e45021c5c1edda32555078082146a6f8950bb99f52bae07"
+folder = Path("qss_c2a_uncertainty_evidence")
+folder.mkdir(exist_ok=True)
+for name, body in json.loads(lzma.decompress(raw)).items():
+    assert Path(name).name == name
+    path = folder / name
+    if path.exists():
+        assert path.read_text() == body
+    else:
+        with path.open("x") as out:
+            out.write(body)
+~~~
+
+<!-- QSS-C2A-UNCERTAINTY -->
+```base64
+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
+```
+<!-- /QSS-C2A-UNCERTAINTY -->
+
 ## December 19 — v9 optional Zone candidate history
 
 The local v9 draft adds an opt-in history setting to focused Zone views. Past marks can be studied while the focus box continues to describe the latest selected band. The default remains off. Existing non-focused views and all signal rules are unchanged. Four local gate and round-trip tests passed, including an exhaustive marker truth table. The extracted kit rebuilt identically.
