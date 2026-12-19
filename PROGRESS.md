@@ -15,6 +15,10 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v29 and v30 beginner comparison
+
+Prepared an offline, between-reader study protocol and scoring tool for the exact drafts. It records first-trial results separately, tracks experience and excludes assisted, drifted, unclear or disputed trials from success. Eight tests passed using generated fixtures. There are no real reader results or new TradingView checks. The protocol and recoverable files are in HANDOFF.md.
+
 ## December 19 — strict C2a trace review
 
 Added a local evidence review that flags missing directional cases, unreviewed time gaps, discontinuous states and stale file identities. A synthetic long-only sample passed the earlier broad-category check and was correctly incomplete under the new review. Nine new tests and seven existing tests passed. A limited review result does not establish chart parity or returns. The diagnostic and v30 candidate remain distinct. No new TradingView actions or Pine changes occurred. The guide, report and recoverable files are in HANDOFF.md.
