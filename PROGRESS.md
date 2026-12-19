@@ -15,6 +15,10 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v38 learning edition
+
+V38 reduces the Inputs screen from 59 controls to three. It adds readable Zone marks, chart setup guidance and a six-lesson fictional walkthrough. The signal model sections are unchanged. Six local Python checks and simulated walkthrough controls passed. The Mac was locked, so v38 still needs TradingView compilation and visual inspection. Real-reader testing, matching-feed reconciliation and untouched cost-aware evaluation remain open. Recovery is in HANDOFF.md.
+
 ## December 19 — v37 panel placement and first-use kit
 
 V37 defaults the QSS panel to bottom left. On the inspected chart this separated it from the existing Zone Ref panel. It covered some lower-price lines, so the corner remains adjustable. Zone and C2a loaded in the temporary chart check. Autosave was restored and the temporary study removed. Four source tests, seven study tests and simulated recorder and ZIP checks passed. Real reader results, open modeled positions and matching-feed cost-aware validation remain open. See HANDOFF.md for recovery.
