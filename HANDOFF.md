@@ -17,11 +17,11 @@ The recovered file includes its original guide for expanding older history block
 
 # QSS Algo — Current Handoff
 
-## December 19 — historical Zone lesson and v8 checks
+## December 19 — v9 candidate history
 
-The new offline lesson reveals five historical Zone examples with candle evidence, source times and next checks. The extracted kit rebuilt identically and passed local data and interface checks. Restore the lesson from PROGRESS.md after recovering the v8 folder below.
+The local v9 draft adds optional historical Zone candidate marks in focused views. The setting defaults off. Four local tests and an exact rebuild passed. V9 still needs TradingView compilation and display review with permission.
 
-Local v8 checks also matched all six Zone lanes and 492 C2a source signals on 142,095 XAUUSD training bars. UTC bins and built-ins are approximations. TradingView compilation, matching-feed runtime, reader studies and untouched economic evaluation remain unverified. The Pine draft is unchanged.
+Restore the v8 folder and checks below, then restore v9 and the historical Zone lesson from PROGRESS.md. The current focus box describes the latest band. Historical marks refer to earlier bands.
 
 ~~~python
 import base64, hashlib, io, re, tarfile
