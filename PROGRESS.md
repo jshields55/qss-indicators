@@ -15,9 +15,15 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v24 TradingView display review completed
+
+The exact v24 compiled on FX:SPX500 five-minute Candles. Zone idle hid the empty Example row and restored it when the setting was off. C2a waiting retained Example and Risk check. Full evidence and manual panel positioning worked. Top left overlapped the title and legend. Both headers still gave the general Candles instruction on Candles.
+
+The original Zone Ref and autosave were restored and the temporary draft discarded. No save, publication, alerts, replay, strategy runs or orders. C2a idle, state transitions, paused views, small panes and live candles remain unverified. Next prioritize uncoached novice comprehension and targeted runtime checks. Matching-feed and untouched cost-aware evaluation remain separate. The full review and recovery are in HANDOFF.md.
+
 ## December 19 — v24 compact idle draft
 
-The local v24 draft hides empty plan rows in idle Start here views, retaining the state, reference and next check. Active and full-evidence views retain the plan and risk information. The panel can be moved manually. Five local checks passed. v24 is uncompiled and requires its own approved TradingView check. SHA-256 d958bd0228c6fc60f5ae97a360af411b7af3d32dee14feecd7c8f0737f6981e4.
+The local v24 draft hides empty plan rows in idle Start here views, retaining the state, reference and next check. Active and full-evidence views retain the plan and risk information. The panel can be moved manually. Five local checks passed. At drafting, v24 was uncompiled. The subsequent approved check is recorded above. SHA-256 d958bd0228c6fc60f5ae97a360af411b7af3d32dee14feecd7c8f0737f6981e4.
 
 The separate v22 guided practice passed a Safari functional walkthrough including hint, skip and summary. This supplies no novice-comprehension evidence. Next check v24 display transitions and overlap, then run the uncoached study with fresh readers. The full review and recovery recipe are in HANDOFF.md.
 
