@@ -36,11 +36,11 @@ The expanded file retains the current updates. Save it separately from the conne
 Last updated: 2026-12-18. Read this briefing, then use [PROGRESS.md](PROGRESS.md) for current work/next steps and [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md) for source-based research. The previous long handoff is preserved in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md); do not load it unless a historical detail is needed. The connected `main` branch is the shared source of truth.
 
 
-## December 18 — C2a time-explicit study
+## December 18 — Beginner display study revision 2
 
-The Timed Study compiled in a temporary TradingView editor. On FX:SPX500 5m, First use showed a waiting long setup as of the 16:45 close, with an 11:00 setup source, 16:00 last review and 11:05 recorded arm. Detail showed pattern, volume and timing explanations. Times use America/New_York. The Zone panel overlapped it at bottom right and was restored after inspection. The temporary study was removed, the tab closed and autosave restored. No scripts were saved or published, alerts or orders created, or strategies or replays run.
+The offline study now matches C2a's time-explicit wording and tests ten fictional cases, including a hidden Zone band and same-bar modeled fill/stop. It includes a separate panel-placement preview. Eight local checks passed. No participants were tested. Browser policy blocked the local-file visual preview, so rendering remains unverified.
 
-Five local checks passed. The engine and risk source are unchanged. Only the static waiting display was observed. Live transitions, novice comprehension, matched-feed parity and profitability remain unverified. See [PROGRESS.md](PROGRESS.md) for the kit.
+The Timed Study previously compiled in TradingView. Its waiting state and Detail were inspected on FX:SPX500 5m; Zone overlapped at bottom right. The temporary study was removed and autosave restored. No repository trading scripts changed. See [PROGRESS.md](PROGRESS.md) for the portable study kit and remaining gates.
 
 ## December 18 — C2a symbol warning chart review
 
