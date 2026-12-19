@@ -15,6 +15,12 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v29 display recovery candidate
+
+Prepared a local display-only draft. Zone identifies the nearby filter and its setting, while C2a points to source prices in full evidence. Source rules remain frozen. The earlier nine-market Zone proxy was reproduced twice. Its 119,406 out-of-range selections included 3,202 selected-wait bars and 16 selected-candidate bars.
+
+Seven source and scenario tests, four historical checks and nine earlier model tests passed from the extracted kit. The v29 draft has not been shared with or compiled in TradingView. Actual display, small-pane fit and beginner comprehension remain unverified. The next check requires approval for this exact draft. Matching-feed reconciliation and untouched cost-aware evaluation remain open.
+
 ## December 19 — first-chart course and quality review
 
 Created a standalone 16-lesson course with historical local reconstructions, fictional risk examples, optional clues, feedback and local response export. The kit contains its pinned source, builder, tests, unchanged v28 Pine draft and field-study tools. Seven course tests, six v28 source tests, seven synthetic field-study tests and both simulated-document checks passed after extraction.
