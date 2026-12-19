@@ -6,6 +6,37 @@
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v13 source prices
+
+Recover the v12 source using the earlier v12 instructions and the v6 expression helper from the v12 bundle. Restore the v13 builder, tests and notes below, then run the builder against v12. The resulting v13 SHA-256 is `3f7a24cb49975fe78d4aa00231469acdd0fcd4efb5fd8f96df8b98565d47b241`. The extracted review kit passed its local rebuild and tests. TradingView and beginner testing remain unverified.
+
+~~~python
+import base64, hashlib, json, lzma
+from pathlib import Path
+s = Path("PROGRESS.md").read_text().rsplit("<!-- QSS-SOURCE-PRICES-V13 -->", 1)[1].split(chr(96)*8)[1].removeprefix("base85")
+data = lzma.decompress(base64.b85decode("".join(s.splitlines())))
+assert hashlib.sha256(data).hexdigest() == "ca7f8c0a8595e24aada3f8a2c458334677ac6c584390cf29c067ae67ddb0ee0c"
+for name, text in json.loads(data).items():
+    assert Path(name).name == name
+    path = Path(name)
+    if path.exists():
+        assert path.read_text() == text
+    else:
+        with path.open("x") as out:
+            out.write(text)
+~~~
+
+<!-- QSS-SOURCE-PRICES-V13 -->
+````````base85
+{Wp48S^xk9=GL@E0stWa8~^|S5YJf5;5K3q!d(D8h>9nCe+T5>V@b9peYX`o3mjN63ND~(Ji~J1MB71(_hF13@zbRp+U4|0R5`#3pL+{ftig{obzDV}4p>lojJI0(DXLnSVqdL{&5cj1e7pOn5<6Vneg@X+63jd-17T&_#gx5zCGbNB=MNn|QRyO`8MDCr{JS10p!=d4yJzQkO)0uu=>bOqX-T?NrWX6P{c{QH;GAFVjENsN6lSTIfx|mSJRt&%m*70VX#e9|!}!bUf05}Xf+x4AYPRo<YRM3bjzb%fUEikfUFZSc;AZ$_B+};8X*gOIp@vbLx<06R?1nE5o0Fl!DrljL%t?NWkQctH`2T_+INr;6uOIw5y2L7<MnAKvKc#fm@z#Ck(>j9+Y+6=;SGJ?{*jY$YN|-m?=|d#>h$&Q2fm#=-BV_4qOs&Bk^HbIA5uQ>>DHR>AaDX8<cyl#yJ)6IQBSn6>!8oYHTbwmDEucGaWaqMWoDv)e=TvqIE9rB?LcLl7ENZSbpFLf5?920cm}dtKlp3y2yF<>mUR~v%NUHd8y_o;OV`3wEcU#vHcCR*kWXz`f5yuxKD*!pxyfG9$S|xM!9gCsB(y(}%TcuEG!aso$z_X-R8rzFwO=A=GdPs3i=q%9U#vZ*ExOZYN?@XcgMCOAx^J)VxBsF{YXZ8C1Gk>gJc3-=&QRGD8?i8BQW8f7eI->U#fO9apOvn8}hrv+Dt!XxFs`POGB;Zyw17{pS)1uF{f%|WPoKnx!QP!TM<P1~tQS~rl2f%2bOB!aHntJ*n$_Io?2-Hi!fZcz(o?E?}=<6GGdXNYQ>DPvy+Fu#P4h02uV4NwplTct6FWO23WoenVSTWaAa2H!8U{l#8*=cYct^+$ITa5)RzVz&}YC_1uXlGX|P}EQL7h9knwx<;>2?n&40hMG~ILw`qHZu8Dl>G$341|+Z=54J(fpuP9gr-x-RO?A`Otc>_CDapF<>A2_QOfdlmuZkr9-6JzZ-guA
+=7(uHvhla9?#?Z%7Cn5q;}S1oTP-5cIznum+zdk2n759w7q4Vx^%5a%4^!9`2`bH*7n#vvw!W)eK6#UFX5cT{7#hH)$@cLqQWFv(@B^_kF;|!^to<C<41()|Egj@8F~^U@3DC@gY;MefD|!<AIk>H4sNre^Lijv(?!8@A<yh0c&YPpyGo+F7EK7eo$C)*HMh{k{m1W=sQ1ID=RxuLR!u$O!tYZYDp7=2iE7}Vfthpdg*%cF5)*QI-^xq;Qg=`Lp`iN8|{$wB+PlUPcHVX(*meL3*;7H#s+5VdKnDECYpP!&sb0|bZdJaFRK!YP!LPxpn*}5`f7?5#ZFUHb4{GE^d%|M(Yt{{ydX68vhLf%M1S{OHdWzRdl1wy_Gyrc}5W%?C;@`18A1JNj0{Vd46aT!{DcY6VYH!5`V7w~^oX1TO#zbu|SpaerU9g};#kZ;3h`m~xe_F0oC@~3zb6#`M)87EW&i)$vExQ#epiY~mc7kxBXXSf$j32GtAIn#QdygAV!Pf-;_VOUgE5@dw8-d0m-RE9}wp4PG^LcP9JV|%73J9+C_!Y$tUyqqgF0HVVl1+FEX+-x{8^PP4a`d4b91)RQ(h^@F}xP!=K-;Fu_`lJO_oAJ+{8j?ndxb+OiOwHM#T4<L0O2XeWt(Fl2@3+W@9Eg_qa4&&9OZ_RVfpsSJoTt58`S)v17>4#IUs{?%Lk=tlv1STA9>7>Bq_-NaOts=^+ak9d76519MAFwo7?XouMs`nr*3l|L=pUgpzP^(Gde)eyH0Q&>>==b3CTX*ny5p$`2oWku|Je7p7|B2~Ve5~(0Xu!tUR^t>y#IkG%ACiPQBowqp!eV=BRF8$E`1PTsjF!8X#dk14X-A2Tx0WK4OM?)r5N`*^z>)rFzx=?!%<VO?iXlNwE?@|K<(iHyce{j+!rt4wRCOmXOgH7|C}Ij$jHtk*c743!!H;eLbV&jFa!Wk=-e&@6+;=yi?&)Z?R0Y)y?`93`pcscePVhD#^4c>;yl-h
+Q@A`&W3_<x48AT)exCT=M3DQm({PAXe^;wppi<!A+x#$K-yWb0B5Q5m&c~>qwu<YS@2S@%qRU#fbDiY)14BxNo%H(W@FjRSE4|-DQ-8gJ=LnY=HeCN{bQ<Q@^>t@lH-h3<J;Sg-q+75DF+U22$d%-%6w986NKJO(u6ID}j4XZyswJjoXJ$`sCnu>Z(eNE;*9$&2fX&0g)y|}97%C|`t;sYY3lTO*6jd&2V3|5neC|MNE(b31{@oC_Ui7rf^oFmSLFoq~_yzc{8T&U!&zxFww>=U5>|?cCG)Q|2hiKRO;X^`4ccxusfvez1VTT*YEAbka;+JSgN5|X1aTz*cQzSEHfa{PaMMUw*xa`LEXUF~U#^;K5xmz&@%2k^|@wv=HzMp<IGK~%aZE)ZyPa2s-sJO$u;a$K`)&PHBkz|oV%Ki$yZcCV5c@8q7yVN-FPT2f1jB3}A3v&H|mX1uCXQbv<#fs3)@~iI3to|sNtb6jsmTt>L7y|!5Emzv~Ri96EIkT62|K&2E8?vO>mJG9lAe$Cp8?0Sk=YZ;5Bvke2M4_#K?(#{GOc&;I2TEu?0|OQVWS&@U^D&@(JHoTv!0lZ#27+j_i^dUA&H#J9LM-UsjMIsSNhxU2%9?r%32PmJfes^l*RPTj))G=VK&J_}_RmMoSu&>17X3jh8D#V|oQUh*ElQL!4OkkZNRfIdgO(-<;yf%US>|>u;rU{HKvE;p#pinBSkpaPc`2ul4w;UDC+ZQ$vWW2>AiuP^f&UGFTvi+xcJ;}m%3|<7suaoQX+jS|kh9UVNY-ltJk(aKRgpGHe+gNV38$|-n;s)AWD={ueI%OkLUNH4zi;+zuI#Ykiy#>hXbFUigM9Ab*<<~1$X$~d2Y*_axkiT)H7Zy#IuUZD%B1@ATxu}S{=XyPUwV8YqO}(6iL#<2U>7DSO-CW!jpU?C!8HXaiZO<$vw;UJ?#DCDCurMP<_^y+f59CbA#xFHWOPddG<zgm%!){~bn(yX@t=NEP-TSE
+-z)PDkK{YYdcaO+`gJ}){HdQ`ruRMkM<G17eP{Lff)=1Hu+`zO9>S};GbO&EGEzq8rvU0d^tc*(Mwcv7v*0Mt^~ejNza3<R%~q?zBZti@jTk+ww=cJF>T4(iFpVygjQqo2IlEtaA8@#DRJ$|x=bSI?fmW~xmj{?{Hd{Yi?uu*z4xsTw@&(3@`pY`;En^KOMqvi4f*Ywgtr;YW+%is>2fI;Ll)<$5P+Tf!c#I_lp!MS?3>JD634R8g!D`y15Htam$K-W#QI>>#yY&I}HEY7*@qS)#LFl1k>Z)6vmO{=;s6_R$5d4))jcSu`M@%z^Z5O0O9^A8?T+$qm7t5>iq`5trYUs|cL{aHW4Hr>2?_uM$&I26gp-Wi7VH%WfJ#qn%6{Dv_3MTC$6^8MFxlPP-+mt$&Y8HGs`*;u}r@5-G`jp^q6Kq6#VgjEXz*G|R+#+YG4^BX+(c-BV@RU-3k7zu<g*ST3Z1{vJgOv_gQwyi0b*WS}iZM&94we5BH{<@UYZiQOK;RD*hhu611CVw0p6GR9Db7z{o|W2)>|Dgp1X}}&q&Lq9VfJF!&=qbx@A5|=Wg~9JB>O3jI4$+}fdf`i+OZywF-TML>1&BZpl?&abr1sRk11=q<!yQoKSS{|_d=2AW2r$qY>gyvt)7#<JY-H}!<p}fU2-*Z2q}X7^tbqbP>?#-{Ul1;$=SbMM^ealwC2#)F!V&`ZRFgkjY*lN==SJyB$b0CFY)>jOrO-&t|)Uv0wr37Fh!vB<75XTFt5uEn^tlB_N{qUcaVsWPD26OIgT@2;6V!>0m+J_0Gdv5nL_?ln!PZu+<vBGs0SdA-oGII<SVEVy;*?PvB&BmFq8#|t07C@3A$sfM~|Y%dO$h4p~Z^=?w3)M_A$no87O-(SZ_g=W2xu5{?cCd6;;vOiQ`>lQN<`lmO3&;>X`;oUo#IL)YyW1nFAC%fjKd;(R%12$70|$DHuX15Y?ioT6wmbEXsd4%O4HDdtd!~#{E~V#c?zJ93qqw
+jaQaljjQ6okk_!3at(=r_saAex7r#7sTzq5uF0KbP(YDPpN01?_fSr(-w|54!Pn%-{MCo+UDdm}B&=td4HHghgu&c%_XQ*V@Q)m*%8H!fnFM^lEGMFzIo#u`k1ZEQ4CrH5lHoW%IUw9m-7*KBHYYC?e4AQBf8ZkPq>N%N$1b+<irD<qS;XXDceI*Kc+=G8E%%Ky!4*I<0Jgl!yY>Z<bsiCdFut5sbMimjvY|?}_E1J25Yx#wRZ*zG10gvi;x;9q)yOqeVBDHG&VFv|<EKE5fkt`3%=nJvmFsDs(ylt4IaHC~$@@{VVUT_Bp3Y;EGnwcZ{Lej+FJLPo8y0hW^-u2gO7~;V^CKEXy7ey^xCs>L(}NflEs6#QQihIVInKm_q5i^K=MT@z<$Nm8aZc?L<FOV^r3()Si6^~~#H9ZT#5r=VNPM&ETb!J*4{}41uY+X#E&<PBla(iIK{R@{o)oS@M{ZR<Ukuct-*;7{+!Q2OIU@<8S+M3*H>FKWB@JFuh2lV-39>Mv`;%%}Fr^o#y_-LCI_!emp7f<$)w0|)G;ytnusZ(2!|Z?#@~Ot=DMMG=%`6{LdKL=;fw$VJXmop}tg39yGjjIZI~%>x1#KP|wf0I$;*ELXyO2OJbk_xZKbfV7_6eF5Fz}bV6<3ze!0VQA@W*?}G8I!AKR9x!@A^C9ZGa%O$oLLQ&X;vCQv75Pv`GX*ukMm+@KaRz1|1L>;NZT-UU!9HW;)z9_@bRMQz1=Ktg?dV4i)~pBY~<wZROw^2mC9A7z|xLoO7E?FHWr-!dNY@<-%e1b}aP3tXn4q7Z^giaSNE6zE@=VYI-$Q!kYMLVY}nGNdNb$$oYIWHA?dHsa!)^L#u`c1meg|Ie&*DQx->|%ty3M3YUoI>nFpp;d5z1(bjDfA2Nr&o*L%U5D7Pp^hxVWDS#78UyOYG(X*z~sPtX_ri};j2x6OR4>5vr`;*?jQU|n{S4=;tJOpN=Fi1#TD9lG|5yb&{Gp4eo!6uoCye|PV
+2*}5-<<p3+<X#?4{>=5w-uj15E&C*Bg&9bu4VvIkcGIw{;pUX~V>pu+b)OgT%z8tXIUh`&9ADMjcBk(YkeQp9)?dNj4qzJp*M=&eG)kw@9F~)Eewc?OrfFfNRl^(K@-ez%BvbmF2{Goz-*ki8@{jl^8_Kxlbtwx+4X%`qk-0u3p?F0~rJn0>0m6>30(ui>#ioVYBl`|TRI{x&_D|PFKwwIvH8vWyk+4_~L8&m2BH!4RmSIZ)z&9nx=)Bg<leBpjZ>5(s<Ko}^>gIYG-No&9%4jOOi?U6%Kv$?HQT7lHtA&~llM@8+)cv30ZCFLg2C&ib*f$0Qx4K*~1*vOi)eV-AM|3NI8oucVNs7|O3-tf>_1LzPclO21=#>D>@`zQ}#4|f$YgU453%aMZFo(N(&;S4cWVbo@r1@cI00G`1<7@x`q;toTvBYQl0ssI200dcD
+````````
+<!-- /QSS-SOURCE-PRICES-V13 -->
+
 ## December 19 — first-chart companion
 
 The companion lesson contains three labeled synthetic diagrams, price tables and five self-checks. It uses text and shapes alongside color. Five local checks cover structure, text contrast, example arithmetic, reproducibility and the unchanged v12 source. Visual rendering remains unverified. Use the lesson only after recording an uncoached first attempt.
