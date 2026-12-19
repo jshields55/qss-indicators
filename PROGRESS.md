@@ -15,6 +15,12 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v15 risk readiness
+
+A local C2a Start here draft now explains the configured USD budget and why size is withheld. When the existing model produces a size, the row shows modeled units, estimated stop plus costs and the cost assumption. Trading rules and risk arithmetic are unchanged.
+
+Five local tests passed, including 400 deterministic sizing cases checked against a decimal reference. The expression harness is limited. v15 has not been compiled or inspected in TradingView. The next checks are a separately approved temporary compile and chart inspection, then fresh-reader testing. No real orders or profitability claims are involved. See HANDOFF.md for the recoverable source kit.
+
 ## December 19 — v14 first-use study
 
 An offline study now presents eight historical Zone and C2a cases, two case orders, open responses and a local response download. A separate facilitator key and private scoring helper support independent reviews and adjudication. The guide and indicator rules remain unchanged.
