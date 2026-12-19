@@ -15,6 +15,10 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v27 close-event candidate
+
+The local v27 adds a current-close explanation when C2a returns to idle after a model stop, target, expiration, invalidation or same-candle fill and stop. Five local source checks passed and the engines are unchanged. v27 has not been compiled or inspected in TradingView. v26 remains the last compiled draft. Reader comprehension and live behavior remain unverified. Recovery is in HANDOFF.md.
+
 ## December 19 — v26 reader clarity candidate
 
 The v26 adds a loss-can-exceed-budget warning to active C2a risk rows, including size withheld. It clarifies Zone rule matches and C2a waiting and modeled-open states. Five source checks passed with unchanged event engines and requests. TradingView compiled v26 and showed the Zone idle and C2a waiting displays, including the size-withheld warning. The original chart and autosave were restored. Other active branches and novice comprehension remain unverified. The v25 field study is a separate baseline. Recovery is in HANDOFF.md.
