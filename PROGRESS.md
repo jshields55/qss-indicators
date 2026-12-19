@@ -15,6 +15,10 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v31 TradingView inspection completed
+
+The exact v31 draft rendered both Zone and C2a on one regular five-minute chart. No compiler error was visible, although the console showed “Compiling...” without a separate success message. The temporary study was removed, original visibility and autosave restored, and the editor cleared. No scripts were saved or published, no alerts, replay, strategy runs or orders. The report in HANDOFF.md records the observations and limits. Genuine paired screens, reader results, matching-feed parity and untouched cost-aware evaluation remain outstanding.
+
 ## December 19 — paired beginner study kit
 
 Prepared the v30/v31 paired-study tool and local recorder. The extracted kit passed 11 comparison tests, a complete CLI test using synthetic screens, and simulated recorder checks. The browser blocked opening the local file, so real rendering remains unverified. No genuine matched screens or participant results exist. v31 has not been compiled in TradingView. See HANDOFF.md for recovery and next actions.
