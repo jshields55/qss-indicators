@@ -15,6 +15,12 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v13 historical guided practice
+
+A combined local walkthrough now pairs selected Zone and C2a examples with reconstructed v13 guide rows. It advances one closed candle at a time or to the next state change, includes a price table and offers explanations on request. The cases cover five Zone states and five C2a outcomes. These selected examples are teaching material and do not estimate performance.
+
+All 453 displayed candles matched the 2024–2025 training file. The source timing and state checks passed. The two earlier lesson verifiers passed again. The extracted review kit rebuilt byte for byte and its control tests passed in a document simulation. No TradingView chart was opened for this work. Visual layout, v13 compilation and novice comprehension remain unverified. No Pine or model rules changed. See the handoff recovery section for the files.
+
 ## December 19 — chart context and ADX findings
 
 TradingView's Volume Profiles 101 explains how visible-range volume changes with zoom. Its calculation guide identifies tick volume for forex and indices. The ADX tutorial separates strength from direction. CME's futures example shows why tick size and contract size are needed for cash risk. Source links and detail are in the local QSS_ADX_and_Chart_Context_Findings.md report.
