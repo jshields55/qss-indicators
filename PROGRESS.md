@@ -15,6 +15,10 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v34 first-use field study
+
+Added a local field-study kit and research note for the current v34 draft. Seven Python tests and a Node simulated-document check passed with synthetic fixtures. The browser's file URL policy blocked a local visual check. No genuine screens or reader results have been collected. The next step is to obtain checked real screens and record fresh-reader answers without coaching. See HANDOFF.md for the recovery recipe and limits.
+
 ## December 19 — v34 C2a plan comparison
 
 The v34 display records original C2a prices and compares them with the modeled fill-based levels. Eight local tests passed. In the pinned 2024–2025 training ledger, 199 of 1,965 resolved causal trades had different raw entry and target prices, and 21 had a different stop. These are model observations.
