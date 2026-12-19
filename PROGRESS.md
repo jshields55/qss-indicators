@@ -15,6 +15,10 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — beginner evidence and research access
+
+Agent-reach is installed and requested alongside Exa. Its YouTube channel could not resolve YouTube and reported a temporary pause. Exa supplied public text excerpts. A 12-step fictional practice and an uncoached v41 field-study kit are ready. Local checks passed and Chrome displayed the practice and recorder setup. No genuine reader results or new performance tests were collected. The Pine draft is unchanged. See HANDOFF.md for the review, limits and recovery package.
+
 ## December 19 — Exa research and v41 risk lesson
 
 Exa is the current research connector. Three tutorial transcripts and official documentation informed the review. V41 adds a price-distance and R explanation to the expanded view without changing signals. TradingView compiled it and showed the C2a risk row on a regular five-minute chart. Zone was idle. The temporary draft was removed and autosave restored. Four local tests passed. No strategy, replay or orders were run. Reader comprehension and profitability remain unverified. See HANDOFF.md for the review and recovery package.
