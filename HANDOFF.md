@@ -36,9 +36,9 @@ The expanded file retains the current updates. Save it separately from the conne
 Last updated: 2026-12-18. Read this briefing, then use [PROGRESS.md](PROGRESS.md) for current work/next steps and [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md) for source-based research. The previous long handoff is preserved in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md); do not load it unless a historical detail is needed. The connected `main` branch is the shared source of truth.
 
 
-## December 18 — Single Study View draft
+## December 18 — Closed-bar practice walkthrough
 
-A local Pine draft offers one Zone or C2a view and a shared panel position. The engines remain independent. Eight source checks passed, including unchanged decision sections. TradingView compilation and display remain unverified. Temporary review permission was requested. Both engines run, which may affect performance. See [PROGRESS.md](PROGRESS.md) for the kit. No repository trading scripts changed.
+The offline walkthrough covers nine fictional Zone and C2a paths, with 56 candle steps and practice questions. It follows restricted long-side rules and passed independent Python reference comparisons and in-memory control checks. It is coached practice, with no novice participants or actual TradingView validation. The combined Single Study View remains locally source-checked and awaits its own TradingView compilation and display check. No repository trading scripts changed. [PROGRESS.md](PROGRESS.md) contains the portable walkthrough kit.
 
 ## December 18 — C2a symbol warning chart review
 
