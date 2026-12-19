@@ -6,6 +6,16 @@
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## Readiness decision and next steps
+
+Keep v10 as a study draft. Zone and C2a remain separate. A candidate is a closed-bar rule match, a modeled fill is an assumption, and a broker order requires independent confirmation.
+
+The next priority is an uncoached first-use pilot on the actual chart. Ask new readers to identify the selected band, explain the event and next condition, and say whether an order exists. Include no-candidate, rejection, retest and cancelled or expired states. Record first answers, time, help and critical errors. The retrospective practice lesson should come after the first attempt.
+
+Then reconcile matching-feed source times, candidates, waits and modeled fills against the local model. Freeze rules and costs before testing genuinely unexamined data. Report results by market and period with costs, drawdown and uncertainty. The existing C2a intervals cross zero and the explored training data do not establish a dependable edge. Check small screens and avoid overlapping Zone panels.
+
+The local project includes QSS_Readiness_and_Next_Steps.md for a consolidated guide. The recoverable v10 notes below include the settings, source codes and local checks.
+
 ## December 19 — v10 historical Zone band receipts
 
 V10 adds opt-in boxes on historical candidate candles and four Data Window values for the selected band, source and age. The signal rules are unchanged. Five local tests passed. The scalar comparison matched 6,482 XAUUSD training receipts, including 315 with another wait active and 11 with multiple candidates. This is an approximate source-bin comparison.
