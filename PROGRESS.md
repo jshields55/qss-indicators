@@ -6,6 +6,14 @@
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — Beginner View v5 local draft
+
+Built a display-only v5 from the pinned v4 source. Zone and C2a now default to a Beginner panel with ordered reading steps, source times and risk limits. Older views remain selectable. C2a warns outside the regular five-minute lesson configuration. The trading engines and sizing calculations are unchanged.
+
+Seven source checks and three synthetic display-expression checks passed. Exact reversal reproduces v4. The checks do not compile Pine or establish chart usability. TradingView compilation and inspection require approval for this new draft. No v5 upload or chart review has occurred.
+
+The portable v5 review kit is in [HANDOFF.md](HANDOFF.md). Next inspect both panels in TradingView with approval, then run the uncoached first-use pilot. Matching-feed event parity and untouched cost-sensitive performance remain open.
+
 ## December 19 — Beginner research and decision practice
 
 Reviewed six public tutorial transcripts and primary documentation. The gap review maps Zone and C2a to source timing, current state, next conditions, risk limits and accessible labels. It also compares trend, mean reversion and session models. Published research and historical simulations do not establish a profitable QSS bot.
