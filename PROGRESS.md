@@ -6,6 +6,14 @@
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## Latest training and pending-state audit
+
+A training-only reproduction and independent C2a state model reviewed nine markets over 2024–2025. The single-zone 4h both-pattern next-open result was −0.3492R at 2x assumed costs on ALL9, with 0/9 positive markets. The selected multi-zone configuration reached +0.0658R on CORE5 with 3/5 positive markets.
+
+The Phase 7 C2a 2.5R CORE5 result was +0.1647R at 2x. A one-bar-only delay produced +0.1681R. The independent chronological model produced +0.0494R on CORE5 and −0.0379R on ALL9. In a controlled diagnostic, releasing waits early with knowledge of future non-fills raised CORE5 to +0.1687R. This shortcut is unsuitable for live decisions. The independent state implementations matched on all nine markets and both targets.
+
+The portable research kit and detailed limits are in HANDOFF.md. These are exploratory simulations with fixed costs and UTC source bars. No 2026 prices were used in this run. Pine runtime parity, actual fills, profitability and novice comprehension remain unverified. Earlier C2a figures should be read alongside this audit. No repository Pine or strategy was changed.
+
 ## Latest Zone Linked Band chart review
 
 The exact local Linked Band source (SHA-256 `fa3f87d16a4a5495ce73cde7dd0f57f192013f621e4d96726b934b3942792c32`) compiled and displayed without a visible error on one closed-market FX:SPX500 (FXCM) regular five-minute chart. Compact showed six rows and resistance 7198.13–7220.77. A small dashed yellow rectangle appeared at the matching band. Detail showed nine rows and a separate pivot time. Turning off the outline removed the rectangle and changed the panel message.
