@@ -6,6 +6,18 @@
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 18 — Quality roadmap and chart spot check
+
+The main product gap is trustworthy first-use interpretation. A new reader should identify the selected band or setup, when it became known, the next condition, and whether a mark is a candidate, a modeled fill or an actual execution. Keep Zone Retest as a separate learning track and C2a as a research draft. The latest source check can differ from the older setup source.
+
+Priorities are first-use comprehension with uncoached readers, clear risk and symbol wording, matching-feed event reconciliation, and a frozen economic evaluation on genuinely untouched data. Track costs, drawdown, exposure, sample sizes and all tried variants. Do not infer profitability or novice readiness from a clean display.
+
+The temporary OANDA:XAUUSD 5m Event Trace chart showed an ignored short signal at 09:00 and an expired short wait at 14:00, chart time UTC−6. Two local checks reproduced selected event codes using hypothetical prior pending levels and age. Those prior values were not captured. All six comparator tests passed in the project Python environment. The chart export was unavailable on the current plan and no upgrade was made. Full runtime parity and independent source detection remain unverified. The temporary tab was discarded and autosave restored. No script was saved or published, and no alerts, strategies, replays or orders were created.
+
+The 2024–2025 training audit found independent causal C2a at 2.5R returned +0.0494R per trade on CORE5 and −0.0379R on ALL9 at assumed 2× costs. This is simulated, pooled by trade count and subject to selection bias. CORE5 was negative in 2025. The original mechanical zone model was negative across all nine markets at 2× costs. Keep zone gates separate until supported by a frozen comparison. No live edge or 55% win rate at 2R is established.
+
+Local review files include QSS_Quality_Roadmap.md, QSS_Trace_Spot_Check.md and qss_c2a_trace_spot_check.py. For portable source and checks, see the symbol warning kit below. No trading scripts in the repository were changed.
+
 ## Latest C2a symbol warning review
 
 The local Symbol Warning draft displays a stale-ID warning even when no setup is active. The signal engine and sizing gate are unchanged. The repository Pine files remain unchanged.
