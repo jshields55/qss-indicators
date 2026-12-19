@@ -15,6 +15,10 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — C2a model lineage and holdout exposure
+
+The local legacy 2026 holdout report includes an older 1h C2a result. The current v40 model checks five-minute state transitions, so the older result does not validate it. Treat 2026 as exposed for future selection. The two result CSVs are local snapshots outside the legacy source commit. A hash-pinned audit reconciled the legacy pooled and nine-market counts and rounded means. Five self-tests passed. No new price files, strategy runs or TradingView actions were used. HANDOFF.md contains the review and recovery package.
+
 ## December 19 — v40 chart clarity and reader study
 
 V40 compiled in TradingView and both views displayed on a closed-market five-minute FXCM S&P 500 Index chart. The header was clear, the Zone label readable and the Last closed tag separate. C2a showed a waiting setup with no modeled fill. Temporary studies were removed and autosave restored. A v40 reader-study kit passed seven Python tests and simulated recorder checks. It contains no real captures or reader results. Smaller screens, live transitions, same-feed reconciliation and untouched cost-aware validation remain open. Recovery is in HANDOFF.md.
