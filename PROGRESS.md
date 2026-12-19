@@ -15,6 +15,12 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — quality research and compact v31 experiment
+
+Reviewed seven additional caption tracks and published strategy rules. The report identifies beginner-state explanations, realistic testing and matched evidence as the priorities. Existing lab comparisons include a long-only random control close to the selected 4h swing result. These are retrospective results. No new backtest was run.
+
+The local v31 display-only draft and fictional interactive preview passed source and simulated-control checks. v31 has not been compiled in TradingView. Fresh-reader testing and matching-feed and untouched cost-aware validation remain open. HANDOFF.md contains the recovery recipe and details.
+
 ## December 19 — v30 TradingView inspection
 
 The approved exact v30 draft loaded with no visible compilation error. Zone and C2a both displayed their Wait states on a regular five-minute FX:SPX500 chart. The temporary study was removed, the editor reset and closed, and the original chart and autosave restored. No saves, publications, alerts, replay, strategy runs or orders occurred. The report and recovery recipe are in HANDOFF.md. One visual check does not establish beginner comprehension, historical parity or profitability.
