@@ -15,6 +15,12 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — manual C2a trace worksheet
+
+A local worksheet and comparator provide a way to record consecutive closed-candle Data Window values when chart export is unavailable. Seven synthetic Python tests and in-memory worksheet handler checks passed. The standalone prior-model test was skipped and browser rendering was not verified.
+
+No new chart observations or Pine changes were made. Manual state comparison, separate source parity, untouched cost-aware evaluation and uncoached novice testing remain open. The kit is recoverable from HANDOFF.md.
+
 ## December 19 — teaching review and volume-clock experiment
 
 Six new auto-captioned lessons and TradingView documentation informed the review. A frozen four-variant 2024–2025 bid-data comparison found no support for adding the same-UTC-hour volume gate. On common hours ALL9 rolling was −0.0623R per trade at 2× fixed costs across 1,731 resolved trades. Same-hour was −0.0958R across 1,160. The daily paired difference interval spans zero. CORE5 results also weakened. The study is exploratory and does not establish future returns.
