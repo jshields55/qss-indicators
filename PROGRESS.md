@@ -21,7 +21,7 @@ The compact guide now relates the last closed price to the selected Zone band or
 
 The exact v17 draft compiled and displayed on a regular five-minute FXCM:SPX500 chart. Zone showed an inside-band close and no current candidate. C2a showed a waiting setup with the last close above the planned entry. The temporary study was removed, the editor discarded, the original reference restored and autosave restored.
 
-Six source checks, four preview checks and the practice feedback test passed. The review kit rebuilt exactly. The targeted source review and recovery instructions are in HANDOFF.md. Fresh-reader comprehension, wider runtime parity and live performance remain unverified.
+Six source checks, four preview checks and the practice feedback test passed. The kit also includes an uncoached first-use page, a separate facilitator guide and a scoring tool. Their synthetic tests passed and the kit rebuilt exactly. The targeted source review and recovery instructions are in HANDOFF.md. Fresh-reader comprehension, wider runtime parity and live performance remain unverified.
 
 ## December 19 — C2a source comparison
 
