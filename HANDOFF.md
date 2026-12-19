@@ -36,11 +36,13 @@ The expanded file retains the current updates. Save it separately from the conne
 Last updated: 2026-12-18. Read this briefing, then use [PROGRESS.md](PROGRESS.md) for current work/next steps and [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md) for source-based research. The previous long handoff is preserved in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md); do not load it unless a historical detail is needed. The connected `main` branch is the shared source of truth.
 
 
+## December 18 — C2a execution conventions
+
+The fixed training comparison found ALL9 net 2× costs of −0.0379R/trade causal and −0.0402R frozen-path. The frozen reference had 20 losses beyond 1 planned R. All 1,980 resolved frozen trades were reconstructed independently. The assumptions differ in several ways and remain unverified against TradingView or brokers. [PROGRESS.md](PROGRESS.md) contains the portable kit and lossless historical archive.
+
 ## December 18 — Single Study View v2
 
-The revised local draft prevents an invalid C2a timeframe from stopping Zone. C2a with an equal or shorter signal timeframe withholds new signals and shows a paused explanation when its panel is visible. Four source-check groups passed, including eight timeframe cases and exact reversal to the prior draft. TradingView compilation and display remain unverified. Permission for the exact v2 review was requested. No repository trading scripts changed.
-
-The offline closed-bar walkthrough remains available for nine synthetic paths. [PROGRESS.md](PROGRESS.md) contains the portable v2 revision and walkthrough kits. The v2 kit uses the baseline in the earlier Single Study View kit.
+The local revision pauses invalid C2a timeframes without stopping Zone. Four source-check groups passed. TradingView compilation and display remain unverified, and permission for the exact v2 review was requested. No repository trading scripts changed.
 
 ## December 18 — C2a symbol warning chart review
 
