@@ -15,6 +15,10 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — first-chart walkthrough and v32 clarity
+
+Added a six-case beginner walkthrough and a local v32 display revision that explains the previous-close crossing rule. Nine simulated walkthrough tests and five v32 source tests passed. v32 has not been compiled in TradingView. The walkthrough has no real-reader or real-browser validation. Corrected the v31 chart ID to FX:SPX500 with FXCM in the chart header. See HANDOFF.md for the research addendum, recovery and remaining checks.
+
 ## December 19 — v31 TradingView inspection completed
 
 The exact v31 draft rendered both Zone and C2a on one regular five-minute chart. No compiler error was visible, although the console showed “Compiling...” without a separate success message. The temporary study was removed, original visibility and autosave restored, and the editor cleared. No scripts were saved or published, no alerts, replay, strategy runs or orders. The report in HANDOFF.md records the observations and limits. Genuine paired screens, reader results, matching-feed parity and untouched cost-aware evaluation remain outstanding.
