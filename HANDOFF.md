@@ -12,6 +12,44 @@ git show 7bf6c6ca8ebb7e9482fefa806ad54c3d6cfca602:PROGRESS.md > qss_history_v26/
 
 # QSS Algo — Current Handoff
 
+## December 19 — v30 TradingView inspection
+
+With approval, the exact v30 draft loaded in a temporary unsaved TradingView editor on regular FX:SPX500 five-minute candles. No compilation error was visible. Zone showed Wait with a 1h resistance band available and no candidate on the last close. C2a showed Wait for a buy setup with no modeled fill, source volume ratios and a planned entry, stop and target. Position size was withheld until broker specifications are verified.
+
+The temporary indicator was removed, the editor reset to a blank indicator and closed, and the original chart and Zone Ref visibility restored. Autosave was visibly on and all changes were saved. No script was saved or published, no alerts created, and no replay, strategy run or order initiated. The local v30 source is unchanged.
+
+The inspection covered one closed-market chart. The panel text and nearby labels still warrant small-screen and fresh-reader checks. No participant responses or reusable chart captures were collected. Historical event parity and economic performance remain unverified. Next, prepare matched stable v29/v30 screens and recruit fresh readers using the existing comparison protocol. The matching-feed and untouched cost-aware evaluations remain separate.
+
+The recovery recipe below restores the inspection report. Run it from the directory containing HANDOFF.md. Existing files must match.
+
+~~~python
+import base64, hashlib, json, lzma
+from pathlib import Path
+text=Path('HANDOFF.md').read_text()
+s=text.rsplit('<!-- QSS-V30-TV-CHECK-20261219 -->',1)[1].split(chr(96)*8)[1].removeprefix('base85')
+files=json.loads(lzma.decompress(base64.b85decode(''.join(s.splitlines()))))
+allowed=('outputs/QSS_v30_TradingView_Check.md',)
+assert set(files)==set(allowed)
+for name,record in files.items():
+    data=record['text'].encode()
+    assert hashlib.sha256(data).hexdigest()==record['sha256']
+    dest=Path(name)
+    if dest.exists():
+        assert dest.read_bytes()==data
+    else:
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        with dest.open('xb') as f:
+            f.write(data)
+~~~
+
+<!-- QSS-V30-TV-CHECK-20261219 -->
+````````base85
+{Wp48S^xk9=GL@E0stWa8~^|S5YJf5;0whD6I}p3h>7Qv9&?7Tsuzu#>Vi6w(u_5`PZ=}GJo?CEll$qs_N5oiuP&7so$gKr6L`OEiXo>;|5t){Y^weR-FW0)%GIQ_0*6x6F~cW68JSW$=7iHHjlhex4qw7r{MDyML_XbIf1k6qIU!mUJ0G(6k!u?4y{O$?$w{>pX5NPW@%Gw1g1s4H{x^h95`D%|5O?D@QXYtusF%`dP(Ppp><`rx)K%fX9H^G*=l3SsZhF*_%+qpuSg1}%@9@}1%$l6iC!>omHFl8RjJSUUADookXd2mCY(+Rr$N&0*9AFzPAA>hO>5&XU`z0TJ2TnY}m;mG2&-M#_{PN7v_;%Y@4fPyw#eGu>P{U9eS6}16(9LaHj-%vJT=p(udv9ds7K@2gtG@3U6T_<NfB{@u(~>+CVPc}eT|9>)b7?(}dSFmR$xQxojtVs8^Rws%=+*F#gpalTub{nl6z0aj%sDf{s|_7U3@^`HD0HT~`c&9XCTYLBGn-y3&;{}!ptDt4)<?`6RF@Q2K@o=ztOC?V$y=`CkcaDlSA=$8`|U{gop60vI(8~;cGl+mUEu~Q`$Sym!^rWwc(m_}x7Qex_8-uw;*Xx7FxLQ3MAL`S(ohvhpRhtH?vr67E_z2$<Bs-a8CKDO+b@bHaF@Fl{Lxf9Ie~#)aLn;rH6&zl0{E7DO-v32ngs<1K)C`v%QQ>A?ZZAdD+^h{fv>2Vi4agE>UHR9oqhyD;%^Br#6IJ`(1vV(c+ZiSpos=!z%r9*DV;Y_E_@#I6&nqWcgS181u1)H;>fD%VOciPs8MMkcm20*i2Wx6c2V<CY2Qcd|3B|=()G<C0wy3f$t&4MbO^|NrkmE&mUW~coqToT_6KETa1zdH8`2j<_&gs7nwg)+Zp%REnT1@h9)B)7&9tJ>Za%}u<@~!h*U_2ctv<Zeek>RGRmnIJ{J;&_BZH8$$##A#o{L^&E<piRxwh=0h1vl+(Zq1%_MLSr>k2(h
+w^=*rqbOFK{#B}hl!Z8h<z;MviQQ8_P@z%7w&l>GtZLZ3%H~sn9X}O+s6N|S{ckDjllWV+OJxyKn3#qaWm$Ae3}~vTGQnnv#Of5P9!HUeEIXChT;)y49TypsvMo`FuU7WKW*JhXfMQC=MLp+XLh)9psT)q?*5j|KKE@$4)5!vWb^=fb#O)q#KS8@}bdV}|c#dAidFlrniZo}{@qO!p6dm<<_w{lgS=e%fP<Ad$XhZ82bgB$`*#6J9u!x+)<CNh-7bkbGDSClSk*|gg2Wd-5f{VIIDW32adr~~!qhU@E;3<#WDdXAJooO^KnWujMN7-m<w#ybVKZK%0WN!t~N+BRmcmolLoV=m*crF3VxYj~mwryZj(Mp+gXUZu8-JEEyQYIo;(Y(O&6vQbp8QTo(P}JSu`H;3zB21((>G@*nKkhS`6P(gcQ+SErh4^R3HdwoqfpE3h5SG*|XH{PpdAU=;>eg<XHEgY<?#%a`IRbvX+c0PE?eX}ak8#RRHMXFoIDT5hUNIZPrs7#{G>&G0kT;Qkp4Na~M;1wnQ~bp`vQVtz^42QKvz}#f0f}fvR%H&6S%`qfCBzrqPb-BBdhSLb&8C(acyt6{ng5+c-xR%0L(jrlnAU0B->P46Z~RIhT}9Gn$<J<V<n-M5`rZwW%|ALGU@<TZ1;q7lL`ST?|I5Zszmh#!HN3mc%9)hA$5Y@m>+{vphg6ewzzPoU%KX5@JUU$KT#S*!I2|~8Muhw2bOwxXtYZMzo+gS=oFr-4m!dO>qsW*Zku?}cFYZrF&h{5M85YzTH<p|4Tn0A>xqyX!G8LzTWv4YnC_;!@3}6Jrr8R!>`xSWLlM!&#wTs)KmxQY$1v+*pffjY-b1V*g)6KBPx^ZJk-W59C?&u<e#RVi{$<jUQ1t_pVphBQdCz<++rhkTGHLne%Q$v;}7?22Gi8j#Jy6)45oXvKoG+EX3FAc~4N-<sn$rFJEAp4RWZd0@Jx8IpN5f`;0;J5$)HC}pXlEAOb00FNI
+#uoqp$ey62vBYQl0ssI200dcD
+````````
+<!-- /QSS-V30-TV-CHECK-20261219 -->
+
 ## December 19 — v29 and v30 beginner comparison
 
 Prepared `QSS_v29_v30_Beginner_Comparison_Protocol.md` and an offline comparison tool. Each anonymous reader is assigned one version. Matched screenshots and the expected answers must be prepared from actual authorized chart observations. The tool records unavailable cases, checks draft and screen hashes, randomizes case order and reports first-trial results separately from later trials. Two independent reviewers score the first answers. Missing, assisted, drifted, unclear and disputed trials do not count as successes.
