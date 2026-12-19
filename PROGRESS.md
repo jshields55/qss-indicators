@@ -6,6 +6,10 @@
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — Beginner View v6 local candidate
+
+Built a display-only C2a draft with state-specific idle guidance, last-close location versus planned entry, and clearer size-withheld and zero-cost warnings. Seven local source checks passed; the engine source is unchanged. Pine compilation, chart review and novice comparison remain unverified. Keep the v5 pilot frozen. Recover the separate v6 kit and review plan from the top of [HANDOFF.md](HANDOFF.md).
+
 ## December 19 — Historical C2a chart practice
 
 Created a local interactive lesson with five historical XAUUSD bid-bar episodes, including a same-bar stop, invalidation and expiry. Source-prefix and price checks passed, and the portable kit rebuilt byte-for-byte. The local browser preview was blocked by URL policy. Visual layout and novice comprehension remain unverified. The lesson is supplementary to the matched TradingView pilot. No Pine or TradingView changes were made. Recover the kit from the top of [HANDOFF.md](HANDOFF.md).
