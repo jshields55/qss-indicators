@@ -15,6 +15,12 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — first-chart course and quality review
+
+Created a standalone 16-lesson course with historical local reconstructions, fictional risk examples, optional clues, feedback and local response export. The kit contains its pinned source, builder, tests, unchanged v28 Pine draft and field-study tools. Seven course tests, six v28 source tests, seven synthetic field-study tests and both simulated-document checks passed after extraction.
+
+The browser blocked the local file URL, so rendering remains unverified. Guided scores do not establish independent learning or trading performance. No new Pine draft was shared with TradingView. Next, observe fresh readers on genuine v28 screens. Matching-feed event parity and untouched cost-aware evaluation remain open.
+
 ## December 19 — v28 chart identity and first-use study
 
 The exact v28 draft compiled in TradingView. Both Start here headers showed the chart symbol, five-minute interval and source intervals on one regular SPX500 chart. C2a displayed a waiting setup. The existing Zone Ref panel overlapped the temporary QSS panel. The temporary draft was removed and autosave restored. Nothing was saved or published, and no alerts, replay, strategy runs or orders were created.
