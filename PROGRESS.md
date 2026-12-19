@@ -15,6 +15,12 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v28 chart identity and first-use study
+
+The exact v28 draft compiled in TradingView. Both Start here headers showed the chart symbol, five-minute interval and source intervals on one regular SPX500 chart. C2a displayed a waiting setup. The existing Zone Ref panel overlapped the temporary QSS panel. The temporary draft was removed and autosave restored. Nothing was saved or published, and no alerts, replay, strategy runs or orders were created.
+
+Six source tests, seven synthetic field-study tests and the mock-document interaction check passed. The recoverable kit and protocol are in HANDOFF.md. Small-pane fit, long symbols, paused states, actual novice comprehension, matching-feed event parity and untouched cost-aware performance remain unverified. Next, observe fresh readers using genuine v28 screens and record first responses and critical errors.
+
 ## December 19 — manual C2a trace worksheet
 
 A local worksheet and comparator provide a way to record consecutive closed-candle Data Window values when chart export is unavailable. Seven synthetic Python tests and in-memory worksheet handler checks passed. The standalone prior-model test was skipped and browser rendering was not verified.
