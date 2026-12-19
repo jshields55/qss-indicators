@@ -17,11 +17,9 @@ The recovered file includes its original guide for expanding older history block
 
 # QSS Algo — Current Handoff
 
-## December 19 — C2a uncertainty and v9
+## December 19 — v10 band receipts
 
-The existing C2a causal training ledger was checked with joint quarterly resampling. CORE5 and ALL9 intervals cross zero at 2× cost. See the recoverable report in PROGRESS.md. No Pine rules changed.
-
-V9 adds optional historical Zone marks. Local checks passed. TradingView review remains pending. Restore v8 and v9 as described below. The focus box describes the latest band.
+V10 compiled and displayed on a temporary five-minute chart. The study was removed and autosave restored. Local checks matched 6,482 training receipts. Recover v8 below, then v9 and v10 from PROGRESS.md. The focused panel describes the latest band. C2a uncertainty remains in PROGRESS.md.
 
 ~~~python
 import base64, hashlib, io, re, tarfile
