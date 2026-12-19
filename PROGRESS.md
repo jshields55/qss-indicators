@@ -6,6 +6,172 @@
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v10 historical Zone band receipts
+
+V10 adds opt-in boxes on historical candidate candles and four Data Window values for the selected band, source and age. The signal rules are unchanged. Five local tests passed. The scalar comparison matched 6,482 XAUUSD training receipts, including 315 with another wait active and 11 with multiple candidates. This is an approximate source-bin comparison.
+
+TradingView compiled the exact draft on a regular FXCM:SPX500 five-minute chart. A long retest and a short rejection showed source 3 and band 7181.52–7209.45 in the Data Window. Their ages were 230 and 120 minutes. The temporary study was removed, the editor reset and autosave restored. No save, publication, alert, replay, strategy run or order was performed. This limited display check does not establish feed parity or beginner comprehension.
+
+Recover v8 from HANDOFF.md and v9 from the older block in this file first. Run this block with Python 3 to restore the v10 source, tests and notes into that folder.
+
+~~~python
+import base64, hashlib, json, lzma, re, subprocess, sys
+from pathlib import Path
+text = Path("PROGRESS.md").read_text()
+fence = chr(96) * 3
+start, end = "<!-- QSS-V10-BAND-RECEIPTS -->", "<!-- /QSS-V10-BAND-RECEIPTS -->"
+pattern = re.escape(start + "\n" + fence + "base64\n") + r"([A-Za-z0-9+/=\n]+)" + re.escape(fence + "\n" + end)
+raw = base64.b64decode(re.search(pattern, text)[1])
+assert hashlib.sha256(raw).hexdigest() == "fb233f94e138a7d0ec74887ff90f6eb1d0f9afbbb4d68243020bad9d2d398ca0"
+folder = Path("qss_evidence_v8")
+assert (folder / "qss_single_study_view_v9_draft.pine").exists()
+for name, body in json.loads(lzma.decompress(raw)).items():
+    assert Path(name).name == name
+    path = folder / name
+    if path.exists():
+        assert path.read_text() == body
+    else:
+        with path.open("x") as out:
+            out.write(body)
+draft = folder / "qss_single_study_view_v10_draft.pine"
+if not draft.exists():
+    subprocess.run([sys.executable, str(folder / "qss_build_zone_band_receipts_v10.py"),
+                    "--base", str(folder / "qss_single_study_view_v9_draft.pine"),
+                    "--output", str(draft)], check=True)
+assert hashlib.sha256(draft.read_bytes()).hexdigest() == "e3faba49f107a4ac720016ea7d6785e13b8323611c9a4453cf5167c02d4a0d16"
+~~~
+
+<!-- QSS-V10-BAND-RECEIPTS -->
+```base64
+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
+yE+kscRn+wIAAAAABFla
+```
+<!-- /QSS-V10-BAND-RECEIPTS -->
+
 ## December 19 — C2a training-period uncertainty
 
 The causal 2.5R ledger was checked against its original pooled results. At 2× fixed cost, CORE5 averaged +0.0494R per trade across 1,127 trades, with 2025 at −0.0133R. The descriptive two-quarter resampling interval was −0.0444R to +0.1414R. ALL9 averaged −0.0379R across 1,965 trades, with an interval of −0.0853R to +0.0141R. Both intervals cross zero. Eight quarters and prior model selection limit interpretation. No Pine rules changed.
