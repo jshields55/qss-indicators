@@ -36,11 +36,11 @@ The expanded file retains the current updates. Save it separately from the conne
 Last updated: 2026-12-18. Read this briefing, then use [PROGRESS.md](PROGRESS.md) for current work/next steps and [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md) for source-based research. The previous long handoff is preserved in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md); do not load it unless a historical detail is needed. The connected `main` branch is the shared source of truth.
 
 
-## December 18 — Beginner study review
+## December 18 — Research and beginner study
 
-Both separate local Zone and C2a beginner drafts compiled and displayed on FX:SPX500 5m in temporary unsaved editors. Zone showed band and pivot timing. C2a distinguished an older pending setup from a newer failed pattern check. The first C2a compile caught a missing display variable, which was corrected. Autosave was restored and temporary changes discarded.
+A fixed historical breakout/retest comparison found both negative after assumed 2× costs on ALL9. Retesting reduced trades 63% without a clear net R improvement. Keep Zone separate from C2a. The offline uncoached study and scoring guide are ready, with no participant results yet.
 
-[PROGRESS.md](PROGRESS.md) contains the portable review kit and evidence. Local checks passed. Live event parity, novice comprehension and profitability remain unverified. Next test uncoached readers and matching-feed events. The prior XAUUSD trace covered two selected event codes with hypothetical prior state. Repository trading scripts remain unchanged.
+[PROGRESS.md](PROGRESS.md) contains the portable research and study kit, assumptions and next steps. Both prior beginner drafts compiled in temporary editors and autosave was restored. Repository trading scripts remain unchanged.
 
 ## December 18 — C2a symbol warning chart review
 
