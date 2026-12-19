@@ -6,6 +6,14 @@
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — Beginner research and decision practice
+
+Reviewed six public tutorial transcripts and primary documentation. The gap review maps Zone and C2a to source timing, current state, next conditions, risk limits and accessible labels. It also compares trend, mean reversion and session models. Published research and historical simulations do not establish a profitable QSS bot.
+
+The offline practice contains 13 fictional cases. Local checks passed for answer handling, example arithmetic, three simulated interface sessions and a deterministic build. Browser visual and accessibility review and a real novice pilot remain open. V4 Pine and trading rules were unchanged.
+
+Recover the review kit from the new block near the top of [HANDOFF.md](HANDOFF.md). The next product check is an uncoached pilot using matched real captures, with missing states recorded. Matching-feed event reconciliation and an untouched cost-sensitive evaluation remain separate work.
+
 ## December 18 — Single Study View v4 TradingView review
 
 The exact local v4 indicator compiled and was added in a temporary unsaved Pine editor. Its SHA-256 is `97d03594d8149b3cd05de59aecd16bcf249fead80ec0445ba6f1c43daaf4b62c`. The check used the saved QSS layout on regular `FX:SPX500` five-minute candles. This was a display check, with no strategy run, replay, alerts, publications or orders.
