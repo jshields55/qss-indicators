@@ -15,6 +15,10 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v43 first-use study and quick start
+
+The v43 study kit adds live first-exposure balancing by chart experience, separates historical matches and near misses, and records coverage and missing trials. A first-chart guide explains the basics for new readers. Ten Python tests and a simulated recorder check passed from the extracted ZIP. No genuine reader sessions or new financial results were collected. See HANDOFF.md for the guide, recovery package and remaining work.
+
 ## December 19 — v43 near-miss review and practice
 
 V43 adds selected historical near misses to the Zone and C2a learning views, with the failed rule and supporting prices. TradingView compiled and displayed both views on a temporary five-minute chart. The temporary study was removed and autosave restored. Eleven local source and example checks and six offline practice data checks passed. The practice page could not be visually checked because browser policy blocked local-file access. No new performance or uncoached-reader result was collected. See HANDOFF.md for recovery files and next steps.
