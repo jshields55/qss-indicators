@@ -133,8 +133,11 @@ var float tp1_px = na
 var float tp2_px = na
 var float trade_risk_pts = na
 var float trade_risk_atr = na
+var float fill_risk_pts = na
+var float fill_risk_atr = na
 var float armed_qty = na
 var string last_event = "NONE"
+var string ambig_note = ""
 
 var box golden_box = na
 var box entry_box = na
@@ -213,6 +216,10 @@ bool ev_arm_short = false
 bool trade_closed_this_bar = false
 
 if barstate.isconfirmed
+    bool was_pending_at_bar_start = pending_active
+    bool bar_inv_touched = active_side != 0 and (active_side == 1 ? (std_l <= inv_sl_px or std_h >= inv_tp_px) : (std_h >= inv_sl_px or std_l <= inv_tp_px))
+    bool bar_path_tie = math.abs(std_o - std_h) == math.abs(std_o - std_l)
+
     // 1. Detect closed trade (normal exit or same-bar fill + exit)
     if strategy.closedtrades > prev_closed_trades
         prev_closed_trades := strategy.closedtrades
@@ -224,6 +231,7 @@ if barstate.isconfirmed
             trade_closed_this_bar := true
             float last_pnl = strategy.closedtrades.profit(strategy.closedtrades - 1)
             last_event := last_pnl >= 0 ? "CLOSED WIN" : "CLOSED LOSS"
+            ambig_note := (was_pending_at_bar_start and bar_inv_touched ? "intrabar order assumed" : "") + (bar_path_tie ? (was_pending_at_bar_start and bar_inv_touched ? "; equal-distance tie" : "equal-distance tie") : "")
             active_side := 0
             armed_bar := na
             htf_bars_waiting := 0
@@ -235,13 +243,23 @@ if barstate.isconfirmed
             tp2_px := na
             trade_risk_pts := na
             trade_risk_atr := na
+            fill_risk_pts := na
+            fill_risk_atr := na
             armed_qty := na
 
     // 2. Manage OPEN position
     if strategy.position_size != 0
+        if was_pending_at_bar_start
+            ambig_note := bar_inv_touched ? "intrabar order assumed" : ""
+        if bar_path_tie
+            ambig_note := ambig_note == "" ? "equal-distance tie" : (str.contains(ambig_note, "equal-distance tie") ? ambig_note : ambig_note + "; equal-distance tie")
         pending_active := false
         in_open_trade := true
         last_event := strategy.position_size > 0 ? "OPEN LONG" : "OPEN SHORT"
+        if strategy.opentrades > 0 and not na(sl_px) and not na(sig_atr) and sig_atr > 0
+            float cur_fill_px = strategy.opentrades.entry_price(0)
+            fill_risk_pts := math.abs(cur_fill_px - sl_px)
+            fill_risk_atr := fill_risk_pts / sig_atr
 
         int live_end = bar_index + line_extend_bars
         if not na(sl_line)
@@ -291,6 +309,9 @@ if barstate.isconfirmed
                 tp2_px := na
                 trade_risk_pts := na
                 trade_risk_atr := na
+                fill_risk_pts := na
+                fill_risk_atr := na
+                ambig_note := ""
                 armed_qty := na
         else
             // 5m Reclaim Confirm: wait for first 5m touch + close back inside trend
@@ -312,6 +333,9 @@ if barstate.isconfirmed
                 tp2_px := na
                 trade_risk_pts := na
                 trade_risk_atr := na
+                fill_risk_pts := na
+                fill_risk_atr := na
+                ambig_note := ""
                 armed_qty := na
             else if touched
                 bool reclaimed = active_side == 1 ? (std_c > limit_px and std_c <= limit_px + reclaim_band * sig_atr) : (std_c < limit_px and std_c >= limit_px - reclaim_band * sig_atr)
@@ -417,6 +441,9 @@ if barstate.isconfirmed
             tp2_px := eff_tp2
             trade_risk_pts := eff_risk
             trade_risk_atr := eff_risk / s_atr
+            fill_risk_pts := na
+            fill_risk_atr := na
+            ambig_note := ""
             armed_qty := order_qty
 
             if entry_mode == "Passive Limit (Recommended)"
@@ -467,8 +494,9 @@ if barstate.islast and show_dashboard
     string state_txt = in_open_trade ? (active_side == 1 ? "OPEN LONG" : "OPEN SHORT") : (pending_active ? ((active_side == 1 ? "PENDING L " : "PENDING S ") + str.tostring(htf_bars_waiting) + "/" + str.tostring(mit_bars)) : "IDLE")
     color state_bg = (not in_open_trade and not pending_active) ? color.new(color.gray, 60) : (active_side == 1 ? color.new(color.green, 55) : color.new(color.red, 55))
 
-    table.cell(tab, 0, 0, "QSS FVG Strat", bgcolor=color.gray, text_color=color.white)
-    table.cell(tab, 1, 0, syminfo.tickerid + " · " + timeframe.period + " (Sig " + signal_tf + ")", bgcolor=color.gray, text_color=color.white)
+    string contract_tag = entry_mode == "Passive Limit (Recommended)" ? "C2a Contract v1" : "RECLAIM EXPERIMENTAL (NO PARITY)"
+    table.cell(tab, 0, 0, "QSS FVG Strat", bgcolor=entry_mode == "Passive Limit (Recommended)" ? color.gray : color.new(color.orange, 20), text_color=color.white)
+    table.cell(tab, 1, 0, syminfo.tickerid + " · " + f_timeframe_label(timeframe.period) + " (Sig " + f_timeframe_label(signal_tf) + ") · " + contract_tag, bgcolor=entry_mode == "Passive Limit (Recommended)" ? color.gray : color.new(color.orange, 20), text_color=color.white)
 
     table.cell(tab, 0, 1, "State", bgcolor=state_bg, text_color=color.white)
     table.cell(tab, 1, 1, state_txt, bgcolor=state_bg, text_color=color.white)
@@ -484,7 +512,8 @@ if barstate.islast and show_dashboard
     table.cell(tab, 1, 4, na(tp2_px) ? "—" : (str.tostring(tp1_px, format.mintick) + " / " + str.tostring(tp2_px, format.mintick)), bgcolor=color.black, text_color=color.teal)
 
     table.cell(tab, 0, 5, "Risk (" + f_timeframe_label(signal_tf) + " ATR)", bgcolor=color.black, text_color=color.white)
-    table.cell(tab, 1, 5, na(trade_risk_atr) ? "—" : str.tostring(trade_risk_atr, "#.##") + " ATR", bgcolor=color.black, text_color=color.white)
+    string risk_disp = na(trade_risk_atr) ? "—" : ("Plan " + str.tostring(trade_risk_atr, "#.##") + " ATR" + (in_open_trade and not na(fill_risk_atr) and not na(fill_risk_pts) and math.abs(fill_risk_pts - trade_risk_pts) > syminfo.mintick * 0.5 ? (" / Fill " + str.tostring(fill_risk_atr, "#.##") + " ATR") : ""))
+    table.cell(tab, 1, 5, risk_disp, bgcolor=color.black, text_color=color.white)
 
     color vol_bg = not htf_vol_ok ? color.new(color.red, 35) : (htf_rvol >= rvol_thresh ? color.new(color.green, 55) : color.black)
     string vol_txt = not htf_vol_ok ? "VOL UNAVAILABLE" : (str.tostring(htf_rvol, "#.##") + "x (req " + str.tostring(rvol_thresh, "#.#") + "x)")
@@ -492,7 +521,8 @@ if barstate.islast and show_dashboard
     table.cell(tab, 1, 6, vol_txt, bgcolor=vol_bg, text_color=color.white)
 
     table.cell(tab, 0, 7, "Last Event / Skip Reason", bgcolor=color.black, text_color=color.white)
-    table.cell(tab, 1, 7, last_event, bgcolor=color.black, text_color=color.white)
+    string evt_disp = ambig_note == "" ? last_event : (last_event + " (" + ambig_note + ")")
+    table.cell(tab, 1, 7, evt_disp, bgcolor=color.black, text_color=color.white)
 
     int n_cl = strategy.closedtrades
     string wr_str = n_cl > 0 ? (str.tostring(100.0 * strategy.wintrades / n_cl, "#.#") + "%") : "—"

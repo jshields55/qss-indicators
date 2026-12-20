@@ -114,7 +114,10 @@ var float tp1_px = na
 var float tp2_px = na
 var float trade_risk_pts = na
 var float trade_risk_atr = na
+var float fill_risk_pts = na
+var float fill_risk_atr = na
 var string last_event = "NONE"
+var string ambig_note = ""
 var int hist_armed = 0
 var int hist_filled = 0
 var int hist_wins = 0
@@ -188,6 +191,56 @@ f_draw_setup(int _side, float _ztop, float _zbot, float _lim, float _sl, float _
     label _t2b = label.new(_line_end, _tp2, "TP2 (" + str.tostring(tp2_rr, "#.##") + "R)", style=label.style_label_left, color=color.teal, textcolor=color.white, size=size.tiny)
     [_gbox, _ebox, _sll, _t1l, _t2l, _slb, _t1b, _t2b]
 
+f_tv_path_pts(float _o, float _h, float _l, int _side) =>
+    float _dh = math.abs(_o - _h)
+    float _dl = math.abs(_o - _l)
+    bool _tie = _dh == _dl
+    bool _h_first = _tie ? (_side == -1) : (_dh < _dl)
+    [_h_first ? _h : _l, _h_first ? _l : _h, _tie]
+
+f_seg_hits(float _a, float _b, float _lvl) =>
+    _lvl >= math.min(_a, _b) and _lvl <= math.max(_a, _b)
+
+f_first_exit_on_seg(float _a, float _b, float _sl, float _tp2) =>
+    bool _hs = f_seg_hits(_a, _b, _sl)
+    bool _ht = f_seg_hits(_a, _b, _tp2)
+    int _res = 0
+    if _hs and _ht
+        _res := math.abs(_sl - _a) <= math.abs(_tp2 - _a) ? -1 : 1
+    else if _hs
+        _res := -1
+    else if _ht
+        _res := 1
+    _res
+
+f_eval_open_bar(float _o, float _p1, float _p2, float _c, int _side, float _sl, float _tp2) =>
+    bool _open_sl = _side == 1 ? (_o <= _sl) : (_o >= _sl)
+    bool _open_tp = _side == 1 ? (_o >= _tp2) : (_o <= _tp2)
+    int _ex = _open_sl ? -1 : (_open_tp ? 1 : f_first_exit_on_seg(_o, _p1, _sl, _tp2))
+    if _ex == 0
+        _ex := f_first_exit_on_seg(_p1, _p2, _sl, _tp2)
+    if _ex == 0
+        _ex := f_first_exit_on_seg(_p2, _c, _sl, _tp2)
+    _ex
+
+f_eval_fill_bar(float _o, float _p1, float _p2, float _c, int _side, float _lim, bool _from_open, float _sl, float _tp2) =>
+    int _ex = 0
+    if _from_open
+        _ex := f_eval_open_bar(_o, _p1, _p2, _c, _side, _sl, _tp2)
+    else if f_seg_hits(_o, _p1, _lim)
+        _ex := f_first_exit_on_seg(_lim, _p1, _sl, _tp2)
+        if _ex == 0
+            _ex := f_first_exit_on_seg(_p1, _p2, _sl, _tp2)
+        if _ex == 0
+            _ex := f_first_exit_on_seg(_p2, _c, _sl, _tp2)
+    else if f_seg_hits(_p1, _p2, _lim)
+        _ex := f_first_exit_on_seg(_lim, _p2, _sl, _tp2)
+        if _ex == 0
+            _ex := f_first_exit_on_seg(_p2, _c, _sl, _tp2)
+    else
+        _ex := f_first_exit_on_seg(_lim, _c, _sl, _tp2)
+    _ex
+
 bool ev_arm_long = false
 bool ev_arm_short = false
 bool ev_fill_long = false
@@ -204,45 +257,45 @@ if barstate.isconfirmed
             htf_bars_waiting += 1
 
         bool filled_now = false
+        bool fill_from_open = false
         bool invalidated_now = false
+        bool bar_inv_touched = active_side == 1 ? (std_l <= inv_sl_px or std_h >= inv_tp_px) : (std_h >= inv_sl_px or std_l <= inv_tp_px)
         float px_fill = na
 
         if entry_mode == "Passive Limit (Recommended)"
+            // Contract 1A: resting limit fill takes precedence over pending invalidation on the same bar
             if active_side == 1
-                if std_o <= inv_sl_px or std_o >= inv_tp_px
-                    invalidated_now := true
-                else if std_o <= limit_px
+                if std_o <= limit_px
                     filled_now := true
+                    fill_from_open := true
                     px_fill := std_o
                 else if std_l <= limit_px
                     filled_now := true
                     px_fill := limit_px
-                else if std_l <= inv_sl_px or std_h >= inv_tp_px
+                else if bar_inv_touched
                     invalidated_now := true
             else
-                if std_o >= inv_sl_px or std_o <= inv_tp_px
-                    invalidated_now := true
-                else if std_o >= limit_px
+                if std_o >= limit_px
                     filled_now := true
+                    fill_from_open := true
                     px_fill := std_o
                 else if std_h >= limit_px
                     filled_now := true
                     px_fill := limit_px
-                else if std_h >= inv_sl_px or std_l <= inv_tp_px
+                else if bar_inv_touched
                     invalidated_now := true
         else
-            // 5m Reclaim Confirm (GPT Spec A):
-            // Previous bar closed after reclaiming edge -> enter at this bar's standard open if inside band
+            // 5m Reclaim Confirm (Experimental - Excluded from v1 Parity):
             if reclaim_armed
                 bool in_band = active_side == 1 ? (std_o >= limit_px and std_o <= limit_px + reclaim_band * sig_atr) : (std_o <= limit_px and std_o >= limit_px - reclaim_band * sig_atr)
                 bool sl_broken = active_side == 1 ? (std_o <= struct_sl_anchor) : (std_o >= struct_sl_anchor)
                 if in_band and not sl_broken
                     filled_now := true
+                    fill_from_open := true
                     px_fill := std_o
                 else
                     invalidated_now := true
             else
-                // Check if parent SL or TP broken before first touch, or first touch fails reclaim
                 bool pre_inv = active_side == 1 ? (std_l <= struct_sl_anchor or std_h >= inv_tp_px) : (std_h >= struct_sl_anchor or std_l <= inv_tp_px)
                 bool touched = active_side == 1 ? (std_l <= limit_px) : (std_h >= limit_px)
                 if pre_inv
@@ -258,6 +311,7 @@ if barstate.isconfirmed
             f_close_drawings(keep_history, bar_index)
             ev_expired := true
             last_event := "INVALIDATED"
+            ambig_note := ""
             state := 0
             active_side := 0
             armed_bar := na
@@ -272,16 +326,16 @@ if barstate.isconfirmed
             tp2_px := na
             trade_risk_pts := na
             trade_risk_atr := na
+            fill_risk_pts := na
+            fill_risk_atr := na
         else if filled_now
-            float raw_d = active_side == 1 ? (px_fill - struct_sl_anchor) : (struct_sl_anchor - px_fill)
-            float clamped_d = math.max(min_risk_atr * sig_atr, math.min(max_risk_atr * sig_atr, raw_d))
-            float live_sl = px_fill - active_side * clamped_d
-            float live_tp1 = px_fill + active_side * clamped_d * tp1_rr
-            float live_tp2 = px_fill + active_side * clamped_d * tp2_rr
-
-            bool same_bar_sl = active_side == 1 ? (std_l <= live_sl) : (std_h >= live_sl)
+            // Contract 2a + 3: keep planned sl_px/tp1_px/tp2_px/1R fixed; traverse TV inferred OHLC path
+            [_p1, _p2, _tie] = f_tv_path_pts(std_o, std_h, std_l, active_side)
+            int same_bar_exit = f_eval_fill_bar(std_o, _p1, _p2, std_c, active_side, px_fill, fill_from_open, sl_px, tp2_px)
+            float f_risk = math.abs(px_fill - sl_px)
+            ambig_note := (bar_inv_touched ? "intrabar order assumed" : "") + (_tie ? (bar_inv_touched ? "; equal-distance tie" : "equal-distance tie") : "")
             hist_filled += 1
-            if same_bar_sl
+            if same_bar_exit == -1
                 f_close_drawings(keep_history, bar_index)
                 hist_losses += 1
                 ev_loss_sl := true
@@ -301,15 +355,36 @@ if barstate.isconfirmed
                 tp2_px := na
                 trade_risk_pts := na
                 trade_risk_atr := na
+                fill_risk_pts := na
+                fill_risk_atr := na
+            else if same_bar_exit == 1
+                f_close_drawings(keep_history, bar_index)
+                hist_wins += 1
+                ev_win_tp2 := true
+                trade_closed_this_bar := true
+                last_event := active_side == 1 ? "FILL+TP2 LONG" : "FILL+TP2 SHORT"
+                state := 0
+                active_side := 0
+                armed_bar := na
+                htf_bars_waiting := 0
+                reclaim_armed := false
+                limit_px := na
+                inv_sl_px := na
+                inv_tp_px := na
+                fill_px := na
+                sl_px := na
+                tp1_px := na
+                tp2_px := na
+                trade_risk_pts := na
+                trade_risk_atr := na
+                fill_risk_pts := na
+                fill_risk_atr := na
             else
                 state := 2
                 reclaim_armed := false
                 fill_px := px_fill
-                sl_px := live_sl
-                tp1_px := live_tp1
-                tp2_px := live_tp2
-                trade_risk_pts := clamped_d
-                trade_risk_atr := clamped_d / sig_atr
+                fill_risk_pts := f_risk
+                fill_risk_atr := sig_atr > 0 ? (f_risk / sig_atr) : na
                 if active_side == 1
                     ev_fill_long := true
                     last_event := "OPEN LONG"
@@ -318,24 +393,22 @@ if barstate.isconfirmed
                     last_event := "OPEN SHORT"
                 int x_end = math.max(bar_index + line_extend_bars, armed_bar + box_bars_fwd)
                 if not na(sl_line)
-                    line.set_xy1(sl_line, armed_bar, sl_px)
-                    line.set_xy2(sl_line, x_end, sl_px)
+                    line.set_x2(sl_line, x_end)
                 if not na(sl_lbl)
-                    label.set_xy(sl_lbl, x_end, sl_px)
+                    label.set_x(sl_lbl, x_end)
                 if not na(tp1_line)
-                    line.set_xy1(tp1_line, armed_bar, tp1_px)
-                    line.set_xy2(tp1_line, x_end, tp1_px)
+                    line.set_x2(tp1_line, x_end)
                 if not na(tp1_lbl)
-                    label.set_xy(tp1_lbl, x_end, tp1_px)
+                    label.set_x(tp1_lbl, x_end)
                 if not na(tp2_line)
-                    line.set_xy1(tp2_line, armed_bar, tp2_px)
-                    line.set_xy2(tp2_line, x_end, tp2_px)
+                    line.set_x2(tp2_line, x_end)
                 if not na(tp2_lbl)
-                    label.set_xy(tp2_lbl, x_end, tp2_px)
+                    label.set_x(tp2_lbl, x_end)
         else if htf_bars_waiting >= mit_bars and not reclaim_armed
             f_close_drawings(keep_history, bar_index)
             ev_expired := true
             last_event := "EXPIRED"
+            ambig_note := ""
             state := 0
             active_side := 0
             armed_bar := na
@@ -350,8 +423,10 @@ if barstate.isconfirmed
             tp2_px := na
             trade_risk_pts := na
             trade_risk_atr := na
+            fill_risk_pts := na
+            fill_risk_atr := na
 
-    // 2. Open trade state on standard OHLC
+    // 2. Open trade state on standard OHLC (TV inferred path)
     else if state == 2
         int live_end = bar_index + line_extend_bars
         if not na(sl_line)
@@ -367,15 +442,17 @@ if barstate.isconfirmed
         if not na(tp2_lbl)
             label.set_x(tp2_lbl, live_end)
 
-        bool sl_hit = active_side == 1 ? (std_l <= sl_px) : (std_h >= sl_px)
-        bool tp2_hit = active_side == 1 ? (std_h >= tp2_px) : (std_l <= tp2_px)
+        [_op1, _op2, _otie] = f_tv_path_pts(std_o, std_h, std_l, active_side)
+        int open_exit = f_eval_open_bar(std_o, _op1, _op2, std_c, active_side, sl_px, tp2_px)
 
-        if sl_hit
+        if open_exit == -1
             f_close_drawings(keep_history, bar_index)
             hist_losses += 1
             ev_loss_sl := true
             trade_closed_this_bar := true
             last_event := active_side == 1 ? "SL LONG" : "SL SHORT"
+            if _otie
+                ambig_note := ambig_note == "" ? "equal-distance tie" : (str.contains(ambig_note, "equal-distance tie") ? ambig_note : ambig_note + "; equal-distance tie")
             state := 0
             active_side := 0
             armed_bar := na
@@ -389,12 +466,16 @@ if barstate.isconfirmed
             tp2_px := na
             trade_risk_pts := na
             trade_risk_atr := na
-        else if tp2_hit
+            fill_risk_pts := na
+            fill_risk_atr := na
+        else if open_exit == 1
             f_close_drawings(keep_history, bar_index)
             hist_wins += 1
             ev_win_tp2 := true
             trade_closed_this_bar := true
             last_event := active_side == 1 ? "TP2 LONG" : "TP2 SHORT"
+            if _otie
+                ambig_note := ambig_note == "" ? "equal-distance tie" : (str.contains(ambig_note, "equal-distance tie") ? ambig_note : ambig_note + "; equal-distance tie")
             state := 0
             active_side := 0
             armed_bar := na
@@ -408,6 +489,8 @@ if barstate.isconfirmed
             tp2_px := na
             trade_risk_pts := na
             trade_risk_atr := na
+            fill_risk_pts := na
+            fill_risk_atr := na
 
     // 3. Arm new 1h C2a setup on standard OHLC
     bool can_arm = (not trade_closed_this_bar) and ((state == 0) or (state == 1 and overlap_mode == "Replace Pending"))
@@ -456,6 +539,9 @@ if barstate.isconfirmed
         tp2_px := eff_tp2
         trade_risk_pts := eff_risk
         trade_risk_atr := eff_risk / s_atr
+        fill_risk_pts := na
+        fill_risk_atr := na
+        ambig_note := ""
 
         [gb, eb, sll, t1l, t2l, slb, t1b, t2b] = f_draw_setup(new_side, zt, zb, eff_lim, eff_sl, eff_tp1, eff_tp2, bar_index, bar_index + box_bars_fwd)
         golden_box := gb
@@ -521,6 +607,8 @@ if barstate.islast and show_dashboard
         idle_result_txt := "Stop reached"
     else if last_event == "FILL+SL LONG" or last_event == "FILL+SL SHORT"
         idle_result_txt := "Filled and stopped on same bar"
+    else if last_event == "FILL+TP2 LONG" or last_event == "FILL+TP2 SHORT"
+        idle_result_txt := "Filled and hit main target on same bar"
     else if last_event == "EXPIRED"
         idle_result_txt := "Setup expired before entry"
     else if last_event == "INVALIDATED"
@@ -554,19 +642,20 @@ if barstate.islast and show_dashboard
         else
             next_txt := "Wait for entry touch, then a close back to the trade side. " + str.tostring(bars_left) + " signal bars remain. " + prefill_cancel_txt
     else
-        status_txt := active_side == 1 ? "Long model fill active — not a broker order" : "Short model fill active — not a broker order"
+        status_txt := (active_side == 1 ? "Long model fill active — not a broker order" : "Short model fill active — not a broker order") + (ambig_note == "" ? "" : " (" + ambig_note + ")")
         next_txt := "The indicator tracks its model to the stop or main target. No order is placed."
 
+    bool reclaim_selected = entry_mode != "Passive Limit (Recommended)"
     bool c2a_rules_match = (
         signal_tf == "60" and fvg_min_atr == 0.30 and atr_len == 14 and
         use_rvol and vol_len == 20 and rvol_thresh == 1.50 and rvol_lookback2 and fail_closed_vol and
-        entry_mode == "Passive Limit (Recommended)" and entry_depth_pct == 0.0 and reclaim_band == 0.25 and mit_bars == 16 and
+        not reclaim_selected and entry_depth_pct == 0.0 and reclaim_band == 0.25 and mit_bars == 16 and
         sl_buffer_atr == 0.20 and min_risk_atr == 0.50 and max_risk_atr == 2.50 and
         tp1_rr == 1.50 and tp2_rr == 2.50 and overlap_mode == "Ignore While Active"
     )
     bool research_profile_match = c2a_rules_match and timeframe.period == "5"
     color header_bg = research_profile_match ? color.gray : color.new(color.orange, 20)
-    string profile_hint = research_profile_match ? "Draft • Pine/Python parity pending" : "CUSTOM — baseline may not apply"
+    string profile_hint = reclaim_selected ? "RECLAIM EXPERIMENTAL — EXCLUDED FROM PARITY" : (research_profile_match ? "Contract v1 • Parity pending" : "CUSTOM — baseline may not apply")
     color state_bg = state == 0 ? color.new(color.gray, 60) : (state == 1 ? color.new(color.orange, 40) : (active_side == 1 ? color.new(color.green, 55) : color.new(color.red, 55)))
 
     string entry_label = state == 2 ? "Modeled fill (not broker)" : "Entry level"
@@ -574,7 +663,7 @@ if barstate.islast and show_dashboard
     string stop_label = state == 1 ? "Stop if filled" : "Stop level"
     string stop_txt = na(sl_px) ? "—" : str.tostring(sl_px, format.mintick)
     string target_txt = na(tp2_px) ? "—" : (str.tostring(tp1_px, format.mintick) + " / " + str.tostring(tp2_px, format.mintick))
-    string stop_dist_txt = na(trade_risk_atr) ? "—" : str.tostring(trade_risk_atr, "#.##") + " × " + f_timeframe_label(signal_tf) + " ATR"
+    string stop_dist_txt = na(trade_risk_atr) ? "—" : ("Plan " + str.tostring(trade_risk_atr, "#.##") + " × " + f_timeframe_label(signal_tf) + " ATR" + (state == 2 and not na(fill_risk_atr) and not na(fill_risk_pts) and math.abs(fill_risk_pts - trade_risk_pts) > syminfo.mintick * 0.5 ? (" (actual fill-to-SL " + str.tostring(fill_risk_atr, "#.##") + " ATR)") : ""))
     string size_risk_txt = "$" + str.tostring(risk_budget_usd, "#.##") + " intended budget per setup"
     if not na(rounded_units)
         if rounded_units < min_lot

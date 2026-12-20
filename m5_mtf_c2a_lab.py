@@ -254,6 +254,109 @@ def _resolve_trade(
     return None, end_idx - 1
 
 
+def _tv_path_pts(o: float, h: float, l: float, side: int) -> tuple[float, float, bool]:
+    dh = abs(o - h)
+    dl = abs(o - l)
+    is_tie = (dh == dl)
+    h_first = (side == -1) if is_tie else (dh < dl)
+    return (h, l, is_tie) if h_first else (l, h, is_tie)
+
+
+def _seg_hits(a: float, b: float, lvl: float) -> bool:
+    return min(a, b) <= lvl <= max(a, b)
+
+
+def _tv_resolve_trade(
+    O, H, L, C, side: int, fpx: float, lpx: float, dist: float,
+    eb: int, fill_from_open: bool, end_idx: int,
+    tp1_rr: float, tp2_rr: float, partial_frac: float, move_be: bool,
+) -> tuple[float | None, int, int]:
+    """Contract 2a + TV inferred OHLC path (open -> nearer extreme -> farther extreme -> close)."""
+    sl_px = lpx - side * dist
+    tp1_px = lpx + side * tp1_rr * dist
+    tp2_px = lpx + side * tp2_rr * dist
+    tp1_hit = False
+    cur_sl = sl_px
+    realized_partial = 0.0
+    rem_frac = 1.0
+    n_ties = 0
+
+    for k in range(eb, end_idx):
+        ok = float(O[k]); hk = float(H[k]); lk = float(L[k]); ck = float(C[k])
+        p1, p2, is_tie = _tv_path_pts(ok, hk, lk, side)
+        if is_tie:
+            n_ties += 1
+
+        # Open-gap checks
+        if k > eb or fill_from_open:
+            if (side == 1 and ok <= cur_sl) or (side == -1 and ok >= cur_sl):
+                exit_r = realized_partial + rem_frac * (side * (ok - fpx) / dist)
+                return exit_r, k, n_ties
+            if partial_frac > 0.0 and not tp1_hit:
+                if (side == 1 and ok >= tp1_px) or (side == -1 and ok <= tp1_px):
+                    tp1_hit = True
+                    realized_partial += partial_frac * (side * (ok - fpx) / dist)
+                    rem_frac = 1.0 - partial_frac
+                    if move_be:
+                        cur_sl = fpx
+                    if (side == 1 and ok >= tp2_px) or (side == -1 and ok <= tp2_px):
+                        exit_r = realized_partial + rem_frac * (side * (ok - fpx) / dist)
+                        return exit_r, k, n_ties
+            elif (side == 1 and ok >= tp2_px) or (side == -1 and ok <= tp2_px):
+                exit_r = realized_partial + rem_frac * (side * (ok - fpx) / dist)
+                return exit_r, k, n_ties
+
+        base_segs = [(ok, p1), (p1, p2), (p2, ck)]
+        if k == eb and not fill_from_open:
+            segs = []
+            found = False
+            for idx_s, (sa, sb) in enumerate(base_segs):
+                if _seg_hits(sa, sb, fpx):
+                    segs = [(fpx, sb)] + base_segs[idx_s + 1:]
+                    found = True
+                    break
+            if not found:
+                segs = base_segs
+        else:
+            segs = base_segs
+
+        for sa, sb in segs:
+            # Traverse sub-segment; loop at most once if TP1 triggers mid-segment
+            cur_a = sa
+            for _ in range(2):
+                hs = _seg_hits(cur_a, sb, cur_sl)
+                ht1 = (partial_frac > 0.0 or move_be) and (not tp1_hit) and _seg_hits(cur_a, sb, tp1_px)
+                ht2 = _seg_hits(cur_a, sb, tp2_px)
+
+                events = []
+                if hs:
+                    events.append((abs(cur_sl - cur_a), 0, "SL", cur_sl))
+                if ht1:
+                    events.append((abs(tp1_px - cur_a), 1, "TP1", tp1_px))
+                if ht2:
+                    events.append((abs(tp2_px - cur_a), 2, "TP2", tp2_px))
+                if not events:
+                    break
+                events.sort(key=lambda x: (x[0], x[1]))  # SL has priority 0 on exact distance tie
+                _, _, kind, epx = events[0]
+                if kind == "SL":
+                    exit_r = realized_partial + rem_frac * (side * (epx - fpx) / dist)
+                    return exit_r, k, n_ties
+                if kind == "TP2":
+                    exit_r = realized_partial + rem_frac * (side * (epx - fpx) / dist)
+                    return exit_r, k, n_ties
+                # kind == "TP1"
+                tp1_hit = True
+                if partial_frac > 0.0:
+                    realized_partial += partial_frac * (side * (epx - fpx) / dist)
+                    rem_frac = 1.0 - partial_frac
+                if move_be:
+                    cur_sl = fpx
+                cur_a = epx
+
+    return None, end_idx - 1, n_ties
+
+
 @dataclass(frozen=True)
 class Phase6Variant:
     name: str
@@ -269,12 +372,14 @@ class Phase6Variant:
     filter_tag: str = "all"
 
 
-def simulate_variant_mkt(prep: dict, v: Phase6Variant, cost_pts: float) -> dict:
+def simulate_variant_mkt(prep: dict, v: Phase6Variant, cost_pts: float, contract: str = "v1") -> dict:
     min_stop_pts = 12.5 * cost_pts if v.cost_gate else 0.0
 
     gR_list, n1_list, n2_list, win_list, side_list, yr_list, ra_list = [], [], [], [], [], [], []
     n_parents = 0
     n_filled = 0
+    n_ambig_inv_overlap = 0
+    n_path_ties = 0
 
     if v.family in ("P1H_ON_5M", "GPT_SPEC_A", "CLAUDE_SPEC_A"):
         pk5 = prep["tf_packs"]["5min"]
@@ -303,19 +408,46 @@ def simulate_variant_mkt(prep: dict, v: Phase6Variant, cost_pts: float) -> dict:
             if v.mode == "parent_passive":
                 lpx = zt if side == 1 else zb
                 inv_sl = zb if side == 1 else zt
+                fill_from_open = False
+                bar_inv_overlap = False
                 for j in range(s5 + 1, max_j + 1):
-                    if side == 1:
-                        if O[j] <= inv_sl or O[j] >= inv_tp: break
-                        if O[j] <= lpx: filled, eb, fpx = True, j, float(O[j]); break
-                        if L[j] <= lpx: filled, eb, fpx = True, j, float(lpx); break
-                        if L[j] <= inv_sl or H[j] >= inv_tp: break
+                    if contract == "v1":
+                        inv_t = (L[j] <= inv_sl or H[j] >= inv_tp) if side == 1 else (H[j] >= inv_sl or L[j] <= inv_tp)
+                        if side == 1:
+                            if O[j] <= lpx:
+                                filled, eb, fpx, fill_from_open = True, j, float(O[j]), True
+                                bar_inv_overlap = inv_t
+                                break
+                            if L[j] <= lpx:
+                                filled, eb, fpx, fill_from_open = True, j, float(lpx), False
+                                bar_inv_overlap = inv_t
+                                break
+                        else:
+                            if O[j] >= lpx:
+                                filled, eb, fpx, fill_from_open = True, j, float(O[j]), True
+                                bar_inv_overlap = inv_t
+                                break
+                            if H[j] >= lpx:
+                                filled, eb, fpx, fill_from_open = True, j, float(lpx), False
+                                bar_inv_overlap = inv_t
+                                break
+                        if inv_t:
+                            break
                     else:
-                        if O[j] >= inv_sl or O[j] <= inv_tp: break
-                        if O[j] >= lpx: filled, eb, fpx = True, j, float(O[j]); break
-                        if H[j] >= lpx: filled, eb, fpx = True, j, float(lpx); break
-                        if H[j] >= inv_sl or L[j] <= inv_tp: break
+                        if side == 1:
+                            if O[j] <= inv_sl or O[j] >= inv_tp: break
+                            if O[j] <= lpx: filled, eb, fpx = True, j, float(O[j]); break
+                            if L[j] <= lpx: filled, eb, fpx = True, j, float(lpx); break
+                            if L[j] <= inv_sl or H[j] >= inv_tp: break
+                        else:
+                            if O[j] >= inv_sl or O[j] <= inv_tp: break
+                            if O[j] >= lpx: filled, eb, fpx = True, j, float(O[j]); break
+                            if H[j] >= lpx: filled, eb, fpx = True, j, float(lpx); break
+                            if H[j] >= inv_sl or L[j] <= inv_tp: break
                 if not filled:
                     continue
+                if bar_inv_overlap:
+                    n_ambig_inv_overlap += 1
                 ss, ts = eb, eb + 1
 
             elif v.mode == "gpt_reclaim":
@@ -368,19 +500,30 @@ def simulate_variant_mkt(prep: dict, v: Phase6Variant, cost_pts: float) -> dict:
                 a_ref = atr5[eb - 1]
                 raw_d = (fpx - sl_ref_px) if side == 1 else (sl_ref_px - fpx)
                 dist = float(np.clip(raw_d, 0.50 * a_ref, 3.00 * a_ref))
+            elif contract == "v1" and v.mode == "parent_passive":
+                # Contract 2a: canonical 1R & bracket fixed from planned limit lpx
+                raw_d = (lpx - ssl_1h) if side == 1 else (ssl_1h - lpx)
+                dist = float(np.clip(raw_d, 0.50 * a1h, 2.50 * a1h))
             else:
                 raw_d = (fpx - ssl_1h) if side == 1 else (ssl_1h - fpx)
                 dist = float(np.clip(raw_d, 0.50 * a1h, 2.50 * a1h))
 
             if dist <= 0 or dist < min_stop_pts:
                 continue
-            sl_px = fpx - side * dist
             n_filled += 1
 
-            realized_R, exb = _resolve_trade(
-                O, H, L, C, side, fpx, sl_px, dist, ss, ts, n5,
-                v.tp1_rr, v.tp2_rr, v.partial_frac, v.move_be,
-            )
+            if contract == "v1" and v.mode == "parent_passive":
+                realized_R, exb, ties_k = _tv_resolve_trade(
+                    O, H, L, C, side, fpx, lpx, dist, eb, fill_from_open, n5,
+                    v.tp1_rr, v.tp2_rr, v.partial_frac, v.move_be,
+                )
+                n_path_ties += ties_k
+            else:
+                sl_px = fpx - side * dist
+                realized_R, exb = _resolve_trade(
+                    O, H, L, C, side, fpx, sl_px, dist, ss, ts, n5,
+                    v.tp1_rr, v.tp2_rr, v.partial_frac, v.move_be,
+                )
             if realized_R is None:
                 continue
             next_free = exb + 1
@@ -441,36 +584,60 @@ def simulate_variant_mkt(prep: dict, v: Phase6Variant, cost_pts: float) -> dict:
                 inv_tp = c_i + side * 2.5 * r_ref
                 filled = False
                 eb = -1; fpx = np.nan
+                fill_from_open = False
+                bar_inv_overlap = False
                 for j in range(i + 1, min(i + 17, n - 1)):
-                    if side == 1:
-                        if O[j] <= inv_sl or O[j] >= inv_tp: break
-                        if O[j] <= lpx: filled, eb, fpx = True, j, float(O[j]); break
-                        if L[j] <= lpx: filled, eb, fpx = True, j, float(lpx); break
-                        if L[j] <= inv_sl or H[j] >= inv_tp: break
+                    if contract == "v1":
+                        inv_t = (L[j] <= inv_sl or H[j] >= inv_tp) if side == 1 else (H[j] >= inv_sl or L[j] <= inv_tp)
+                        if side == 1:
+                            if O[j] <= lpx: filled, eb, fpx, fill_from_open = True, j, float(O[j]), True; bar_inv_overlap = inv_t; break
+                            if L[j] <= lpx: filled, eb, fpx, fill_from_open = True, j, float(lpx), False; bar_inv_overlap = inv_t; break
+                        else:
+                            if O[j] >= lpx: filled, eb, fpx, fill_from_open = True, j, float(O[j]), True; bar_inv_overlap = inv_t; break
+                            if H[j] >= lpx: filled, eb, fpx, fill_from_open = True, j, float(lpx), False; bar_inv_overlap = inv_t; break
+                        if inv_t: break
                     else:
-                        if O[j] >= inv_sl or O[j] <= inv_tp: break
-                        if O[j] >= lpx: filled, eb, fpx = True, j, float(O[j]); break
-                        if H[j] >= lpx: filled, eb, fpx = True, j, float(lpx); break
-                        if H[j] >= inv_sl or L[j] <= inv_tp: break
+                        if side == 1:
+                            if O[j] <= inv_sl or O[j] >= inv_tp: break
+                            if O[j] <= lpx: filled, eb, fpx = True, j, float(O[j]); break
+                            if L[j] <= lpx: filled, eb, fpx = True, j, float(lpx); break
+                            if L[j] <= inv_sl or H[j] >= inv_tp: break
+                        else:
+                            if O[j] >= inv_sl or O[j] <= inv_tp: break
+                            if O[j] >= lpx: filled, eb, fpx = True, j, float(O[j]); break
+                            if H[j] >= lpx: filled, eb, fpx = True, j, float(lpx); break
+                            if H[j] >= inv_sl or L[j] <= inv_tp: break
                 if not filled:
                     continue
+                if bar_inv_overlap:
+                    n_ambig_inv_overlap += 1
                 ss, ts = eb, eb + 1
 
             if v.stop_mode == "atr_2.0":
                 dist = 2.0 * atr_i
+            elif contract == "v1" and entry_mode == "zone_edge":
+                raw_d = (lpx - float(ssl_arr[i])) if side == 1 else (float(ssl_arr[i]) - lpx)
+                dist = float(np.clip(raw_d, 0.50 * atr_i, 2.50 * atr_i))
             else:
                 raw_d = (fpx - float(ssl_arr[i])) if side == 1 else (float(ssl_arr[i]) - fpx)
                 dist = float(np.clip(raw_d, 0.50 * atr_i, 2.50 * atr_i))
 
             if dist <= 0 or dist < min_stop_pts:
                 continue
-            sl_px = fpx - side * dist
             n_filled += 1
 
-            realized_R, exb = _resolve_trade(
-                O, H, L, C, side, fpx, sl_px, dist, ss, ts, n,
-                v.tp1_rr, v.tp2_rr, v.partial_frac, v.move_be,
-            )
+            if contract == "v1" and entry_mode == "zone_edge":
+                realized_R, exb, ties_k = _tv_resolve_trade(
+                    O, H, L, C, side, fpx, lpx, dist, eb, fill_from_open, n,
+                    v.tp1_rr, v.tp2_rr, v.partial_frac, v.move_be,
+                )
+                n_path_ties += ties_k
+            else:
+                sl_px = fpx - side * dist
+                realized_R, exb = _resolve_trade(
+                    O, H, L, C, side, fpx, sl_px, dist, ss, ts, n,
+                    v.tp1_rr, v.tp2_rr, v.partial_frac, v.move_be,
+                )
             if realized_R is None:
                 continue
             next_free = exb + 1
@@ -486,6 +653,8 @@ def simulate_variant_mkt(prep: dict, v: Phase6Variant, cost_pts: float) -> dict:
     return dict(
         n_parents=n_parents,
         n_filled=n_filled,
+        n_ambig_inv_overlap=n_ambig_inv_overlap,
+        n_path_ties=n_path_ties,
         n=len(gR_list),
         wins=float(np.sum(win_list)),
         gR=np.array(gR_list, dtype=float),
@@ -569,9 +738,11 @@ def main():
     ap.add_argument("--data-dir", type=Path, default=qb.DEFAULT_DATA_DIR)
     ap.add_argument("--markets", nargs="+", default=list(qb.ALL_MARKETS))
     ap.add_argument("--out-dir", type=Path, default=repo_dir)
+    ap.add_argument("--contract", choices=["v1", "legacy"], default="v1",
+                    help="v1 = Approved Contract v1 (1A + 2a + TV OHLC path); legacy = pre-contract behavior")
     args = ap.parse_args()
 
-    print("=== Phase 6 Track A: MTF 1h->5m C2a & Cost-Gated 15m/30m | STRICT TRAIN (2024-2025) ===")
+    print(f"=== Phase 6 Track A: MTF 1h->5m C2a & Cost-Gated 15m/30m | STRICT TRAIN (2024-2025) | contract={args.contract} ===")
     cache = {}
     for mk in args.markets:
         cache[mk] = prepare_market_phase6(mk, args.data_dir)
@@ -590,7 +761,7 @@ def main():
     for v in ordered:
         per_mkt_res = {}
         for mk in args.markets:
-            res = simulate_variant_mkt(cache[mk], v, COST_PTS_BASE[mk])
+            res = simulate_variant_mkt(cache[mk], v, COST_PTS_BASE[mk], contract=args.contract)
             per_mkt_res[mk] = res
             nr = res["n"]
             if nr > 0:
@@ -682,16 +853,19 @@ def main():
                 mkts_pos_1x=mkts_pos_1x,
                 mkts_pos_2x=mkts_pos_2x,
                 med_risk_atr=round(float(np.median(ra)), 2),
+                ambig_inv_overlap=sum(x.get("n_ambig_inv_overlap", 0) for x in outs),
+                path_ties=sum(x.get("n_path_ties", 0) for x in outs),
             ))
 
     df_pool = pd.DataFrame(pooled_rows)
     df_pm = pd.DataFrame(per_mkt_rows)
-    out_main = args.out_dir / "m5_mtf_c2a_results.csv"
-    out_pm = args.out_dir / "m5_mtf_c2a_per_market_results.csv"
+    sfx = "_v1" if args.contract == "v1" else ""
+    out_main = args.out_dir / f"m5_mtf_c2a{sfx}_results.csv"
+    out_pm = args.out_dir / f"m5_mtf_c2a{sfx}_per_market_results.csv"
     df_pool.to_csv(out_main, index=False)
     df_pm.to_csv(out_pm, index=False)
 
-    cols = ["scope","variant","n","trades_per_mkt_mo","fill_rate","win_rate","gross_avg_R","se_R","net_1x_R","net_2x_R","per_parent_net_2x_R","excess_gross_R","long_net1_R","short_net1_R","mkts_pos_2x"]
+    cols = ["scope","variant","n","trades_per_mkt_mo","fill_rate","win_rate","gross_avg_R","se_R","net_1x_R","net_2x_R","per_parent_net_2x_R","excess_gross_R","long_net1_R","short_net1_R","mkts_pos_2x","ambig_inv_overlap","path_ties"]
     strat = df_pool[df_pool.family != "CTRL"]
     for sc in ("ALL9", "CORE5"):
         sub = strat[strat.scope == sc]

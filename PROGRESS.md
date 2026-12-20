@@ -15,6 +15,14 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — Approve Contract v1 (1A + 2a + TV OHLC Path + Passive Limit Only)
+
+- User approved freezing the v1 parity contract in [EXECUTION_CONTRACT_DRAFT.md](EXECUTION_CONTRACT_DRAFT.md): **1A** (entry fill takes precedence over same-bar invalidation; overlap flagged `"intrabar order assumed"`), **2a** (planned limit/stop/targets/`1R` fixed at arm time; actual fill-to-stop distance disclosed on modeled fills), **TV OHLC path** (`open -> nearer extreme -> farther extreme -> close`, exact ties flagged `"equal-distance tie"` and resolved conservatively SL-first), and **Passive Limit Only** (`5m Reclaim Confirm` excluded from v1 parity).
+- Updated [qss_fvg.pine](qss_fvg.pine) (aligned 1A precedence, fixed 2a planned brackets, 3-segment TV OHLC fill/open path, `"Plan vs actual fill-to-SL"` risk disclosure, experimental reclaim badge), [qss_fvg_strategy.pine](qss_fvg_strategy.pine) (Contract v1 header tag, Plan vs Fill ATR risk disclosure, `ambig_note` overlap/tie reporting), and [m5_mtf_c2a_lab.py](m5_mtf_c2a_lab.py) (added `--contract {v1,legacy}`, default `v1` writing separate `m5_mtf_c2a_v1_results.csv` / `m5_mtf_c2a_v1_per_market_results.csv` without overwriting legacy CSVs).
+- Passed 5 synthetic unit assertions for TV OHLC path, equal-distance ties, fill-bar exit order, and 2a gap-improved R calculation.
+- Ran `m5_mtf_c2a_lab.py --contract v1` strictly on `2024–2025` **TRAIN ONLY** (`2026` untouched): `P1H_5m_passive_TP2.5` scored `ALL9 n=2,334` (`10.81/mo`, `68.2%` fill, `33.20%` WR, `+0.1352R` net `1x` / `+0.0876R` net `2x`, `7/9` mkts `>0`) and `CORE5 n=1,369` (`11.41/mo`, `67.7%` fill, `35.43%` WR, `+0.2196R` net `1x` / `+0.1757R` net `2x`, `5/5` mkts `>0`).
+- TradingView compile, 8-case Bar Replay matrix, and bar-by-bar event parity remain **pending** (Gate 2–3).
+
 ## December 19 — v45 first-chart guide
 
 V45 adds a short Now, Find and Watch guide with last-closed-candle prices and separate C2a source and plan lines. Both views rendered in a temporary TradingView check. The temporary study was removed and autosave restored. Eight v45 structural checks passed. No actual novice sessions or new performance tests were completed. The v44 study kit remains pinned to v44. See HANDOFF.md for the v45 review, pilot worksheet and recovery.

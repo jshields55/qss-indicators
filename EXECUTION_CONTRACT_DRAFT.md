@@ -1,6 +1,6 @@
 # QSS C2a Execution Contract — Draft
 
-**Status:** Proposed working contract; not yet approved by TradingView compile/replay or event-by-event parity.  
+**Status:** Approved v1 Parity Contract (`1A + 2a + TV OHLC Path + Passive Limit Only`, approved 2026-12-19); TradingView compile, 8-case replay matrix, and event-by-event parity run remain **pending** before live reliance.  
 **Scope:** The current C2a 1h FVG + RVOL setup tracked on standard 5m OHLC. This document does not change the signal hypothesis or establish profitability. The separate zone-retest module is out of scope.
 
 ## Purpose
@@ -24,13 +24,13 @@ The indicator, Strategy Tester, and Python lab must describe the same trade with
 - The intended model currently treats a favorable opening gap through a passive limit as a fill at the open (price improvement), and an ordinary intrabar touch as a fill at the limit. This is only a proposed rule until the implementation differences below are resolved.
 - Do not claim that pending invalidation wins or loses based on the first intrabar event until the scripts implement and verify that rule. The Strategy Tester submits a resting limit at setup time and its Pine code checks pending invalidation at bar close. If the broker emulator has already filled the entry during that bar, the open-position branch takes precedence over the pending-cancel branch. The indicator instead checks an opening invalidation before its limit fill; a bar opening beyond both the limit and invalidation can therefore disagree.
 - Any same-bar entry/invalidation rule must be written to match what the selected implementation can actually observe. TradingView's standard broker emulator infers an OHLC path (open→high→low→close or open→low→high→close based on which extreme is nearer). This is an emulator assumption, not observed tick history. Limit orders crossed favorably can fill at a better price, including at the bar open. The current QSS code does not cancel a resting order at the intrabar instant an invalidation level is crossed.
-- The contract must select one of these before implementation: (A) define entry fill during a bar as taking precedence over any pending invalidation elsewhere in that same bar, then change the indicator/Python and disclose this coarse-bar rule; (B) redesign entry timing so the setup is confirmed on a completed bar and entry is modeled on a later bar, avoiding a resting limit whose cancellation order is unknowable from OHLC; or (C) keep the current behavior but flag overlapping/gap-through cases as ambiguous and exclude them from parity/performance claims. No option has been approved or replay-verified. Exact ties between inferred path distances also remain a replay case.
+- **Approved Selection — Option (A):** Entry fill during a bar takes precedence over any pending invalidation elsewhere in that same bar, matching TradingView's live resting limit broker emulator. Both indicator and Python match this precedence, and any fill bar whose OHLC also touches a pending invalidation (`inv_sl_px` or `inv_tp_px`) is explicitly flagged `"intrabar order assumed"`. Exact ties between inferred path distances (`|O - H| == |O - L|`) are flagged `"equal-distance tie"` and resolved conservatively stop-first.
 
 ### 3. Bracket prices and risk unit
 
 **Unresolved design choice — do not treat this as approved:** The Strategy Tester submits its stop/target exits and sizes quantity from the planned limit price at setup time. The chart indicator instead recomputes the stop distance and targets around the realized modeled fill. A favorable opening fill can change actual entry-to-stop risk in either direction relative to the plan, depending on side and structure; it can also change realized reward relative to the planned R unit. The current dashboard does not present these two risk measures side by side.
 
-Before matching results, choose whether the canonical R denominator and bracket levels use (a) the planned limit/stop at arm time or (b) actual fill/structural stop after fill. Then implement the same choice in all three versions and disclose any residual size mismatch: the strategy's order quantity is already submitted before the actual fill is known. The planned-level convention is operationally simpler for the current strategy code but is not inherently more realistic or safer. No convention is approved or replay-verified.
+**Approved Selection — Option (a) Planned-Level Bracket Basis:** Canonical stop/target levels (`sl_px`, `tp1_px`, `tp2_px`) and the `1R` risk unit remain fixed at the **planned limit/stop** computed when the setup arms, matching the Strategy Tester's pre-sized attached exits. A favorable opening fill (`fill_px != limit_px`) improves realized P&L relative to that fixed bracket/denominator, and UI/reports disclose both planned `1R` and actual fill-to-stop distance (`|fill_px - sl_px|`). Still pending TradingView replay verification.
 
 ### 4. Open position and same-bar exits
 
@@ -94,7 +94,7 @@ This confirms the cited emulator mechanics only. It does **not** verify QSS code
 - [TradingView strategy FAQ: repainting and historical/realtime behavior](https://www.tradingview.com/pine-script-docs/faq/strategies/)
 - [TradingView broker-emulator settings](https://www.tradingview.com/support/solutions/43000786181-broker-emulator/)
 
-**Verification state:** No compile, replay, backtest, or parity run was performed while drafting this contract. The contract and its proposed planned-level bracket convention remain unverified.
+**Verification state (2026-12-19):** Contract rules (**1A + 2a + TV OHLC Path + Passive Limit Only**) are approved and implemented in draft code (`qss_fvg.pine`, `qss_fvg_strategy.pine`, `m5_mtf_c2a_lab.py --contract v1`). TradingView compile, 8-case Bar Replay, and event-level parity verification remain **pending**.
 
 ## Recommended first parity contract (proposed, not frozen)
 
