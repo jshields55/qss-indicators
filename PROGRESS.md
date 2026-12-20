@@ -21,7 +21,7 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 - Updated [qss_fvg.pine](qss_fvg.pine) (aligned 1A precedence, fixed 2a planned brackets, 3-segment TV OHLC fill/open path, `"Plan vs actual fill-to-SL"` risk disclosure, experimental reclaim badge), [qss_fvg_strategy.pine](qss_fvg_strategy.pine) (Contract v1 header tag, Plan vs Fill ATR risk disclosure, `ambig_note` overlap/tie reporting), and [m5_mtf_c2a_lab.py](m5_mtf_c2a_lab.py) (added `--contract {v1,legacy}`, default `v1` writing separate `m5_mtf_c2a_v1_results.csv` / `m5_mtf_c2a_v1_per_market_results.csv` without overwriting legacy CSVs).
 - Passed 5 synthetic unit assertions for TV OHLC path, equal-distance ties, fill-bar exit order, and 2a gap-improved R calculation.
 - Ran `m5_mtf_c2a_lab.py --contract v1` strictly on `2024–2025` **TRAIN ONLY** (`2026` untouched): `P1H_5m_passive_TP2.5` scored `ALL9 n=2,334` (`10.81/mo`, `68.2%` fill, `33.20%` WR, `+0.1352R` net `1x` / `+0.0876R` net `2x`, `7/9` mkts `>0`) and `CORE5 n=1,369` (`11.41/mo`, `67.7%` fill, `35.43%` WR, `+0.2196R` net `1x` / `+0.1757R` net `2x`, `5/5` mkts `>0`).
-- TradingView compile, 8-case Bar Replay matrix, and bar-by-bar event parity remain **pending** (Gate 2–3).
+- TradingView compile passed (`b7dc74b`, Dec 19): user confirmed both `qss_fvg.pine` and `qss_fvg_strategy.pine` compiled in TradingView Pine Editor with zero errors. Dashboard visual fit, 8-case Bar Replay matrix, and bar-by-bar event parity remain **pending** (Gate 2–3).
 
 ## December 19 — v45 first-chart guide
 
