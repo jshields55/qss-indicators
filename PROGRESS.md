@@ -15,6 +15,10 @@ git show 9f588168360521512f77654d59c36bb371d51820:PROGRESS.md > qss_history_9f58
 
 > For chat-to-chat continuity, update this short file and [HANDOFF.md](HANDOFF.md) when meaningful work is committed. The full former progress log is preserved in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md). Curated research, caveats, and release gates are in [TRADINGVIEW_AI_RESEARCH.md](TRADINGVIEW_AI_RESEARCH.md).
 
+## December 19 — v45 first-chart guide
+
+V45 adds a short Now, Find and Watch guide with last-closed-candle prices and separate C2a source and plan lines. Both views rendered in a temporary TradingView check. The temporary study was removed and autosave restored. Eight v45 structural checks passed. No actual novice sessions or new performance tests were completed. The v44 study kit remains pinned to v44. See HANDOFF.md for the v45 review, pilot worksheet and recovery.
+
 ## December 19 — v44 candle guide and first-use study
 
 V44 adds a last-closed-candle guide, a configurable C2a source timeframe and price drawing alignment options. The default remains 1h. TradingView compiled the draft and displayed both studies. The small dot was difficult to distinguish, and an existing indicator panel overlapped the QSS panel. Temporary chart objects were removed and autosave restored. Eight source tests, ten field-study tests and a simulated recorder check passed. No real beginner sessions or new performance results were collected. See HANDOFF.md for the review, v44 study kit recovery and next steps.
